@@ -43,13 +43,13 @@ typedef int error_type_t;
 #if !defined(_UID_T_DEFINED) && !defined(__WATCOMC__)
 #define _UID_T_DEFINED
 /** @brief POSIX user identifier type */
-typedef unsigned int uid_t;
+typedef int uid_t;
 #endif
 
 #if !defined(_GID_T_DEFINED) && !defined(__WATCOMC__)
 #define _GID_T_DEFINED
 /** @brief POSIX group identifier type */
-typedef unsigned int gid_t;
+typedef int gid_t;
 #endif
 
 #ifndef _POSIX_PWDGRP_PASSWD_DEFINED
@@ -257,6 +257,19 @@ void posix_pwdgrp_set_win32_hooks(const struct posix_pwdgrp_win32_hooks *hooks);
 
 #else /* !_WIN32 */
 
+#if defined(__EMSCRIPTEN__)
+/**
+ * @brief Calculate supplementary group access list on Emscripten.
+ * @param[in] user Username to get groups for.
+ * @param[in] group Primary group ID to include.
+ * @param[out] groups Buffer to store group IDs.
+ * @param[in,out] ngroups Size of groups buffer on input, count of groups on
+ * output.
+ * @return Number of groups on success, or -1 if the buffer was too small.
+ */
+int getgrouplist(const char *user, gid_t group, gid_t *groups, int *ngroups);
+#endif
+
 #if !defined(__USE_MISC) && !defined(__USE_XOPEN)
 extern void setgrent(void);
 extern struct group *getgrent(void);
@@ -346,6 +359,81 @@ int pwcache_userdb(int (*a_setpassent)(int), void (*a_endpwent)(void),
 int pwcache_groupdb(int (*a_setgroupent)(int), void (*a_endgrent)(void),
                     struct group *(*a_getgrnam)(const char *),
                     struct group *(*a_getgrgid)(gid_t));
+#endif
+
+#ifndef _PASSWORD_EFMT1
+/** @brief Extended password encryption format prefix character. */
+#define _PASSWORD_EFMT1 '_'
+#endif
+
+#ifndef _PASSWORD_LEN
+/** @brief Maximum password length excluding terminating NUL byte. */
+#define _PASSWORD_LEN 128
+#endif
+
+#ifndef _PWF
+/**
+ * @brief Bitmask constructor for FreeBSD struct passwd pw_fields flags.
+ * @param x Zero-based field bit index.
+ */
+#define _PWF(x) (1 << (x))
+#endif
+
+#ifndef _PWF_NAME
+/** @brief Bitmask indicating pw_name was populated. */
+#define _PWF_NAME _PWF(0)
+#endif
+#ifndef _PWF_PASSWD
+/** @brief Bitmask indicating pw_passwd was populated. */
+#define _PWF_PASSWD _PWF(1)
+#endif
+#ifndef _PWF_UID
+/** @brief Bitmask indicating pw_uid was populated. */
+#define _PWF_UID _PWF(2)
+#endif
+#ifndef _PWF_GID
+/** @brief Bitmask indicating pw_gid was populated. */
+#define _PWF_GID _PWF(3)
+#endif
+#ifndef _PWF_CHANGE
+/** @brief Bitmask indicating pw_change was populated. */
+#define _PWF_CHANGE _PWF(4)
+#endif
+#ifndef _PWF_CLASS
+/** @brief Bitmask indicating pw_class was populated. */
+#define _PWF_CLASS _PWF(5)
+#endif
+#ifndef _PWF_GECOS
+/** @brief Bitmask indicating pw_gecos was populated. */
+#define _PWF_GECOS _PWF(6)
+#endif
+#ifndef _PWF_DIR
+/** @brief Bitmask indicating pw_dir was populated. */
+#define _PWF_DIR _PWF(7)
+#endif
+#ifndef _PWF_SHELL
+/** @brief Bitmask indicating pw_shell was populated. */
+#define _PWF_SHELL _PWF(8)
+#endif
+#ifndef _PWF_EXPIRE
+/** @brief Bitmask indicating pw_expire was populated. */
+#define _PWF_EXPIRE _PWF(9)
+#endif
+#ifndef _PWF_SOURCE
+/** @brief Bitmask covering the password database source bits in pw_fields. */
+#define _PWF_SOURCE 0x3000
+#endif
+#ifndef _PWF_FILES
+/** @brief Bitmask indicating entry originated from local /etc/passwd files. */
+#define _PWF_FILES 0x1000
+#endif
+#ifndef _PWF_NIS
+/** @brief Bitmask indicating entry originated from NIS/YP. */
+#define _PWF_NIS 0x2000
+#endif
+#ifndef _PWF_HESIOD
+/** @brief Bitmask indicating entry originated from Hesiod. */
+#define _PWF_HESIOD 0x3000
 #endif
 
 #ifdef __cplusplus

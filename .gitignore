@@ -1,3 +1,4 @@
+.vagrant
 *.gcov
 build_*
 # Prerequisites

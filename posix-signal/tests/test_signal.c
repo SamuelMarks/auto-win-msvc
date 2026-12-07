@@ -274,7 +274,7 @@ TEST test_posix_signal_sigsuspend(void) {
   int res;
 
   sigemptyset(&mask);
-#if defined(_WIN32) || defined(_MSC_VER)
+#if defined(_WIN32) || defined(_MSC_VER) || defined(__EMSCRIPTEN__)
   res = sigsuspend(NULL);
   ASSERT_EQ(-1, res);
   ASSERT_EQ(EINVAL, errno);

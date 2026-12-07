@@ -602,7 +602,9 @@ class TestStandalonePythonScripts(unittest.TestCase):
                 os.chdir(orig_cwd)
 
     def test_downstream_script(self):
-        mod, abs_path = _load_module("test_downstream_mod", "scripts/test_downstream.py")
+        mod, abs_path = _load_module(
+            "test_downstream_mod", "scripts/test_downstream.py"
+        )
 
         class Res:
             def __init__(self, rc):
@@ -644,10 +646,11 @@ class TestStandalonePythonScripts(unittest.TestCase):
                 os.makedirs(os.path.join(bb_win, "build_downstream"), exist_ok=True)
                 os.makedirs(bb_src, exist_ok=True)
 
-                with mock.patch("subprocess.run", return_value=Res(0)), mock.patch.dict(
-                    os.environ, {"GIT_FAKE": "1"}, clear=False
-                ), mock.patch.object(mod.os, "name", "posix"), mock.patch.object(
-                    tempfile, "gettempdir", return_value=tmp
+                with (
+                    mock.patch("subprocess.run", return_value=Res(0)),
+                    mock.patch.dict(os.environ, {"GIT_FAKE": "1"}, clear=False),
+                    mock.patch.object(mod.os, "name", "posix"),
+                    mock.patch.object(tempfile, "gettempdir", return_value=tmp),
                 ):
                     mod.main()
                     self.assertFalse(
@@ -663,10 +666,11 @@ class TestStandalonePythonScripts(unittest.TestCase):
 
                 shutil.rmtree(os.path.join(awm_dir, "cmake"))
 
-                with mock.patch("subprocess.run", return_value=Res(0)), mock.patch.dict(
-                    os.environ, {"VCPKG_ROOT": vcpkg_dir}, clear=False
-                ), mock.patch.object(mod.os, "name", "nt"), mock.patch.object(
-                    tempfile, "gettempdir", return_value=tmp
+                with (
+                    mock.patch("subprocess.run", return_value=Res(0)),
+                    mock.patch.dict(os.environ, {"VCPKG_ROOT": vcpkg_dir}, clear=False),
+                    mock.patch.object(mod.os, "name", "nt"),
+                    mock.patch.object(tempfile, "gettempdir", return_value=tmp),
                 ):
                     mod.main()
                     with open(os.path.join(rsync_sib, "CMakeLists.txt"), "r") as rf:
@@ -688,18 +692,22 @@ class TestStandalonePythonScripts(unittest.TestCase):
                         return ext_rsync, True
                     return orig_setup(name, url, branch=branch)
 
-                with mock.patch("subprocess.run", return_value=Res(0)), mock.patch.dict(
-                    os.environ, {"VCPKG_ROOT": vcpkg_dir}, clear=False
-                ), mock.patch.object(mod.os, "name", "nt"), mock.patch.object(
-                    mod, "setup_repo", side_effect=fake_setup
-                ), mock.patch.object(tempfile, "gettempdir", return_value=tmp):
+                with (
+                    mock.patch("subprocess.run", return_value=Res(0)),
+                    mock.patch.dict(os.environ, {"VCPKG_ROOT": vcpkg_dir}, clear=False),
+                    mock.patch.object(mod.os, "name", "nt"),
+                    mock.patch.object(mod, "setup_repo", side_effect=fake_setup),
+                    mock.patch.object(tempfile, "gettempdir", return_value=tmp),
+                ):
                     mod.main()
                     shutil.rmtree(ext_awm)
                     mod.main()
 
-                with mock.patch("subprocess.run", return_value=Res(0)), mock.patch(
-                    "os.name", "posix"
-                ), mock.patch.object(tempfile, "gettempdir", return_value=tmp):
+                with (
+                    mock.patch("subprocess.run", return_value=Res(0)),
+                    mock.patch("os.name", "posix"),
+                    mock.patch.object(tempfile, "gettempdir", return_value=tmp),
+                ):
                     runpy.run_path(abs_path, run_name="__main__")
             finally:
                 os.chdir(orig_cwd)

@@ -473,7 +473,11 @@ struct posix_stat {
  * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
+#if defined(BB_VER) || defined(AUTO_WIN_MSVC_HAS_AUTOCONF_H)
+int posix_stat(const char *pathname, struct posix_stat *statbuf);
+#else
 int posix_stat(const char *pathname, void *statbuf);
+#endif
 
 /**
  * @brief Obtains file status by file descriptor.
@@ -489,7 +493,11 @@ int posix_fstat(int fd, void *statbuf);
  * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
+#if defined(BB_VER) || defined(AUTO_WIN_MSVC_HAS_AUTOCONF_H)
+int posix_lstat(const char *pathname, struct posix_stat *statbuf);
+#else
 int posix_lstat(const char *pathname, void *statbuf);
+#endif
 
 #undef stat
 /** @brief Shim for standard stat mapping to posix_stat on Windows. */

@@ -883,8 +883,15 @@ int posix_fallocate(intptr_t fd, off_t offset, off_t len);
 int sync_file_range(intptr_t fd, off_t offset, off_t nbytes,
                     unsigned int flags);
 #elif defined(__APPLE__) || !defined(__linux__)
-int sync_file_range(intptr_t fd, off_t offset, off_t nbytes,
-                    unsigned int flags);
+/**
+ * @brief Synchronizes a file segment with disk storage.
+ * @param[in] fd File descriptor.
+ * @param[in] offset Starting byte offset.
+ * @param[in] nbytes Number of bytes to synchronize.
+ * @param[in] flags Synchronization flags.
+ * @return 0 on success, or -1 on error.
+ */
+int sync_file_range(int fd, off_t offset, off_t nbytes, unsigned int flags);
 #else
 #if !defined(_GNU_SOURCE)
 extern int sync_file_range(int fd, off_t offset, off_t nbytes,

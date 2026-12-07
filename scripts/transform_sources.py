@@ -4003,9 +4003,7 @@ def transform_source_content(content: str) -> str:
             m.group(0)
             if m.group(1) is not None
             else (
-                f"{m.group(2)}{{0}}"
-                if m.group(2) is not None
-                else f"{m.group(3)}{{0}}"
+                f"{m.group(2)}{{0}}" if m.group(2) is not None else f"{m.group(3)}{{0}}"
             )
         ),
         content,
@@ -4631,6 +4629,20 @@ def _transform_freebsd_c99_c11(content: str, rename_main: str = "") -> str:
         r"\b__attribute__\s*\(\((?:[^()]+|\((?:[^()]+|\([^()]*\))*\))*\)\)",
         "",
         content,
+    )
+
+    # 6.3m2 Lower postfix __aligned(sizeof(...)) array declarations and multiline static struct compound-literal casts for cl.exe
+    content = re.sub(
+        r"^([ \t]*)(static[ \t]+(?:const[ \t]+)?[A-Za-z_][A-Za-z0-9_ \t*]*\[[ \t]*[^\]\n]+[ \t]*\])[ \t]+__aligned\s*\(\s*sizeof\s*\([^()]*\)\s*\)([ \t]*(?:=[ \t]*\{[^;\n]*\})?[ \t]*;)",
+        r"#ifdef _MSC_VER\n\1__declspec(align(8)) \2\3\n#else\n\g<0>\n#endif",
+        content,
+        flags=re.MULTILINE,
+    )
+    content = re.sub(
+        r"^([ \t]*static[ \t]+(?:const[ \t]+)?struct[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*=)[ \t\r\n]*\(\s*struct[ \t]+\2\s*\)[ \t\r\n]*\{",
+        r"\1 {",
+        content,
+        flags=re.MULTILINE,
     )
 
     # 6.3n Rewrite struct timespec = sb.st_atim / sb.st_mtim assignments for DOS struct stat

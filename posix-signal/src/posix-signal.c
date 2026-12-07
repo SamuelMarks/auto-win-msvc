@@ -1,4 +1,5 @@
-#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
+#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
+    defined(__EMSCRIPTEN__)
 /* posix-signal.c - Strict C89 Implementation */
 
 /* clang-format off */
@@ -854,6 +855,26 @@ int posix_signal_killpg(pid_t pgrp, int sig) {
     return -1;
   }
   errno = ENOSYS;
+  return -1;
+}
+
+#elif defined(__EMSCRIPTEN__)
+
+#include <errno.h>
+#include <signal.h>
+#include <stddef.h>
+
+/**
+ * @brief Temporarily replaces the signal mask and suspends until a signal.
+ * @param[in] mask Pointer to the temporary signal mask.
+ * @return Always -1 with errno set to EINVAL or EINTR on Emscripten.
+ */
+int sigsuspend(const sigset_t *mask) {
+  if (mask == NULL) {
+    errno = EINVAL;
+    return -1;
+  }
+  errno = EINTR;
   return -1;
 }
 

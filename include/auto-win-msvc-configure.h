@@ -149,7 +149,7 @@ void _ReadWriteBarrier(void);
 #endif
 #endif
 #include <stdlib.h>
-#if defined(_MSC_VER) || defined(__WATCOMC__)
+#if defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__)
 #ifdef itoa
 #undef itoa
 #endif
@@ -278,7 +278,7 @@ typedef uint32_t uintptr_t;
 #endif
 #endif /* _MSC_VER || _WIN32 */
 
-#if defined(_MSC_VER) || defined(__clang__) || defined(__WATCOMC__) || defined(__DOS__) || defined(__MSDOS__)
+#if defined(_MSC_VER) || defined(_WIN32) || defined(__clang__) || defined(__WATCOMC__) || defined(__DOS__) || defined(__MSDOS__)
 #ifndef BB_GLOBAL_CONST
 #define BB_GLOBAL_CONST
 #endif
@@ -304,6 +304,8 @@ typedef uint32_t uintptr_t;
 #include <posix-strings.h>
 struct mntent;
 extern struct mntent *find_mount_point(const char *name, int subdir_too);
+#elif defined(__EMSCRIPTEN__) || defined(__CYGWIN__)
+#include <sys/sysinfo.h>
 #endif
 #include <unistd.h>
 #undef mktemp
@@ -384,6 +386,26 @@ static __inline void awm_bb_free(void *ptr) {
     }
     free(ptr);
 }
+#if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
+#if defined(__has_include)
+#if __has_include(<malloc.h>)
+#include <malloc.h>
+#endif
+#elif defined(__linux__) || defined(__CYGWIN__) || defined(__GLIBC__)
+#include <malloc.h>
+#endif
+#endif
+#if defined(__EMSCRIPTEN__)
+/**
+ * @brief Stubs glibc malloc_trim on Emscripten where M_TRIM_THRESHOLD is defined without malloc_trim.
+ * @param[in] pad Free bytes to retain at top of heap.
+ * @return Always 0.
+ */
+static __inline int malloc_trim(size_t pad) {
+    (void)pad;
+    return 0;
+}
+#endif
 #undef malloc
 #define malloc(sz) awm_bb_malloc(sz)
 #undef realloc
@@ -424,6 +446,7 @@ void __attribute__((weak)) __gcov_dump(void) {}
 #include <sys/sysinfo.h>
 #include <sys/statfs.h>
 #include <mntent.h>
+#include <spawn.h>
 #include <process.h>
 #include <io.h>
 #ifndef mktemp

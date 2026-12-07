@@ -1,7 +1,8 @@
 /* posix-pwdgrp.c - Strict C89 Implementation */
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
     defined(__WATCOMC__) || defined(__DOS__) || defined(__MSDOS__) ||          \
-    defined(__linux__) || defined(__CYGWIN__) || defined(__APPLE__)
+    defined(__linux__) || defined(__CYGWIN__) || defined(__APPLE__) ||         \
+    defined(__EMSCRIPTEN__)
 
 /**
  * @file posix-pwdgrp.c
@@ -337,7 +338,8 @@ static int populate_passwd_record(struct passwd *pwd, uid_t uid,
   pwd->pw_gid = uid;
   pwd->pw_change = 0;
   pwd->pw_expire = 0;
-  pwd->pw_fields = 0;
+  pwd->pw_fields = _PWF_NAME | _PWF_PASSWD | _PWF_UID | _PWF_GID | _PWF_DIR |
+                   _PWF_GECOS | _PWF_SHELL | _PWF_FILES;
   if (copy_string(&buffer, &bufsize, name, &pwd->pw_name) != ERR_NONE) {
     return ERANGE;
   }
@@ -501,7 +503,7 @@ int getgrgid_r(gid_t gid, struct group *grp, char *buffer, size_t bufsize,
     return res;
   }
 
-  if (gid < (gid_t)65536) {
+  if ((unsigned int)gid < 65536U) {
     const char *fb_grp = (gid == 0) ? "root" : "users";
     int r = getgrnam_r(fb_grp, grp, buffer, bufsize, result);
     if (r == 0) {
@@ -716,7 +718,7 @@ int getpwuid_r(uid_t uid, struct passwd *pwd, char *buffer, size_t bufsize,
     return res;
   }
 
-  if (uid < (uid_t)65536) {
+  if ((unsigned int)uid < 65536U) {
     int r = getpwnam_r("root", pwd, buffer, bufsize, result);
     if (r == 0) {
       pwd->pw_uid = uid;
@@ -917,6 +919,32 @@ struct group *getgrgid(gid_t gid) {
   return res;
 }
 
+int getgrouplist(const char *user, gid_t group, gid_t *groups, int *ngroups) {
+  if (user == NULL || ngroups == NULL) {
+    return -1;
+  }
+  if (*ngroups < 1) {
+    *ngroups = 1;
+    return -1;
+  }
+  if (groups != NULL) {
+    groups[0] = group;
+  }
+  *ngroups = 1;
+  return 1;
+}
+
+#elif defined(__EMSCRIPTEN__)
+
+/**
+ * @brief Calculate supplementary group access list on Emscripten.
+ * @param[in] user Username to get groups for.
+ * @param[in] group Primary group ID to include.
+ * @param[out] groups Buffer to store group IDs.
+ * @param[in,out] ngroups Size of groups buffer on input, count of groups on
+ * output.
+ * @return Number of groups on success, or -1 if the buffer was too small.
+ */
 int getgrouplist(const char *user, gid_t group, gid_t *groups, int *ngroups) {
   if (user == NULL || ngroups == NULL) {
     return -1;

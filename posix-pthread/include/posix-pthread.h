@@ -172,7 +172,8 @@ typedef int pid_t;
 typedef int clockid_t;
 #endif
 
-#if !defined(_SCHED_PARAM_DEFINED) && !defined(SCHED_PARAM_DEFINED)
+#if !defined(_SCHED_PARAM_DEFINED) && !defined(SCHED_PARAM_DEFINED) &&         \
+    !defined(_SCHED_H_)
 #define _SCHED_PARAM_DEFINED
 #define SCHED_PARAM_DEFINED
 /** @brief Scheduling parameters structure. */
@@ -501,6 +502,7 @@ int pthread_spin_unlock(pthread_spinlock_t *lock);
 /** @brief Create a cancellation point in the calling thread. */
 void pthread_testcancel(void);
 
+#if !defined(_SCHED_H_)
 /** @brief Get maximum priority value for a scheduling policy. */
 int sched_get_priority_max(int policy);
 /** @brief Get minimum priority value for a scheduling policy. */
@@ -517,6 +519,7 @@ int sched_setparam(pid_t pid, const struct sched_param *param);
 int sched_setscheduler(pid_t pid, int policy, const struct sched_param *param);
 /** @brief Yield processor execution to another ready thread. */
 int sched_yield(void);
+#endif
 
 #if defined(_WIN32)
 #ifndef POSIX_PTHREAD_WINAPI

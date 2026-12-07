@@ -399,6 +399,15 @@ auto_win_msvc_error_t posix_signal_reset(int *out_status);
 #define killpg posix_signal_killpg
 #endif
 
+#elif defined(__EMSCRIPTEN__)
+
+/**
+ * @brief Temporarily replaces the signal mask and suspends until a signal.
+ * @param[in] mask Pointer to the temporary signal mask.
+ * @return Always -1 with errno set to EINVAL or EINTR on Emscripten.
+ */
+int sigsuspend(const sigset_t *mask);
+
 #endif
 
 #ifdef __cplusplus

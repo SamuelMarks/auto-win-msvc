@@ -48,7 +48,11 @@ struct sched_param {
 #endif
 
 #elif defined(__MINGW32__)
+#if !defined(_SCHED_PARAM_DEFINED) && !defined(SCHED_PARAM_DEFINED)
 #include <sched.h>
+#define _SCHED_PARAM_DEFINED
+#define SCHED_PARAM_DEFINED
+#endif
 #include <signal.h>
 #include <sys/types.h>
 

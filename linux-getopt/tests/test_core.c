@@ -1,6 +1,10 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
+#if !defined(_MSC_VER) && !defined(__WATCOMC__)
+#include <unistd.h>
+#endif
+#include <getopt.h>
 #include "greatest.h"
 #include "linux-getopt.h"
 #include <stdio.h>

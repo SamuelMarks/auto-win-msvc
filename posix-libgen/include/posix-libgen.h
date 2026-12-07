@@ -62,6 +62,24 @@ char *posix_basename(char *path);
  */
 char *posix_dirname(char *path);
 
+#if (defined(_WIN32) && !defined(__MINGW32__)) || defined(__DOS__) ||          \
+    defined(__MSDOS__) || defined(__WATCOMC__)
+#undef basename
+/**
+ * @brief Returns the last component of a pathname.
+ * @param path The pathname to parse. This string may be modified.
+ * @return A pointer to the final component of the path.
+ */
+char *basename(char *path);
+
+#undef dirname
+/**
+ * @brief Returns the directory name of a pathname.
+ * @param path The pathname to parse. This string may be modified.
+ * @return A pointer to the parent directory of the path.
+ */
+char *dirname(char *path);
+#elif !defined(__cplusplus)
 #undef basename
 /** @brief POSIX basename macro alias preventing _GNU_SOURCE <string.h> clashes.
  */
@@ -70,6 +88,7 @@ char *posix_dirname(char *path);
 #undef dirname
 /** @brief POSIX dirname macro alias. */
 #define dirname posix_dirname
+#endif
 
 #ifdef __cplusplus
 }

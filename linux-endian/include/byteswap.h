@@ -28,6 +28,9 @@ extern "C" {
 #endif
 
 #if defined(_MSC_VER) || defined(_WIN32)
+#undef bswap_16
+#undef bswap_32
+#undef bswap_64
 #define bswap_16(x) _byteswap_ushort((x))
 #define bswap_32(x) _byteswap_ulong((x))
 #define bswap_64(x) _byteswap_uint64((x))

@@ -11,6 +11,9 @@
 #include <stddef.h>
 #if defined(__WATCOMC__)
 #include <unistd.h>
+#elif !defined(_MSC_VER) && !defined(_WIN32) && !defined(__MSDOS__) &&         \
+    !defined(__DOS__)
+#include <getopt.h>
 #endif
 /* clang-format on */
 
@@ -26,6 +29,7 @@ extern "C" {
  */
 auto_win_msvc_error_t linux_getopt_init(int *out_status);
 
+#if !defined(__GETOPT_LONG_H__)
 #ifndef no_argument
 /** @brief Option does not take an argument. */
 #define no_argument 0
@@ -38,7 +42,12 @@ auto_win_msvc_error_t linux_getopt_init(int *out_status);
 /** @brief Option takes an optional argument. */
 #define optional_argument 2
 #endif
+#endif
 
+#if (defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__) ||           \
+     defined(__MSDOS__) || defined(__DOS__)) &&                                \
+    !defined(__GETOPT_LONG_H__) && !defined(_GETOPT_H_) &&                     \
+    !defined(_GETOPT_H) && !defined(_GETOPT_EXT_H)
 /**
  * @brief Structure describing a long option.
  */
@@ -52,6 +61,7 @@ struct option {
   /** @brief Value to return or store in flag. */
   int val;
 };
+#endif
 
 #if defined(_WIN32) || defined(_MSC_VER) || defined(__DOS__) ||                \
     defined(__MSDOS__) || defined(__WATCOMC__)

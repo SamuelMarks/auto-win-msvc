@@ -577,8 +577,25 @@ TEST test_pwdgrp(void) {
   struct group *gr;
   uid_t uid = 0;
   gid_t gid = 0;
+#if defined(__EMSCRIPTEN__)
+  gid_t glist[2];
+  int ngroups = 2;
+#endif
 
   ASSERT_EQ(0, dummy_posix_pwdgrp());
+
+#if defined(__EMSCRIPTEN__)
+  ASSERT_EQ(-1, getgrouplist(NULL, (gid_t)10, glist, &ngroups));
+  ASSERT_EQ(-1, getgrouplist("root", (gid_t)10, glist, NULL));
+  ngroups = 0;
+  ASSERT_EQ(-1, getgrouplist("root", (gid_t)10, glist, &ngroups));
+  ASSERT_EQ(1, ngroups);
+  ngroups = 2;
+  ASSERT_EQ(1, getgrouplist("root", (gid_t)10, NULL, &ngroups));
+  ngroups = 2;
+  ASSERT_EQ(1, getgrouplist("root", (gid_t)10, glist, &ngroups));
+  ASSERT_EQ((gid_t)10, glist[0]);
+#endif
 
   setpwent();
   pw = getpwent();
@@ -643,6 +660,23 @@ TEST test_pwdgrp(void) {
   ASSERT_EQ(0, pwcache_userdb(NULL, NULL, NULL, NULL));
   ASSERT_EQ(0, pwcache_groupdb(NULL, NULL, NULL, NULL));
 #endif
+
+  ASSERT_EQ('_', _PASSWORD_EFMT1);
+  ASSERT_EQ(128, _PASSWORD_LEN);
+  ASSERT_EQ(0x0001, _PWF_NAME);
+  ASSERT_EQ(0x0002, _PWF_PASSWD);
+  ASSERT_EQ(0x0004, _PWF_UID);
+  ASSERT_EQ(0x0008, _PWF_GID);
+  ASSERT_EQ(0x0010, _PWF_CHANGE);
+  ASSERT_EQ(0x0020, _PWF_CLASS);
+  ASSERT_EQ(0x0040, _PWF_GECOS);
+  ASSERT_EQ(0x0080, _PWF_DIR);
+  ASSERT_EQ(0x0100, _PWF_SHELL);
+  ASSERT_EQ(0x0200, _PWF_EXPIRE);
+  ASSERT_EQ(0x3000, _PWF_SOURCE);
+  ASSERT_EQ(0x1000, _PWF_FILES);
+  ASSERT_EQ(0x2000, _PWF_NIS);
+  ASSERT_EQ(0x3000, _PWF_HESIOD);
 
   PASS();
 }

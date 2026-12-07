@@ -456,6 +456,23 @@ void f(void) {
         self.assertIn("/*c1 = (struct cand){ .x = 1 }; - commented desig */", res)
         self.assertIn("memset(&(clist[1]), 0, sizeof(clist[1]));", res)
 
+    def test_freebsd_postfix_aligned_and_multiline_static_clit(self):
+        """Verify postfix __aligned(sizeof(...)) arrays and multiline static struct compound literals lower for cl.exe."""
+        src = (
+            "static const struct diff_algo_config myers_div =\n"
+            "\t(struct diff_algo_config){\n"
+            "\t.impl = 0,\n"
+            "};\n"
+            "void f(void) {\n"
+            "\tstatic char buf[1024] __aligned(sizeof(void *));\n"
+            "\t(void)buf;\n"
+            "}\n"
+        )
+        res = transform_sources._transform_freebsd_c99_c11(src)
+        self.assertIn("static const struct diff_algo_config myers_div = {", res)
+        self.assertNotIn("(struct diff_algo_config){", res)
+        self.assertIn("__declspec(align(8)) static char buf[1024];", res)
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

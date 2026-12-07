@@ -1549,14 +1549,13 @@ int sync_file_range(intptr_t fd, off_t offset, off_t nbytes,
 #elif defined(__APPLE__) && !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) ||            \
     !defined(__linux__) && !defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
 /** @brief Synchronizes a file segment with disk storage (fallback). */
-int sync_file_range(intptr_t fd, off_t offset, off_t nbytes,
-                    unsigned int flags) {
+int sync_file_range(int fd, off_t offset, off_t nbytes, unsigned int flags) {
   (void)flags;
   if (offset < 0 || nbytes < 0) {
     errno = EINVAL;
     return -1;
   }
-  return fsync((int)fd);
+  return fsync(fd);
 }
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
