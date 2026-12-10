@@ -116,6 +116,7 @@ auto_win_msvc_error_t posix_strings_get_info(int *out_available) {
   *out_available = 1;
   return AUTO_WIN_MSVC_SUCCESS;
 }
+#endif
 
 /** @brief Copies src to dest, returning pointer to '\0'. */
 char *posix_stpcpy(char *dest, const char *src) {
@@ -160,7 +161,6 @@ char *posix_strchrnul(const char *s, int c) {
   u.in = s + offset;
   return u.out;
 }
-#endif
 
 /** @brief Copies n bytes from src to dest, returning pointer to byte following
  * last written byte. */
@@ -187,6 +187,40 @@ void *posix_memrchr(const void *s, int c, size_t n) {
   }
   return NULL;
 }
+
+#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
+    defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
+/** @brief Locates the first occurrence of byte sequence needle in haystack. */
+void *posix_memmem(const void *haystack, size_t haystacklen, const void *needle,
+                   size_t needlelen) {
+  const unsigned char *h;
+  const unsigned char *n;
+  size_t i;
+  size_t limit;
+  union {
+    const void *in;
+    void *out;
+  } u;
+
+  if (needlelen == 0U) {
+    u.in = haystack;
+    return u.out;
+  }
+  if (haystack == NULL || needle == NULL || haystacklen < needlelen) {
+    return NULL;
+  }
+  h = (const unsigned char *)haystack;
+  n = (const unsigned char *)needle;
+  limit = haystacklen - needlelen;
+  for (i = 0U; i <= limit; i++) {
+    if (h[i] == n[0] && memcmp(h + i, n, needlelen) == 0) {
+      u.in = (const void *)(h + i);
+      return u.out;
+    }
+  }
+  return NULL;
+}
+#endif
 
 /** @brief Returns description string for signal number. */
 char *posix_strsignal(int sig) {
@@ -307,6 +341,18 @@ char *strsignal(int sig) { return posix_strsignal(sig); }
 /** @brief ABI wrapper for strtok_r on Windows. */
 char *strtok_r(char *str, const char *delim, char **saveptr) {
   return strtok_s(str, delim, saveptr);
+}
+#endif
+
+#if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
+    defined(__DOS__)
+#undef memmem
+/** @brief ABI wrapper for memmem on Windows and DOS. */
+void *memmem(const void *haystack, size_t haystacklen, const void *needle,
+             size_t needlelen);
+void *memmem(const void *haystack, size_t haystacklen, const void *needle,
+             size_t needlelen) {
+  return posix_memmem(haystack, haystacklen, needle, needlelen);
 }
 #endif
 

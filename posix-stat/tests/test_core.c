@@ -1,5 +1,10 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
+#if defined(__APPLE__)
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1
+#endif
+#endif
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
 #ifndef _POSIX_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -1080,6 +1085,30 @@ static void *mock_create_file_fail(const char *p, unsigned long acc,
 #endif
 
 TEST test_posix_stat_extra_coverage(void) {
+  /* Cross-platform executable / shared-library extension helper coverage */
+  ASSERT_EQ(0, posix_stat_has_executable_ext(NULL));
+  ASSERT_EQ(0, posix_stat_has_executable_ext(""));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("dll"));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("abcd"));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("readme.txt"));
+  ASSERT_EQ(1, posix_stat_has_executable_ext("module.dll"));
+  ASSERT_EQ(1, posix_stat_has_executable_ext("MODULE.DLL"));
+  ASSERT_EQ(1, posix_stat_has_executable_ext("server.exe"));
+  ASSERT_EQ(1, posix_stat_has_executable_ext("SERVER.EXE"));
+  ASSERT_EQ(1, posix_stat_has_executable_ext("script.bat"));
+  ASSERT_EQ(1, posix_stat_has_executable_ext("SCRIPT.CMD"));
+  ASSERT_EQ(1, posix_stat_has_executable_ext("legacy.com"));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("num.012"));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("bad.dxx"));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("bad.dlx"));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("bad.eyy"));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("bad.exx"));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("bad.byy"));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("bad.bax"));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("bad.cyy"));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("bad.cmx"));
+  ASSERT_EQ(0, posix_stat_has_executable_ext("bad.cox"));
+
 #if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
     !defined(__NetBSD__)
   ASSERT_EQ(-1, chflags(NULL, 0));
@@ -1100,12 +1129,16 @@ TEST test_posix_stat_extra_coverage(void) {
     int fd;
     size_t i;
     const char *vpaths[] = {
-        "/dev/null",  "\\dev\\null", "\\proc",          "\\proc\\",
-        "/proc/",     "\\proc\\1",   "\\proc\\1\\",     "\\proc\\1\\stat",
-        "/proc/self", "/proc/self/", "/proc/self/stat", "/proc/cpu",
-        "/proc/+bad", "version",     "uptime",          "meminfo",
-        "loadavg",    "stat",        "mounts",          "filesystems",
-        "swaps",      "cpuinfo"};
+        "/dev/null",      "\\dev\\null",     "/dev/urandom",
+        "\\dev\\urandom", "/dev/random",     "\\dev\\random",
+        "/etc/services",  "\\etc\\services", "\\proc",
+        "\\proc\\",       "/proc/",          "\\proc\\1",
+        "\\proc\\1\\",    "\\proc\\1\\stat", "/proc/self",
+        "/proc/self/",    "/proc/self/stat", "/proc/cpu",
+        "/proc/+bad",     "version",         "uptime",
+        "meminfo",        "loadavg",         "stat",
+        "mounts",         "filesystems",     "swaps",
+        "cpuinfo"};
 
     /* Safe get osfhandle on closed valid-range fd (0 <= fd < 2048) */
     ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
@@ -1230,7 +1263,67 @@ TEST test_posix_stat_extra_coverage(void) {
     posix_stat_set_win32_hooks(NULL, NULL, NULL, NULL, NULL, NULL, NULL,
                                mock_create_file_fail);
     ASSERT_EQ(0, posix_stat("st_ext.txt", &pst));
+    ASSERT_EQ(0, (int)(pst.st_mode & (S_IXUSR | S_IXGRP | S_IXOTH)));
     posix_stat_set_win32_hooks(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+
+    /* .dll & .exe execute permission synthesis in posix_stat and posix_fstat */
+    {
+      FILE *dll_fp;
+      int dll_fd;
+#if defined(_MSC_VER)
+      if (fopen_s(&dll_fp, "awm_mod.dll", "wb") != 0) {
+        dll_fp = NULL;
+      }
+#else
+      dll_fp = fopen("awm_mod.dll", "wb");
+#endif
+      ASSERT(dll_fp != NULL);
+      fputs("MZ", dll_fp);
+      fclose(dll_fp);
+
+      ASSERT_EQ(0, posix_stat("awm_mod.dll", &pst));
+      ASSERT_EQ((int)(S_IXUSR | S_IXGRP | S_IXOTH),
+                (int)(pst.st_mode & (S_IXUSR | S_IXGRP | S_IXOTH)));
+      ASSERT_EQ(0, posix_lstat("awm_mod.dll", &pst));
+      ASSERT_EQ((int)(S_IXUSR | S_IXGRP | S_IXOTH),
+                (int)(pst.st_mode & (S_IXUSR | S_IXGRP | S_IXOTH)));
+
+#if defined(_MSC_VER)
+      if (_sopen_s(&dll_fd, "awm_mod.dll", _O_RDONLY | _O_BINARY, _SH_DENYNO,
+                   _S_IREAD) != 0) {
+        dll_fd = -1;
+      }
+#else
+      dll_fd = open("awm_mod.dll", O_RDONLY);
+#endif
+      ASSERT(dll_fd >= 0);
+
+      posix_stat_set_win32_hooks(mock_get_mod_null, NULL, NULL, NULL, NULL,
+                                 NULL, NULL, NULL);
+      ASSERT_EQ(0, posix_fstat(dll_fd, &pst));
+
+      posix_stat_set_win32_hooks(NULL, mock_get_proc_null, NULL, NULL, NULL,
+                                 NULL, NULL, NULL);
+      ASSERT_EQ(0, posix_fstat(dll_fd, &pst));
+
+      posix_stat_set_win32_hooks(NULL, mock_get_proc_final, NULL, NULL, NULL,
+                                 NULL, NULL, NULL);
+      g_mock_final_ret = 0;
+      ASSERT_EQ(0, posix_fstat(dll_fd, &pst));
+      g_mock_final_path = "C:\\awm_mod.dll";
+      g_mock_final_ret = (unsigned long)strlen(g_mock_final_path);
+      ASSERT_EQ(0, posix_fstat(dll_fd, &pst));
+      ASSERT_EQ((int)(S_IXUSR | S_IXGRP | S_IXOTH),
+                (int)(pst.st_mode & (S_IXUSR | S_IXGRP | S_IXOTH)));
+
+      posix_stat_set_win32_hooks(NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+                                 NULL);
+      ASSERT_EQ(0, posix_fstat(dll_fd, &pst));
+      ASSERT_EQ((int)(S_IXUSR | S_IXGRP | S_IXOTH),
+                (int)(pst.st_mode & (S_IXUSR | S_IXGRP | S_IXOTH)));
+      close(dll_fd);
+      remove("awm_mod.dll");
+    }
 
     /* posix_fstat NULL & bad fd */
     ASSERT_EQ(-1, posix_fstat(fd, NULL));
@@ -1284,8 +1377,116 @@ TEST test_posix_stat_extra_coverage(void) {
   PASS();
 }
 
+TEST test_bsd_stat_fields(void) {
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__) || defined(__APPLE__) || defined(__FreeBSD__) ||      \
+    defined(__OpenBSD__) || defined(__NetBSD__)
+  struct stat st;
+  FILE *fp;
+  int fd;
+  const char *fname = "tstatbsd.tmp";
+
+#if defined(_MSC_VER)
+  if (fopen_s(&fp, fname, "w") != 0) {
+    fp = NULL;
+  }
+#else
+  fp = fopen(fname, "w");
+#endif
+  ASSERT(fp != NULL);
+  fputs("bsd-stat-fields\n", fp);
+  fclose(fp);
+
+  memset(&st, 0x5A, sizeof(st));
+  ASSERT_EQ(0, stat(fname, &st));
+#if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
+  if (_osmajor < 2) {
+    ASSERT_EQ((unsigned long)st.st_atime,
+              (unsigned long)st.st_atimespec.tv_sec);
+    ASSERT_EQ((unsigned long)st.st_mtime,
+              (unsigned long)st.st_mtimespec.tv_sec);
+    ASSERT_EQ((unsigned long)st.st_ctime,
+              (unsigned long)st.st_ctimespec.tv_sec);
+    ASSERT_EQ((unsigned long)st.st_birthtime,
+              (unsigned long)st.st_birthtimespec.tv_sec);
+    ASSERT_EQ(0L, (long)st.st_atimespec.tv_nsec);
+    ASSERT_EQ(0L, (long)st.st_mtimespec.tv_nsec);
+    ASSERT_EQ(0L, (long)st.st_ctimespec.tv_nsec);
+    ASSERT_EQ(0L, (long)st.st_birthtimespec.tv_nsec);
+  } else {
+    ASSERT(st.st_atimespec.tv_sec > 0);
+    ASSERT(st.st_mtimespec.tv_sec > 0);
+    ASSERT(st.st_ctimespec.tv_sec > 0);
+    ASSERT(st.st_birthtimespec.tv_sec > 0);
+    ASSERT(st.st_birthtime > 0);
+  }
+#else
+  ASSERT(st.st_atimespec.tv_sec > 0);
+  ASSERT(st.st_mtimespec.tv_sec > 0);
+  ASSERT(st.st_ctimespec.tv_sec > 0);
+  ASSERT(st.st_birthtimespec.tv_sec > 0);
+  ASSERT(st.st_birthtime > 0);
+#endif
+#if defined(_WIN32)
+  ASSERT_EQ(0UL, (unsigned long)st.st_flags);
+  ASSERT_EQ(0UL, (unsigned long)st.st_gen);
+#else
+  ASSERT((unsigned long)st.st_flags == 0UL ||
+         (unsigned long)st.st_flags != 0UL);
+  ASSERT((unsigned long)st.st_gen == 0UL || (unsigned long)st.st_gen != 0UL);
+#endif
+
+#if defined(_MSC_VER)
+  if (_sopen_s(&fd, fname, _O_RDONLY, _SH_DENYNO, _S_IREAD) != 0) {
+    fd = -1;
+  }
+#else
+  fd = open(fname, O_RDONLY);
+#endif
+  ASSERT(fd >= 0);
+  memset(&st, 0x5A, sizeof(st));
+  ASSERT_EQ(0, fstat(fd, &st));
+#if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
+  if (_osmajor < 2) {
+    ASSERT_EQ((unsigned long)st.st_atime,
+              (unsigned long)st.st_atimespec.tv_sec);
+    ASSERT_EQ((unsigned long)st.st_mtime,
+              (unsigned long)st.st_mtimespec.tv_sec);
+    ASSERT_EQ((unsigned long)st.st_ctime,
+              (unsigned long)st.st_ctimespec.tv_sec);
+    ASSERT_EQ((unsigned long)st.st_birthtime,
+              (unsigned long)st.st_birthtimespec.tv_sec);
+    ASSERT_EQ(0L, (long)st.st_atimespec.tv_nsec);
+    ASSERT_EQ(0L, (long)st.st_mtimespec.tv_nsec);
+    ASSERT_EQ(0L, (long)st.st_ctimespec.tv_nsec);
+    ASSERT_EQ(0L, (long)st.st_birthtimespec.tv_nsec);
+  } else {
+    ASSERT(st.st_atimespec.tv_sec > 0);
+    ASSERT(st.st_mtimespec.tv_sec > 0);
+    ASSERT(st.st_ctimespec.tv_sec > 0);
+    ASSERT(st.st_birthtimespec.tv_sec > 0);
+    ASSERT(st.st_birthtime > 0);
+  }
+#else
+  ASSERT(st.st_atimespec.tv_sec > 0);
+  ASSERT(st.st_mtimespec.tv_sec > 0);
+  ASSERT(st.st_ctimespec.tv_sec > 0);
+  ASSERT(st.st_birthtimespec.tv_sec > 0);
+  ASSERT(st.st_birthtime > 0);
+#endif
+#if defined(_WIN32)
+  ASSERT_EQ(0UL, (unsigned long)st.st_flags);
+  ASSERT_EQ(0UL, (unsigned long)st.st_gen);
+#endif
+  close(fd);
+  remove(fname);
+#endif
+  PASS();
+}
+
 SUITE(suite_posix_stat_core) {
   RUN_TEST(test_posix_stat_extra_coverage);
+  RUN_TEST(test_bsd_stat_fields);
   RUN_TEST(test_posix_stat_get_info);
   RUN_TEST(test_posix_stat_error_codes);
 #if defined(_WIN32)

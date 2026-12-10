@@ -17,7 +17,7 @@
 #include "auto-win-msvc-error.h"
 #include <signal.h>
 #include <stddef.h>
-#if defined(__MINGW32__) || defined(__WATCOMC__)
+#if !defined(_WIN32) || defined(__MINGW32__) || defined(__WATCOMC__)
 #include <sys/types.h>
 #endif
 #include "posix-signal-ext.h"
@@ -46,6 +46,32 @@ auto_win_msvc_error_t posix_signal_init(int *out_status);
 
 #if defined(_MSC_VER) && !defined(__clang__)
 #define POSIX_SIGNAL_MSVC 1
+#endif
+
+#ifndef POSIX_SIG_ATOMIC_T_DEFINED
+#define POSIX_SIG_ATOMIC_T_DEFINED 1
+#if defined(_WIN64)
+/** @brief Width-safe atomic signal integer type (>= sizeof(pid_t) on 64-bit
+ * Windows). */
+typedef __int64 posix_sig_atomic_t;
+#elif defined(_WIN32) || defined(_MSC_VER) || defined(__WATCOMC__) ||          \
+    defined(__MSDOS__) || defined(__DOS__)
+/** @brief Width-safe atomic signal integer type (>= sizeof(pid_t) on 32-bit
+ * Windows and DOS). */
+typedef long posix_sig_atomic_t;
+#else
+/** @brief Width-safe atomic signal integer type (>= sizeof(pid_t) on POSIX). */
+typedef long posix_sig_atomic_t;
+#endif
+#endif
+
+#if (defined(POSIX_SIGNAL_MSVC) || defined(_WIN32) || defined(_MSC_VER) ||     \
+     defined(__MSDOS__) || defined(__DOS__) || defined(__WATCOMC__)) &&        \
+    !defined(AUTO_WIN_MSVC_NO_SIG_ATOMIC_MACRO) && !defined(__cplusplus)
+#undef sig_atomic_t
+/** @brief Widen sig_atomic_t to posix_sig_atomic_t so sizeof(sig_atomic_t) >=
+ * sizeof(pid_t). */
+#define sig_atomic_t posix_sig_atomic_t
 #endif
 
 #if defined(POSIX_SIGNAL_MSVC) || defined(_WIN32) || defined(__MSDOS__) ||     \

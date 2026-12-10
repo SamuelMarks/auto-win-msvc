@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@master
-      - name: Verify PATCH_COMMAND files exist and are tracked
+      - name: Verify zero .patch, .diff, and zero-patch hygiene
         run: python3 scripts/check_patches.py
 
   ci:

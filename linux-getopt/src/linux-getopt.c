@@ -101,9 +101,13 @@ int linux_getopt(int argc, char *const argv[], const char *optstring) {
   return c;
 }
 
-/** @brief Portable implementation of getopt_long. */
-int linux_getopt_long(int argc, char *const argv[], const char *optstring,
-                      const struct option *longopts, int *longindex) {
+static int linux_getopt_long_internal(int argc, char *const argv[],
+                                      const char *optstring,
+                                      const struct option *longopts,
+                                      int *longindex, int long_only) {
+  int is_double_dash;
+  int try_long;
+
   if (linux_optind == 0) {
     linux_optind = 1;
     nextchar = NULL;
@@ -116,10 +120,16 @@ int linux_getopt_long(int argc, char *const argv[], const char *optstring,
     return -1;
   }
 
-  if (argv[linux_optind][1] == '-' && argv[linux_optind][2] != '\0') {
-    char *name = argv[linux_optind] + 2;
+  is_double_dash =
+      (argv[linux_optind][1] == '-' && argv[linux_optind][2] != '\0');
+  try_long = is_double_dash || (long_only && argv[linux_optind][1] != '-' &&
+                                argv[linux_optind][1] != '\0');
+
+  if (try_long && longopts != NULL) {
+    char *name = argv[linux_optind] + (is_double_dash ? 2 : 1);
     char *has_eq = strchr(name, '=');
     size_t namelen = has_eq ? (size_t)(has_eq - name) : strlen(name);
+    const char *dash_prefix = is_double_dash ? "--" : "-";
     int i;
 
     for (i = 0; longopts[i].name != NULL; i++) {
@@ -135,8 +145,8 @@ int linux_getopt_long(int argc, char *const argv[], const char *optstring,
             linux_optarg = argv[++linux_optind];
           } else {
             if (linux_opterr)
-              fprintf(stderr, "option '--%s' requires an argument\n",
-                      longopts[i].name);
+              fprintf(stderr, "option '%s%s' requires an argument\n",
+                      dash_prefix, longopts[i].name);
             return '?';
           }
         } else if (longopts[i].has_arg == optional_argument) {
@@ -148,8 +158,8 @@ int linux_getopt_long(int argc, char *const argv[], const char *optstring,
         } else {
           if (has_eq) {
             if (linux_opterr)
-              fprintf(stderr, "option '--%s' doesn't allow an argument\n",
-                      longopts[i].name);
+              fprintf(stderr, "option '%s%s' doesn't allow an argument\n",
+                      dash_prefix, longopts[i].name);
             return '?';
           }
           linux_optarg = NULL;
@@ -165,14 +175,30 @@ int linux_getopt_long(int argc, char *const argv[], const char *optstring,
       }
     }
 
-    if (linux_opterr)
-      fprintf(stderr, "unrecognized option '%s'\n", argv[linux_optind]);
-    linux_optopt = '?';
-    linux_optind++;
-    return '?';
+    if (is_double_dash) {
+      if (linux_opterr)
+        fprintf(stderr, "unrecognized option '%s'\n", argv[linux_optind]);
+      linux_optopt = '?';
+      linux_optind++;
+      return '?';
+    }
   }
 
   return linux_getopt(argc, argv, optstring);
+}
+
+/** @brief Portable implementation of getopt_long. */
+int linux_getopt_long(int argc, char *const argv[], const char *optstring,
+                      const struct option *longopts, int *longindex) {
+  return linux_getopt_long_internal(argc, argv, optstring, longopts, longindex,
+                                    0);
+}
+
+/** @brief Portable implementation of getopt_long_only. */
+int linux_getopt_long_only(int argc, char *const argv[], const char *optstring,
+                           const struct option *longopts, int *longindex) {
+  return linux_getopt_long_internal(argc, argv, optstring, longopts, longindex,
+                                    1);
 }
 
 #if defined(_WIN32) || defined(_MSC_VER) || defined(__DOS__) ||                \
@@ -203,6 +229,22 @@ int getopt_long(int argc, char *const argv[], const char *optstring,
     nextchar = NULL;
   }
   res = linux_getopt_long(argc, argv, optstring, longopts, longindex);
+  optarg = linux_optarg;
+  optind = linux_optind;
+  opterr = linux_opterr;
+  optopt = linux_optopt;
+  return res;
+}
+
+/** @brief GNU getopt_long_only wrapper synchronizing global state. */
+int getopt_long_only(int argc, char *const argv[], const char *optstring,
+                     const struct option *longopts, int *longindex) {
+  int res;
+  if (optind != linux_optind) {
+    linux_optind = optind;
+    nextchar = NULL;
+  }
+  res = linux_getopt_long_only(argc, argv, optstring, longopts, longindex);
   optarg = linux_optarg;
   optind = linux_optind;
   opterr = linux_opterr;

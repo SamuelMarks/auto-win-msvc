@@ -74,6 +74,41 @@ typedef unsigned short mode_t;
 #ifndef O_NOCTTY
 #define O_NOCTTY 0
 #endif
+#ifndef O_ACCMODE
+#define O_ACCMODE 3
+#endif
+#ifndef O_NOATIME
+#define O_NOATIME 0
+#endif
+#ifndef F_GETLK
+#define F_GETLK 5
+#endif
+#ifndef F_SETLK
+#define F_SETLK 6
+#endif
+#ifndef F_SETLKW
+#define F_SETLKW 7
+#endif
+#ifndef F_RDLCK
+#define F_RDLCK 1
+#endif
+#ifndef F_WRLCK
+#define F_WRLCK 2
+#endif
+#ifndef F_UNLCK
+#define F_UNLCK 3
+#endif
+#ifndef _FLOCK_DEFINED
+#define _FLOCK_DEFINED
+/** @brief Advisory file record lock descriptor structure. */
+struct flock {
+  short l_type;   /**< Lock type: F_RDLCK, F_WRLCK, or F_UNLCK. */
+  short l_whence; /**< Starting offset base: SEEK_SET, SEEK_CUR, or SEEK_END. */
+  off_t l_start;  /**< Relative starting byte offset. */
+  off_t l_len;    /**< Number of bytes to lock (0 means until EOF). */
+  pid_t l_pid;    /**< Process ID holding the blocking lock. */
+};
+#endif
 #endif
 #if defined(_WIN32)
 #ifndef creat

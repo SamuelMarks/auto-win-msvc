@@ -130,6 +130,14 @@ struct termios {
 #define NOFLSH 0000200 /**< Disable flush after interrupt or quit */
 #define TOSTOP 0000400 /**< Send SIGTTOU for background output */
 #define IEXTEN 0001000 /**< Enable extended functions */
+#ifndef ECHOCTL
+/** @brief Echo control characters other than TAB, NL, START, STOP as ^X. */
+#define ECHOCTL 0002000
+#endif
+#ifndef ECHOKE
+/** @brief Visual erase for line kill. */
+#define ECHOKE 0004000
+#endif
 
 /* c_cc characters */
 #define VEOF 0      /**< EOF character */
@@ -213,6 +221,14 @@ int cfsetispeed(struct termios *termios_p, speed_t speed);
  * @return 0 on success, -1 on failure.
  */
 int cfsetospeed(struct termios *termios_p, speed_t speed);
+
+/**
+ * @brief Set both input and output baud rates.
+ * @param termios_p Pointer to termios structure.
+ * @param speed Speed to set for both c_ispeed and c_ospeed.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int cfsetspeed(struct termios *termios_p, speed_t speed);
 
 /**
  * @brief Wait for all output to be transmitted.

@@ -59,15 +59,21 @@ auto_win_msvc_error_t mocked_posix_sys_resource_get_info(int *out_available);
 int mocked_posix_getrusage(int who, struct rusage *usage);
 int mocked_posix_getrlimit(int resource, struct rlimit *rlp);
 int mocked_posix_setrlimit(int resource, const struct rlimit *rlp);
+int mocked_posix_getpriority(int which, int who);
+int mocked_posix_setpriority(int which, int who, int prio);
 #define posix_sys_resource_get_info mocked_posix_sys_resource_get_info
 #define posix_getrusage mocked_posix_getrusage
 #define posix_getrlimit mocked_posix_getrlimit
 #define posix_setrlimit mocked_posix_setrlimit
+#define posix_getpriority mocked_posix_getpriority
+#define posix_setpriority mocked_posix_setpriority
 #include "../src/posix-sys-resource.c"
 #undef posix_sys_resource_get_info
 #undef posix_getrusage
 #undef posix_getrlimit
 #undef posix_setrlimit
+#undef posix_getpriority
+#undef posix_setpriority
 #ifndef getrusage
 #define getrusage posix_getrusage
 #endif
@@ -198,9 +204,72 @@ TEST test_posix_setrlimit(void) {
   PASS();
 }
 
+TEST test_posix_priority(void) {
+  errno = 0;
+  ASSERT_EQ(-1, posix_getpriority(999, 0));
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  ASSERT_EQ(-1, posix_getpriority(PRIO_PROCESS, -1));
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  ASSERT_EQ(-1, posix_getpriority(PRIO_PGRP, -1));
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  ASSERT_EQ(-1, posix_getpriority(PRIO_USER, -1));
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  ASSERT_EQ(-1, posix_setpriority(999, 0, 0));
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  ASSERT_EQ(-1, posix_setpriority(PRIO_PROCESS, -1, 0));
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  ASSERT_EQ(-1, posix_setpriority(PRIO_PGRP, -1, 0));
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  ASSERT_EQ(-1, posix_setpriority(PRIO_USER, -1, 0));
+  ASSERT_EQ(EINVAL, errno);
+
+  ASSERT_EQ(0, posix_setpriority(PRIO_PROCESS, 0, 5));
+  ASSERT_EQ(5, posix_getpriority(PRIO_PROCESS, 0));
+  ASSERT_EQ(5, posix_getpriority(PRIO_PGRP, 0));
+  ASSERT_EQ(5, posix_getpriority(PRIO_USER, 0));
+
+  ASSERT_EQ(0, posix_setpriority(PRIO_PGRP, 0, -50));
+  ASSERT_EQ(-20, posix_getpriority(PRIO_PGRP, 0));
+
+  ASSERT_EQ(0, posix_setpriority(PRIO_USER, 0, 50));
+  ASSERT_EQ(19, posix_getpriority(PRIO_USER, 0));
+
+  ASSERT_EQ(0, posix_setpriority(PRIO_PROCESS, 0, 0));
+  ASSERT_EQ(0, posix_getpriority(PRIO_PROCESS, 0));
+
+#if defined(_MSC_VER) || defined(_WIN32)
+  ASSERT_EQ(-1, mocked_posix_getpriority(999, 0));
+  ASSERT_EQ(-1, mocked_posix_getpriority(PRIO_PROCESS, -1));
+  ASSERT_EQ(-1, mocked_posix_getpriority(PRIO_PGRP, -1));
+  ASSERT_EQ(-1, mocked_posix_getpriority(PRIO_USER, -1));
+  ASSERT_EQ(-1, mocked_posix_setpriority(999, 0, 0));
+  ASSERT_EQ(-1, mocked_posix_setpriority(PRIO_PROCESS, -1, 0));
+  ASSERT_EQ(-1, mocked_posix_setpriority(PRIO_PGRP, -1, 0));
+  ASSERT_EQ(-1, mocked_posix_setpriority(PRIO_USER, -1, 0));
+  ASSERT_EQ(0, mocked_posix_setpriority(PRIO_PROCESS, 0, -50));
+  ASSERT_EQ(-20, mocked_posix_getpriority(PRIO_PGRP, 0));
+  ASSERT_EQ(0, mocked_posix_setpriority(PRIO_PGRP, 0, 5));
+  ASSERT_EQ(0, mocked_posix_setpriority(PRIO_USER, 0, 50));
+  ASSERT_EQ(19, mocked_posix_getpriority(PRIO_USER, 0));
+  ASSERT_EQ(0, mocked_posix_setpriority(PRIO_PROCESS, 0, 0));
+  ASSERT_EQ(0, mocked_posix_getpriority(PRIO_PROCESS, 0));
+#endif
+
+  PASS();
+}
+
 SUITE(suite_posix_sys_resource_core) {
   RUN_TEST(test_posix_sys_resource_get_info);
   RUN_TEST(test_posix_getrusage);
   RUN_TEST(test_posix_getrlimit);
   RUN_TEST(test_posix_setrlimit);
+  RUN_TEST(test_posix_priority);
 }

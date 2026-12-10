@@ -174,6 +174,17 @@ void *posix_mempcpy(void *dest, const void *src, size_t n);
 void *posix_memrchr(const void *s, int c, size_t n);
 
 /**
+ * @brief Locates the first occurrence of byte sequence needle in haystack.
+ * @param haystack Memory area to search.
+ * @param haystacklen Length in bytes of haystack.
+ * @param needle Byte sequence to search for.
+ * @param needlelen Length in bytes of needle.
+ * @return Pointer to start of first match in haystack, or NULL if not found.
+ */
+void *posix_memmem(const void *haystack, size_t haystacklen, const void *needle,
+                   size_t needlelen);
+
+/**
  * @brief Returns description string for signal number.
  * @param sig Signal number.
  * @return Description string for the signal.
@@ -201,6 +212,10 @@ char *posix_strsignal(int sig);
 #ifndef memrchr
 /** @brief GNU memrchr macro alias. */
 #define memrchr posix_memrchr
+#endif
+#ifndef memmem
+/** @brief GNU/BSD memmem macro alias. */
+#define memmem posix_memmem
 #endif
 #ifndef strsignal
 /** @brief POSIX strsignal macro alias. */

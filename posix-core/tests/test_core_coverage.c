@@ -306,8 +306,117 @@ TEST test_core_posix_branches(void) {
 }
 #endif
 
+/**
+ * @brief Verifies realpath(path, NULL), realpath(path, buf),
+ * pathconf(path, _PC_PATH_MAX), and fpathconf(fd, _PC_PATH_MAX) success and
+ * failure branches across POSIX, Windows, and MS-DOS.
+ */
+TEST test_core_realpath_and_pathconf(void) {
+#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+  static char rbuf[512];
+#elif defined(PATH_MAX)
+  static char rbuf[PATH_MAX + 16];
+#else
+  static char rbuf[4096];
+#endif
+  const char *null_path = NULL;
+  FILE *tmp_fp;
+  char *alloc_res;
+  char *buf_res;
+  long pmax;
+  long fpmax;
+  int fd;
+
+#if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
+  if (_osmajor < 2) {
+    SKIP();
+  }
+#endif
+
+  tmp_fp = fopen("awm_rp.tmp", "wb");
+  ASSERT(tmp_fp != NULL);
+  fputs("ok", tmp_fp);
+  fclose(tmp_fp);
+
+  /* realpath(path, NULL) success */
+  alloc_res = realpath("awm_rp.tmp", NULL);
+  ASSERT(alloc_res != NULL);
+  ASSERT(alloc_res[0] != '\0');
+  free(alloc_res);
+
+  /* realpath(path, buf) success */
+  memset(rbuf, 0, sizeof(rbuf));
+  buf_res = realpath("awm_rp.tmp", rbuf);
+  ASSERT(buf_res == rbuf);
+  ASSERT(rbuf[0] != '\0');
+
+  /* realpath failure branches: NULL -> EINVAL, empty & missing -> ENOENT */
+  errno = 0;
+  ASSERT(realpath(null_path, NULL) == NULL);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  ASSERT(realpath(null_path, rbuf) == NULL);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  ASSERT(realpath("", NULL) == NULL);
+  ASSERT_EQ(ENOENT, errno);
+
+  errno = 0;
+  ASSERT(realpath("", rbuf) == NULL);
+  ASSERT_EQ(ENOENT, errno);
+
+  errno = 0;
+  ASSERT(realpath("no_rp99.tmp", NULL) == NULL);
+  ASSERT_EQ(ENOENT, errno);
+
+  errno = 0;
+  ASSERT(realpath("no_rp99.tmp", rbuf) == NULL);
+  ASSERT_EQ(ENOENT, errno);
+
+  /* pathconf & fpathconf success and failure branches */
+  pmax = pathconf("awm_rp.tmp", _PC_PATH_MAX);
+  ASSERT(pmax >= 260L);
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
+  ASSERT_EQ(260L, pmax);
+  errno = 0;
+  ASSERT_EQ(-1L, pathconf(null_path, _PC_PATH_MAX));
+  ASSERT_EQ(EINVAL, errno);
+#endif
+  errno = 0;
+  ASSERT_EQ(-1L, pathconf("", _PC_PATH_MAX));
+  ASSERT_EQ(ENOENT, errno);
+
+  errno = 0;
+  ASSERT_EQ(-1L, pathconf("awm_rp.tmp", -9999));
+  ASSERT_EQ(EINVAL, errno);
+
+  fd = posix_open("awm_rp.tmp", O_RDONLY);
+  ASSERT(fd >= 0);
+  fpmax = fpathconf(fd, _PC_PATH_MAX);
+  ASSERT(fpmax >= 260L);
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
+  ASSERT_EQ(260L, fpmax);
+#endif
+  errno = 0;
+  ASSERT_EQ(-1L, fpathconf(fd, -9999));
+  ASSERT_EQ(EINVAL, errno);
+  ASSERT_EQ(0, posix_close(fd));
+
+  errno = 0;
+  ASSERT_EQ(-1L, fpathconf(-1, _PC_PATH_MAX));
+  ASSERT_EQ(EBADF, errno);
+
+  remove("awm_rp.tmp");
+  PASS();
+}
+
 SUITE(suite_posix_core_coverage) {
   RUN_TEST(test_core_common_hooks_and_scratch);
+  RUN_TEST(test_core_realpath_and_pathconf);
 #if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
     !defined(__WATCOMC__)
   RUN_TEST(test_core_posix_branches);

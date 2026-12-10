@@ -142,6 +142,36 @@ extern "C" {
 #define NSIG 32
 #endif
 
+/** \brief Child has exited (siginfo_t si_code for SIGCHLD). */
+#ifndef CLD_EXITED
+#define CLD_EXITED 1
+#endif
+
+/** \brief Child was killed by a signal (siginfo_t si_code for SIGCHLD). */
+#ifndef CLD_KILLED
+#define CLD_KILLED 2
+#endif
+
+/** \brief Child terminated abnormally and dumped core. */
+#ifndef CLD_DUMPED
+#define CLD_DUMPED 3
+#endif
+
+/** \brief Traced child has trapped. */
+#ifndef CLD_TRAPPED
+#define CLD_TRAPPED 4
+#endif
+
+/** \brief Child has stopped. */
+#ifndef CLD_STOPPED
+#define CLD_STOPPED 5
+#endif
+
+/** \brief Stopped child has continued. */
+#ifndef CLD_CONTINUED
+#define CLD_CONTINUED 6
+#endif
+
 #endif /* defined(POSIX_SIGNAL_MSVC) || defined(_WIN32) || defined(_MSC_VER)   \
         */
 

@@ -752,6 +752,11 @@ int getgrouplist(const char *user, gid_t group, gid_t *groups, int *ngroups) {
   return 1;
 }
 
+/** @brief Initialize the supplementary group access list on Windows. */
+int initgroups(const char *user, gid_t group) {
+  return posix_initgroups(user, group);
+}
+
 #elif defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
 
 static int s_dos_pw_idx = 0;
@@ -782,6 +787,11 @@ static int fill_dos_passwd(struct passwd *pwd, char *buffer, size_t bufsize,
   pwd->pw_shell = buffer + 16;
   pwd->pw_uid = 0;
   pwd->pw_gid = 0;
+  pwd->pw_change = 0;
+  pwd->pw_class = pwd->pw_passwd + 1;
+  pwd->pw_expire = 0;
+  pwd->pw_fields = _PWF_NAME | _PWF_PASSWD | _PWF_UID | _PWF_GID | _PWF_DIR |
+                   _PWF_GECOS | _PWF_SHELL | _PWF_FILES;
   *result = pwd;
   return 0;
 }
@@ -934,6 +944,11 @@ int getgrouplist(const char *user, gid_t group, gid_t *groups, int *ngroups) {
   return 1;
 }
 
+/** @brief Initialize the supplementary group access list on DOS. */
+int initgroups(const char *user, gid_t group) {
+  return posix_initgroups(user, group);
+}
+
 #elif defined(__EMSCRIPTEN__)
 
 /**
@@ -1069,6 +1084,19 @@ int pwcache_groupdb(int (*a_setgroupent)(int), void (*a_endgrent)(void),
 }
 
 #endif /* !BSD */
+
+#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
+    defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
+/** @brief Portable initgroups stub validating user pointer. */
+int posix_initgroups(const char *user, gid_t group) {
+  (void)group;
+  if (user == NULL) {
+    errno = EINVAL;
+    return -1;
+  }
+  return 0;
+}
+#endif
 
 /**
  * @brief No-op helper preventing empty translation unit warnings.

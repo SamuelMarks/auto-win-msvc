@@ -13,7 +13,8 @@
 #else
 #include <dirent.h>
 #endif
-#if defined(BB_VER) || defined(AUTO_WIN_MSVC_EMULATE_PROCFS)
+#if defined(BB_VER) || defined(AUTO_WIN_MSVC_EMULATE_PROCFS) ||                \
+    defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
 #include "posix-dirent.h"
 #endif
 #else

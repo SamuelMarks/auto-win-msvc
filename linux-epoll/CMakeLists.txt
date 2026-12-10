@@ -90,14 +90,22 @@ endif()
 include(FetchContent)
 
 if(WIN32 AND NOT CYGWIN AND (NOT MSVC OR MSVC_VERSION GREATER_EQUAL 1600))
+    if(NOT COMMAND auto_win_msvc_transform_sources)
+        include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/AutoWinMsvcTransform.cmake")
+    endif()
     FetchContent_Declare(
         wepoll
         URL "https://github.com/piscisaureus/wepoll/archive/refs/tags/v1.5.8.zip"
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-        PATCH_COMMAND ${CMAKE_COMMAND} -DWEPOLL_SOURCE_DIR=<SOURCE_DIR> -P "${CMAKE_CURRENT_SOURCE_DIR}/patch_wepoll.cmake"
     )
     FetchContent_MakeAvailable(wepoll)
-    add_library(wepoll STATIC ${wepoll_SOURCE_DIR}/wepoll.c)
+    auto_win_msvc_transform_sources(
+        OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/wepoll_gen"
+        OUTPUT_VAR WEPOLL_TRANSFORMED_SOURCES
+        SOURCES "${wepoll_SOURCE_DIR}/wepoll.c"
+        INCLUDE_DIRS "${wepoll_SOURCE_DIR}"
+    )
+    add_library(wepoll STATIC ${WEPOLL_TRANSFORMED_SOURCES})
     set_target_properties(wepoll PROPERTIES COMPILE_OPTIONS "")
     set_target_properties(wepoll PROPERTIES DEFINE_SYMBOL "auto_win_msvc_export_lib_EXPORTS")
     set_target_properties(wepoll PROPERTIES C_STANDARD 99)

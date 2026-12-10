@@ -30,6 +30,13 @@
 #undef hstrerror
 #undef herror
 
+#if defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
+static int g_posix_dos_h_errno = 0;
+
+/** @brief Returns pointer to the DOS resolver error status integer. */
+int *posix_dos_h_errno_location(void) { return &g_posix_dos_h_errno; }
+#endif
+
 /**
  * @brief Retrieves information on posix-netdb availability.
  */

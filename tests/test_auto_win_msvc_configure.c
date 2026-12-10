@@ -54,6 +54,14 @@ static void *mock_cfg_realloc(void *ptr, size_t sz);
 #endif
 
 #include "auto-win-msvc-configure.h"
+#if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
+    !defined(__WATCOMC__)
+#include "linux-sys-statfs/include/mntent.h"
+#include "posix-dirent/include/posix-dirent.h"
+#include "posix-poll/include/posix-poll.h"
+#include "posix-stat/include/posix-stat.h"
+#include "posix-strings/include/posix-strings.h"
+#endif
 #include "greatest.h"
 /* clang-format on */
 
@@ -638,6 +646,91 @@ TEST test_cfg_strrchr_slash(void) {
   PASS();
 }
 
+TEST test_cfg_dos_color_and_getenv(void) {
+  ASSERT_EQ(1, auto_win_msvc_dos_should_disable_color(NULL, NULL, NULL));
+  ASSERT_EQ(0, auto_win_msvc_dos_should_disable_color("1", NULL, NULL));
+  ASSERT_EQ(0, auto_win_msvc_dos_should_disable_color("", NULL, NULL));
+  ASSERT_EQ(0, auto_win_msvc_dos_should_disable_color(NULL, "1", NULL));
+  ASSERT_EQ(0, auto_win_msvc_dos_should_disable_color(NULL, NULL, "ansi"));
+  ASSERT_EQ(3, O_ACCMODE);
+  ASSERT_EQ(0, (O_NOATIME & O_ACCMODE));
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+  ASSERT_EQ(1234, __ORDER_LITTLE_ENDIAN__);
+  ASSERT_EQ(4321, __ORDER_BIG_ENDIAN__);
+  ASSERT_EQ(__ORDER_LITTLE_ENDIAN__, __BYTE_ORDER__);
+#endif
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
+  if (1) {
+    locale_t loc = newlocale(LC_CTYPE_MASK | LC_ALL_MASK, "C", (locale_t)0);
+    locale_t dup_loc;
+    ASSERT(loc != (locale_t)0);
+    ASSERT(newlocale(LC_ALL_MASK, "C", loc) == loc);
+    dup_loc = duplocale(loc);
+    ASSERT(dup_loc == loc);
+    ASSERT(duplocale((locale_t)0) != (locale_t)0);
+    ASSERT(uselocale(loc) == loc);
+    ASSERT(uselocale((locale_t)0) != (locale_t)0);
+    ASSERT(isalpha_l('A', loc) != 0);
+    ASSERT_EQ(42L, strtol_l("42", NULL, 10, loc));
+    freelocale(dup_loc);
+    freelocale(loc);
+  }
+#endif
+#if (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&        \
+    !defined(_WIN32)
+  ASSERT(getenv(NULL) == NULL);
+  ASSERT(getenv("AWM_NONEXISTENT_VAR_999") == NULL);
+  if ((getenv)("NO_COLOR") == NULL && (getenv)("ANSICON") == NULL &&
+      (getenv)("TERM") == NULL) {
+    ASSERT_STR_EQ("1", getenv("NO_COLOR"));
+  }
+#endif
+  PASS();
+}
+
+#if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
+    !defined(__WATCOMC__)
+TEST test_cfg_mega_library_unix_paths(void) {
+  FILE *mf;
+  DIR *dp;
+  DIR *dp2;
+  struct timespec ts;
+  struct stat st;
+
+  mf = setmntent("/etc/mtab", "r");
+  ASSERT(mf != NULL);
+  ASSERT(getmntent(mf) != NULL);
+  ASSERT(getmntent(mf) == NULL);
+  ASSERT_EQ(1, endmntent(mf));
+
+  dp = posix_opendir("/proc");
+  ASSERT(dp != NULL);
+  ASSERT(posix_readdir(dp) != NULL);
+  while (posix_readdir(dp) != NULL) {
+  }
+  dp2 = posix_opendir(".");
+  ASSERT(dp2 != NULL);
+  ASSERT(posix_readdir(dp2) != NULL);
+  ASSERT_EQ(0, posix_closedir(dp2));
+  ASSERT_EQ(0, posix_closedir(dp));
+
+  ts.tv_sec = 0;
+  ts.tv_nsec = 0;
+  ASSERT_EQ(0, posix_ppoll(NULL, 0UL, &ts, NULL));
+
+  ASSERT_EQ(0, posix_stat("/proc/1", &st));
+  ASSERT(S_ISDIR(st.st_mode));
+  ASSERT_EQ(0, posix_stat("/proc/1/status", &st));
+  ASSERT(S_ISREG(st.st_mode));
+  ASSERT_EQ(0, posix_stat(".", &st));
+
+  ASSERT_STR_EQ("Terminated", posix_strsignal(15));
+  ASSERT_STR_EQ("Segmentation fault", posix_strsignal(11));
+  PASS();
+}
+#endif
+
 SUITE(suite_auto_win_msvc_configure) {
 #if defined(_MSC_VER) || defined(_WIN32)
   RUN_TEST(test_cfg_wsastartup_and_pipe);
@@ -645,7 +738,12 @@ SUITE(suite_auto_win_msvc_configure) {
   RUN_TEST(test_cfg_kill_and_waitpid);
   RUN_TEST(test_cfg_getsubopt_and_getline);
 #endif
+#if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
+    !defined(__WATCOMC__)
+  RUN_TEST(test_cfg_mega_library_unix_paths);
+#endif
   RUN_TEST(test_cfg_strrchr_slash);
+  RUN_TEST(test_cfg_dos_color_and_getenv);
 }
 
 GREATEST_MAIN_DEFS();

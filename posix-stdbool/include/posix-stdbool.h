@@ -27,7 +27,8 @@ extern "C" {
 #define bool _Bool
 #elif defined(_MSC_VER) && (_MSC_VER < 1800)
 #define bool unsigned char
-#elif defined(_MSC_VER)
+#elif defined(_MSC_VER) ||                                                     \
+    ((defined(__GNUC__) || defined(__clang__)) && !defined(__STRICT_ANSI__))
 #define bool _Bool
 #else
 #define bool unsigned char

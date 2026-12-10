@@ -14,12 +14,24 @@
 #endif
 /* clang-format on */
 
+#if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__)
+static void *mock_memstream_oom(size_t sz) {
+  (void)sz;
+  return NULL;
+}
+
+static FILE *mock_memstream_tmp_null(void) { return NULL; }
+#endif
+
 TEST test_rw_common_streams_and_fds(void) {
   FILE *f;
   char buf[64];
+  char rbuf[16];
   int fd;
   int fd2;
   int fd3;
+  int mfd;
+  int run_dos2_open = 1;
 
   errno = 0;
   ASSERT(posix_fopen(NULL, "r") == NULL);
@@ -124,8 +136,313 @@ TEST test_rw_common_streams_and_fds(void) {
 
   remove("rw_cov_creat.tmp");
   remove("rw_cov_test.tmp");
+
+  /* 2-argument posix_open(fname, O_WRONLY | O_CREAT | O_TRUNC) & mode masking
+   */
+#if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
+  if (_osmajor < 2) {
+    run_dos2_open = 0;
+  }
+#endif
+  if (run_dos2_open) {
+    remove("rw_2argc.tmp");
+    mfd = posix_open("rw_2argc.tmp", O_WRONLY | O_CREAT | O_TRUNC);
+    ASSERT(mfd >= 0);
+    ASSERT_EQ((ssize_t)5, posix_write(mfd, "msgs!", 5U));
+    ASSERT_EQ(0, posix_close(mfd));
+
+    /* Confirm file was created read/write (not locked read-only / 0000) */
+    mfd = posix_open("rw_2argc.tmp", O_RDWR);
+    ASSERT(mfd >= 0);
+    memset(rbuf, 0, sizeof(rbuf));
+    ASSERT_EQ((ssize_t)5, posix_read(mfd, rbuf, 5U));
+    ASSERT_STR_EQ("msgs!", rbuf);
+    ASSERT_EQ(0, posix_close(mfd));
+    remove("rw_2argc.tmp");
+
+    /* Also cover 3-arg O_CREAT with 0, 0444, high-bit, and 0644 modes */
+    mfd = posix_open("rw_2argc.tmp", O_WRONLY | O_CREAT | O_TRUNC, 0);
+    ASSERT(mfd >= 0);
+    ASSERT_EQ(0, posix_close(mfd));
+    remove("rw_2argc.tmp");
+
+    mfd = posix_open("rw_2argc.tmp", O_WRONLY | O_CREAT | O_TRUNC, 0444);
+    ASSERT(mfd >= 0);
+    ASSERT_EQ(0, posix_close(mfd));
+    remove("rw_2argc.tmp");
+
+#if !defined(__WATCOMC__) || defined(__386__)
+    mfd = posix_open("rw_2argc.tmp", O_WRONLY | O_CREAT | O_TRUNC, 0x20000);
+    ASSERT(mfd >= 0);
+    ASSERT_EQ(0, posix_close(mfd));
+    remove("rw_2argc.tmp");
+#endif
+
+    mfd = posix_open("rw_2argc.tmp", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    ASSERT(mfd >= 0);
+    ASSERT_EQ(0, posix_close(mfd));
+    remove("rw_2argc.tmp");
+  }
+
+#if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__)
+  /* Shared logfile access: concurrent reader while "w" and "a" writer open */
+  {
+    FILE *log_w;
+    FILE *log_r;
+    char lbuf[64];
+
+    remove("rw_shlog.tmp");
+    log_w = posix_fopen("rw_shlog.tmp", "w");
+    ASSERT(log_w != NULL);
+    ASSERT(posix_fprintf(log_w, "boot-ok\n") > 0);
+    ASSERT_EQ(0, posix_fflush(log_w));
+
+    log_r = posix_fopen("rw_shlog.tmp", "r");
+    ASSERT(log_r != NULL);
+    memset(lbuf, 0, sizeof(lbuf));
+    ASSERT(posix_fgets(lbuf, (int)sizeof(lbuf), log_r) != NULL);
+    ASSERT_STR_EQ("boot-ok\n", lbuf);
+    ASSERT_EQ(0, posix_fclose(log_r));
+    ASSERT_EQ(0, posix_fclose(log_w));
+
+    log_w = posix_fopen("rw_shlog.tmp", "a");
+    ASSERT(log_w != NULL);
+    ASSERT(posix_fprintf(log_w, "ready-1\n") > 0);
+    ASSERT_EQ(0, posix_fflush(log_w));
+
+    log_r = posix_fopen("rw_shlog.tmp", "r");
+    ASSERT(log_r != NULL);
+    memset(lbuf, 0, sizeof(lbuf));
+    ASSERT(posix_fgets(lbuf, (int)sizeof(lbuf), log_r) != NULL);
+    ASSERT_STR_EQ("boot-ok\n", lbuf);
+    memset(lbuf, 0, sizeof(lbuf));
+    ASSERT(posix_fgets(lbuf, (int)sizeof(lbuf), log_r) != NULL);
+    ASSERT_STR_EQ("ready-1\n", lbuf);
+    ASSERT_EQ(0, posix_fclose(log_r));
+    ASSERT_EQ(0, posix_fclose(log_w));
+    remove("rw_shlog.tmp");
+  }
+
+  /* open_memstream / posix_fflush / posix_rw_reset_memstreams coverage */
+  {
+    char *mbuf = NULL;
+    size_t msz = 99U;
+    FILE *mf;
+    FILE *plain_f;
+    char *slot_bufs[16];
+    size_t slot_szs[16];
+    int si;
+
+    posix_rw_reset_memstreams();
+    posix_rw_set_memstream_hooks(NULL, NULL);
+
+    errno = 0;
+    ASSERT(posix_open_memstream(NULL, &msz) == NULL);
+    ASSERT_EQ(EINVAL, errno);
+    errno = 0;
+    ASSERT(posix_open_memstream(&mbuf, NULL) == NULL);
+    ASSERT_EQ(EINVAL, errno);
+
+    /* tmpfile failure */
+    posix_rw_set_memstream_hooks(NULL, mock_memstream_tmp_null);
+    ASSERT(posix_open_memstream(&mbuf, &msz) == NULL);
+    posix_rw_set_memstream_hooks(NULL, NULL);
+
+    /* 0-byte empty memstream + close */
+    mf = posix_open_memstream(&mbuf, &msz);
+    ASSERT(mf != NULL);
+    ASSERT_EQ(0, posix_fclose(mf));
+    ASSERT(mbuf != NULL);
+    ASSERT_EQ((size_t)0, msz);
+    ASSERT_STR_EQ("", mbuf);
+    free(mbuf);
+    mbuf = NULL;
+
+    /* multi-write + posix_fflush(mf) + posix_fflush(NULL) + posix_fclose */
+    mf = posix_open_memstream(&mbuf, &msz);
+    ASSERT(mf != NULL);
+    fputs("hello", mf);
+    ASSERT_EQ(0, posix_fflush(mf));
+    ASSERT(mbuf != NULL);
+    ASSERT_EQ((size_t)5, msz);
+    ASSERT_STR_EQ("hello", mbuf);
+    fputs(" world", mf);
+    ASSERT_EQ(0, posix_fflush(NULL));
+    ASSERT_EQ((size_t)11, msz);
+    ASSERT_STR_EQ("hello world", mbuf);
+
+    /* OOM during posix_fflush(mf), posix_fflush(NULL), and posix_fclose(mf) */
+    posix_rw_set_memstream_hooks(mock_memstream_oom, NULL);
+    ASSERT_EQ(EOF, posix_fflush(mf));
+    ASSERT_EQ(EOF, posix_fflush(NULL));
+    ASSERT_EQ(EOF, posix_fclose(mf));
+    posix_rw_set_memstream_hooks(NULL, NULL);
+    free(mbuf);
+    mbuf = NULL;
+
+    /* Untracked stream passed to posix_fflush */
+    plain_f = posix_fopen("rw_pflsh.tmp", "w+");
+    ASSERT(plain_f != NULL);
+    fputs("ok", plain_f);
+    ASSERT_EQ(0, posix_fflush(plain_f));
+    ASSERT_EQ(0, posix_fflush(NULL));
+    ASSERT_EQ(0, posix_fclose(plain_f));
+    remove("rw_pflsh.tmp");
+
+    /* Fill all 16 slots -> EMFILE, flush one so owned_buf != NULL, then reset
+     */
+    for (si = 0; si < 16; si++) {
+      slot_bufs[si] = NULL;
+      slot_szs[si] = 0U;
+      mf = posix_open_memstream(&slot_bufs[si], &slot_szs[si]);
+      ASSERT(mf != NULL);
+      if (si == 0) {
+        fputs("slot0", mf);
+        ASSERT_EQ(0, posix_fflush(mf));
+      }
+    }
+    errno = 0;
+    ASSERT(posix_open_memstream(&mbuf, &msz) == NULL);
+    ASSERT_EQ(EMFILE, errno);
+    posix_rw_reset_memstreams();
+  }
+#endif
+
   PASS();
 }
+
+#if !defined(_WIN32) || defined(__CYGWIN__)
+/**
+ * @brief Verifies non-Win32/MS-DOS virtual /dev/urandom and /dev/random open,
+ * multi-chunk posix_read entropy generation, posix_write mixing, and
+ * posix_lseek.
+ */
+TEST test_rw_virtual_random_open_read_lseek(void) {
+  const char *paths[5];
+  unsigned char chunk1[32];
+  unsigned char chunk2[64];
+  int has_nonzero;
+  int has_diff;
+  size_t p_idx;
+  size_t i;
+
+  paths[0] = "/dev/urandom";
+  paths[1] = "\\dev\\urandom";
+  paths[2] = "/dev/random";
+  paths[3] = "\\dev\\random";
+  paths[4] = "///dev/urandom";
+
+  posix_rw_reset_virtual_random_fds();
+
+  for (p_idx = 0U; p_idx < 5U; p_idx++) {
+    int vfd = posix_open(paths[p_idx], O_RDONLY);
+    ASSERT(vfd >= 10000);
+
+    memset(chunk1, 0, sizeof(chunk1));
+    memset(chunk2, 0, sizeof(chunk2));
+
+    ASSERT_EQ((ssize_t)0, posix_read(vfd, chunk1, 0U));
+    ASSERT_EQ((ssize_t)sizeof(chunk1), posix_read(vfd, chunk1, sizeof(chunk1)));
+    ASSERT_EQ((ssize_t)sizeof(chunk2), posix_read(vfd, chunk2, sizeof(chunk2)));
+
+    has_nonzero = 0;
+    has_diff = 0;
+    for (i = 0U; i < sizeof(chunk1); i++) {
+      if (chunk1[i] != 0U || chunk2[i] != 0U) {
+        has_nonzero = 1;
+      }
+      if (chunk1[i] != chunk2[i]) {
+        has_diff = 1;
+      }
+    }
+    ASSERT_EQ(1, has_nonzero);
+    ASSERT_EQ(1, has_diff);
+
+    ASSERT_EQ((off_t)0, posix_lseek(vfd, (off_t)12, SEEK_SET));
+    ASSERT_EQ((off_t)0, posix_lseek(vfd, (off_t)-4, SEEK_CUR));
+    ASSERT_EQ((off_t)0, posix_lseek(vfd, (off_t)0, SEEK_END));
+    errno = 0;
+    ASSERT_EQ((off_t)-1, posix_lseek(vfd, (off_t)0, -99));
+    ASSERT_EQ(EINVAL, errno);
+
+    ASSERT_EQ((ssize_t)4, posix_write(vfd, "seed", 4U));
+    ASSERT_EQ((ssize_t)sizeof(chunk1), posix_read(vfd, chunk1, sizeof(chunk1)));
+
+    ASSERT_EQ(0, posix_close(vfd));
+  }
+
+  PASS();
+}
+
+/**
+ * @brief Verifies non-Win32/MS-DOS virtual random FD error branches (EFAULT,
+ * EINVAL, EMFILE exhaustion, and double posix_close EBADF).
+ */
+TEST test_rw_virtual_random_errors(void) {
+  int vfds[16];
+  unsigned char buf[16];
+  int vfd;
+  int i;
+
+  posix_rw_reset_virtual_random_fds();
+
+  vfd = posix_open("/dev/urandom", O_RDONLY);
+  ASSERT(vfd >= 10000);
+
+  /* NULL buffer -> EFAULT */
+  errno = 0;
+  ASSERT_EQ((ssize_t)-1, posix_read(vfd, NULL, 8U));
+  ASSERT_EQ(EFAULT, errno);
+
+  errno = 0;
+  ASSERT_EQ((ssize_t)-1, posix_write(vfd, NULL, 8U));
+  ASSERT_EQ(EFAULT, errno);
+
+  /* Negative count -> EINVAL */
+  errno = 0;
+  ASSERT_EQ((ssize_t)-1, posix_read(vfd, buf, (size_t)-1));
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  ASSERT_EQ((ssize_t)-1, posix_write(vfd, buf, (size_t)-1));
+  ASSERT_EQ(EINVAL, errno);
+
+  /* Double close -> EBADF, plus operations on closed virtual FD -> EBADF */
+  ASSERT_EQ(0, posix_close(vfd));
+  errno = 0;
+  ASSERT_EQ(-1, posix_close(vfd));
+  ASSERT_EQ(EBADF, errno);
+
+  errno = 0;
+  ASSERT_EQ((ssize_t)-1, posix_read(vfd, buf, sizeof(buf)));
+  ASSERT_EQ(EBADF, errno);
+
+  errno = 0;
+  ASSERT_EQ((ssize_t)-1, posix_write(vfd, buf, sizeof(buf)));
+  ASSERT_EQ(EBADF, errno);
+
+  errno = 0;
+  ASSERT_EQ((off_t)-1, posix_lseek(vfd, (off_t)0, SEEK_SET));
+  ASSERT_EQ(EBADF, errno);
+
+  /* Virtual FD table exhaustion -> EMFILE */
+  for (i = 0; i < 16; i++) {
+    vfds[i] =
+        posix_open((i & 1) ? "\\dev\\random" : "\\dev\\urandom", O_RDONLY);
+    ASSERT(vfds[i] >= 10000);
+  }
+  errno = 0;
+  ASSERT_EQ(-1, posix_open("/dev/random", O_RDONLY));
+  ASSERT_EQ(EMFILE, errno);
+
+  for (i = 0; i < 16; i++) {
+    ASSERT_EQ(0, posix_close(vfds[i]));
+  }
+  posix_rw_reset_virtual_random_fds();
+
+  PASS();
+}
+#endif
 
 #if !defined(_WIN32) && !defined(__CYGWIN__) && !defined(__linux__) &&         \
     !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__)
@@ -366,6 +683,11 @@ static BOOL WINAPI mock_gms_fn(mock_memstatex_t *m) {
   m->ullAvailPhys = (DWORDLONG)16384U * (DWORDLONG)1024U;
   return 1;
 }
+static unsigned char WINAPI mock_rng_false_fn(void *buf, unsigned long len) {
+  (void)buf;
+  (void)len;
+  return 0;
+}
 static void *mock_rw_get_mod(const char *n) {
   if (g_mock_use_mod) {
     return g_mock_mod_ret;
@@ -588,7 +910,9 @@ TEST test_rw_win32_default_wrappers_and_real_sockets(void) {
 TEST test_rw_win32_stdio_tmpfile_vproc_fopen(void) {
   struct posix_rw_win32_hooks h;
   const char *vpaths[] = {
-      "/dev/null",          "\\dev\\null",        "\\proc\\version",
+      "/dev/null",          "\\dev\\null",        "/dev/urandom",
+      "\\dev\\urandom",     "/dev/random",        "\\dev\\random",
+      "/etc/services",      "\\etc\\services",    "\\proc\\version",
       "/proc/meminfo",      "/proc/uptime",       "/proc/loadavg",
       "/proc/version",      "/proc/stat",         "/proc/mounts",
       "/proc/filesystems",  "/proc/swaps",        "/proc/cpuinfo",
@@ -699,6 +1023,25 @@ TEST test_rw_win32_stdio_tmpfile_vproc_fopen(void) {
   ASSERT(f != NULL);
   fclose(f);
 
+  /* /dev/urandom module/proc/rng fallback variations */
+  g_mock_use_mod = 1;
+  g_mock_mod_ret = NULL;
+  f = posix_fopen("/dev/urandom", "r");
+  ASSERT(f != NULL);
+  fclose(f);
+
+  g_mock_mod_ret = (void *)(intptr_t)1;
+  g_mock_use_proc = 1;
+  g_mock_proc_ret = NULL;
+  f = posix_fopen("/dev/urandom", "r");
+  ASSERT(f != NULL);
+  fclose(f);
+
+  g_mock_proc_ret = (void *)(size_t)mock_rng_false_fn;
+  f = posix_fopen("/dev/urandom", "r");
+  ASSERT(f != NULL);
+  fclose(f);
+
   /* non-matching /proc paths & posix_fopen path branches */
   reset_rw_mocks();
   ASSERT(posix_fopen("/proc/self", "r") == NULL);
@@ -741,6 +1084,33 @@ TEST test_rw_win32_stdio_tmpfile_vproc_fopen(void) {
   g_mock_open_osfh_ret = 11;
   g_mock_fdopen_null = 1;
   ASSERT(posix_fopen("/ok_len.tmp", "r") == NULL);
+  g_mock_fdopen_null = 0;
+
+  /* posix_fopen CreateFileA Win32 error mapping branches */
+  h.get_last_error_fn = mock_rw_get_last_err;
+  posix_rw_set_win32_hooks(&h);
+  g_mock_create_file_ret = (void *)INVALID_HANDLE_VALUE;
+  g_mock_use_last_err = 1;
+
+  g_mock_last_err = ERROR_FILE_NOT_FOUND;
+  ASSERT(posix_fopen("/missing1.tmp", "r") == NULL);
+  ASSERT_EQ(ENOENT, errno);
+
+  g_mock_last_err = ERROR_PATH_NOT_FOUND;
+  ASSERT(posix_fopen("/missing2.tmp", "r") == NULL);
+  ASSERT_EQ(ENOENT, errno);
+
+  g_mock_last_err = ERROR_ACCESS_DENIED;
+  ASSERT(posix_fopen("/denied1.tmp", "r") == NULL);
+  ASSERT_EQ(EACCES, errno);
+
+  g_mock_last_err = ERROR_SHARING_VIOLATION;
+  ASSERT(posix_fopen("/denied2.tmp", "r") == NULL);
+  ASSERT_EQ(EACCES, errno);
+
+  g_mock_last_err = 9999UL;
+  ASSERT(posix_fopen("/other_err.tmp", "r") == NULL);
+  ASSERT_EQ(9999, errno);
 
   reset_rw_mocks();
   PASS();
@@ -1268,6 +1638,10 @@ TEST test_rw_win32_register_existing_and_fd_ops(void) {
 
 SUITE(suite_posix_rw_coverage) {
   RUN_TEST(test_rw_common_streams_and_fds);
+#if !defined(_WIN32) || defined(__CYGWIN__)
+  RUN_TEST(test_rw_virtual_random_open_read_lseek);
+  RUN_TEST(test_rw_virtual_random_errors);
+#endif
 #if !defined(_WIN32) && !defined(__CYGWIN__) && !defined(__linux__) &&         \
     !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__)
   RUN_TEST(test_rw_posix_vproc_and_oom);

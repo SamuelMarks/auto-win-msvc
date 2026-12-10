@@ -132,7 +132,6 @@ tmp.*
 dummy*
 patch*
 !*.cmake
-!linux-epoll/patch_wepoll.cmake
 fix*
 update*
 !scripts/update_shields.py

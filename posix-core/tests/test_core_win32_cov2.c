@@ -64,6 +64,7 @@ extern int g_w32_mod_ntdll_null;
 extern int g_w32_mod_ucrt_null;
 extern const char *g_w32_null_proc_name;
 extern unsigned long g_w32_last_error;
+extern int g_w32_flush_ok;
 extern int g_w32_get_fsize_ok;
 extern posix_core_i64_t g_w32_fsize_val;
 extern int g_w32_set_fp_fail_at;
@@ -548,14 +549,27 @@ TEST test_core_win32_io_advice_crypto_sys(void) {
   g_w32_set_fp_fail_at = -1;
   ASSERT_EQ(0, posix_fallocate(3, 0, 200));
 
-  /* sync_file_range & fdatasync */
+  /* sync_file_range & fdatasync / fsync (including directory
+   * ERROR_ACCESS_DENIED) */
   ASSERT_EQ(-1, sync_file_range(3, -1, 10, 0));
   ASSERT_EQ(-1, sync_file_range(3, 0, -1, 0));
   g_w32_osfh_default = -1;
   ASSERT_EQ(-1, sync_file_range(3, 0, 10, 0));
   ASSERT_EQ(-1, fdatasync(3));
   g_w32_osfh_default = 100;
+  g_w32_flush_ok = 0;
+  g_w32_last_error = 5UL; /* ERROR_ACCESS_DENIED on directory handle */
+  ASSERT_EQ(0, fsync(3));
+  g_w32_last_error = 1UL; /* ERROR_INVALID_FUNCTION */
+  ASSERT_EQ(0, fsync(3));
+  g_w32_last_error = 6UL; /* ERROR_INVALID_HANDLE */
+  ASSERT_EQ(-1, fsync(3));
+  ASSERT_EQ(EBADF, errno);
+  g_w32_flush_ok = 1;
+  g_w32_last_error = 5UL;
   g_w32_commit_ret = -1;
+  ASSERT_EQ(0, fdatasync(3));
+  g_w32_last_error = 0;
   ASSERT_EQ(-1, sync_file_range(3, 0, 10, 0));
   ASSERT_EQ(-1, fdatasync(3));
   g_w32_commit_ret = 0;
@@ -629,15 +643,28 @@ TEST test_core_win32_io_advice_crypto_sys(void) {
 
   /* fpathconf / pathconf */
   ASSERT_EQ(-1L, fpathconf(-1, _PC_NAME_MAX));
+  ASSERT_EQ(1L, fpathconf(3, _PC_LINK_MAX));
+  ASSERT_EQ(255L, fpathconf(3, _PC_MAX_CANON));
+  ASSERT_EQ(255L, fpathconf(3, _PC_MAX_INPUT));
   ASSERT_EQ(255L, fpathconf(3, _PC_NAME_MAX));
   ASSERT_EQ(260L, fpathconf(3, _PC_PATH_MAX));
   ASSERT_EQ(4096L, fpathconf(3, _PC_PIPE_BUF));
+  ASSERT_EQ(1L, fpathconf(3, _PC_CHOWN_RESTRICTED));
+  ASSERT_EQ(1L, fpathconf(3, _PC_NO_TRUNC));
+  ASSERT_EQ(0L, fpathconf(3, _PC_VDISABLE));
   ASSERT_EQ(-1L, fpathconf(3, 9999));
 
   ASSERT_EQ(-1L, pathconf(NULL, _PC_NAME_MAX));
+  ASSERT_EQ(-1L, pathconf("", _PC_NAME_MAX));
+  ASSERT_EQ(1L, pathconf("a", _PC_LINK_MAX));
+  ASSERT_EQ(255L, pathconf("a", _PC_MAX_CANON));
+  ASSERT_EQ(255L, pathconf("a", _PC_MAX_INPUT));
   ASSERT_EQ(255L, pathconf("a", _PC_NAME_MAX));
   ASSERT_EQ(260L, pathconf("a", _PC_PATH_MAX));
   ASSERT_EQ(4096L, pathconf("a", _PC_PIPE_BUF));
+  ASSERT_EQ(1L, pathconf("a", _PC_CHOWN_RESTRICTED));
+  ASSERT_EQ(1L, pathconf("a", _PC_NO_TRUNC));
+  ASSERT_EQ(0L, pathconf("a", _PC_VDISABLE));
   ASSERT_EQ(-1L, pathconf("a", 9999));
 
   /* getlogin / getlogin_r */
@@ -717,6 +744,7 @@ TEST test_core_win32_io_advice_crypto_sys(void) {
   g_w32_memstat_ok = 1;
   ASSERT_EQ(1000L, sysconf(_SC_CLK_TCK));
   ASSERT_EQ(2048L, sysconf(_SC_OPEN_MAX));
+  ASSERT_EQ(32767L, sysconf(_SC_ARG_MAX));
   ASSERT_EQ(-1L, sysconf(9999));
 
   /* posix_isatty, tcgetpgrp, tcsetpgrp, ttyname, ttyname_r */
@@ -850,7 +878,13 @@ TEST test_core_win32_fork_vfork_exec(void) {
   ASSERT_EQ(-1, fexecve(3, argv_q, envp_q));
   g_w32_final_path_mode = 0;
 
-  /* fork & vfork */
+  /* fork & vfork (including armed caller-frame bridge) */
+  awm_vfork_arm_child_fork();
+  ASSERT_EQ(0, fork());
+  awm_vfork_arm_parent_fork(54321);
+  ASSERT_EQ(54321, fork());
+  awm_vfork_arm_fork(0, 0);
+
   g_w32_mod_ntdll_null = 1;
   ASSERT_EQ(-1, fork());
   g_w32_mod_ntdll_null = 0;
@@ -1111,6 +1145,137 @@ TEST test_core_win32_fork_vfork_exec(void) {
   remove("awm_hashx.tmp");
   remove("awm_shebang.tmp");
 
+  /* posix_execvp inside vfork frame (g_awm_vfork_depth > 0) + shebang vfork */
+  g_w32_spawnvpe_ret = (intptr_t)0x3032;
+  ASSERT_EQ(0, awm_vfork_push(NULL));
+  if (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0) {
+    (void)posix_execvp("prog", argv_q);
+  }
+  (void)awm_vfork_try_reap(0, NULL);
+
+  f = fopen("awm_shebang2.tmp", "wb");
+  ASSERT(f != NULL);
+  fwrite("#!/bin/sh\n", 1, 10, f);
+  fclose(f);
+  g_w32_spawnvpe_ret = -1;
+  g_w32_spawnv_ret = (intptr_t)0x3033;
+  g_w32_mod_filename = "C:\\bin\\other.exe";
+  ASSERT_EQ(0, awm_vfork_push(NULL));
+  if (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0) {
+    (void)posix_execvp("awm_shebang2.tmp", argv_q);
+  }
+  (void)awm_vfork_try_reap(0, NULL);
+  remove("awm_shebang2.tmp");
+
+  /* Exercise CreateProcessA-backed default spawnve/spawnvpe/spawnv/execve */
+  {
+    extern int g_w32_create_process_ok;
+    extern unsigned long g_w32_search_path_len;
+    extern int g_w32_attr_exe_only;
+    struct posix_core_win32_hooks def_sp;
+    const char *empty_argv[1] = {NULL};
+    const char *mixed_argv[5] = {"\"quoted\"", "plain arg", "", "\"unclosed",
+                                 NULL};
+    const char *unsorted_env[12] = {
+        "zVar=1", "ZVAR=2", "=C:=C:\\",   "=DA",  "=D",   "=E",
+        "=EA",    "aVar=2", "aVarLong=3", "A~=4", "a~=5", NULL};
+    const char *noeq_env[2] = {"NOEQ", NULL};
+    char long_cmd[600];
+
+    posix_core_get_default_win32_hooks(&def_sp);
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnve_fn(0, NULL, mixed_argv, NULL));
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnve_fn(0, "", mixed_argv, NULL));
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnve_fn(0, "prog", NULL, NULL));
+
+    memset(long_cmd, 'a', sizeof(long_cmd) - 1);
+    long_cmd[sizeof(long_cmd) - 1] = '\0';
+    g_w32_file_attrs = 0x80UL;
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnve_fn(0, long_cmd, mixed_argv, NULL));
+    g_w32_file_attrs = 0x10UL;
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnve_fn(0, long_cmd, mixed_argv, NULL));
+
+    /* Directory attribute (0x10) fails direct and .exe lookup; exe-only hits
+     * .exe */
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnve_fn(0, "mydir", mixed_argv, NULL));
+    g_w32_file_attrs = 0xFFFFFFFFUL;
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnve_fn(0, "missing", mixed_argv, NULL));
+    g_w32_file_attrs = 0x80UL;
+    g_w32_get_exit_code_ok = 1;
+    g_w32_exit_code_val = 0UL;
+    g_w32_attr_exe_only = 1;
+    ASSERT_EQ((intptr_t)0,
+              def_sp.spawnve_fn(0, "prog_noext", mixed_argv, NULL));
+    g_w32_attr_exe_only = 0;
+
+    /* SearchPathA branches for spawnvpe */
+    g_w32_search_path_len = 0UL;
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnvpe_fn(0, "bare", mixed_argv, NULL));
+    g_w32_search_path_len = 600UL;
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnvpe_fn(0, "bare", mixed_argv, NULL));
+    g_w32_search_path_len = 16UL;
+    g_w32_get_exit_code_ok = 1;
+    g_w32_exit_code_val = 0UL;
+    ASSERT_EQ((intptr_t)0,
+              def_sp.spawnvpe_fn(0, "bare", mixed_argv, unsorted_env));
+    ASSERT_EQ((intptr_t)0,
+              def_sp.spawnvpe_fn(0, "dir/cmd", empty_argv, noeq_env));
+    ASSERT_EQ((intptr_t)0,
+              def_sp.spawnvpe_fn(0, "dir\\cmd", empty_argv, noeq_env));
+    ASSERT_EQ((intptr_t)0x4242, def_sp.spawnv_fn(1, "prog", mixed_argv));
+
+    /* get_exit_code_process_fn failure defaults exit_code to 1 */
+    g_w32_get_exit_code_ok = 0;
+    ASSERT_EQ((intptr_t)1, def_sp.spawnv_fn(0, "prog", mixed_argv));
+    g_w32_get_exit_code_ok = 1;
+
+    /* std handles all -1 vs partial (only h1 valid, only h2 valid) */
+    g_w32_osfh_default = -1;
+    ASSERT_EQ((intptr_t)0, def_sp.spawnv_fn(0, "prog", mixed_argv));
+    g_w32_osfh_map_enabled = 1;
+    g_w32_osfh_map[0] = -1;
+    g_w32_osfh_map[1] = 101;
+    g_w32_osfh_map[2] = -1;
+    ASSERT_EQ((intptr_t)0, def_sp.spawnv_fn(0, "prog", mixed_argv));
+    g_w32_osfh_map[0] = -1;
+    g_w32_osfh_map[1] = -1;
+    g_w32_osfh_map[2] = 102;
+    ASSERT_EQ((intptr_t)0, def_sp.spawnv_fn(0, "prog", mixed_argv));
+    g_w32_osfh_map_enabled = 0;
+    g_w32_osfh_default = 100;
+
+    /* CreateProcessA error mappings: 2, 3, 193, other */
+    g_w32_create_process_ok = 0;
+    g_w32_last_error = 2UL;
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnv_fn(0, "prog", mixed_argv));
+    ASSERT_EQ(ENOENT, errno);
+    g_w32_last_error = 3UL;
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnv_fn(0, "prog", mixed_argv));
+    ASSERT_EQ(ENOENT, errno);
+    g_w32_last_error = 193UL;
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnv_fn(0, "prog", mixed_argv));
+    ASSERT_EQ(ENOEXEC, errno);
+    g_w32_last_error = 5UL;
+    ASSERT_EQ((intptr_t)-1, def_sp.spawnv_fn(0, "prog", mixed_argv));
+    ASSERT_EQ(EACCES, errno);
+    g_w32_create_process_ok = 1;
+
+    /* OOM branches in build_win_cmdline and build_win_env_block */
+    for (i = 0; i < 8; i++) {
+      g_w32_malloc_fail_at = i;
+      g_w32_malloc_calls = 0;
+      ASSERT_EQ((intptr_t)-1,
+                def_sp.spawnve_fn(0, "prog", mixed_argv, unsorted_env));
+    }
+    g_w32_malloc_fail_at = -1;
+
+    /* default_win32_execve success inside vfork frame */
+    ASSERT_EQ(0, awm_vfork_push(NULL));
+    if (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0) {
+      (void)def_sp.execve_fn("prog", mixed_argv, unsorted_env);
+    }
+    (void)awm_vfork_try_reap(0, NULL);
+  }
+
   reset_w32_mocks();
   PASS();
 }
@@ -1258,6 +1423,24 @@ TEST test_core_win32_misc_env_and_str(void) {
 
   /* realpath */
   ASSERT(realpath(NULL, rbuf) == NULL);
+  ASSERT_EQ(EINVAL, errno);
+  ASSERT(realpath("", rbuf) == NULL);
+  ASSERT_EQ(ENOENT, errno);
+  g_w32_file_attrs = 0xFFFFFFFFUL;
+  ASSERT(realpath(".", NULL) == NULL);
+  ASSERT_EQ(ENOENT, errno);
+  g_w32_file_attrs = 0x80UL;
+  g_w32_malloc_fail_at = 0;
+  g_w32_malloc_calls = 0;
+  ASSERT(realpath(".", NULL) == NULL);
+  ASSERT_EQ(ENOMEM, errno);
+  g_w32_malloc_fail_at = -1;
+  g_w32_fullpath_null = 1;
+  ASSERT(realpath(".", NULL) == NULL);
+  ASSERT_EQ(ENOENT, errno);
+  ASSERT(realpath(".", rbuf) == NULL);
+  ASSERT_EQ(ENOENT, errno);
+  g_w32_fullpath_null = 0;
   s = realpath(".", NULL);
   ASSERT(s != NULL);
   free(s);
@@ -1274,9 +1457,12 @@ TEST test_core_win32_misc_env_and_str(void) {
   ASSERT_EQ(-1, chroot("/"));
   ASSERT_EQ(ENOSYS, errno);
 
-  ASSERT_EQ(0, settimeofday(NULL, NULL));
-  ASSERT_EQ(-1, settimeofday((const void *)1, NULL));
-  ASSERT_EQ(-1, settimeofday(NULL, (const void *)1));
+  /* random/srandom, wcwidth, sethostname, nice Win32 wrappers */
+  srandom(0U);
+  ASSERT(random() >= 0L);
+  ASSERT_EQ(1, wcwidth((wchar_t)'A'));
+  ASSERT_EQ(-1, sethostname("win", 3U));
+  ASSERT_EQ(0, nice(0));
 
   reset_w32_mocks();
   PASS();

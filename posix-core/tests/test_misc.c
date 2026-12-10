@@ -410,6 +410,97 @@ TEST test_ptr_assignment(void) {
   PASS();
 }
 
+TEST test_armed_fork_random_wcwidth_hostname_nice(void) {
+  int out_pid = -1;
+  int seen_gt_15bit = 0;
+  int i;
+
+  /* Caller-frame fork bridge */
+  ASSERT_EQ(0, awm_vfork_consume_armed_fork(&out_pid));
+  awm_vfork_arm_child_fork();
+  ASSERT_EQ(1, awm_vfork_consume_armed_fork(NULL));
+  awm_vfork_arm_child_fork();
+  ASSERT_EQ(1, awm_vfork_consume_armed_fork(&out_pid));
+  ASSERT_EQ(0, out_pid);
+  ASSERT_EQ(0, awm_vfork_consume_armed_fork(&out_pid));
+
+  awm_vfork_arm_parent_fork(12345);
+  ASSERT_EQ(2, awm_vfork_consume_armed_fork(NULL));
+  awm_vfork_arm_parent_fork(12345);
+  ASSERT_EQ(2, awm_vfork_consume_armed_fork(&out_pid));
+  ASSERT_EQ(12345, out_pid);
+
+  awm_vfork_arm_fork(99, 123);
+  ASSERT_EQ(0, awm_vfork_consume_armed_fork(&out_pid));
+
+  /* 31-bit posix_random / posix_srandom */
+  posix_srandom(0U);
+  posix_srandom(12345U);
+  for (i = 0; i < 64; i++) {
+    long r = posix_random();
+    ASSERT(r >= 0L);
+    ASSERT(((unsigned long)r & 0x80000000UL) == 0UL);
+    if (r > 0x7FFFL) {
+      seen_gt_15bit = 1;
+    }
+  }
+  ASSERT_EQ(1, seen_gt_15bit);
+
+  /* posix_wcwidth full branch coverage */
+  ASSERT_EQ(0, posix_wcwidth((wchar_t)0));
+  ASSERT_EQ(-1, posix_wcwidth((wchar_t)0x01));
+  ASSERT_EQ(-1, posix_wcwidth((wchar_t)0x7F));
+  ASSERT_EQ(1, posix_wcwidth((wchar_t)0xA0));
+  ASSERT_EQ(1, posix_wcwidth((wchar_t)'A'));
+  ASSERT_EQ(0, posix_wcwidth((wchar_t)0x0301));
+  ASSERT_EQ(1, posix_wcwidth((wchar_t)0x0400));
+  ASSERT_EQ(0, posix_wcwidth((wchar_t)0x200B));
+  ASSERT_EQ(1, posix_wcwidth((wchar_t)0x2010));
+  ASSERT_EQ(0, posix_wcwidth((wchar_t)0xFEFF));
+  ASSERT_EQ(2, posix_wcwidth((wchar_t)0x1100));
+  ASSERT_EQ(1, posix_wcwidth((wchar_t)0x1200));
+  ASSERT_EQ(2, posix_wcwidth((wchar_t)0x4E00));
+  ASSERT_EQ(1, posix_wcwidth((wchar_t)0xE000));
+  ASSERT_EQ(2, posix_wcwidth((wchar_t)0xF900));
+  ASSERT_EQ(1, posix_wcwidth((wchar_t)0xFB00));
+  ASSERT_EQ(2, posix_wcwidth((wchar_t)0xFF01));
+  ASSERT_EQ(1, posix_wcwidth((wchar_t)0xFF61));
+#if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \
+    !defined(__DOS__)
+  if (sizeof(wchar_t) >= 4U) {
+    unsigned long big_bad = 0x110000UL;
+    unsigned long big_emoji = 0x1F600UL;
+    unsigned long big_narrow = 0x40000UL;
+    ASSERT_EQ(-1, posix_wcwidth((wchar_t)big_bad));
+    ASSERT_EQ(2, posix_wcwidth((wchar_t)big_emoji));
+    ASSERT_EQ(1, posix_wcwidth((wchar_t)big_narrow));
+  }
+#endif
+
+  /* posix_sethostname */
+  ASSERT_EQ(-1, posix_sethostname(NULL, 4U));
+  ASSERT_EQ(EFAULT, errno);
+  ASSERT_EQ(-1, posix_sethostname("host", 300U));
+  ASSERT_EQ(EINVAL, errno);
+  ASSERT_EQ(-1, posix_sethostname("host", 4U));
+  ASSERT_EQ(EPERM, errno);
+
+  /* posix_nice */
+  ASSERT_EQ(0, posix_nice(0));
+  ASSERT_EQ(5, posix_nice(5));
+  ASSERT_EQ(19, posix_nice(50));
+  ASSERT_EQ(-20, posix_nice(-100));
+  ASSERT_EQ(0, posix_nice(20));
+
+  /* O_ACCMODE, O_NOATIME, _SC_ARG_MAX */
+  ASSERT_EQ(3, O_ACCMODE);
+  ASSERT(O_NOATIME >= 0);
+#ifdef _SC_ARG_MAX
+  ASSERT(sysconf(_SC_ARG_MAX) > 0);
+#endif
+  PASS();
+}
+
 SUITE(suite_posix_core_misc) {
   RUN_TEST(test_paths);
   RUN_TEST(test_sysexits);
@@ -446,4 +537,5 @@ SUITE(suite_posix_core_misc) {
   RUN_TEST(test_posix_isatty);
   RUN_TEST(test_posix_mkdtemp);
   RUN_TEST(test_ptr_assignment);
+  RUN_TEST(test_armed_fork_random_wcwidth_hostname_nice);
 }

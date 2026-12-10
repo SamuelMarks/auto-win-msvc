@@ -241,6 +241,45 @@ auto_win_msvc_error_t posix_stat_get_info(int *out_available) {
 }
 #endif
 
+/**
+ * @brief Checks whether pathname ends with a Windows executable or shared
+ * library extension (.exe, .dll, .bat, .cmd, .com, case-insensitive).
+ * @return Non-zero if pathname carries an executable/shared-library suffix.
+ */
+int posix_stat_has_executable_ext(const char *pathname) {
+  size_t len;
+  char c0;
+  char c1;
+  char c2;
+  if (pathname == NULL) {
+    return 0;
+  }
+  len = strlen(pathname);
+  if (len < 4U || pathname[len - 4U] != '.') {
+    return 0;
+  }
+  c0 = pathname[len - 3U];
+  c1 = pathname[len - 2U];
+  c2 = pathname[len - 1U];
+  if (c0 >= 'A' && c0 <= 'Z') {
+    c0 = (char)(c0 + ('a' - 'A'));
+  }
+  if (c1 >= 'A' && c1 <= 'Z') {
+    c1 = (char)(c1 + ('a' - 'A'));
+  }
+  if (c2 >= 'A' && c2 <= 'Z') {
+    c2 = (char)(c2 + ('a' - 'A'));
+  }
+  if ((c0 == 'd' && c1 == 'l' && c2 == 'l') ||
+      (c0 == 'e' && c1 == 'x' && c2 == 'e') ||
+      (c0 == 'b' && c1 == 'a' && c2 == 't') ||
+      (c0 == 'c' && c1 == 'm' && c2 == 'd') ||
+      (c0 == 'c' && c1 == 'o' && c2 == 'm')) {
+    return 1;
+  }
+  return 0;
+}
+
 #ifdef _WIN32
 
 /**
@@ -488,6 +527,10 @@ static void populate_posix_stat_extras(struct posix_stat *st, HANDLE hFile) {
   st->st_mtim.tv_nsec = 0;
   st->st_ctim.tv_sec = (time_t)st->st_ctime;
   st->st_ctim.tv_nsec = 0;
+  st->st_birthtim.tv_sec = (time_t)st->st_ctime;
+  st->st_birthtim.tv_nsec = 0;
+  st->st_flags = 0UL;
+  st->st_gen = 0UL;
   if (hFile != INVALID_HANDLE_VALUE && g_stat_get_info(hFile, &bhfi)) {
     unsigned int idx = (unsigned int)(bhfi.nFileIndexLow ^ bhfi.nFileIndexHigh);
     if (bhfi.dwVolumeSerialNumber != 0) {
@@ -508,12 +551,26 @@ static void populate_posix_stat_extras(struct posix_stat *st, HANDLE hFile) {
 static int is_virtual_proc_stat(const char *pathname,
                                 struct posix_stat *statbuf) {
   if (strcmp(pathname, "/dev/null") == 0 ||
-      strcmp(pathname, "\\dev\\null") == 0) {
+      strcmp(pathname, "\\dev\\null") == 0 ||
+      strcmp(pathname, "/dev/urandom") == 0 ||
+      strcmp(pathname, "\\dev\\urandom") == 0 ||
+      strcmp(pathname, "/dev/random") == 0 ||
+      strcmp(pathname, "\\dev\\random") == 0) {
     memset(statbuf, 0, sizeof(*statbuf));
     statbuf->st_mode =
         S_IFCHR | S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH;
     statbuf->st_nlink = 1;
     statbuf->st_ino = (_ino_t)0xFFFE;
+    statbuf->st_blksize = 4096;
+    return 1;
+  }
+  if (strcmp(pathname, "/etc/services") == 0 ||
+      strcmp(pathname, "\\etc\\services") == 0) {
+    memset(statbuf, 0, sizeof(*statbuf));
+    statbuf->st_mode = S_IFREG | S_IRUSR | S_IRGRP | S_IROTH;
+    statbuf->st_nlink = 1;
+    statbuf->st_ino = (_ino_t)0xFFFD;
+    statbuf->st_size = 512;
     statbuf->st_blksize = 4096;
     return 1;
   }
@@ -586,6 +643,10 @@ int posix_stat(const char *pathname, void *statbuf) {
   }
   memset(st, 0, sizeof(*st));
   memcpy(st, &raw_st, sizeof(raw_st));
+  if (S_ISREG(st->st_mode) && ((st->st_mode & S_IXUSR) != 0 ||
+                               posix_stat_has_executable_ext(pathname))) {
+    st->st_mode = (unsigned short)(st->st_mode | S_IXUSR | S_IXGRP | S_IXOTH);
+  }
   hFile = (HANDLE)g_stat_create_file(
       pathname, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
       OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS);
@@ -597,7 +658,8 @@ int posix_stat(const char *pathname, void *statbuf) {
 }
 
 /**
- * @brief Obtains file status by file descriptor.
+ * @brief Obtains file status by file descriptor, synthesizing execute
+ * permission bits (S_IXUSR | S_IXGRP | S_IXOTH) for executable and .dll files.
  * @return 0 on success, -1 on failure with errno set.
  */
 int posix_fstat(int fd, void *statbuf) {
@@ -630,6 +692,27 @@ int posix_fstat(int fd, void *statbuf) {
   (void)posix_stat_safe_get_osfhandle(fd, &osfh);
   hFile = (HANDLE)(size_t)osfh;
   populate_posix_stat_extras(st, hFile);
+  if (S_ISREG(st->st_mode)) {
+    if ((st->st_mode & S_IXUSR) != 0) {
+      st->st_mode = (unsigned short)(st->st_mode | S_IXGRP | S_IXOTH);
+    } else if (hFile != INVALID_HANDLE_VALUE) {
+      void *hKernel32 = g_stat_get_mod("kernel32.dll");
+      if (hKernel32 != NULL) {
+        typedef DWORD(WINAPI * GetFinalPathNameByHandleA_t)(HANDLE, LPSTR,
+                                                            DWORD, DWORD);
+        GetFinalPathNameByHandleA_t pGetFinalPathName =
+            (GetFinalPathNameByHandleA_t)(size_t)g_stat_get_proc(
+                hKernel32, "GetFinalPathNameByHandleA");
+        char fpath[MAX_PATH];
+        if (pGetFinalPathName != NULL &&
+            pGetFinalPathName(hFile, fpath, MAX_PATH, 0) > 0 &&
+            posix_stat_has_executable_ext(fpath)) {
+          st->st_mode =
+              (unsigned short)(st->st_mode | S_IXUSR | S_IXGRP | S_IXOTH);
+        }
+      }
+    }
+  }
   return 0;
 }
 
@@ -936,6 +1019,7 @@ int utimensat(int dirfd, const char *pathname, const struct timespec times[2],
 #else /* !_WIN32 */
 
 #undef stat
+#undef fstat
 #undef lstat
 
 #if !defined(__linux__)
@@ -1076,6 +1160,46 @@ static int dos_native_stat(const char *pathname, struct stat *st) {
 #endif
   return (stat)(pathname, st);
 }
+
+static void dos_copy_raw_to_posix_stat(struct posix_stat *dst,
+                                       const struct stat *src) {
+  memset(dst, 0, sizeof(*dst));
+  dst->st_dev = src->st_dev;
+  dst->st_ino = src->st_ino;
+  dst->st_mode = src->st_mode;
+  dst->st_nlink = src->st_nlink;
+  dst->st_uid = src->st_uid;
+  dst->st_gid = (gid_t)src->st_gid;
+  dst->st_rdev = src->st_rdev;
+  dst->st_size = src->st_size;
+  dst->st_atime = src->st_atime;
+  dst->st_mtime = src->st_mtime;
+  dst->st_ctime = src->st_ctime;
+#if defined(__WATCOMC__)
+  dst->st_btime = src->st_btime;
+  dst->st_attr = src->st_attr;
+  dst->st_archivedID = src->st_archivedID;
+  dst->st_updatedID = src->st_updatedID;
+  dst->st_inheritedRightsMask = src->st_inheritedRightsMask;
+  dst->st_originatingNameSpace = src->st_originatingNameSpace;
+#endif
+  dst->st_blksize = (blksize_t)4096;
+  dst->st_blocks =
+      (blkcnt_t)((src->st_size > 0) ? ((src->st_size + 511) / 512) : 0);
+  dst->st_atim.tv_sec = src->st_atime;
+  dst->st_atim.tv_nsec = 0L;
+  dst->st_mtim.tv_sec = src->st_mtime;
+  dst->st_mtim.tv_nsec = 0L;
+  dst->st_ctim.tv_sec = src->st_ctime;
+  dst->st_ctim.tv_nsec = 0L;
+#if defined(__WATCOMC__)
+  dst->st_birthtim.tv_sec =
+      (src->st_btime != 0) ? src->st_btime : src->st_ctime;
+#else
+  dst->st_birthtim.tv_sec = src->st_ctime;
+#endif
+  dst->st_birthtim.tv_nsec = 0L;
+}
 #endif
 
 /**
@@ -1084,6 +1208,26 @@ static int dos_native_stat(const char *pathname, struct stat *st) {
  * @return 0 on success, -1 on failure with errno set.
  */
 int posix_stat(const char *pathname, void *statbuf) {
+#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+  struct posix_stat *pst = (struct posix_stat *)statbuf;
+  struct stat raw_st;
+  if (pathname == NULL || pst == NULL) {
+    errno = EINVAL;
+    return -1;
+  }
+  while (pathname[0] == '/' && pathname[1] == '/') {
+    pathname++;
+  }
+  if (is_virtual_proc_stat_posix(pathname, &raw_st)) {
+    dos_copy_raw_to_posix_stat(pst, &raw_st);
+    return 0;
+  }
+  if (dos_native_stat(pathname, &raw_st) != 0) {
+    return -1;
+  }
+  dos_copy_raw_to_posix_stat(pst, &raw_st);
+  return 0;
+#else
   struct stat *st = (struct stat *)statbuf;
 #ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
   if (pathname == NULL || st == NULL) {
@@ -1099,13 +1243,6 @@ int posix_stat(const char *pathname, void *statbuf) {
     return 0;
   }
 #endif
-#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
-  if (pathname == NULL || st == NULL) {
-    errno = EINVAL;
-    return -1;
-  }
-  return dos_native_stat(pathname, st);
-#else
   return stat(pathname, st);
 #endif
 }
@@ -1116,6 +1253,9 @@ int posix_stat(const char *pathname, void *statbuf) {
  * @return 0 on success, -1 on failure with errno set.
  */
 int posix_lstat(const char *pathname, void *statbuf) {
+#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+  return posix_stat(pathname, statbuf);
+#else
   struct stat *st = (struct stat *)statbuf;
 #ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
   if (pathname == NULL || st == NULL) {
@@ -1131,18 +1271,34 @@ int posix_lstat(const char *pathname, void *statbuf) {
   }
 #endif
 #endif
-#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
-  if (pathname == NULL || st == NULL) {
-    errno = EINVAL;
-    return -1;
-  }
-  return dos_native_stat(pathname, st);
-#else
   return lstat(pathname, st);
 #endif
 }
 
 #if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+
+/**
+ * @brief Obtains file status by open file descriptor on DOS.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_fstat(int fd, void *statbuf) {
+  struct posix_stat *pst = (struct posix_stat *)statbuf;
+  struct stat raw_st;
+  if (pst == NULL) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (fd < 0) {
+    errno = EBADF;
+    return -1;
+  }
+  memset(&raw_st, 0, sizeof(raw_st));
+  if ((fstat)(fd, &raw_st) != 0) {
+    return -1;
+  }
+  dos_copy_raw_to_posix_stat(pst, &raw_st);
+  return 0;
+}
 
 /** @brief DOS-1.x/2.x-safe chmod wrapper. */
 int posix_dos_chmod(const char *pathname, mode_t mode) {
@@ -1185,7 +1341,7 @@ int fchmodat(int dirfd, const char *pathname, mode_t mode, int flags) {
 }
 
 /** @brief Obtain file status relative to a directory fd on DOS. */
-int fstatat(int dirfd, const char *pathname, struct stat *statbuf, int flags) {
+int fstatat(int dirfd, const char *pathname, void *statbuf, int flags) {
   (void)flags;
   if ((dirfd != AT_FDCWD && (dirfd < 0 || dirfd >= 256)) || !pathname ||
       !statbuf) {
@@ -1208,7 +1364,7 @@ int futimens(int fd, const struct timespec times[2]) {
 /** @brief Set file timestamps relative to a directory fd on DOS. */
 int utimensat(int dirfd, const char *pathname, const struct timespec times[2],
               int flags) {
-  struct stat st;
+  struct posix_stat st;
   (void)times;
   (void)flags;
   if ((dirfd != AT_FDCWD && (dirfd < 0 || dirfd >= 256)) || !pathname) {

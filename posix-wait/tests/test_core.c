@@ -111,6 +111,13 @@ TEST test_wait_macros(void) {
   ASSERT(WIFSTOPPED(status_stopped));
   ASSERT_EQ(17, WSTOPSIG(status_stopped));
 
+  ASSERT_EQ(1, CLD_EXITED);
+  ASSERT_EQ(2, CLD_KILLED);
+  ASSERT_EQ(3, CLD_DUMPED);
+  ASSERT_EQ(4, CLD_TRAPPED);
+  ASSERT_EQ(5, CLD_STOPPED);
+  ASSERT_EQ(6, CLD_CONTINUED);
+
   PASS();
 }
 
@@ -124,7 +131,24 @@ TEST test_wait_basic_calls(void) {
   memset(rusage_buf, 0xAA, sizeof(rusage_buf));
   ASSERT_EQ((pid_t)-1,
             wait3(&status, WNOHANG, (struct rusage *)(void *)rusage_buf));
+#if defined(_WIN32) || defined(__MSDOS__) || defined(__DOS__) ||               \
+    defined(__WATCOMC__)
+  ASSERT_EQ(0L, rusage_buf[0]);
+#endif
   ASSERT_EQ((pid_t)-1, wait3(&status, WNOHANG, NULL));
+  memset(rusage_buf, 0xAA, sizeof(rusage_buf));
+  ASSERT_EQ((pid_t)-1, posix_wait4((pid_t)-1, &status, WNOHANG,
+                                   (struct rusage *)(void *)rusage_buf));
+  ASSERT_EQ(0L, rusage_buf[0]);
+  ASSERT_EQ((pid_t)-1, posix_wait4((pid_t)-1, &status, WNOHANG, NULL));
+#if defined(_WIN32) || defined(__MSDOS__) || defined(__DOS__) ||               \
+    defined(__WATCOMC__)
+  memset(rusage_buf, 0xAA, sizeof(rusage_buf));
+  ASSERT_EQ((pid_t)-1, wait4((pid_t)-1, &status, WNOHANG,
+                             (struct rusage *)(void *)rusage_buf));
+  ASSERT_EQ(0L, rusage_buf[0]);
+  ASSERT_EQ((pid_t)-1, wait4((pid_t)-1, &status, WNOHANG, NULL));
+#endif
   ASSERT_EQ((intptr_t)-1, posix_cwait(&status, -1, 0));
 
   memset(&info, 0, sizeof(info));

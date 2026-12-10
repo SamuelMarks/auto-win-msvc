@@ -1,3 +1,8 @@
+#if defined(__APPLE__)
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1
+#endif
+#endif
 /* clang-format off */
 #include "greatest.h"
 #if defined(_WIN32)
@@ -678,11 +683,70 @@ TEST test_pwdgrp(void) {
   ASSERT_EQ(0x2000, _PWF_NIS);
   ASSERT_EQ(0x3000, _PWF_HESIOD);
 
+  errno = 0;
+  ASSERT_EQ(-1, posix_initgroups(NULL, (gid_t)0));
+  ASSERT_EQ(EINVAL, errno);
+  ASSERT_EQ(0, posix_initgroups("root", (gid_t)0));
+#if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
+    defined(__DOS__)
+  ASSERT_EQ(sizeof(uid_t), sizeof(gid_t));
+  errno = 0;
+  ASSERT_EQ(-1, initgroups(NULL, (gid_t)0));
+  ASSERT_EQ(EINVAL, errno);
+  ASSERT_EQ(0, initgroups("root", (gid_t)0));
+#endif
+
+  PASS();
+}
+
+TEST test_bsd_passwd_fields(void) {
+#if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
+    defined(__DOS__) || defined(__APPLE__) || defined(__FreeBSD__) ||          \
+    defined(__OpenBSD__) || defined(__NetBSD__)
+  struct passwd *pw;
+#if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
+    defined(__DOS__)
+  struct passwd pwd_buf;
+  struct passwd *pres = NULL;
+  char str_buf[256];
+#endif
+
+  pw = getpwuid((uid_t)0);
+  if (pw != NULL) {
+    ASSERT(pw->pw_name != NULL);
+    ASSERT(pw->pw_class != NULL);
+    ASSERT((long)pw->pw_change >= 0L || (long)pw->pw_change < 0L);
+    ASSERT((long)pw->pw_expire >= 0L || (long)pw->pw_expire < 0L);
+#if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
+    defined(__DOS__)
+    ASSERT_EQ(0L, (long)pw->pw_change);
+    ASSERT_EQ(0L, (long)pw->pw_expire);
+    ASSERT_STR_EQ("", pw->pw_class);
+    ASSERT_EQ((_PWF_NAME | _PWF_UID | _PWF_GID),
+              (pw->pw_fields & (_PWF_NAME | _PWF_UID | _PWF_GID)));
+#endif
+  }
+
+#if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
+    defined(__DOS__)
+  memset(&pwd_buf, 0x5A, sizeof(pwd_buf));
+  ASSERT_EQ(0, getpwnam_r("root", &pwd_buf, str_buf, sizeof(str_buf), &pres));
+  ASSERT_EQ(&pwd_buf, pres);
+  ASSERT_EQ(0L, (long)pwd_buf.pw_change);
+  ASSERT_EQ(0L, (long)pwd_buf.pw_expire);
+  ASSERT(pwd_buf.pw_class != NULL);
+  ASSERT_STR_EQ("", pwd_buf.pw_class);
+  ASSERT_EQ((_PWF_NAME | _PWF_PASSWD | _PWF_UID | _PWF_GID | _PWF_DIR |
+             _PWF_GECOS | _PWF_SHELL | _PWF_FILES),
+            pwd_buf.pw_fields);
+#endif
+#endif
   PASS();
 }
 
 SUITE(suite_posix_pwdgrp_pwdgrp) {
   RUN_TEST(test_pwdgrp);
+  RUN_TEST(test_bsd_passwd_fields);
 #if defined(_WIN32)
   RUN_TEST(test_pwdgrp_win32_mocked_branches);
 #endif

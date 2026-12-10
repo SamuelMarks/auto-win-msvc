@@ -40,6 +40,32 @@ typedef struct _TEST_MEM_STAT {
   test_cov_u64_t ullAvailVirtual;
   test_cov_u64_t ullAvailExtendedVirtual;
 } TEST_MEM_STAT;
+typedef struct _TEST_STARTUPINFOA {
+  unsigned long cb;
+  char *lpReserved;
+  char *lpDesktop;
+  char *lpTitle;
+  unsigned long dwX;
+  unsigned long dwY;
+  unsigned long dwXSize;
+  unsigned long dwYSize;
+  unsigned long dwXCountChars;
+  unsigned long dwYCountChars;
+  unsigned long dwFillAttribute;
+  unsigned long dwFlags;
+  unsigned short wShowWindow;
+  unsigned short cbReserved2;
+  unsigned char *lpReserved2;
+  void *hStdInput;
+  void *hStdOutput;
+  void *hStdError;
+} TEST_STARTUPINFOA;
+typedef struct _TEST_PROCESS_INFORMATION {
+  void *hProcess;
+  void *hThread;
+  unsigned long dwProcessId;
+  unsigned long dwThreadId;
+} TEST_PROCESS_INFORMATION;
 extern void posix_set_dup_socket(intptr_t fd, intptr_t sock);
 extern void posix_register_crt_socket(intptr_t crt_fd, intptr_t sock);
 extern void set_nonblock(uintptr_t s, int nb);
@@ -251,6 +277,18 @@ TEST test_core_win32_default_wrappers(void) {
   (void)def.get_exit_code_process_fn(NULL, &dw);
   (void)def.ioctlsocket_fn((uintptr_t)-1, 0, &ioctl_arg);
   (void)def.wsa_get_last_error_fn();
+  {
+    char sp_buf[512];
+    TEST_STARTUPINFOA t_si;
+    TEST_PROCESS_INFORMATION t_pi;
+    memset(&t_si, 0, sizeof(t_si));
+    t_si.cb = (unsigned long)sizeof(t_si);
+    memset(&t_pi, 0, sizeof(t_pi));
+    (void)def.search_path_fn(NULL, "nonexistent_awm_exe_999", ".exe",
+                             (unsigned long)sizeof(sp_buf), sp_buf, NULL);
+    (void)def.create_process_fn("nonexistent_awm_exe_999.exe", NULL, NULL, NULL,
+                                0, 0UL, NULL, NULL, &t_si, &t_pi);
+  }
 
   PASS();
 }

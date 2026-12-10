@@ -22,7 +22,11 @@
 #include_next <sys/stat.h>
 #elif defined(__WATCOMC__)
 #include <../h/sys/stat.h>
+#if !defined(_IO_H_INCLUDED) || defined(_A_NORMAL)
 #include "posix-stat.h"
+#else
+#undef SYS_STAT_WRAPPER_H
+#endif
 #else
 #include <sys/stat.h>
 #endif
@@ -32,12 +36,16 @@
 #else
 #if !defined(POSIX_STAT_H)
 #if defined(_MSC_VER) && _MSC_VER >= 1900
+#undef stat
+#undef fstat
 #define stat _crt_orig_stat
 #define fstat _crt_orig_fstat
 #include <../ucrt/sys/stat.h>
 #undef stat
 #undef fstat
 #elif defined(_MSC_VER)
+#undef stat
+#undef fstat
 #define stat _crt_orig_stat
 #define fstat _crt_orig_fstat
 #include <../include/sys/stat.h>

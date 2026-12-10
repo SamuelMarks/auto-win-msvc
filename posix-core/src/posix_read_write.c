@@ -29,12 +29,17 @@
 #endif
 #else
 #include <sys/stat.h>
+#include <time.h>
+#if (defined(__DOS__) || defined(__MSDOS__)) && defined(__WATCOMC__)
+#include <bios.h>
+#endif
 #if defined(__APPLE__) && !defined(__STRICT_ANSI__) && defined(_DARWIN_C_SOURCE)
 #include <sys/sysctl.h>
-#include <time.h>
 #endif
 #endif
 /* clang-format on */
+
+static int finalize_memstream_on_close(FILE *stream);
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
 
@@ -58,6 +63,8 @@
 #undef fgetc
 #undef getc
 #undef fclose
+#undef fflush
+#undef open_memstream
 #undef feof
 #undef ferror
 #undef fileno
@@ -586,6 +593,57 @@ static FILE *open_virtual_proc_stream(const char *pathname) {
       strcmp(pathname, "\\dev\\null") == 0) {
     return safe_tmpfile();
   }
+  if (strcmp(pathname, "/dev/urandom") == 0 ||
+      strcmp(pathname, "\\dev\\urandom") == 0 ||
+      strcmp(pathname, "/dev/random") == 0 ||
+      strcmp(pathname, "\\dev\\random") == 0) {
+    typedef unsigned char(WINAPI * PFN_RTLGENRANDOM)(void *, unsigned long);
+    void *hAdv = g_rw_hooks.get_module_handle_fn("advapi32.dll");
+    PFN_RTLGENRANDOM pRng =
+        hAdv ? (PFN_RTLGENRANDOM)(size_t)g_rw_hooks.get_proc_address_fn(
+                   hAdv, "SystemFunction036")
+             : NULL;
+    unsigned char rnd[256];
+    unsigned long seed = g_rw_hooks.get_tick_count_fn() ^
+                         (g_rw_hooks.get_current_pid_fn() * 2654435761UL) ^
+                         0x9e3779b9UL;
+    int blk;
+    tmp_f = safe_tmpfile();
+    if (!tmp_f) {
+      return NULL;
+    }
+    for (blk = 0; blk < 16; blk++) {
+      if (!(pRng && pRng(rnd, (unsigned long)sizeof(rnd)))) {
+        size_t bi;
+        for (bi = 0; bi < sizeof(rnd); bi++) {
+          seed ^= (seed << 13);
+          seed ^= (seed >> 17);
+          seed ^= (seed << 5);
+          rnd[bi] = (unsigned char)((seed + (unsigned long)bi) & 0xffUL);
+        }
+      }
+      (void)fwrite(rnd, 1U, sizeof(rnd), tmp_f);
+    }
+    rewind(tmp_f);
+    return tmp_f;
+  }
+  if (strcmp(pathname, "/etc/services") == 0 ||
+      strcmp(pathname, "\\etc\\services") == 0) {
+    tmp_f = safe_tmpfile();
+    if (!tmp_f) {
+      return NULL;
+    }
+    fputs("echo\t\t7/tcp\necho\t\t7/udp\ndiscard\t\t9/tcp\n"
+          "daytime\t\t13/tcp\nftp-data\t20/tcp\nftp\t\t21/tcp\n"
+          "ssh\t\t22/tcp\ntelnet\t\t23/tcp\nsmtp\t\t25/tcp\n"
+          "time\t\t37/tcp\ndomain\t\t53/tcp\ndomain\t\t53/udp\n"
+          "tftp\t\t69/udp\nhttp\t\t80/tcp\t\twww\npop3\t\t110/tcp\n"
+          "ntp\t\t123/udp\nimap\t\t143/tcp\nsnmp\t\t161/udp\n"
+          "https\t\t443/tcp\nsyslog\t\t514/udp\nredis\t\t6379/tcp\n",
+          tmp_f);
+    rewind(tmp_f);
+    return tmp_f;
+  }
   if (strncmp(pathname, "/proc/", 6) == 0 ||
       strncmp(pathname, "\\proc\\", 6) == 0) {
     sub = pathname + 6;
@@ -806,7 +864,14 @@ static FILE *open_virtual_proc_stream(const char *pathname) {
   return NULL;
 }
 
-/** @brief Open stream with POSIX semantics. */
+/**
+ * @brief Opens a stdio stream with POSIX and shared-logfile (_SH_DENYNO)
+ * semantics on Windows (FILE_SHARE_READ | FILE_SHARE_WRITE |
+ * FILE_SHARE_DELETE).
+ * @param[in] pathname Null-terminated file or virtual /proc path.
+ * @param[in] mode Standard stdio mode string ("r", "w", "a", "+", etc.).
+ * @return Open FILE stream pointer on success, or NULL on error with errno set.
+ */
 FILE *posix_fopen(const char *pathname, const char *mode) {
   int flags = 0;
   DWORD dwAccess = 0, dwCreation = OPEN_EXISTING;
@@ -914,7 +979,14 @@ FILE *posix_fopen(const char *pathname, const char *mode) {
                                     FILE_SHARE_DELETE,
                                 NULL, dwCreation, FILE_ATTRIBUTE_NORMAL, NULL);
   if (h == (void *)INVALID_HANDLE_VALUE) {
-    errno = (int)g_rw_hooks.get_last_error_fn();
+    DWORD err = g_rw_hooks.get_last_error_fn();
+    if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) {
+      errno = ENOENT;
+    } else if (err == ERROR_ACCESS_DENIED || err == ERROR_SHARING_VIOLATION) {
+      errno = EACCES;
+    } else {
+      errno = (int)err;
+    }
     return NULL;
   }
   fd = g_rw_hooks.open_osfhandle_fn((intptr_t)h, flags);
@@ -1142,10 +1214,13 @@ int posix_fileno(FILE *stream) {
 /** @brief Close stream or socket-backed stream. */
 int posix_fclose(FILE *stream) {
   struct posix_socket_stream_entry *ent;
+  int ms_rc;
+  int close_rc;
   if (!stream) {
     errno = EINVAL;
     return EOF;
   }
+  ms_rc = finalize_memstream_on_close(stream);
   ent = find_socket_stream_entry(stream);
   if (ent != NULL) {
     SOCKET s = ent->sock;
@@ -1156,7 +1231,8 @@ int posix_fclose(FILE *stream) {
     (void)g_rw_hooks.shutdown_fn(s, SD_BOTH);
     (void)g_rw_hooks.closesocket_fn(s);
   }
-  return fclose(stream);
+  close_rc = fclose(stream);
+  return (ms_rc != 0) ? ms_rc : close_rc;
 }
 
 /** @brief Read a character from stream or socket-backed stream. */
@@ -1284,9 +1360,15 @@ size_t posix_fwrite(const void *ptr, size_t size, size_t nmemb, FILE *stream) {
   return fwrite(ptr, size, nmemb, stream);
 }
 
-/** @brief Open file descriptor with POSIX semantics. */
+/**
+ * @brief Opens a file descriptor with POSIX semantics on Windows, defaulting
+ * O_CREAT permissions safely to read/write (0666) even for 2-argument calls.
+ * @param[in] pathname Null-terminated path to open.
+ * @param[in] flags Access and creation flags (O_RDONLY, O_WRONLY, O_RDWR,
+ * O_CREAT, O_TRUNC, O_EXCL, O_APPEND).
+ * @return Non-negative file descriptor on success, or -1 on error with errno.
+ */
 int posix_open(const char *pathname, int flags, ...) {
-  int mode = 0;
   DWORD dwDesiredAccess = 0;
   DWORD dwShareMode = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
   DWORD dwCreationDisposition = OPEN_EXISTING;
@@ -1310,14 +1392,6 @@ int posix_open(const char *pathname, int flags, ...) {
     fclose(vproc);
     return vfd;
   }
-
-  if (flags & O_CREAT) {
-    va_list ap;
-    va_start(ap, flags);
-    mode = va_arg(ap, int);
-    va_end(ap);
-  }
-  (void)mode;
 
   if ((flags & 3) == O_RDONLY) {
     dwDesiredAccess = GENERIC_READ;
@@ -1709,6 +1783,167 @@ int posix_dup2(int oldfd, int newfd) {
 
 #undef fopen
 #undef open
+#undef creat
+#undef close
+#undef read
+#undef write
+#undef lseek
+#undef dup
+#undef dup2
+#undef fclose
+#undef fflush
+#undef open_memstream
+
+#ifndef EFAULT
+/** @brief Fallback EFAULT error code for invalid memory buffer pointers. */
+#define EFAULT 14
+#endif
+
+/** @brief Base descriptor value assigned to virtual random file descriptors. */
+#define POSIX_RW_VRANDOM_FD_BASE 10000
+
+/** @brief Maximum concurrent virtual random file descriptors tracked. */
+#define POSIX_RW_VRANDOM_FD_CAP 16
+
+/** @brief Device kind identifier for virtual /dev/urandom descriptors. */
+#define POSIX_RW_VRANDOM_KIND_URANDOM 1
+
+/** @brief Device kind identifier for virtual /dev/random descriptors. */
+#define POSIX_RW_VRANDOM_KIND_RANDOM 2
+
+/**
+ * @brief Tracks an open virtual /dev/urandom or /dev/random descriptor slot.
+ */
+struct posix_vrandom_fd_entry {
+  int in_use;          /**< Non-zero when this virtual FD slot is open. */
+  int device_kind;     /**< POSIX_RW_VRANDOM_KIND_URANDOM or RANDOM. */
+  unsigned long state; /**< Per-descriptor LCG-xorshift PRNG state word. */
+};
+
+/** @brief Fixed-capacity table of active virtual random file descriptors. */
+static struct posix_vrandom_fd_entry g_vrandom_fds[POSIX_RW_VRANDOM_FD_CAP];
+
+/** @brief Monotonic sequence counter mixing entropy across virtual FD opens. */
+static unsigned long g_vrandom_open_seq = 0UL;
+
+/**
+ * @brief Clears all tracked virtual /dev/urandom and /dev/random descriptors.
+ */
+void posix_rw_reset_virtual_random_fds(void) {
+  memset(g_vrandom_fds, 0, sizeof(g_vrandom_fds));
+}
+
+/**
+ * @brief Checks whether pathname names virtual /dev/urandom or \\dev\\urandom.
+ * @param[in] pathname Non-null normalized pathname string.
+ * @return Non-zero if pathname targets urandom, 0 otherwise.
+ */
+static int is_virtual_urandom_path(const char *pathname) {
+  return (strcmp(pathname, "/dev/urandom") == 0 ||
+          strcmp(pathname, "\\dev\\urandom") == 0)
+             ? 1
+             : 0;
+}
+
+/**
+ * @brief Checks whether pathname names virtual /dev/random or \\dev\\random.
+ * @param[in] pathname Non-null normalized pathname string.
+ * @return Non-zero if pathname targets random, 0 otherwise.
+ */
+static int is_virtual_random_path(const char *pathname) {
+  return (strcmp(pathname, "/dev/random") == 0 ||
+          strcmp(pathname, "\\dev\\random") == 0)
+             ? 1
+             : 0;
+}
+
+/**
+ * @brief Computes a non-zero initial 32-bit entropy state from BIOS ticks,
+ * clock(), wall time, and monotonic open sequence state.
+ * @param[in] slot Index in g_vrandom_fds [0, POSIX_RW_VRANDOM_FD_CAP - 1].
+ * @param[in] device_kind Virtual random device kind constant.
+ * @return Odd non-zero 32-bit PRNG state word.
+ */
+static unsigned long vrandom_sample_entropy_seed(int slot, int device_kind) {
+  unsigned long clk_ticks = (unsigned long)clock();
+  unsigned long wall_sec = (unsigned long)time(NULL);
+  unsigned long bios_ticks = 0UL;
+  unsigned long seed;
+#if (defined(__DOS__) || defined(__MSDOS__)) && defined(__WATCOMC__)
+  {
+    long raw_bios = 0L;
+    (void)_bios_timeofday(_TIME_GETCLOCK, &raw_bios);
+    bios_ticks = (unsigned long)raw_bios;
+  }
+#endif
+  g_vrandom_open_seq += 1UL;
+  seed = 0x9e3779b9UL ^ (clk_ticks * 1664525UL + 1013904223UL) ^
+         (wall_sec * 22695477UL + 1UL) ^ (bios_ticks * 69069UL + 5UL) ^
+         (g_vrandom_open_seq * 2654435761UL) ^
+         ((unsigned long)(slot + 1) * 0x85ebca6bUL) ^
+         ((unsigned long)device_kind * 0xc2b2ae35UL);
+  return (seed & 0xffffffffUL) | 1UL;
+}
+
+/**
+ * @brief Allocates a virtual file descriptor for /dev/urandom or /dev/random.
+ * @param[in] device_kind POSIX_RW_VRANDOM_KIND_URANDOM or RANDOM.
+ * @return Virtual descriptor >= POSIX_RW_VRANDOM_FD_BASE, or -1 with EMFILE.
+ */
+static int vrandom_open_fd(int device_kind) {
+  int i;
+  for (i = 0; i < POSIX_RW_VRANDOM_FD_CAP; i++) {
+    if (!g_vrandom_fds[i].in_use) {
+      g_vrandom_fds[i].in_use = 1;
+      g_vrandom_fds[i].device_kind = device_kind;
+      g_vrandom_fds[i].state = vrandom_sample_entropy_seed(i, device_kind);
+      return POSIX_RW_VRANDOM_FD_BASE + i;
+    }
+  }
+  errno = EMFILE;
+  return -1;
+}
+
+/**
+ * @brief Checks whether fd falls within the reserved virtual random FD range.
+ * @param[in] fd File descriptor value to inspect.
+ * @return Non-zero if fd is in the virtual random range, 0 otherwise.
+ */
+static int vrandom_is_tracked_range(intptr_t fd) {
+  return (fd >= (intptr_t)POSIX_RW_VRANDOM_FD_BASE &&
+          fd < (intptr_t)(POSIX_RW_VRANDOM_FD_BASE + POSIX_RW_VRANDOM_FD_CAP))
+             ? 1
+             : 0;
+}
+
+/**
+ * @brief Looks up an active virtual random descriptor entry by fd.
+ * @param[in] fd Virtual file descriptor in the reserved range.
+ * @return Pointer to active entry, or NULL if closed.
+ */
+static struct posix_vrandom_fd_entry *vrandom_find_open_entry(intptr_t fd) {
+  struct posix_vrandom_fd_entry *ent =
+      &g_vrandom_fds[(int)(fd - (intptr_t)POSIX_RW_VRANDOM_FD_BASE)];
+  if (!ent->in_use) {
+    return NULL;
+  }
+  return ent;
+}
+
+/**
+ * @brief Advances the per-descriptor LCG-xorshift PRNG and emits one byte.
+ * @param[in,out] ent Active virtual random descriptor entry.
+ * @return Pseudo-random byte in [0, 255].
+ */
+static unsigned char vrandom_next_byte(struct posix_vrandom_fd_entry *ent) {
+  unsigned long x = ent->state & 0xffffffffUL;
+  x = (x * 1664525UL + 1013904223UL) & 0xffffffffUL;
+  x ^= (x << 13) & 0xffffffffUL;
+  x ^= (x >> 17) & 0xffffffffUL;
+  x ^= (x << 5) & 0xffffffffUL;
+  ent->state = x | 1UL;
+  return (unsigned char)(((x >> 8) ^ x) & 0xffUL);
+}
 
 #if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__) &&       \
     !defined(__linux__) && !defined(__CYGWIN__)
@@ -1883,7 +2118,14 @@ static FILE *open_virtual_proc_stream_posix(const char *pathname) {
 }
 #endif
 
-/** @brief Open stream with POSIX semantics. */
+/**
+ * @brief Opens a stdio stream with POSIX and shared-logfile (_SH_DENYNO)
+ * semantics on Windows (FILE_SHARE_READ | FILE_SHARE_WRITE |
+ * FILE_SHARE_DELETE).
+ * @param[in] pathname Null-terminated file or virtual /proc path.
+ * @param[in] mode Standard stdio mode string ("r", "w", "a", "+", etc.).
+ * @return Open FILE stream pointer on success, or NULL on error with errno set.
+ */
 FILE *posix_fopen(const char *pathname, const char *mode) {
 #if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__) &&       \
     !defined(__linux__) && !defined(__CYGWIN__)
@@ -1959,11 +2201,15 @@ int posix_fgetc(FILE *stream) {
 
 /** @brief Close stream or socket-backed stream. */
 int posix_fclose(FILE *stream) {
+  int ms_rc;
+  int close_rc;
   if (!stream) {
     errno = EINVAL;
     return EOF;
   }
-  return fclose(stream);
+  ms_rc = finalize_memstream_on_close(stream);
+  close_rc = fclose(stream);
+  return (ms_rc != 0) ? ms_rc : close_rc;
 }
 
 /** @brief Test end-of-file indicator on stream or socket-backed stream. */
@@ -1991,10 +2237,19 @@ int posix_fileno(FILE *stream) {
   return fileno(stream);
 }
 
-/** @brief Open file descriptor with POSIX semantics. */
+/**
+ * @brief Opens a file descriptor with POSIX semantics on MS-DOS and POSIX
+ * hosts, safely defaulting/masking 2-argument O_CREAT mode to 0666 without
+ * read-only file lockups.
+ * @param[in] pathname Null-terminated path to open.
+ * @param[in] flags Access and creation flags.
+ * @return Non-negative file descriptor on success, or -1 on error with errno.
+ */
 int posix_open(const char *pathname, int flags, ...) {
+#if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__)
   va_list ap;
-  int mode = 0;
+  int mode = 0666;
+#endif
 #if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__) &&       \
     !defined(__linux__) && !defined(__CYGWIN__)
   FILE *vproc;
@@ -2004,6 +2259,16 @@ int posix_open(const char *pathname, int flags, ...) {
   if (!pathname) {
     errno = EINVAL;
     return -1;
+  }
+  while (pathname[0] == '/' && pathname[1] == '/') {
+    pathname++;
+  }
+
+  if (is_virtual_urandom_path(pathname)) {
+    return vrandom_open_fd(POSIX_RW_VRANDOM_KIND_URANDOM);
+  }
+  if (is_virtual_random_path(pathname)) {
+    return vrandom_open_fd(POSIX_RW_VRANDOM_KIND_RANDOM);
   }
 
 #if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__) &&       \
@@ -2017,10 +2282,19 @@ int posix_open(const char *pathname, int flags, ...) {
 #endif
 
   if (flags & O_CREAT) {
+#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+    return open(pathname, flags, 0666);
+#else
     va_start(ap, flags);
     mode = va_arg(ap, int);
     va_end(ap);
+    if (mode <= 0 || (mode & ~07777) != 0 || (mode & 0200) == 0) {
+      mode = 0666;
+    } else {
+      mode &= 0777;
+    }
     return open(pathname, flags, mode);
+#endif
   }
   return open(pathname, flags);
 }
@@ -2036,6 +2310,28 @@ ssize_t posix_read(intptr_t fd, void *buf, size_t count) {
     errno = EBADF;
     return -1;
   }
+  if (vrandom_is_tracked_range(fd)) {
+    struct posix_vrandom_fd_entry *ent = vrandom_find_open_entry(fd);
+    unsigned char *dst;
+    size_t i;
+    if (ent == NULL) {
+      errno = EBADF;
+      return -1;
+    }
+    if ((ssize_t)count < 0) {
+      errno = EINVAL;
+      return -1;
+    }
+    if (buf == NULL) {
+      errno = EFAULT;
+      return -1;
+    }
+    dst = (unsigned char *)buf;
+    for (i = 0U; i < count; i++) {
+      dst[i] = vrandom_next_byte(ent);
+    }
+    return (ssize_t)count;
+  }
   return (ssize_t)read((int)fd, buf, count);
 }
 
@@ -2044,6 +2340,31 @@ ssize_t posix_write(intptr_t fd, const void *buf, size_t count) {
   if (fd < 0) {
     errno = EBADF;
     return -1;
+  }
+  if (vrandom_is_tracked_range(fd)) {
+    struct posix_vrandom_fd_entry *ent = vrandom_find_open_entry(fd);
+    const unsigned char *src;
+    size_t i;
+    if (ent == NULL) {
+      errno = EBADF;
+      return -1;
+    }
+    if ((ssize_t)count < 0) {
+      errno = EINVAL;
+      return -1;
+    }
+    if (buf == NULL) {
+      errno = EFAULT;
+      return -1;
+    }
+    src = (const unsigned char *)buf;
+    for (i = 0U; i < count; i++) {
+      ent->state =
+          ((ent->state * 1664525UL + (unsigned long)src[i] + 1013904223UL) &
+           0xffffffffUL) |
+          1UL;
+    }
+    return (ssize_t)count;
   }
   return (ssize_t)write((int)fd, buf, count);
 }
@@ -2054,6 +2375,17 @@ int posix_close(intptr_t fd) {
     errno = EBADF;
     return -1;
   }
+  if (vrandom_is_tracked_range(fd)) {
+    struct posix_vrandom_fd_entry *ent = vrandom_find_open_entry(fd);
+    if (ent == NULL) {
+      errno = EBADF;
+      return -1;
+    }
+    ent->in_use = 0;
+    ent->device_kind = 0;
+    ent->state = 0UL;
+    return 0;
+  }
   return close((int)fd);
 }
 
@@ -2062,6 +2394,19 @@ off_t posix_lseek(int fd, off_t offset, int whence) {
   if (fd < 0) {
     errno = EBADF;
     return -1;
+  }
+  if (vrandom_is_tracked_range((intptr_t)fd)) {
+    struct posix_vrandom_fd_entry *ent = vrandom_find_open_entry((intptr_t)fd);
+    if (ent == NULL) {
+      errno = EBADF;
+      return (off_t)-1;
+    }
+    (void)offset;
+    if (whence == SEEK_SET || whence == SEEK_CUR || whence == SEEK_END) {
+      return (off_t)0;
+    }
+    errno = EINVAL;
+    return (off_t)-1;
   }
   return lseek(fd, offset, whence);
 }
@@ -2092,5 +2437,159 @@ int posix_dup2(int oldfd, int newfd) {
 }
 
 #endif
+
+struct posix_memstream_entry {
+  FILE *stream;
+  char **bufp;
+  size_t *sizep;
+  char *owned_buf;
+};
+
+static struct posix_memstream_entry g_memstreams[16];
+
+static void *default_memstream_malloc(size_t sz) { return malloc(sz); }
+
+static FILE *default_memstream_tmpfile(void) {
+#if defined(_WIN32) && !defined(__CYGWIN__)
+  return safe_tmpfile();
+#else
+  return tmpfile();
+#endif
+}
+
+static void *(*g_memstream_malloc_fn)(size_t) = default_memstream_malloc;
+static FILE *(*g_memstream_tmpfile_fn)(void) = default_memstream_tmpfile;
+
+/** @brief Installs custom allocation and tmpfile hooks for open_memstream
+ * tests. */
+void posix_rw_set_memstream_hooks(void *(*malloc_fn)(size_t),
+                                  FILE *(*tmpfile_fn)(void)) {
+  g_memstream_malloc_fn =
+      (malloc_fn != NULL) ? malloc_fn : default_memstream_malloc;
+  g_memstream_tmpfile_fn =
+      (tmpfile_fn != NULL) ? tmpfile_fn : default_memstream_tmpfile;
+}
+
+/** @brief Clears all tracked open_memstream slots for isolated unit testing. */
+void posix_rw_reset_memstreams(void) {
+  int i;
+  for (i = 0; i < 16; i++) {
+    if (g_memstreams[i].stream != NULL) {
+      fclose(g_memstreams[i].stream);
+    }
+    if (g_memstreams[i].owned_buf != NULL) {
+      free(g_memstreams[i].owned_buf);
+    }
+  }
+  memset(g_memstreams, 0, sizeof(g_memstreams));
+}
+
+static struct posix_memstream_entry *find_memstream_entry(FILE *stream) {
+  int i;
+  for (i = 0; i < 16; i++) {
+    if (g_memstreams[i].stream == stream) {
+      return &g_memstreams[i];
+    }
+  }
+  return NULL;
+}
+
+static int sync_memstream_entry(struct posix_memstream_entry *ent) {
+  long cur_pos;
+  size_t sz;
+  char *nb;
+  (void)fflush(ent->stream);
+  cur_pos = ftell(ent->stream);
+  sz = (cur_pos > 0L) ? (size_t)cur_pos : 0U;
+  nb = (char *)g_memstream_malloc_fn(sz + 1U);
+  if (nb == NULL) {
+    errno = ENOMEM;
+    return EOF;
+  }
+  if (sz > 0U) {
+    (void)fseek(ent->stream, 0L, SEEK_SET);
+    sz = fread(nb, 1U, sz, ent->stream);
+    (void)fseek(ent->stream, (long)sz, SEEK_SET);
+  }
+  nb[sz] = '\0';
+  if (ent->owned_buf != NULL) {
+    free(ent->owned_buf);
+  }
+  ent->owned_buf = nb;
+  *ent->bufp = nb;
+  *ent->sizep = sz;
+  return 0;
+}
+
+static int finalize_memstream_on_close(FILE *stream) {
+  struct posix_memstream_entry *ent = find_memstream_entry(stream);
+  int rc = 0;
+  if (ent != NULL) {
+    rc = sync_memstream_entry(ent);
+    ent->stream = NULL;
+    ent->bufp = NULL;
+    ent->sizep = NULL;
+    ent->owned_buf = NULL;
+  }
+  return rc;
+}
+
+/** @brief Flushes a stream, synchronizing open_memstream buffers when tracked.
+ */
+int posix_fflush(FILE *stream) {
+  if (stream == NULL) {
+    int i;
+    int rc = 0;
+    int flush_rc;
+    for (i = 0; i < 16; i++) {
+      if (g_memstreams[i].stream != NULL) {
+        if (sync_memstream_entry(&g_memstreams[i]) != 0) {
+          rc = EOF;
+        }
+      }
+    }
+    flush_rc = fflush(NULL);
+    return (rc != 0) ? rc : flush_rc;
+  }
+  {
+    struct posix_memstream_entry *ent = find_memstream_entry(stream);
+    if (ent != NULL) {
+      return sync_memstream_entry(ent);
+    }
+  }
+  return fflush(stream);
+}
+
+/** @brief Opens a dynamic memory buffer output stream (POSIX.1-2008). */
+FILE *posix_open_memstream(char **bufp, size_t *sizep) {
+  int slot = -1;
+  int i;
+  FILE *fp;
+  if (bufp == NULL || sizep == NULL) {
+    errno = EINVAL;
+    return NULL;
+  }
+  for (i = 0; i < 16; i++) {
+    if (g_memstreams[i].stream == NULL) {
+      slot = i;
+      break;
+    }
+  }
+  if (slot < 0) {
+    errno = EMFILE;
+    return NULL;
+  }
+  fp = g_memstream_tmpfile_fn();
+  if (fp == NULL) {
+    return NULL;
+  }
+  *bufp = NULL;
+  *sizep = 0U;
+  g_memstreams[slot].stream = fp;
+  g_memstreams[slot].bufp = bufp;
+  g_memstreams[slot].sizep = sizep;
+  g_memstreams[slot].owned_buf = NULL;
+  return fp;
+}
 
 typedef int make_iso_compilers_happy_posix_read_write;

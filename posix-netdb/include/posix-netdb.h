@@ -103,6 +103,38 @@ struct servent {
   char *s_proto;    /**< Protocol to use. */
 };
 #endif
+
+/**
+ * @brief Returns pointer to the DOS resolver error status integer (h_errno).
+ * @return Pointer to h_errno storage.
+ */
+int *posix_dos_h_errno_location(void);
+
+#ifndef h_errno
+/** @brief Resolver error code lvalue macro on DOS. */
+#define h_errno (*posix_dos_h_errno_location())
+#endif
+
+#ifndef HOST_NOT_FOUND
+/** @brief Authoritative Answer Host not found. */
+#define HOST_NOT_FOUND 1
+#endif
+#ifndef TRY_AGAIN
+/** @brief Non-Authoritative Host not found, or SERVERFAIL. */
+#define TRY_AGAIN 2
+#endif
+#ifndef NO_RECOVERY
+/** @brief Non recoverable errors, FORMERR, REFUSED, NOTIMP. */
+#define NO_RECOVERY 3
+#endif
+#ifndef NO_DATA
+/** @brief Valid name, no data record of requested type. */
+#define NO_DATA 4
+#endif
+#ifndef NO_ADDRESS
+/** @brief No address, look for MX record. */
+#define NO_ADDRESS NO_DATA
+#endif
 #endif
 
 #ifndef AI_PASSIVE

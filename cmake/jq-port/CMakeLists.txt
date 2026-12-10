@@ -53,11 +53,15 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(auto_win_msvc)
 
 # 3. Fetch upstream jq (1.8.2)
-FetchContent_Declare(
-    jq_upstream
-    URL https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-1.8.2.tar.gz
-)
-FetchContent_MakeAvailable(jq_upstream)
+if(NOT DEFINED JQ_SOURCE_DIR OR NOT EXISTS "${JQ_SOURCE_DIR}/src/builtin.jq")
+    FetchContent_Declare(
+        jq_upstream
+        URL https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-1.8.2.tar.gz
+        SOURCE_SUBDIR _jq_autotools_only
+    )
+    FetchContent_MakeAvailable(jq_upstream)
+    set(JQ_SOURCE_DIR "${jq_upstream_SOURCE_DIR}")
+endif()
 
 set(BUILD_TESTING "${BUILD_TESTING_SAVED}" CACHE BOOL "" FORCE)
 
@@ -68,7 +72,7 @@ file(MAKE_DIRECTORY "${JQ_GEN_DIR}")
 
 execute_process(
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/jq_headers.py"
-            "${jq_upstream_SOURCE_DIR}/src/builtin.jq" "${JQ_GEN_DIR}"
+            "${JQ_SOURCE_DIR}/src/builtin.jq" "${JQ_GEN_DIR}"
     RESULT_VARIABLE _builtin_rc
 )
 if(NOT _builtin_rc EQUAL 0)
@@ -76,48 +80,63 @@ if(NOT _builtin_rc EQUAL 0)
 endif()
 
 set(JQ_RAW_SOURCES
-    "${jq_upstream_SOURCE_DIR}/src/builtin.c"
-    "${jq_upstream_SOURCE_DIR}/src/bytecode.c"
-    "${jq_upstream_SOURCE_DIR}/src/compile.c"
-    "${jq_upstream_SOURCE_DIR}/src/execute.c"
-    "${jq_upstream_SOURCE_DIR}/src/jq_test.c"
-    "${jq_upstream_SOURCE_DIR}/src/jv.c"
-    "${jq_upstream_SOURCE_DIR}/src/jv_alloc.c"
-    "${jq_upstream_SOURCE_DIR}/src/jv_aux.c"
-    "${jq_upstream_SOURCE_DIR}/src/jv_dtoa.c"
-    "${jq_upstream_SOURCE_DIR}/src/jv_dtoa_tsd.c"
-    "${jq_upstream_SOURCE_DIR}/src/jv_file.c"
-    "${jq_upstream_SOURCE_DIR}/src/jv_parse.c"
-    "${jq_upstream_SOURCE_DIR}/src/jv_print.c"
-    "${jq_upstream_SOURCE_DIR}/src/jv_unicode.c"
-    "${jq_upstream_SOURCE_DIR}/src/lexer.c"
-    "${jq_upstream_SOURCE_DIR}/src/linker.c"
-    "${jq_upstream_SOURCE_DIR}/src/locfile.c"
-    "${jq_upstream_SOURCE_DIR}/src/main.c"
-    "${jq_upstream_SOURCE_DIR}/src/parser.c"
-    "${jq_upstream_SOURCE_DIR}/src/util.c"
-    "${jq_upstream_SOURCE_DIR}/vendor/decNumber/decContext.c"
-    "${jq_upstream_SOURCE_DIR}/vendor/decNumber/decNumber.c"
+    "${JQ_SOURCE_DIR}/src/builtin.c"
+    "${JQ_SOURCE_DIR}/src/bytecode.c"
+    "${JQ_SOURCE_DIR}/src/compile.c"
+    "${JQ_SOURCE_DIR}/src/execute.c"
+    "${JQ_SOURCE_DIR}/src/jq_test.c"
+    "${JQ_SOURCE_DIR}/src/jv.c"
+    "${JQ_SOURCE_DIR}/src/jv_alloc.c"
+    "${JQ_SOURCE_DIR}/src/jv_aux.c"
+    "${JQ_SOURCE_DIR}/src/jv_dtoa.c"
+    "${JQ_SOURCE_DIR}/src/jv_dtoa_tsd.c"
+    "${JQ_SOURCE_DIR}/src/jv_file.c"
+    "${JQ_SOURCE_DIR}/src/jv_parse.c"
+    "${JQ_SOURCE_DIR}/src/jv_print.c"
+    "${JQ_SOURCE_DIR}/src/jv_unicode.c"
+    "${JQ_SOURCE_DIR}/src/lexer.c"
+    "${JQ_SOURCE_DIR}/src/linker.c"
+    "${JQ_SOURCE_DIR}/src/locfile.c"
+    "${JQ_SOURCE_DIR}/src/main.c"
+    "${JQ_SOURCE_DIR}/src/parser.c"
+    "${JQ_SOURCE_DIR}/src/util.c"
+    "${JQ_SOURCE_DIR}/vendor/decNumber/decContext.c"
+    "${JQ_SOURCE_DIR}/vendor/decNumber/decNumber.c"
 )
 
 auto_win_msvc_transform_sources(
     OUTPUT_VAR JQ_TRANSFORMED_SOURCES
     SOURCES ${JQ_RAW_SOURCES}
-    INCLUDE_DIRS "${jq_upstream_SOURCE_DIR}/src" "${jq_upstream_SOURCE_DIR}/vendor/decNumber"
+    INCLUDE_DIRS "${JQ_SOURCE_DIR}/src" "${JQ_SOURCE_DIR}/vendor/decNumber"
 )
 
 add_executable(jq ${JQ_TRANSFORMED_SOURCES})
 if(CMAKE_C_COMPILER_ID MATCHES "Watcom")
-    target_compile_options(jq PRIVATE -za99)
+    target_compile_options(jq PRIVATE -za99 -ze -aa "-fi=${JQ_GEN_DIR}/config.h")
+    if(JQ_TARGET_DOS)
+        target_link_options(jq PRIVATE "SHELL:option stack=524288")
+    endif()
+elseif(MSVC)
+    set_target_properties(jq PROPERTIES C_STANDARD 90 C_EXTENSIONS OFF)
+    if(MSVC_VERSION GREATER_EQUAL 1925)
+        target_compile_options(jq PRIVATE /Zc:preprocessor)
+    endif()
+    target_compile_options(jq PRIVATE "/FI${JQ_GEN_DIR}/config.h")
 else()
     set_target_properties(jq PROPERTIES C_STANDARD 99 C_EXTENSIONS ON)
+    target_compile_options(jq PRIVATE -include "${JQ_GEN_DIR}/config.h")
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_BINARY_DIR}/src_gen/include")
+    target_include_directories(jq BEFORE PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/src_gen/include")
 endif()
 
 target_include_directories(jq PRIVATE
     "${JQ_GEN_DIR}"
-    "${jq_upstream_SOURCE_DIR}/src"
-    "${jq_upstream_SOURCE_DIR}/vendor"
-    "${jq_upstream_SOURCE_DIR}/vendor/decNumber"
+    "${JQ_SOURCE_DIR}/src"
+    "${JQ_SOURCE_DIR}"
+    "${JQ_SOURCE_DIR}/vendor"
+    "${JQ_SOURCE_DIR}/vendor/decNumber"
     "${oniguruma_SOURCE_DIR}/src"
     "${auto_win_msvc_SOURCE_DIR}/include"
 )
@@ -129,11 +148,16 @@ target_compile_definitions(jq PRIVATE
     IEEE_8087=1
     ONIG_STATIC=1
     HAVE_STRPTIME=1
+    HAVE_STRFTIME=1
+    HAVE_GMTIME=1
     HAVE_GMTIME_R=1
+    HAVE_LOCALTIME=1
     HAVE_LOCALTIME_R=1
     HAVE_GETTIMEOFDAY=1
     HAVE_ISATTY=1
     HAVE_SETENV=1
+    HAVE_SETLOCALE=1
+    HAVE_ATEXIT=1
     HAVE_PTHREAD_KEY_CREATE=1
     HAVE_PTHREAD_ONCE=1
     posix_fopen=jq_posix_fopen
@@ -154,6 +178,11 @@ target_link_libraries(jq PRIVATE
 
 if(WIN32)
     target_link_libraries(jq PRIVATE shlwapi)
+elseif(NOT JQ_TARGET_DOS)
+    find_library(JQ_MATH_LIBRARY m)
+    if(JQ_MATH_LIBRARY)
+        target_link_libraries(jq PRIVATE "${JQ_MATH_LIBRARY}")
+    endif()
 endif()
 
 if(BUILD_TESTING)

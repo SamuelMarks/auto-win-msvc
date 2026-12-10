@@ -2894,6 +2894,9 @@ int pthread_mutex_unlock(pthread_mutex_t *mutex) {
   if (!mutex) {
     return EINVAL;
   }
+  if (!mutex->p) {
+    return 0;
+  }
   dyn_ReleaseSRWLockExclusive(&mutex->p);
   return 0;
 }

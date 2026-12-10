@@ -39,6 +39,15 @@ extern "C" {
  * @brief Standard symbolic constants and types header.
  */
 
+#if defined(__APPLE__)
+/**
+ * @brief Synchronizes modified file data to permanent storage.
+ * @param[in] fd Open file descriptor.
+ * @return 0 on success, or -1 on error.
+ */
+int fdatasync(int fd);
+#endif
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

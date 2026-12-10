@@ -102,6 +102,11 @@ TEST test_posix_ioctl_operations(void) {
   memset(&ws, 0, sizeof(ws));
   (void)ioctl(0, TIOCGWINSZ, &ws);
   (void)ioctl(0, FIONREAD, &val);
+#if defined(_MSC_VER) || defined(_WIN32) || defined(__MSDOS__) ||              \
+    defined(__DOS__) || defined(__WATCOMC__)
+  ASSERT_EQ(0, ioctl(0, TIOCSCTTY, 0));
+  ASSERT_EQ(0, ioctl(0, TIOCNOTTY, 0));
+#endif
 
 #if defined(_MSC_VER) || defined(_WIN32)
   {
@@ -246,6 +251,8 @@ TEST test_posix_ioctl_constants(void) {
   v = (unsigned long)FIONREAD;
   ASSERT(v != 0);
   v = (unsigned long)FIONBIO;
+  ASSERT(v != 0);
+  v = (unsigned long)TIOCSCTTY;
   ASSERT(v != 0);
 
   PASS();

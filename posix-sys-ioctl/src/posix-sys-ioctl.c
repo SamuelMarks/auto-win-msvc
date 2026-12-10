@@ -276,6 +276,9 @@ int posix_ioctl(intptr_t fd, unsigned long request, ...) {
   if (request == TIOCGWINSZ || request == TIOCSWINSZ) {
     return handle_console_ioctl((HANDLE)s, request, argp);
   }
+  if (request == TIOCSCTTY || request == TIOCNOTTY) {
+    return 0;
+  }
   if (request == FIONREAD || request == FIONBIO) {
     return handle_file_ioctl((HANDLE)s, request, argp);
   }
@@ -319,6 +322,7 @@ int posix_ioctl(intptr_t fd, unsigned long request, ...) {
   if (request == (unsigned long)TIOCGWINSZ ||
       request == (unsigned long)TIOCSWINSZ ||
       request == (unsigned long)TIOCNOTTY ||
+      request == (unsigned long)TIOCSCTTY ||
       request == (unsigned long)FIONREAD || request == (unsigned long)FIONBIO) {
     return 0;
   }

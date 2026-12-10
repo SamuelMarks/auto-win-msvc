@@ -1369,6 +1369,81 @@ int posix_getsockname(intptr_t socket, struct sockaddr *address,
 #endif
 }
 
+#if defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
+#ifdef getpeername
+#undef getpeername
+#endif
+#ifdef getsockname
+#undef getsockname
+#endif
+
+/**
+ * @brief Queries peer address of a connected socket on DOS.
+ * @param[in] socket Socket descriptor.
+ * @param[out] address Peer socket address buffer.
+ * @param[in,out] address_len Peer address buffer length.
+ * @return 0 on success, or -1 on error.
+ */
+int getpeername(int socket, struct sockaddr *address, socklen_t *address_len) {
+  return posix_getpeername((intptr_t)socket, address,
+                           (posix_socklen_t *)address_len);
+}
+
+/**
+ * @brief Queries bound local address of a socket on DOS.
+ * @param[in] socket Socket descriptor.
+ * @param[out] address Local socket address buffer.
+ * @param[in,out] address_len Local address buffer length.
+ * @return 0 on success, or -1 on error.
+ */
+int getsockname(int socket, struct sockaddr *address, socklen_t *address_len) {
+  return posix_getsockname((intptr_t)socket, address,
+                           (posix_socklen_t *)address_len);
+}
+
+#ifdef socket
+#undef socket
+#endif
+/**
+ * @brief Creates a socket endpoint on DOS.
+ * @param[in] domain Communication domain.
+ * @param[in] type Socket semantics type.
+ * @param[in] protocol Protocol number.
+ * @return Socket descriptor, or -1 on error.
+ */
+int socket(int domain, int type, int protocol) {
+  return posix_socket(domain, type, protocol);
+}
+
+#ifdef bind
+#undef bind
+#endif
+/**
+ * @brief Binds a socket to an address on DOS.
+ * @param[in] sock Socket descriptor.
+ * @param[in] address Local socket address.
+ * @param[in] address_len Address structure length.
+ * @return 0 on success, or -1 on error.
+ */
+int bind(int sock, const struct sockaddr *address, socklen_t address_len) {
+  return posix_bind((intptr_t)sock, address, (posix_socklen_t)address_len);
+}
+
+#ifdef connect
+#undef connect
+#endif
+/**
+ * @brief Initiates a connection on a socket on DOS.
+ * @param[in] sock Socket descriptor.
+ * @param[in] address Peer socket address.
+ * @param[in] address_len Address structure length.
+ * @return 0 on success, or -1 on error.
+ */
+int connect(int sock, const struct sockaddr *address, socklen_t address_len) {
+  return posix_connect((intptr_t)sock, address, (posix_socklen_t)address_len);
+}
+#endif
+
 /**
  * @brief Retrieves a socket option, translating timeval and SO_ERROR values.
  * @param[in] socket Socket descriptor.

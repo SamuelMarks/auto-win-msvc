@@ -159,6 +159,12 @@ TEST test_posix_netdb_gai_strerror(void) {
   posix_herror("");
   posix_herror("test_herror");
 
+#if defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
+  h_errno = HOST_NOT_FOUND;
+  ASSERT_EQ(HOST_NOT_FOUND, h_errno);
+  h_errno = 0;
+#endif
+
 #if defined(_WIN32)
   ASSERT_EQ(0, res_init());
   _res.options = 1UL;

@@ -112,6 +112,21 @@ TEST test_termios_speed(void) {
   ASSERT_EQ(0, rc);
   ASSERT_EQ((speed_t)B38400, cfgetospeed(&t));
 
+  errno = 0;
+  rc = cfsetspeed(NULL, B9600);
+  ASSERT_EQ(-1, rc);
+  ASSERT_EQ(EINVAL, errno);
+
+  rc = cfsetspeed(&t, B9600);
+  ASSERT_EQ(0, rc);
+  ASSERT_EQ((speed_t)B9600, cfgetispeed(&t));
+  ASSERT_EQ((speed_t)B9600, cfgetospeed(&t));
+
+  ASSERT(ECHOCTL != 0);
+  ASSERT(ECHOKE != 0);
+  ASSERT(ECHOCTL != IEXTEN);
+  ASSERT(ECHOKE != ECHOCTL);
+
   PASS();
 }
 

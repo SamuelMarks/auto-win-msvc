@@ -15,6 +15,12 @@
 #include <stddef.h>
 #elif defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
 #include <stddef.h>
+#if defined(__WATCOMC__)
+#include <../h/sys/types.h>
+#include <../h/sys/stat.h>
+#undef gid_t
+#define gid_t uid_t
+#endif
 #include <sys/types.h>
 #else
 #include <grp.h>
@@ -159,6 +165,14 @@ void setgrent(void);
  * @return Number of groups on success, or -1 if the buffer was too small.
  */
 int getgrouplist(const char *user, gid_t group, gid_t *groups, int *ngroups);
+
+/**
+ * @brief Initialize the supplementary group access list.
+ * @param[in] user Username whose supplementary groups are loaded.
+ * @param[in] group Additional primary group ID.
+ * @return 0 on success, or -1 on error with errno set.
+ */
+int initgroups(const char *user, gid_t group);
 
 /**
  * @brief Closes the user database.
@@ -435,6 +449,14 @@ int pwcache_groupdb(int (*a_setgroupent)(int), void (*a_endgrent)(void),
 /** @brief Bitmask indicating entry originated from Hesiod. */
 #define _PWF_HESIOD 0x3000
 #endif
+
+/**
+ * @brief Portable initgroups stub validating user pointer.
+ * @param[in] user Username whose supplementary groups are loaded.
+ * @param[in] group Additional primary group ID.
+ * @return 0 on success, or -1 with errno=EINVAL if user is NULL.
+ */
+int posix_initgroups(const char *user, gid_t group);
 
 #ifdef __cplusplus
 }

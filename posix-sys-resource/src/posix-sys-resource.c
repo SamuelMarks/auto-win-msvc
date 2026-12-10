@@ -31,6 +31,10 @@
 #undef getrusage
 #undef getrlimit
 #undef setrlimit
+#undef getpriority
+#undef setpriority
+
+static int g_posix_sim_priority = 0;
 
 #if defined(_MSC_VER) || defined(_WIN32)
 #ifndef POSIX_SYS_RESOURCE_MOCK_GetProcessTimes
@@ -216,6 +220,44 @@ int posix_setrlimit(int resource, const struct rlimit *rlp) {
 }
 
 #endif
+
+/**
+ * @brief Gets simulated or native program scheduling priority.
+ * @return Priority in [-20, 19] on success, or -1 with errno=EINVAL on error.
+ */
+int posix_getpriority(int which, int who) {
+  if (which != PRIO_PROCESS && which != PRIO_PGRP && which != PRIO_USER) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (who < 0) {
+    errno = EINVAL;
+    return -1;
+  }
+  return g_posix_sim_priority;
+}
+
+/**
+ * @brief Sets simulated program scheduling priority clamped to [-20, 19].
+ * @return 0 on success, or -1 with errno=EINVAL on error.
+ */
+int posix_setpriority(int which, int who, int prio) {
+  if (which != PRIO_PROCESS && which != PRIO_PGRP && which != PRIO_USER) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (who < 0) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (prio < -20) {
+    prio = -20;
+  } else if (prio > 19) {
+    prio = 19;
+  }
+  g_posix_sim_priority = prio;
+  return 0;
+}
 
 typedef int make_iso_compilers_happy_tu_posix_sys_resource;
 

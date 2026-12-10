@@ -19,6 +19,16 @@
 #endif
 #if defined(_MSC_VER) || defined(__WATCOMC__)
 
+#ifndef __ORDER_LITTLE_ENDIAN__
+#define __ORDER_LITTLE_ENDIAN__ 1234
+#endif
+#ifndef __ORDER_BIG_ENDIAN__
+#define __ORDER_BIG_ENDIAN__ 4321
+#endif
+#ifndef __BYTE_ORDER__
+#define __BYTE_ORDER__ __ORDER_LITTLE_ENDIAN__
+#endif
+
 /* Strip unsupported GCC/Clang attributes */
 #if !defined(__clang__)
 #if !defined(__GNUC__) && !defined(__clang__)
@@ -197,9 +207,13 @@ typedef uint32_t uintptr_t;
 #if __has_include("bsd/string.h")
 #include "bsd/string.h"
 #endif
+#if (defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__) || defined(__DOS__) || defined(__MSDOS__)) && __has_include("xlocale.h")
+#include "xlocale.h"
+#endif
 #elif defined(_MSC_VER) || defined(__WATCOMC__) || defined(__DOS__) || defined(__MSDOS__)
 #include "bsd/stdlib.h"
 #include "bsd/string.h"
+#include "xlocale.h"
 #endif
 
 #ifndef UINT64_MAX
@@ -237,6 +251,9 @@ typedef uint32_t uintptr_t;
 #endif
 
 #if defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__) || defined(__DOS__) || defined(__MSDOS__)
+#ifndef HAVE_MEMMEM
+#define HAVE_MEMMEM 1
+#endif
 #ifndef HAVE_MEMRCHR
 #define HAVE_MEMRCHR 1
 #endif
@@ -284,8 +301,17 @@ typedef uint32_t uintptr_t;
 #endif
 #endif
 
-#if (defined(__APPLE__) || defined(__linux__) || defined(__unix__) || defined(__CYGWIN__)) && (defined(BB_VER) || defined(AUTO_WIN_MSVC_HAS_AUTOCONF_H))
+#if defined(_MSC_VER) && !defined(__clang__) && !defined(__alignof__)
+/** @brief GCC `__alignof__` compatibility alias for MSVC. */
+#define __alignof__ __alignof
+#elif defined(__WATCOMC__) && !defined(__alignof__)
+/** @brief GCC `__alignof__` compatibility fallback for OpenWatcom C. */
+#define __alignof__(x) sizeof(x)
+#endif
+
+#if (defined(__APPLE__) || defined(__linux__) || defined(__unix__) || defined(__CYGWIN__)) && (defined(BB_VER) || defined(AUTO_WIN_MSVC_HAS_AUTOCONF_H) || defined(AUTO_WIN_MSVC_INCLUDE_AUTOCONF_H))
 #if defined(__APPLE__)
+#include <mach-o/dyld.h>
 #ifndef HAVE_MNTENT_H
 #define HAVE_MNTENT_H 1
 #endif
@@ -308,6 +334,43 @@ extern struct mntent *find_mount_point(const char *name, int subdir_too);
 #include <sys/sysinfo.h>
 #endif
 #include <unistd.h>
+#if defined(__APPLE__)
+#undef sync
+#define sync() ((void)0)
+/**
+ * @brief Translates Linux `/proc/self/exe` re-exec calls on macOS via `_NSGetExecutablePath`.
+ * @param[in] path Executable path (or `"/proc/self/exe"`).
+ * @param[in] argv Null-terminated argument vector.
+ * @param[in] envp Null-terminated environment vector.
+ * @return Does not return on success; -1 on error.
+ */
+static __inline__ int awm_bb_execve(const char *path, char *const argv[], char *const envp[]) {
+    char self_buf[1024];
+    uint32_t self_sz = (uint32_t)sizeof(self_buf);
+    if (path && strcmp(path, "/proc/self/exe") == 0 && _NSGetExecutablePath(self_buf, &self_sz) == 0) {
+        return execve(self_buf, argv, envp);
+    }
+    return execve(path, argv, envp);
+}
+/**
+ * @brief Translates Linux `/proc/self/exe` `execv` calls on macOS via `_NSGetExecutablePath`.
+ * @param[in] path Executable path (or `"/proc/self/exe"`).
+ * @param[in] argv Null-terminated argument vector.
+ * @return Does not return on success; -1 on error.
+ */
+static __inline__ int awm_bb_execv(const char *path, char *const argv[]) {
+    char self_buf[1024];
+    uint32_t self_sz = (uint32_t)sizeof(self_buf);
+    if (path && strcmp(path, "/proc/self/exe") == 0 && _NSGetExecutablePath(self_buf, &self_sz) == 0) {
+        return execv(self_buf, argv);
+    }
+    return execv(path, argv);
+}
+#undef execve
+#define execve awm_bb_execve
+#undef execv
+#define execv awm_bb_execv
+#endif
 #undef mktemp
 #define mktemp(tmpl) (mktemp(tmpl) ? (tmpl) : ((tmpl)[0] = '\0', (tmpl)))
 #include <time.h>
@@ -420,9 +483,34 @@ void __attribute__((weak)) __gcov_dump(void) {}
 #endif
 #endif
 
+/**
+ * @brief Determines whether default DOS console color output should be suppressed.
+ * @param[in] no_color_env Value of NO_COLOR environment variable, or NULL.
+ * @param[in] ansicon_env Value of ANSICON environment variable, or NULL.
+ * @param[in] term_env Value of TERM environment variable, or NULL.
+ * @return Non-zero if NO_COLOR should default to "1" on DOS, 0 otherwise.
+ */
+static
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+    __inline
+#elif defined(__GNUC__) || defined(__clang__)
+    __inline__
+#endif
+    int auto_win_msvc_dos_should_disable_color(const char *no_color_env,
+                                               const char *ansicon_env,
+                                               const char *term_env) {
+    return (no_color_env == NULL && ansicon_env == NULL && term_env == NULL)
+               ? 1
+               : 0;
+}
+
 #if defined(_MSC_VER) || defined(_WIN32)
 #include <malloc.h>
 #include <setjmp.h>
+#include <wchar.h>
+#ifndef wcsdup
+#define wcsdup _wcsdup
+#endif
 #ifndef alloca
 #define alloca _alloca
 #endif
@@ -469,6 +557,12 @@ void __attribute__((weak)) __gcov_dump(void) {}
 #endif
 #ifndef O_NOCTTY
 #define O_NOCTTY 0
+#endif
+#ifndef O_ACCMODE
+#define O_ACCMODE 3
+#endif
+#ifndef O_NOATIME
+#define O_NOATIME 0
 #endif
 #ifndef O_SYNC
 #define O_SYNC 0
@@ -624,6 +718,9 @@ extern int awm_vfork_parent_pid(void);
 extern int awm_vfork_depth(void);
 extern void awm_vfork_exit(int status);
 extern int awm_vfork_try_reap(int pid, int *stat_loc);
+extern void awm_vfork_arm_fork(int mode, int parent_pid);
+extern void awm_vfork_arm_child_fork(void);
+extern void awm_vfork_arm_parent_fork(int pid);
 #undef vfork
 #define vfork() (awm_vfork_push((void **)&ptr_to_globals) ? -1 : (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0 ? 0 : awm_vfork_parent_pid()))
 #undef fork
@@ -735,6 +832,12 @@ extern int awm_vfork_try_reap(int pid, int *stat_loc);
 #endif
 #ifndef O_NOCTTY
 #define O_NOCTTY 0
+#endif
+#ifndef O_ACCMODE
+#define O_ACCMODE 3
+#endif
+#ifndef O_NOATIME
+#define O_NOATIME 0
 #endif
 
 #ifndef _SSIZE_T_DEFINED
@@ -878,6 +981,15 @@ static __inline int auto_win_msvc_fcntl(intptr_t fd, int cmd, ...) {
 int posix_close(intptr_t fd);
 ssize_t posix_read(intptr_t fd, void *buf, size_t count);
 ssize_t posix_write(intptr_t fd, const void *buf, size_t count);
+FILE *posix_fopen(const char *pathname, const char *mode);
+
+#ifndef POSIX_CORE_H
+#if !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS) && !defined(posix_fopen)
+#ifndef fopen
+#define fopen posix_fopen
+#endif
+#endif
+#endif
 
 /**
  * @brief Closes either a socket or an OS file descriptor.
@@ -933,7 +1045,7 @@ static __inline ssize_t auto_win_msvc_sendmsg(int fd, const struct msghdr *msg, 
     return (ssize_t)posix_sendmsg((intptr_t)fd, msg, flags);
 }
 #ifndef sendmsg
-#define sendmsg auto_win_msvc_sendmsg
+#define sendmsg(fd, msg, flags) auto_win_msvc_sendmsg((fd), (msg), (flags))
 #endif
 
 /**
@@ -1152,6 +1264,12 @@ static __inline ssize_t getline(char **lineptr, size_t *n, FILE *stream) {
 #ifndef O_NOCTTY
 #define O_NOCTTY 0
 #endif
+#ifndef O_ACCMODE
+#define O_ACCMODE 3
+#endif
+#ifndef O_NOATIME
+#define O_NOATIME 0
+#endif
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -1249,6 +1367,44 @@ static
     return u.m;
 }
 
+#ifndef POSIX_CORE_H
+#ifndef _SC_PAGESIZE
+#define _SC_PAGESIZE 1
+#endif
+#ifndef _SC_PAGE_SIZE
+#define _SC_PAGE_SIZE _SC_PAGESIZE
+#endif
+#ifndef _SC_NPROCESSORS_ONLN
+#define _SC_NPROCESSORS_ONLN 2
+#endif
+#ifndef _SC_ARG_MAX
+#define _SC_ARG_MAX 8
+#endif
+/** @brief Arms or disarms the caller-frame vfork bridge for fork(). */
+extern void awm_vfork_arm_fork(int mode, int parent_pid);
+/** @brief Arms the next fork() call to return 0 (child). */
+extern void awm_vfork_arm_child_fork(void);
+/** @brief Arms the next fork() call to return pid (parent). */
+extern void awm_vfork_arm_parent_fork(int pid);
+/** @brief Generates a 31-bit non-negative pseudo-random integer. */
+extern long random(void);
+/** @brief Seeds the 31-bit POSIX pseudo-random number generator. */
+extern void srandom(unsigned int seed);
+/** @brief Determines the display column width of wide character wc. */
+extern int wcwidth(wchar_t wc);
+/** @brief Sets the host name of the current machine. */
+extern int sethostname(const char *name, size_t len);
+/** @brief Increments the process scheduling nice value by inc. */
+extern int nice(int inc);
+/** @brief Synchronizes modified file data to permanent storage. */
+extern int fdatasync(int fd);
+#endif
+#ifndef POSIX_STRINGS_H
+/** @brief Locates a byte substring inside a memory block. */
+extern void *memmem(const void *haystack, size_t haystacklen,
+                    const void *needle, size_t needlelen);
+#endif
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
@@ -1258,6 +1414,49 @@ static
 #include <malloc.h>
 #include <setjmp.h>
 #include <sys/types.h>
+#include <wchar.h>
+/**
+ * @brief Duplicates a string safely on DOS/OpenWatcom, substituting "." when s is NULL.
+ * @param[in] s Input null-terminated string, or NULL.
+ * @return Newly allocated duplicate string, or NULL on allocation failure.
+ */
+static __inline char *auto_win_msvc_dos_strdup(const char *s) {
+    const char *src = (s != NULL) ? s : ".";
+    size_t n = strlen(src) + 1U;
+    char *dst = (char *)malloc(n);
+    if (dst != NULL) {
+        memcpy(dst, src, n);
+    }
+    return dst;
+}
+#undef strdup
+#define strdup(s) auto_win_msvc_dos_strdup(s)
+
+/**
+ * @brief Queries environment variables on DOS/OpenWatcom, defaulting NO_COLOR to
+ * "1" when neither NO_COLOR, ANSICON, nor TERM is explicitly configured.
+ * @param[in] name Null-terminated environment variable name.
+ * @return Pointer to environment value string, or NULL if unset.
+ */
+static __inline char *auto_win_msvc_dos_getenv(const char *name) {
+    static char s_dos_no_color[] = "1";
+    char *val;
+    if (name == NULL) {
+        return NULL;
+    }
+    val = (getenv)(name);
+    if (val != NULL) {
+        return val;
+    }
+    if (strcmp(name, "NO_COLOR") == 0 &&
+        auto_win_msvc_dos_should_disable_color(
+            val, (getenv)("ANSICON"), (getenv)("TERM"))) {
+        return s_dos_no_color;
+    }
+    return NULL;
+}
+#undef getenv
+#define getenv(name) auto_win_msvc_dos_getenv(name)
 #if defined(BB_VER) || defined(AUTO_WIN_MSVC_HAS_AUTOCONF_H)
 #include <arpa/inet.h>
 #include <posix-core.h>
@@ -1289,6 +1488,12 @@ static
 #ifndef O_NOCTTY
 #define O_NOCTTY 0
 #endif
+#ifndef O_ACCMODE
+#define O_ACCMODE 3
+#endif
+#ifndef O_NOATIME
+#define O_NOATIME 0
+#endif
 #ifndef O_SYNC
 #define O_SYNC 0
 #endif
@@ -1304,6 +1509,9 @@ extern int awm_vfork_parent_pid(void);
 extern int awm_vfork_depth(void);
 extern void awm_vfork_exit(int status);
 extern int awm_vfork_try_reap(int pid, int *stat_loc);
+extern void awm_vfork_arm_fork(int mode, int parent_pid);
+extern void awm_vfork_arm_child_fork(void);
+extern void awm_vfork_arm_parent_fork(int pid);
 #undef vfork
 #define vfork() (awm_vfork_push((void **)&ptr_to_globals) ? -1 : (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0 ? 0 : awm_vfork_parent_pid()))
 #undef fork
@@ -1475,7 +1683,65 @@ static __inline char *auto_win_msvc_strrchr_slash(const char *str) {
     return u.m;
 }
 
+#if defined(__cplusplus)
+extern "C" {
+#endif
+#ifndef O_ACCMODE
+#define O_ACCMODE 3
+#endif
+#ifndef O_NOATIME
+#define O_NOATIME 0
+#endif
+#ifndef POSIX_CORE_H
+#ifndef _SC_PAGESIZE
+#define _SC_PAGESIZE 1
+#endif
+#ifndef _SC_PAGE_SIZE
+#define _SC_PAGE_SIZE _SC_PAGESIZE
+#endif
+#ifndef _SC_NPROCESSORS_ONLN
+#define _SC_NPROCESSORS_ONLN 2
+#endif
+#ifndef _SC_ARG_MAX
+#define _SC_ARG_MAX 8
+#endif
+/** @brief Arms or disarms the caller-frame vfork bridge for fork(). */
+extern void awm_vfork_arm_fork(int mode, int parent_pid);
+/** @brief Arms the next fork() call to return 0 (child). */
+extern void awm_vfork_arm_child_fork(void);
+/** @brief Arms the next fork() call to return pid (parent). */
+extern void awm_vfork_arm_parent_fork(int pid);
+/** @brief Generates a 31-bit non-negative pseudo-random integer. */
+extern long random(void);
+/** @brief Seeds the 31-bit POSIX pseudo-random number generator. */
+extern void srandom(unsigned int seed);
+/** @brief Determines the display column width of wide character wc. */
+extern int wcwidth(wchar_t wc);
+/** @brief Sets the host name of the current machine. */
+extern int sethostname(const char *name, size_t len);
+/** @brief Increments the process scheduling nice value by inc. */
+extern int nice(int inc);
+/** @brief Synchronizes modified file data to permanent storage. */
+extern int fdatasync(int fd);
+#endif
+#ifndef POSIX_STRINGS_H
+/** @brief Locates a byte substring inside a memory block. */
+extern void *memmem(const void *haystack, size_t haystacklen,
+                    const void *needle, size_t needlelen);
+#endif
+#if defined(__cplusplus)
+}
+#endif
+
 #else
+
+#include <fcntl.h>
+#ifndef O_ACCMODE
+#define O_ACCMODE 3
+#endif
+#ifndef O_NOATIME
+#define O_NOATIME 0
+#endif
 
 /**
  * @brief Locates the last path separator (forward slash or backslash) in str.

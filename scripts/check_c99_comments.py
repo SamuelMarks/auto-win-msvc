@@ -1,12 +1,33 @@
+"""Verify zero C99-style single-line // comments exist in C headers and sources."""
+
+import os
 import sys
 
 
-def check_file(filepath):
+def discover_c_and_h_files(repo_root: str) -> list[str]:
+    """Collect all non-build .c and .h files under repo_root."""
+    found: list[str] = []
+    for root, dirs, files in os.walk(repo_root):
+        dirs[:] = [
+            d
+            for d in dirs
+            if not d.startswith("build")
+            and d not in ("downstream_test", "_deps")
+            and not d.startswith(".")
+        ]
+        for fname in sorted(files):
+            if fname.endswith((".c", ".h")):
+                found.append(os.path.join(root, fname))
+    return found
+
+
+def check_file(filepath: str) -> bool:
+    """Scan filepath and return False if any C99 // comment appears outside literals."""
     try:
-        with open(filepath, "r", encoding="utf-8") as f:
-            content = f.read()
-    except Exception as e:
-        print(f"Error reading {filepath}: {e}")
+        with open(filepath, "r", encoding="utf-8") as handle:
+            content = handle.read()
+    except OSError as exc:
+        print(f"Error reading {filepath}: {exc}")
         return False
 
     in_string = False
@@ -30,8 +51,6 @@ def check_file(filepath):
                 i += 2
                 continue
             if content[i : i + 2] == "//":
-                # Allow // inside http:// inside string, but we are outside strings here.
-                # Just ban it entirely.
                 line_no = content[:i].count("\n") + 1
                 print(f"{filepath}:{line_no}: C99-style comment `//` found.")
                 return False
@@ -43,7 +62,6 @@ def check_file(filepath):
                 in_char = True
                 i += 1
                 continue
-
         elif in_block:
             if content[i : i + 2] == "*/":
                 in_block = False
@@ -52,19 +70,26 @@ def check_file(filepath):
         elif in_string:
             if content[i] == '"':
                 in_string = False
-        else:
-            if content[i] == "'":
-                in_char = False
+        elif content[i] == "'":
+            in_char = False
 
         i += 1
 
     return True
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Check CLI-supplied C/header files or scan the full repository."""
+    targets = sys.argv[1:] if len(sys.argv) > 1 else discover_c_and_h_files(".")
     all_ok = True
-    for f in sys.argv[1:]:
-        if not check_file(f):
+    for fpath in targets:
+        if not check_file(fpath):
             all_ok = False
+    if len(sys.argv) <= 1:
+        print(f"Checked {len(targets)} C/header files for C99 comments.")
     if not all_ok:
         sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,3 +1,15 @@
+#if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
+    !defined(__WATCOMC__)
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE 1
+#endif
+#ifndef _BSD_SOURCE
+#define _BSD_SOURCE 1
+#endif
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1
+#endif
+#endif
 /* clang-format off */
 #include "greatest.h"
 #include <stdio.h>
@@ -67,9 +79,7 @@ extern void posix_time_set_win32_hooks(
 extern void posix_time_reset_hooks(void);
 
 #if !defined(_MSC_VER)
-extern void posix_time_set_crt_tm_hooks(struct tm *(*lt_fn)(const time_t *),
-                                        struct tm *(*gm_fn)(const time_t *));
-static struct tm *mock_tm_null(const time_t *t) {
+static posix_crt_tm_t *mock_tm_null(const time_t *t) {
   (void)t;
   return NULL;
 }
@@ -225,6 +235,27 @@ TEST test_gettimeofday_nanosleep_tm(void) {
   ASSERT_EQ(0, gettimeofday(&tv, &tz));
   ASSERT(tv.tv_sec > 0);
   ASSERT_EQ(0, gettimeofday(&tv, NULL));
+
+  /* posix_settimeofday and settimeofday validation coverage */
+  errno = 0;
+  ASSERT_EQ(0, posix_settimeofday(NULL, NULL));
+  tv.tv_sec = 1000L;
+  tv.tv_usec = -1L;
+  ASSERT_EQ(-1, posix_settimeofday(&tv, NULL));
+  ASSERT_EQ(EINVAL, errno);
+  tv.tv_usec = 1000000L;
+  ASSERT_EQ(-1, posix_settimeofday(&tv, NULL));
+  ASSERT_EQ(EINVAL, errno);
+  tv.tv_usec = 500L;
+  ASSERT_EQ(-1, posix_settimeofday(&tv, NULL));
+  ASSERT_EQ(EPERM, errno);
+  ASSERT_EQ(-1, posix_settimeofday(NULL, &tz));
+  ASSERT_EQ(EPERM, errno);
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
+  ASSERT_EQ(0, settimeofday(NULL, NULL));
+  ASSERT_EQ(-1, settimeofday(&tv, &tz));
+#endif
 
 #if defined(_WIN32) || defined(_MSC_VER)
   ASSERT_EQ(0, gettimeofday(NULL, &tz));
@@ -526,12 +557,194 @@ TEST test_posix_time_win32_hooks_branches(void) {
 }
 #endif
 
+TEST test_bsd_tm_fields_and_timeval_helpers(void) {
+  time_t epoch_ref;
+  time_t t_out;
+  const time_t *tp_slot;
+  struct tm utc_tm;
+  struct tm loc_tm;
+  struct tm mk_tm;
+  struct tm tv_tm;
+  struct tm *ptm;
+  struct timespec up_ts;
+  struct timeval tv;
+  char cbuf[64];
+  char *cstr;
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
+  char sbuf[64];
+  wchar_t wbuf[64];
+#endif
+
+  epoch_ref = (time_t)1700000000L;
+
+  /* 1. gmtime_r & gmtime BSD tm_gmtoff (0) and tm_zone ("UTC"/"GMT") */
+  memset(&utc_tm, 0x5A, sizeof(utc_tm));
+  ASSERT_EQ(&utc_tm, gmtime_r(&epoch_ref, &utc_tm));
+  ASSERT_EQ(123, utc_tm.tm_year);
+  ASSERT_EQ(10, utc_tm.tm_mon);
+  ASSERT_EQ(14, utc_tm.tm_mday);
+  ASSERT_EQ(22, utc_tm.tm_hour);
+  ASSERT_EQ(13, utc_tm.tm_min);
+  ASSERT_EQ(20, utc_tm.tm_sec);
+  ASSERT_EQ(0L, (long)utc_tm.tm_gmtoff);
+  ASSERT(utc_tm.tm_zone != NULL);
+  ASSERT(strcmp(utc_tm.tm_zone, "UTC") == 0 ||
+         strcmp(utc_tm.tm_zone, "GMT") == 0);
+
+  ASSERT_EQ(0L, __awm_bsd_tm_gmtoff(&utc_tm));
+  ASSERT_EQ(0L, __awm_bsd_tm_gmtoff(NULL));
+  ASSERT_STR_EQ(utc_tm.tm_zone, __awm_bsd_tm_zone(&utc_tm));
+  ASSERT_STR_EQ("UTC", __awm_bsd_tm_zone(NULL));
+  {
+    struct tm null_zone_tm;
+    memset(&null_zone_tm, 0, sizeof(null_zone_tm));
+    null_zone_tm.tm_gmtoff = 3600L;
+    null_zone_tm.tm_zone = NULL;
+    ASSERT_EQ(3600L, posix_tm_get_gmtoff(&null_zone_tm));
+    ASSERT_STR_EQ("UTC", posix_tm_get_zone(&null_zone_tm));
+  }
+
+  ptm = gmtime(&epoch_ref);
+  ASSERT(ptm != NULL);
+  ASSERT_EQ(0L, (long)ptm->tm_gmtoff);
+  ASSERT(ptm->tm_zone != NULL);
+
+  /* 2. timegm normalization and BSD field population */
+  memset(&mk_tm, 0, sizeof(mk_tm));
+  mk_tm.tm_year = 123;
+  mk_tm.tm_mon = 10;
+  mk_tm.tm_mday = 14;
+  mk_tm.tm_hour = 22;
+  mk_tm.tm_min = 13;
+  mk_tm.tm_sec = 20;
+  mk_tm.tm_gmtoff = -9999L;
+  mk_tm.tm_zone = NULL;
+  t_out = timegm(&mk_tm);
+  ASSERT_EQ((long)epoch_ref, (long)t_out);
+  ASSERT_EQ(0L, (long)mk_tm.tm_gmtoff);
+  ASSERT(mk_tm.tm_zone != NULL);
+
+  /* 3. localtime_r, localtime, and mktime BSD tm_gmtoff and tm_zone */
+  memset(&loc_tm, 0, sizeof(loc_tm));
+  ASSERT_EQ(&loc_tm, localtime_r(&epoch_ref, &loc_tm));
+  ASSERT(loc_tm.tm_zone != NULL);
+  ASSERT(loc_tm.tm_zone[0] != '\0');
+  ASSERT((long)loc_tm.tm_gmtoff >= -50400L && (long)loc_tm.tm_gmtoff <= 50400L);
+
+  ptm = localtime(&epoch_ref);
+  ASSERT(ptm != NULL);
+  ASSERT_EQ((long)loc_tm.tm_gmtoff, (long)ptm->tm_gmtoff);
+  ASSERT(ptm->tm_zone != NULL);
+
+  mk_tm = loc_tm;
+  mk_tm.tm_gmtoff = 123456L;
+  mk_tm.tm_zone = NULL;
+  t_out = mktime(&mk_tm);
+  ASSERT_EQ((long)epoch_ref, (long)t_out);
+  ASSERT_EQ((long)loc_tm.tm_gmtoff, (long)mk_tm.tm_gmtoff);
+  ASSERT(mk_tm.tm_zone != NULL);
+  ASSERT(mk_tm.tm_zone[0] != '\0');
+
+  /* 4. CLOCK_UPTIME alias */
+  memset(&up_ts, 0, sizeof(up_ts));
+  ASSERT_EQ(0, clock_gettime(CLOCK_UPTIME, &up_ts));
+
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
+  ASSERT_EQ((time_t)-1, posix_mktime(NULL));
+  ASSERT_EQ((time_t)-1, posix_timegm(NULL));
+  ASSERT_EQ(0U, posix_strftime(NULL, sizeof(sbuf), "%Y", &utc_tm));
+  ASSERT_EQ(0U, posix_strftime(sbuf, 0U, "%Y", &utc_tm));
+  ASSERT_EQ(0U, posix_strftime(sbuf, sizeof(sbuf), NULL, &utc_tm));
+  ASSERT_EQ(0U, posix_strftime(sbuf, sizeof(sbuf), "%Y", NULL));
+  ASSERT(strftime(sbuf, sizeof(sbuf), "%Y-%m-%d", &utc_tm) > 0U);
+  ASSERT_STR_EQ("2023-11-14", sbuf);
+
+  ASSERT_EQ(0U, posix_wcsftime(NULL, 64U, L"%Y", &utc_tm));
+  ASSERT_EQ(0U, posix_wcsftime(wbuf, 0U, L"%Y", &utc_tm));
+  ASSERT_EQ(0U, posix_wcsftime(wbuf, 64U, NULL, &utc_tm));
+  ASSERT_EQ(0U, posix_wcsftime(wbuf, 64U, L"%Y", NULL));
+  ASSERT(wcsftime(wbuf, 64U, L"%Y", &utc_tm) == 4U);
+
+  ASSERT_EQ(NULL, posix_asctime_r(NULL, sbuf));
+  ASSERT_EQ(NULL, posix_asctime_r(&utc_tm, NULL));
+  ASSERT(asctime_r(&utc_tm, sbuf) == sbuf);
+  ASSERT(strstr(sbuf, "2023") != NULL);
+  ASSERT(asctime(&utc_tm) != NULL);
+
+  ASSERT_EQ(NULL, posix_ctime_r(NULL, sbuf));
+  ASSERT_EQ(NULL, posix_ctime_r(&epoch_ref, NULL));
+  ASSERT(ctime_r(&epoch_ref, sbuf) == sbuf);
+  ASSERT(ctime(&epoch_ref) != NULL);
+#endif
+
+  /* 5. Win64-safe struct timeval::tv_sec conversion helpers & error branches */
+  tp_slot = __awm_tv_timep(1700000000L);
+  ASSERT(tp_slot != NULL);
+  ASSERT_EQ((long)epoch_ref, (long)(*tp_slot));
+
+  errno = 0;
+  posix_timeval_from_time_t(NULL, epoch_ref, 123456L);
+  ASSERT_EQ(EINVAL, errno);
+
+  memset(&tv, 0, sizeof(tv));
+  posix_timeval_from_time_t(&tv, epoch_ref, 123456L);
+  ASSERT_EQ((long)epoch_ref, (long)tv.tv_sec);
+  ASSERT_EQ(123456L, (long)tv.tv_usec);
+
+  errno = 0;
+  ASSERT_EQ((time_t)0, posix_timeval_to_time_t(NULL));
+  ASSERT_EQ(EINVAL, errno);
+  ASSERT_EQ((long)epoch_ref, (long)posix_timeval_to_time_t(&tv));
+
+  ASSERT_EQ(NULL, posix_localtime_tv(NULL));
+  ptm = posix_localtime_tv(&tv);
+  ASSERT(ptm != NULL);
+  ASSERT_EQ(loc_tm.tm_year, ptm->tm_year);
+  ASSERT_EQ((long)loc_tm.tm_gmtoff, (long)ptm->tm_gmtoff);
+
+  ASSERT_EQ(NULL, posix_localtime_tv_r(NULL, &tv_tm));
+  ASSERT_EQ(NULL, posix_localtime_tv_r(&tv, NULL));
+  memset(&tv_tm, 0, sizeof(tv_tm));
+  ASSERT_EQ(&tv_tm, posix_localtime_tv_r(&tv, &tv_tm));
+  ASSERT_EQ(loc_tm.tm_year, tv_tm.tm_year);
+  ASSERT_EQ((long)loc_tm.tm_gmtoff, (long)tv_tm.tm_gmtoff);
+
+  ASSERT_EQ(NULL, posix_gmtime_tv(NULL));
+  ptm = posix_gmtime_tv(&tv);
+  ASSERT(ptm != NULL);
+  ASSERT_EQ(123, ptm->tm_year);
+  ASSERT_EQ(0L, (long)ptm->tm_gmtoff);
+
+  ASSERT_EQ(NULL, posix_gmtime_tv_r(NULL, &tv_tm));
+  ASSERT_EQ(NULL, posix_gmtime_tv_r(&tv, NULL));
+  memset(&tv_tm, 0, sizeof(tv_tm));
+  ASSERT_EQ(&tv_tm, posix_gmtime_tv_r(&tv, &tv_tm));
+  ASSERT_EQ(123, tv_tm.tm_year);
+  ASSERT_EQ(0L, (long)tv_tm.tm_gmtoff);
+
+  ASSERT_EQ(NULL, posix_ctime_tv(NULL));
+  cstr = posix_ctime_tv(&tv);
+  ASSERT(cstr != NULL);
+  ASSERT(strstr(cstr, "2023") != NULL);
+
+  ASSERT_EQ(NULL, posix_ctime_tv_r(NULL, cbuf));
+  ASSERT_EQ(NULL, posix_ctime_tv_r(&tv, NULL));
+  memset(cbuf, 0, sizeof(cbuf));
+  ASSERT_EQ(cbuf, posix_ctime_tv_r(&tv, cbuf));
+  ASSERT(strstr(cbuf, "2023") != NULL);
+
+  PASS();
+}
+
 SUITE(suite_posix_time_core) {
   RUN_TEST(test_posix_time_get_info);
   RUN_TEST(test_clock_gettime_and_settime);
   RUN_TEST(test_gettimeofday_nanosleep_tm);
   RUN_TEST(test_getitimer_setitimer_utimes_macros);
   RUN_TEST(test_strptime_comprehensive);
+  RUN_TEST(test_bsd_tm_fields_and_timeval_helpers);
 #ifdef _WIN32
   RUN_TEST(test_posix_time_win32_hooks_branches);
 #endif

@@ -28,6 +28,8 @@
 
 #if defined(_WIN32)
 #if defined(_MSC_VER) && _MSC_VER >= 1900
+#undef stat
+#undef fstat
 #define stat _crt_orig_stat
 #define fstat _crt_orig_fstat
 #include <../ucrt/sys/stat.h>
@@ -36,6 +38,8 @@
 #include <../ucrt/sys/types.h>
 #include <../ucrt/io.h>
 #elif defined(_MSC_VER)
+#undef stat
+#undef fstat
 #define stat _crt_orig_stat
 #define fstat _crt_orig_fstat
 #include <../include/sys/stat.h>
@@ -465,6 +469,9 @@ struct posix_stat {
 #ifndef st_birthtimespec
 #define st_birthtimespec st_birthtim
 #endif
+#ifndef st_birthtime
+#define st_birthtime st_birthtim.tv_sec
+#endif
 
 /**
  * @brief Obtains file status, supporting virtual /proc paths and Windows drive
@@ -681,11 +688,76 @@ void posix_stat_set_win32_hooks(
 /** @brief Shim for standard mkdir mapping to _mkdir on DOS/OpenWatcom. */
 #define mkdir(path, mode) _mkdir(path)
 #endif
-#ifndef st_blocks
-#define st_blocks st_size
+#ifndef _BLKSIZE_T_DEFINED
+#define _BLKSIZE_T_DEFINED
+/** @brief Block size type. */
+typedef long blksize_t;
 #endif
-#ifndef st_blksize
-#define st_blksize st_attr
+#ifndef _BLKCNT_T_DEFINED
+#define _BLKCNT_T_DEFINED
+/** @brief Block count type. */
+typedef long blkcnt_t;
+#endif
+#ifdef st_blocks
+#undef st_blocks
+#endif
+#ifdef st_blksize
+#undef st_blksize
+#endif
+#ifdef st_birthtime
+#undef st_birthtime
+#endif
+
+/**
+ * @brief POSIX.1-2008 file status structure on DOS/OpenWatcom with nanosecond
+ * timespec fields (st_atim, st_mtim, st_ctim, st_birthtim).
+ */
+struct posix_stat {
+  dev_t st_dev;                /**< ID of device containing file. */
+  ino_t st_ino;                /**< Inode number. */
+  mode_t st_mode;              /**< File type and mode. */
+  nlink_t st_nlink;            /**< Number of hard links. */
+  uid_t st_uid;                /**< User ID of owner. */
+  gid_t st_gid;                /**< Group ID of owner. */
+  dev_t st_rdev;               /**< Device ID (if special file). */
+  off_t st_size;               /**< Total size, in bytes. */
+  time_t st_atime;             /**< Time of last access (seconds). */
+  time_t st_mtime;             /**< Time of last modification (seconds). */
+  time_t st_ctime;             /**< Time of last status change (seconds). */
+  time_t st_btime;             /**< Last archived date and time. */
+  unsigned long st_attr;       /**< DOS file attributes. */
+  unsigned long st_archivedID; /**< NetWare last archived user/object ID. */
+  unsigned long st_updatedID;  /**< NetWare last updated user/object ID. */
+  unsigned short st_inheritedRightsMask; /**< NetWare inherited rights mask. */
+  unsigned char st_originatingNameSpace; /**< NetWare originating namespace. */
+  blksize_t st_blksize;                  /**< Block size for filesystem I/O. */
+  blkcnt_t st_blocks;          /**< Number of 512B blocks allocated. */
+  struct timespec st_atim;     /**< Time of last access (timespec). */
+  struct timespec st_mtim;     /**< Time of last modification (timespec). */
+  struct timespec st_ctim;     /**< Time of last status change (timespec). */
+  struct timespec st_birthtim; /**< BSD creation time (timespec). */
+  unsigned long st_flags;      /**< BSD user-defined flags for file. */
+  unsigned long st_gen;        /**< BSD file generation number. */
+};
+#ifndef st_atimespec
+/** @brief BSD alias for st_atim. */
+#define st_atimespec st_atim
+#endif
+#ifndef st_mtimespec
+/** @brief BSD alias for st_mtim. */
+#define st_mtimespec st_mtim
+#endif
+#ifndef st_ctimespec
+/** @brief BSD alias for st_ctim. */
+#define st_ctimespec st_ctim
+#endif
+#ifndef st_birthtimespec
+/** @brief BSD alias for st_birthtim. */
+#define st_birthtimespec st_birthtim
+#endif
+#ifndef st_birthtime
+/** @brief BSD alias for creation time seconds. */
+#define st_birthtime st_birthtim.tv_sec
 #endif
 #endif
 
@@ -696,9 +768,14 @@ void posix_stat_set_win32_hooks(
 extern int fchmod(int fd, mode_t mode);
 /** @brief Change permissions of a file relative to a directory fd. */
 extern int fchmodat(int dirfd, const char *pathname, mode_t mode, int flags);
+#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+/** @brief Obtain file status relative to a directory fd on DOS. */
+extern int fstatat(int dirfd, const char *pathname, void *statbuf, int flags);
+#else
 /** @brief Obtain file status relative to a directory fd. */
 extern int fstatat(int dirfd, const char *pathname, struct stat *statbuf,
                    int flags);
+#endif
 /** @brief Update file timestamps with nanosecond precision by fd. */
 extern int futimens(int fd, const struct timespec times[2]);
 #if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__)
@@ -719,6 +796,32 @@ extern int utimensat(int dirfd, const char *pathname,
                      const struct timespec times[2], int flags);
 #endif
 
+#if (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&        \
+    (defined(BB_VER) || defined(AUTO_WIN_MSVC_HAS_AUTOCONF_H))
+/**
+ * @brief Obtains file status on DOS.
+ * @param[in] pathname Path to file or directory.
+ * @param[out] statbuf Structure receiving file status.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_stat(const char *pathname, struct posix_stat *statbuf);
+
+/**
+ * @brief Obtains file status by file descriptor on DOS.
+ * @param[in] fd Open file descriptor.
+ * @param[out] statbuf Structure receiving file status.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_fstat(int fd, struct posix_stat *statbuf);
+
+/**
+ * @brief Obtains file status without following symbolic links on DOS.
+ * @param[in] pathname Path to file or directory.
+ * @param[out] statbuf Structure receiving file status.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_lstat(const char *pathname, struct posix_stat *statbuf);
+#else
 /**
  * @brief Obtains file status, supporting virtual /proc paths on non-Linux
  * POSIX systems.
@@ -728,6 +831,16 @@ extern int utimensat(int dirfd, const char *pathname,
  */
 int posix_stat(const char *pathname, void *statbuf);
 
+#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+/**
+ * @brief Obtains file status by file descriptor on DOS.
+ * @param[in] fd Open file descriptor.
+ * @param[out] statbuf Structure receiving file status.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_fstat(int fd, void *statbuf);
+#endif
+
 /**
  * @brief Obtains file status without following symbolic links, supporting
  * virtual /proc paths on non-Linux POSIX systems.
@@ -736,24 +849,24 @@ int posix_stat(const char *pathname, void *statbuf);
  * @return 0 on success, -1 on failure with errno set.
  */
 int posix_lstat(const char *pathname, void *statbuf);
+#endif
 
 #if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
 /** @brief DOS-1.x/2.x-safe chmod wrapper. */
 int posix_dos_chmod(const char *pathname, mode_t mode);
+#if !defined(AUTO_WIN_MSVC_NO_STAT_MACROS) &&                                  \
+    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS)
+#undef stat
+/** @brief Shim for standard stat mapping to posix_stat on DOS. */
+#define stat posix_stat
+#undef fstat
+/** @brief Shim for standard fstat mapping to posix_fstat on DOS. */
+#define fstat posix_fstat
+#undef lstat
+/** @brief Shim for standard lstat mapping to posix_lstat on DOS. */
+#define lstat posix_lstat
+#endif
 #if !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS)
-#ifndef stat
-static __inline int auto_win_msvc_dos_stat_wrap(const char *p, struct stat *b) {
-  return posix_stat(p, b);
-}
-#define stat(p, b) auto_win_msvc_dos_stat_wrap((p), (b))
-#endif
-#ifndef lstat
-static __inline int auto_win_msvc_dos_lstat_wrap(const char *p,
-                                                 struct stat *b) {
-  return posix_lstat(p, b);
-}
-#define lstat(p, b) auto_win_msvc_dos_lstat_wrap((p), (b))
-#endif
 #ifndef chmod
 #define chmod posix_dos_chmod
 #endif
@@ -810,6 +923,14 @@ static __inline int auto_win_msvc_lstat_wrap(const char *p, struct stat *b) {
  */
 #define S_TYPEISTMO(buf) ((int)((buf)->st_mode - (buf)->st_mode))
 #endif
+
+/**
+ * @brief Checks whether pathname ends with a Windows executable or shared
+ * library extension (.exe, .dll, .bat, .cmd, .com, case-insensitive).
+ * @param[in] pathname Null-terminated path string to inspect.
+ * @return Non-zero if pathname carries an executable/shared-library suffix.
+ */
+int posix_stat_has_executable_ext(const char *pathname);
 
 #ifdef __cplusplus
 }

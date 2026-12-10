@@ -61,8 +61,17 @@ TEST test_posix_netinet_is_ipv4_loopback(void) {
 
 TEST test_posix_netinet_constants(void) {
   ASSERT_EQ(0, IPPROTO_IP);
+  ASSERT_EQ(1, IPPROTO_ICMP);
   ASSERT_EQ(6, IPPROTO_TCP);
   ASSERT_EQ(17, IPPROTO_UDP);
+  ASSERT_EQ(58, IPPROTO_ICMPV6);
+  ASSERT_EQ(255, IPPROTO_RAW);
+#if (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&        \
+    !defined(_WIN32)
+  ASSERT_EQ(7, IPV6_CHECKSUM);
+#else
+  ASSERT(IPV6_CHECKSUM > 0);
+#endif
   ASSERT_EQ(0UL, INADDR_ANY);
   ASSERT_EQ(0x7F000001UL, INADDR_LOOPBACK);
   ASSERT_EQ(1, TCP_NODELAY);

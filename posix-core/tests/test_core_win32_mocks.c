@@ -120,6 +120,8 @@ const char *g_w32_null_proc_name = NULL;
 
 extern unsigned long g_w32_last_error;
 unsigned long g_w32_last_error = 0;
+extern int g_w32_flush_ok;
+int g_w32_flush_ok = 1;
 extern int g_w32_get_fsize_ok;
 int g_w32_get_fsize_ok = 1;
 extern posix_core_i64_t g_w32_fsize_val;
@@ -239,6 +241,12 @@ extern unsigned long g_w32_clone_status;
 unsigned long g_w32_clone_status = 0;
 extern int g_w32_vprotect_ok;
 int g_w32_vprotect_ok = 1;
+extern int g_w32_create_process_ok;
+int g_w32_create_process_ok = 1;
+extern unsigned long g_w32_search_path_len;
+unsigned long g_w32_search_path_len = 0;
+extern int g_w32_attr_exe_only;
+int g_w32_attr_exe_only = 0;
 static unsigned char g_w32_fake_exit_code[2][32];
 extern unsigned char g_w32_fake_map_buf[64];
 unsigned char g_w32_fake_map_buf[64];
@@ -791,6 +799,9 @@ static int mock_w32_delete_timer(void *q, void *t, void *ev) {
 static unsigned long mock_w32_get_tick_count(void) { return g_w32_tick_count; }
 
 static unsigned long mock_w32_get_file_attributes(const char *p) {
+  if (g_w32_attr_exe_only) {
+    return (p != NULL && strstr(p, ".exe") != NULL) ? 0x80UL : 0xFFFFFFFFUL;
+  }
   (void)p;
   return g_w32_file_attrs;
 }
@@ -1008,7 +1019,7 @@ static unsigned int mock_w32_get_drive_type(const char *root) {
 
 static int mock_w32_flush_file_buffers(void *h) {
   (void)h;
-  return 1;
+  return g_w32_flush_ok;
 }
 
 typedef struct _TEST_SYS_INFO {
@@ -1240,6 +1251,54 @@ static int mock_w32_crypt_destroy_key(size_t k) {
   return 1;
 }
 
+struct mock_win32_proc_info {
+  void *hProcess;
+  void *hThread;
+  unsigned long dwProcessId;
+  unsigned long dwThreadId;
+};
+
+static int mock_w32_create_process(const char *app_name, char *cmd_line,
+                                   void *proc_attr, void *thread_attr,
+                                   int inherit_handles, unsigned long flags,
+                                   void *env_block, const char *cur_dir,
+                                   void *startup_info, void *proc_info) {
+  struct mock_win32_proc_info *pi = (struct mock_win32_proc_info *)proc_info;
+  (void)app_name;
+  (void)cmd_line;
+  (void)proc_attr;
+  (void)thread_attr;
+  (void)inherit_handles;
+  (void)flags;
+  (void)env_block;
+  (void)cur_dir;
+  (void)startup_info;
+  if (!g_w32_create_process_ok) {
+    return 0;
+  }
+  if (pi != NULL) {
+    pi->hProcess = (void *)(intptr_t)0x4242;
+    pi->hThread = (void *)(intptr_t)0x4343;
+    pi->dwProcessId = 4242UL;
+    pi->dwThreadId = 4343UL;
+  }
+  return 1;
+}
+
+static unsigned long
+mock_w32_search_path(const char *path, const char *file_name, const char *ext,
+                     unsigned long buf_len, char *buf, char **file_part) {
+  (void)path;
+  (void)file_name;
+  (void)ext;
+  (void)file_part;
+  if (g_w32_search_path_len > 0UL && g_w32_search_path_len < buf_len &&
+      buf != NULL) {
+    memcpy(buf, "C:\\bin\\found.exe", 17);
+  }
+  return g_w32_search_path_len;
+}
+
 void install_w32_mocks(void);
 void install_w32_mocks(void) {
   struct posix_core_win32_hooks h;
@@ -1285,6 +1344,7 @@ void install_w32_mocks(void) {
   g_w32_mod_ucrt_null = 0;
   g_w32_null_proc_name = NULL;
   g_w32_last_error = 0;
+  g_w32_flush_ok = 1;
   g_w32_get_fsize_ok = 1;
   g_w32_fsize_val = 100;
   g_w32_set_fp_fail_at = -1;
@@ -1346,6 +1406,9 @@ void install_w32_mocks(void) {
   g_w32_symlink_fail_count = 0;
   g_w32_clone_status = 0;
   g_w32_vprotect_ok = 1;
+  g_w32_create_process_ok = 1;
+  g_w32_search_path_len = 0;
+  g_w32_attr_exe_only = 0;
 
   h.malloc_fn = mock_w32_malloc;
   h.realloc_fn = mock_w32_realloc;
@@ -1426,6 +1489,8 @@ void install_w32_mocks(void) {
   h.crypt_encrypt_fn = mock_w32_crypt_encrypt;
   h.crypt_decrypt_fn = mock_w32_crypt_decrypt;
   h.crypt_destroy_key_fn = mock_w32_crypt_destroy_key;
+  h.create_process_fn = mock_w32_create_process;
+  h.search_path_fn = mock_w32_search_path;
   posix_core_set_win32_hooks(&h);
 }
 

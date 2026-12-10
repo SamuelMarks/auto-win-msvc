@@ -15,7 +15,7 @@
 #ifndef _TIMEVAL_DEFINED
 #include <winsock2.h>
 #endif
-#elif defined(__MSDOS__) || defined(__WATCOMC__)
+#elif defined(__MSDOS__) || defined(__DOS__) || defined(__WATCOMC__)
 #ifndef _TIMEVAL_DEFINED
 /**
  * @brief Time value structure.
@@ -39,7 +39,7 @@ extern "C" {
 #endif
 
 #if defined(_MSC_VER) || defined(_WIN32) || defined(__MSDOS__) ||              \
-    defined(__WATCOMC__)
+    defined(__DOS__) || defined(__WATCOMC__)
 
 /** @brief Return resource usage for the calling process. */
 #define RUSAGE_SELF 0
@@ -117,6 +117,26 @@ struct rlimit {
 /** \brief RLIM_INFINITY macro. */
 #define RLIM_INFINITY (~0UL)
 
+#ifndef PRIO_PROCESS
+/** @brief Process scheduling priority target selector. */
+#define PRIO_PROCESS 0
+#endif
+#ifndef PRIO_PGRP
+/** @brief Process group scheduling priority target selector. */
+#define PRIO_PGRP 1
+#endif
+#ifndef PRIO_USER
+/** @brief User scheduling priority target selector. */
+#define PRIO_USER 2
+#endif
+
+/**
+ * @brief Adjust process scheduling priority increment.
+ * @param inc Priority delta to add to the calling process nice value.
+ * @return Updated nice value on success, or -1 on error.
+ */
+int nice(int inc);
+
 #endif /* defined(_MSC_VER) || defined(_WIN32) */
 
 /**
@@ -154,6 +174,32 @@ int posix_setrlimit(int resource, const struct rlimit *rlp);
 #endif
 #ifndef setrlimit
 #define setrlimit posix_setrlimit
+#endif
+
+/**
+ * @brief Gets program scheduling priority.
+ * @param which One of PRIO_PROCESS, PRIO_PGRP, or PRIO_USER.
+ * @param who Target identifier (0 for current process/group/user).
+ * @return Priority in [-20, 19] on success, or -1 with errno set on error.
+ */
+int posix_getpriority(int which, int who);
+
+/**
+ * @brief Sets program scheduling priority.
+ * @param which One of PRIO_PROCESS, PRIO_PGRP, or PRIO_USER.
+ * @param who Target identifier (0 for current process/group/user).
+ * @param prio Requested nice priority value (clamped to [-20, 19]).
+ * @return 0 on success, or -1 with errno set on error.
+ */
+int posix_setpriority(int which, int who, int prio);
+
+#ifndef getpriority
+/** @brief POSIX getpriority macro alias. */
+#define getpriority posix_getpriority
+#endif
+#ifndef setpriority
+/** @brief POSIX setpriority macro alias. */
+#define setpriority posix_setpriority
 #endif
 
 /**

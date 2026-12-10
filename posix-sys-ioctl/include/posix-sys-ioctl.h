@@ -13,7 +13,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <winsock2.h>
-#elif defined(__MSDOS__) || defined(__WATCOMC__)
+#elif defined(__MSDOS__) || defined(__DOS__) || defined(__WATCOMC__)
 #include <stddef.h>
 #else
 #include <sys/ioctl.h>
@@ -43,6 +43,11 @@ extern "C" {
 #define TIOCNOTTY 0x5422
 #endif
 
+#ifndef TIOCSCTTY
+/** @brief Make the given terminal the controlling terminal of the process. */
+#define TIOCSCTTY 0x540E
+#endif
+
 #ifndef FIONREAD
 /** @brief Get number of bytes available to read. */
 #define FIONREAD 0x4004667f
@@ -59,7 +64,7 @@ extern "C" {
 #endif
 
 #if defined(_MSC_VER) || defined(_WIN32) || defined(__MSDOS__) ||              \
-    defined(__WATCOMC__)
+    defined(__DOS__) || defined(__WATCOMC__)
 /**
  * @brief Window size structure for terminal/console ioctl operations.
  */

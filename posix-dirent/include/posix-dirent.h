@@ -86,8 +86,7 @@ void posix_rewinddir(DIR *dirp);
 
 #if (defined(__linux__) && !defined(__USE_MISC) &&                             \
      !defined(__USE_XOPEN2K8)) ||                                              \
-    (defined(__CYGWIN__) && defined(__STRICT_ANSI__)) ||                       \
-    defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
+    (defined(__CYGWIN__) && defined(__STRICT_ANSI__))
 /** @brief Scans a directory for entries. */
 extern int scandir(const char *dir, struct dirent ***namelist,
                    int (*filter)(const struct dirent *),
@@ -95,6 +94,91 @@ extern int scandir(const char *dir, struct dirent ***namelist,
                                  const struct dirent **));
 /** @brief Compares two directory entries alphabetically. */
 extern int alphasort(const struct dirent **a, const struct dirent **b);
+#endif
+
+#if defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
+#ifndef DT_UNKNOWN
+#define DT_UNKNOWN 0
+#define DT_FIFO 1
+#define DT_CHR 2
+#define DT_DIR 4
+#define DT_BLK 6
+#define DT_REG 8
+#define DT_LNK 10
+#define DT_SOCK 12
+#define DT_WHT 14
+#endif
+
+/**
+ * @struct posix_dos_dirent
+ * @brief POSIX-extended directory entry on MS-DOS / OpenWatcom with d_type.
+ */
+struct posix_dos_dirent {
+  char d_dta[21];        /**< Disk transfer area */
+  char d_attr;           /**< DOS file attribute */
+  unsigned short d_time; /**< File modification time */
+  unsigned short d_date; /**< File modification date */
+  long d_size;           /**< File size in bytes */
+  unsigned short d_ino;  /**< Serial / inode number */
+  char d_first;          /**< First-entry flag */
+  char *d_openpath;      /**< Opened directory path */
+  char d_name[260];      /**< File name */
+  unsigned char d_type;  /**< POSIX file type (DT_DIR, DT_REG, etc.) */
+};
+
+#ifndef d_fileno
+#define d_fileno d_ino
+#endif
+
+/**
+ * @brief Reads a directory entry on DOS, populating POSIX d_type.
+ * @param[in,out] dirp Open directory stream.
+ * @return Pointer to static/per-stream posix_dos_dirent, or NULL at EOF/error.
+ */
+struct posix_dos_dirent *posix_dos_readdir(DIR *dirp);
+
+/** @brief Scans a directory for entries on DOS. */
+extern int scandir(const char *dir, struct posix_dos_dirent ***namelist,
+                   int (*filter)(const struct posix_dos_dirent *),
+                   int (*compar)(const struct posix_dos_dirent **,
+                                 const struct posix_dos_dirent **));
+/** @brief Compares two directory entries alphabetically on DOS. */
+extern int alphasort(const struct posix_dos_dirent **a,
+                     const struct posix_dos_dirent **b);
+
+/**
+ * @brief Opens a directory stream corresponding to an open directory fd on DOS.
+ * @param fd Open directory file descriptor.
+ * @return Pointer to DIR stream, or NULL with errno set on error.
+ */
+DIR *fdopendir(int fd);
+
+/**
+ * @brief Extracts the file descriptor associated with a directory stream on
+ * DOS.
+ * @param dirp Open directory stream.
+ * @return File descriptor, or -1 with errno set on error.
+ */
+int dirfd(DIR *dirp);
+
+#if !defined(POSIX_DIRENT_IMPLEMENTATION) &&                                   \
+    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS)
+#ifndef dirent
+#define dirent posix_dos_dirent
+#endif
+#ifndef opendir
+#define opendir posix_opendir
+#endif
+#ifndef readdir
+#define readdir posix_dos_readdir
+#endif
+#ifndef closedir
+#define closedir posix_closedir
+#endif
+#ifndef rewinddir
+#define rewinddir posix_rewinddir
+#endif
+#endif
 #endif
 
 #else /* _WIN32 */

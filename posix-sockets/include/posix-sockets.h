@@ -132,6 +132,19 @@
 #define SHUT_RDWR 2
 #endif
 
+#ifndef IPPROTO_ICMPV6
+/** @brief Internet Control Message Protocol for IPv6. */
+#define IPPROTO_ICMPV6 58
+#endif
+#ifndef IPPROTO_RAW
+/** @brief Raw IP packets protocol. */
+#define IPPROTO_RAW 255
+#endif
+#ifndef IPV6_CHECKSUM
+/** @brief Compute and insert IPv6 checksum offset socket option. */
+#define IPV6_CHECKSUM 7
+#endif
+
 #elif defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
 #include <stddef.h>
 #include <errno.h>
@@ -325,6 +338,19 @@ typedef int socklen_t;
 #ifndef _SA_FAMILY_T_DEFINED
 #define _SA_FAMILY_T_DEFINED
 typedef unsigned short sa_family_t;
+#endif
+
+#ifndef IPPROTO_ICMPV6
+/** @brief Internet Control Message Protocol for IPv6. */
+#define IPPROTO_ICMPV6 58
+#endif
+#ifndef IPPROTO_RAW
+/** @brief Raw IP packets protocol. */
+#define IPPROTO_RAW 255
+#endif
+#ifndef IPV6_CHECKSUM
+/** @brief Compute and insert IPv6 checksum offset socket option. */
+#define IPV6_CHECKSUM 7
 #endif
 
 #else
@@ -889,6 +915,53 @@ void posix_sockets_set_win32_hooks(
 #define win_compat_sendmsg posix_sendmsg_native
 #define win_compat_recvmsg posix_recvmsg_native
 
+#if defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
+/**
+ * @brief Queries peer address of a connected socket on DOS.
+ * @param[in] socket Socket descriptor.
+ * @param[out] address Peer socket address buffer.
+ * @param[in,out] address_len Peer address buffer length.
+ * @return 0 on success, or -1 on error.
+ */
+int getpeername(int socket, struct sockaddr *address, socklen_t *address_len);
+
+/**
+ * @brief Queries bound local address of a socket on DOS.
+ * @param[in] socket Socket descriptor.
+ * @param[out] address Local socket address buffer.
+ * @param[in,out] address_len Local address buffer length.
+ * @return 0 on success, or -1 on error.
+ */
+int getsockname(int socket, struct sockaddr *address, socklen_t *address_len);
+
+/**
+ * @brief Creates a socket endpoint on DOS.
+ * @param[in] domain Communication domain.
+ * @param[in] type Socket semantics type.
+ * @param[in] protocol Protocol number.
+ * @return Socket descriptor, or -1 on error.
+ */
+int socket(int domain, int type, int protocol);
+
+/**
+ * @brief Binds a socket to an address on DOS.
+ * @param[in] socket Socket descriptor.
+ * @param[in] address Local socket address.
+ * @param[in] address_len Address structure length.
+ * @return 0 on success, or -1 on error.
+ */
+int bind(int socket, const struct sockaddr *address, socklen_t address_len);
+
+/**
+ * @brief Initiates a connection on a socket on DOS.
+ * @param[in] socket Socket descriptor.
+ * @param[in] address Peer socket address.
+ * @param[in] address_len Address structure length.
+ * @return 0 on success, or -1 on error.
+ */
+int connect(int socket, const struct sockaddr *address, socklen_t address_len);
+#endif
+
 #if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
     defined(__DOS__)
 /* Map POSIX names to our posix_ prefixes */
@@ -929,27 +1002,33 @@ void posix_sockets_set_win32_hooks(
 #define setnetent posix_setnetent
 #define setprotoent posix_setprotoent
 #define setservent posix_setservent
-#ifndef AUTO_WIN_MSVC_NO_SOCKET_MACROS
+#if !defined(AUTO_WIN_MSVC_NO_SOCKET_MACROS) && !defined(__cplusplus)
+#ifndef poll
 #define poll posix_poll
+#endif
 #define pselect posix_pselect
 #define select posix_select
-#define accept posix_accept
-#define bind posix_bind
-#define connect posix_connect
-#define getpeername posix_getpeername
-#define getsockname posix_getsockname
-#define getsockopt posix_getsockopt
-#define listen posix_listen
-#define recv posix_recv
-#define recvfrom posix_recvfrom
-#define recvmsg posix_recvmsg
-#define send posix_send
-#define sendmsg posix_sendmsg
-#define sendto posix_sendto
-#define setsockopt posix_setsockopt
-#define shutdown posix_shutdown
-#define socket posix_socket
-#define socketpair posix_socketpair
+#define accept(s, a, l) posix_accept((s), (a), (posix_socklen_t *)(l))
+#define bind(s, a, l) posix_bind((s), (a), (posix_socklen_t)(l))
+#define connect(s, a, l) posix_connect((s), (a), (posix_socklen_t)(l))
+#define getpeername(s, a, l) posix_getpeername((s), (a), (posix_socklen_t *)(l))
+#define getsockname(s, a, l) posix_getsockname((s), (a), (posix_socklen_t *)(l))
+#define getsockopt(s, lvl, opt, val, len)                                      \
+  posix_getsockopt((s), (lvl), (opt), (val), (posix_socklen_t *)(len))
+#define listen(s, b) posix_listen((s), (b))
+#define recv(s, buf, len, flg) posix_recv((s), (buf), (len), (flg))
+#define recvfrom(s, buf, len, flg, a, alen)                                    \
+  posix_recvfrom((s), (buf), (len), (flg), (a), (posix_socklen_t *)(alen))
+#define recvmsg(s, msg, flg) posix_recvmsg((s), (msg), (flg))
+#define send(s, msg, len, flg) posix_send((s), (msg), (len), (flg))
+#define sendmsg(s, msg, flg) posix_sendmsg((s), (msg), (flg))
+#define sendto(s, msg, len, flg, a, alen)                                      \
+  posix_sendto((s), (msg), (len), (flg), (a), (posix_socklen_t)(alen))
+#define setsockopt(s, lvl, opt, val, len)                                      \
+  posix_setsockopt((s), (lvl), (opt), (val), (posix_socklen_t)(len))
+#define shutdown(s, h) posix_shutdown((s), (h))
+#define socket(d, t, p) posix_socket((d), (t), (p))
+#define socketpair(d, t, p, sv) posix_socketpair((d), (t), (p), (sv))
 #endif /* AUTO_WIN_MSVC_NO_SOCKET_MACROS */
 #endif /* AUTO_WIN_MSVC_NO_FUNCTION_MACROS */
 

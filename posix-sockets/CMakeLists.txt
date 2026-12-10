@@ -184,7 +184,7 @@ if(BUILD_TESTING OR CMAKE_PROJECT_NAME STREQUAL "posix-sockets" OR AUTO_WIN_MSVC
     file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_posix-sockets ${TEST_SOURCES})
     target_include_directories(test_posix-sockets PRIVATE ${greatest_SOURCE_DIR})
-    target_link_libraries(test_posix-sockets PRIVATE posix-sockets)
+    target_link_libraries(test_posix-sockets PRIVATE posix-sockets $<$<STREQUAL:${CMAKE_SYSTEM_NAME},DOS>:$<TARGET_NAME_IF_EXISTS:posix-core>>)
     add_test(NAME test_posix-sockets COMMAND test_posix-sockets)
     if(WIN32 AND NOT CMAKE_CROSSCOMPILING_EMULATOR)
         set_property(TEST test_posix-sockets PROPERTY ENVIRONMENT "PATH=$<TARGET_FILE_DIR:posix-sys-uio>\\;$ENV{PATH}")

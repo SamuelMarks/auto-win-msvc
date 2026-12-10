@@ -1,62 +1,41 @@
-#!/usr/bin/env python3
-"""
-Verify that all patch files referenced in CMakeLists.txt across all modules
-exist on disk and are tracked in git.
-"""
+"""Verify zero patch files, wepoll patch scripts, or PATCH_COMMAND hooks exist."""
 
 import os
 import re
-import subprocess
 import sys
 
 
-def main():
+def main() -> None:
+    """Scan the repository and fail if any patch files or PATCH_COMMAND directives remain."""
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     errors = []
     checked = 0
-
-    patch_re = re.compile(
-        r"PATCH_COMMAND\s+.*?\$\{CMAKE_CURRENT_SOURCE_DIR\}/([^\s\"')]+)",
-        re.DOTALL,
-    )
+    patch_cmd_re = re.compile(r"\bPATCH_COMMAND\b")
 
     for root, dirs, files in os.walk(repo_root):
-        if ".git" in dirs:
-            dirs.remove(".git")
-        if "build" in dirs:
-            dirs.remove("build")
+        dirs[:] = [
+            d
+            for d in dirs
+            if d != ".git" and not d.startswith("build") and d != "_deps"
+        ]
         for f in files:
-            if f == "CMakeLists.txt":
-                cmake_file = os.path.join(root, f)
-                with open(cmake_file, "r", encoding="utf-8", errors="ignore") as fh:
+            full_path = os.path.join(root, f)
+            checked += 1
+            if f.endswith((".patch", ".diff")) or f.startswith("patch_wepoll"):
+                errors.append(f"Forbidden patch artifact present: {full_path}")
+            if f == "CMakeLists.txt" or f.endswith(".cmake"):
+                with open(full_path, "r", encoding="utf-8", errors="ignore") as fh:
                     content = fh.read()
-                matches = patch_re.findall(content)
-                for rel_patch in matches:
-                    checked += 1
-                    patch_path = os.path.join(root, rel_patch)
-                    if not os.path.isfile(patch_path):
-                        errors.append(f"Missing patch file on disk: {patch_path}")
-                        continue
-                    # Check if tracked or staged in git
-                    res = subprocess.run(
-                        ["git", "status", "--porcelain", patch_path],
-                        cwd=repo_root,
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.PIPE,
-                        text=True,
-                    )
-                    # If it's untracked (??), flag it
-                    if res.stdout.startswith("??"):
-                        errors.append(f"Patch file untracked in git: {patch_path}")
+                if patch_cmd_re.search(content):
+                    errors.append(f"Forbidden PATCH_COMMAND in CMake file: {full_path}")
 
-    print(f"Checked {checked} patch references.")
+    print(f"Checked {checked} repository files for zero-patch hygiene.")
     if errors:
         for err in errors:
             print(f"ERROR: {err}", file=sys.stderr)
         sys.exit(1)
-    else:
-        print("All patch files exist and are properly tracked.")
-        sys.exit(0)
+    print("Zero patch files or PATCH_COMMAND hooks detected.")
+    sys.exit(0)
 
 
 if __name__ == "__main__":

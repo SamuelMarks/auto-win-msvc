@@ -124,6 +124,18 @@ int getopt(int argc, char *const argv[], const char *optstring);
  */
 int getopt_long(int argc, char *const argv[], const char *optstring,
                 const struct option *longopts, int *longindex);
+
+/**
+ * @brief Parses long command-line options allowing single-dash long options.
+ * @param argc Argument count.
+ * @param argv Argument vector.
+ * @param optstring Short option string.
+ * @param longopts Array of long option structures.
+ * @param[out] longindex Pointer to index of matched long option.
+ * @return Option value, or -1 when done, or '?' on error.
+ */
+int getopt_long_only(int argc, char *const argv[], const char *optstring,
+                     const struct option *longopts, int *longindex);
 #endif
 
 /** @brief Global optarg for linux_getopt. */
@@ -210,6 +222,18 @@ int linux_getopt(int argc, char *const argv[], const char *optstring);
  */
 int linux_getopt_long(int argc, char *const argv[], const char *optstring,
                       const struct option *longopts, int *longindex);
+
+/**
+ * @brief Portable implementation of getopt_long_only.
+ * @param argc Argument count.
+ * @param argv Argument vector.
+ * @param optstring Option string.
+ * @param longopts Array of long options.
+ * @param[out] longindex Matched long option index.
+ * @return Option value or -1 when done.
+ */
+int linux_getopt_long_only(int argc, char *const argv[], const char *optstring,
+                           const struct option *longopts, int *longindex);
 
 #ifdef __cplusplus
 }

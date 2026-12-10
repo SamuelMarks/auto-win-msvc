@@ -48,6 +48,12 @@ static char g_arg_s31[] = "-no";
 static char g_arg_s32[] = "val";
 static char g_arg_s33[] = "--none";
 static char g_arg_s34[] = "-n";
+static char g_arg_s35[] = "-req=val1";
+static char g_arg_s36[] = "-req";
+static char g_arg_s37[] = "-opt";
+static char g_arg_s38[] = "-opt=val2";
+static char g_arg_s39[] = "-flag";
+static char g_arg_s40[] = "-none=bad";
 
 TEST test_linux_getopt_init(void) {
   auto_win_msvc_error_t rc = AUTO_WIN_MSVC_SUCCESS;
@@ -418,6 +424,77 @@ TEST test_linux_getopt_long_extra_branches(void) {
   /* dash dash */
   (void)linux_getopt_init(&status);
   opt = linux_getopt_long(3, argv_dashdash, "a", longopts, NULL);
+
+  /* unknown long option with opterr = 0 */
+  {
+    char *argv_unk[] = {g_arg_s0, g_arg_s17, NULL};
+    (void)linux_getopt_init(&status);
+    linux_opterr = 0;
+    ASSERT_EQ('?', linux_getopt_long(2, argv_unk, "a", longopts, NULL));
+  }
+
+  /* NULL longopts table falls back to short option parser */
+  {
+    char *argv_null_lo[] = {g_arg_s0, g_arg_s10, NULL};
+    (void)linux_getopt_init(&status);
+    linux_opterr = 0;
+    ASSERT_EQ('?', linux_getopt_long(2, argv_null_lo, "h", NULL, NULL));
+  }
+
+  /* linux_getopt_long_only single-dash long options & short-option fallback */
+  {
+    int lidx = -1;
+    char *argv_lo1[] = {g_arg_s0,  g_arg_s35, g_arg_s36, g_arg_s32,
+                        g_arg_s37, g_arg_s38, g_arg_s39, NULL};
+    char *argv_lo_short[] = {g_arg_s0, g_arg_s1, NULL};
+    char *argv_lo_dash[] = {g_arg_s0, g_arg_s22, NULL};
+    char *argv_lo_dd[] = {g_arg_s0, g_arg_s5, NULL};
+    char *argv_lo_miss[] = {g_arg_s0, g_arg_s36, NULL};
+    char *argv_lo_noarg[] = {g_arg_s0, g_arg_s40, NULL};
+
+    flag_var = 0;
+    (void)linux_getopt_init(&status);
+    ASSERT_EQ('r', linux_getopt_long_only(7, argv_lo1, "a", longopts, &lidx));
+    ASSERT_EQ(0, lidx);
+    ASSERT_STR_EQ("val1", linux_optarg);
+    ASSERT_EQ('r', linux_getopt_long_only(7, argv_lo1, "a", longopts, NULL));
+    ASSERT_STR_EQ("val", linux_optarg);
+    ASSERT_EQ('o', linux_getopt_long_only(7, argv_lo1, "a", longopts, NULL));
+    ASSERT(linux_optarg == NULL);
+    ASSERT_EQ('o', linux_getopt_long_only(7, argv_lo1, "a", longopts, NULL));
+    ASSERT_STR_EQ("val2", linux_optarg);
+    ASSERT_EQ(0, linux_getopt_long_only(7, argv_lo1, "a", longopts, NULL));
+    ASSERT_EQ(1, flag_var);
+    ASSERT_EQ(-1, linux_getopt_long_only(7, argv_lo1, "a", longopts, NULL));
+
+    (void)linux_getopt_init(&status);
+    ASSERT_EQ('a',
+              linux_getopt_long_only(2, argv_lo_short, "a", longopts, NULL));
+
+    (void)linux_getopt_init(&status);
+    ASSERT_EQ(-1, linux_getopt_long_only(2, argv_lo_dash, "a", longopts, NULL));
+
+    (void)linux_getopt_init(&status);
+    ASSERT_EQ(-1, linux_getopt_long_only(2, argv_lo_dd, "a", longopts, NULL));
+
+    (void)linux_getopt_init(&status);
+    linux_opterr = 1;
+    ASSERT_EQ('?',
+              linux_getopt_long_only(2, argv_lo_miss, "a", longopts, NULL));
+
+    (void)linux_getopt_init(&status);
+    linux_opterr = 1;
+    ASSERT_EQ('?',
+              linux_getopt_long_only(2, argv_lo_noarg, "a", longopts, NULL));
+
+#if defined(_WIN32) || defined(_MSC_VER) || defined(__DOS__) ||                \
+    defined(__MSDOS__) || defined(__WATCOMC__)
+    (void)linux_getopt_init(&status);
+    ASSERT_EQ('a', getopt_long_only(2, argv_lo_short, "a", longopts, NULL));
+    optind = 1;
+    ASSERT_EQ('a', getopt_long_only(2, argv_lo_short, "a", longopts, NULL));
+#endif
+  }
 
   /* argv empty with argc=1 */
   (void)linux_getopt_init(&status);

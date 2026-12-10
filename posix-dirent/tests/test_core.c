@@ -552,6 +552,9 @@ TEST test_posix_dirent_comprehensive(void) {
   }
   (void)_rmdir(tmp_dir);
 #else
+#ifdef dirent
+#undef dirent
+#endif
   DIR *d;
   struct dirent *entry;
   int count = 0;

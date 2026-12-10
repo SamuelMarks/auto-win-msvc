@@ -4,6 +4,7 @@
  */
 
 /* clang-format off */
+#define POSIX_DIRENT_IMPLEMENTATION 1
 #include "posix-dirent.h"
 #include <errno.h>
 #include <stddef.h>
@@ -957,7 +958,8 @@ int posix_closedir(DIR *dirp) {
   return closedir(dirp);
 }
 
-#ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
+#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(__WATCOMC__) ||            \
+    defined(__MSDOS__) || defined(__DOS__)
 void posix_rewinddir(DIR *dirp) {
   if (!dirp) {
     return;
@@ -974,12 +976,39 @@ void posix_rewinddir(DIR *dirp) {
 #endif
 
 #if defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
-int scandir(const char *dirp, struct dirent ***namelist,
-            int (*filter)(const struct dirent *),
-            int (*compar)(const struct dirent **, const struct dirent **)) {
+struct posix_dos_dirent *posix_dos_readdir(DIR *dirp) {
+  static struct posix_dos_dirent s_dos_ent;
+  struct dirent *raw = posix_readdir(dirp);
+  if (!raw) {
+    return NULL;
+  }
+  memset(&s_dos_ent, 0, sizeof(s_dos_ent));
+  memcpy(s_dos_ent.d_dta, raw->d_dta, sizeof(s_dos_ent.d_dta));
+  s_dos_ent.d_attr = raw->d_attr;
+  s_dos_ent.d_time = raw->d_time;
+  s_dos_ent.d_date = raw->d_date;
+  s_dos_ent.d_size = raw->d_size;
+  s_dos_ent.d_ino = raw->d_ino;
+  s_dos_ent.d_first = raw->d_first;
+  s_dos_ent.d_openpath = raw->d_openpath;
+  strncpy(s_dos_ent.d_name, raw->d_name, sizeof(s_dos_ent.d_name) - 1);
+  s_dos_ent.d_name[sizeof(s_dos_ent.d_name) - 1] = '\0';
+#ifdef _A_SUBDIR
+  s_dos_ent.d_type =
+      (unsigned char)((raw->d_attr & _A_SUBDIR) ? DT_DIR : DT_REG);
+#else
+  s_dos_ent.d_type = (unsigned char)((raw->d_attr & 0x10) ? DT_DIR : DT_REG);
+#endif
+  return &s_dos_ent;
+}
+
+int scandir(const char *dirp, struct posix_dos_dirent ***namelist,
+            int (*filter)(const struct posix_dos_dirent *),
+            int (*compar)(const struct posix_dos_dirent **,
+                          const struct posix_dos_dirent **)) {
   DIR *d;
-  struct dirent *entry;
-  struct dirent **names = NULL;
+  struct posix_dos_dirent *entry;
+  struct posix_dos_dirent **names = NULL;
   size_t count = 0;
   size_t capacity = 10;
 
@@ -987,41 +1016,44 @@ int scandir(const char *dirp, struct dirent ***namelist,
     return -1;
   }
 
-  d = opendir(dirp);
+  d = posix_opendir(dirp);
   if (!d) {
     return -1;
   }
 
-  names = (struct dirent **)malloc(capacity * sizeof(struct dirent *));
+  names = (struct posix_dos_dirent **)malloc(capacity *
+                                             sizeof(struct posix_dos_dirent *));
   if (!names) {
-    closedir(d);
+    posix_closedir(d);
     return -1;
   }
 
-  while ((entry = readdir(d)) != NULL) {
+  while ((entry = posix_dos_readdir(d)) != NULL) {
     if (!filter || filter(entry)) {
-      struct dirent *copy = (struct dirent *)malloc(sizeof(struct dirent));
+      struct posix_dos_dirent *copy =
+          (struct posix_dos_dirent *)malloc(sizeof(struct posix_dos_dirent));
       if (!copy) {
         while (count > 0) {
           free(names[--count]);
         }
         free(names);
-        closedir(d);
+        posix_closedir(d);
         return -1;
       }
-      memcpy(copy, entry, sizeof(struct dirent));
+      memcpy(copy, entry, sizeof(struct posix_dos_dirent));
 
       if (count >= capacity) {
         size_t new_cap = capacity * 2;
-        struct dirent **new_names =
-            (struct dirent **)realloc(names, new_cap * sizeof(struct dirent *));
+        struct posix_dos_dirent **new_names =
+            (struct posix_dos_dirent **)realloc(
+                names, new_cap * sizeof(struct posix_dos_dirent *));
         if (!new_names) {
           free(copy);
           while (count > 0) {
             free(names[--count]);
           }
           free(names);
-          closedir(d);
+          posix_closedir(d);
           return -1;
         }
         names = new_names;
@@ -1031,10 +1063,10 @@ int scandir(const char *dirp, struct dirent ***namelist,
     }
   }
 
-  closedir(d);
+  posix_closedir(d);
 
   if (compar) {
-    qsort(names, count, sizeof(struct dirent *),
+    qsort(names, count, sizeof(struct posix_dos_dirent *),
           (int (*)(const void *, const void *))compar);
   }
 
@@ -1042,7 +1074,8 @@ int scandir(const char *dirp, struct dirent ***namelist,
   return (int)count;
 }
 
-int alphasort(const struct dirent **a, const struct dirent **b) {
+int alphasort(const struct posix_dos_dirent **a,
+              const struct posix_dos_dirent **b) {
   return strcmp((*a)->d_name, (*b)->d_name);
 }
 

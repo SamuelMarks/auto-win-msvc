@@ -4,37 +4,47 @@
 
 /**
  * @file posix-time.h
- * @brief POSIX sys/time.h and time.h polyfills for MSVC, Windows, and DOS.
+ * @brief POSIX sys/time.h and BSD time.h polyfills for MSVC, Windows, and DOS.
  */
 
 /* clang-format off */
 #include "auto-win-msvc-error.h"
 
-#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
-#if defined(_WIN32)
-
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
+#if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&             \
+    !defined(__WATCOMC__)
+#if !defined(_SYS_CDEFS_H_) && !defined(_FEATURES_H)
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE 1
 #endif
-
+#ifndef _BSD_SOURCE
+#define _BSD_SOURCE 1
 #endif
-#else /* _WIN32 */
-
-
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1
 #endif
-
-#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
-#include <time.h>
-#include <sys/utime.h>
-#if (defined(_MSC_VER) || defined(__MINGW32__)) && defined(_WIN32)
-#include <winsock2.h>
 #endif
-#elif defined(__CYGWIN__)
+#if defined(__CYGWIN__) && !defined(_SYS_CDEFS_H_)
 #ifndef _POSIX_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
 #endif
+#endif
+#endif
+
+#include "time.h"
+
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
+#include <sys/utime.h>
+#if (defined(_MSC_VER) || defined(__MINGW32__)) && defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#if !defined(_WINSOCKAPI_) && !defined(_WINSOCK2API_)
+#include <winsock2.h>
+#endif
+#endif
+#else
 #include <sys/time.h>
-#include <time.h>
 #endif
 /* clang-format on */
 
@@ -54,15 +64,44 @@ auto_win_msvc_error_t posix_time_get_info(int *out_available);
 #if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
     defined(__WATCOMC__)
 
-#if defined(_WIN32)
-
+#ifndef POSIX_TM_STRUCT_DEFINED
+#define POSIX_TM_STRUCT_DEFINED 1
+/**
+ * @brief Extended broken-down calendar time structure with BSD timezone fields.
+ */
+struct posix_tm {
+  int tm_sec;     /**< Seconds after the minute [0, 60]. */
+  int tm_min;     /**< Minutes after the hour [0, 59]. */
+  int tm_hour;    /**< Hours since midnight [0, 23]. */
+  int tm_mday;    /**< Day of the month [1, 31]. */
+  int tm_mon;     /**< Months since January [0, 11]. */
+  int tm_year;    /**< Years since 1900. */
+  int tm_wday;    /**< Days since Sunday [0, 6]. */
+  int tm_yday;    /**< Days since January 1 [0, 365]. */
+  int tm_isdst;   /**< Daylight Saving Time flag (positive active, 0 inactive,
+                     negative unknown). */
+  long tm_gmtoff; /**< Seconds east of UTC (BSD timezone extension). */
+  const char
+      *tm_zone; /**< Timezone abbreviation string (BSD timezone extension). */
+};
+/** @brief Cross-platform broken-down time typedef including BSD extensions. */
+typedef struct posix_tm posix_tm_t;
 #endif
 
+#if !defined(_TIMESPEC_DEFINED) && !defined(HAVE_STRUCT_TIMESPEC) &&           \
+    !defined(__timespec_defined) && !defined(_STRUCT_TIMESPEC) &&              \
+    !defined(_SYS__TIMESPEC_H_) && !defined(_DEFINED_struct_timespec) &&       \
+    !defined(__DEFINED_struct_timespec)
 #if defined(_MSC_VER) && _MSC_VER >= 1900
 /* UCRT defines struct timespec in time.h */
 #else
-#ifndef _TIMESPEC_DEFINED
+/** @cond INTERNAL */
 #define _TIMESPEC_DEFINED
+#define HAVE_STRUCT_TIMESPEC 1
+#define __timespec_defined 1
+#define _STRUCT_TIMESPEC 1
+#define _DEFINED_struct_timespec
+/** @endcond */
 /**
  * @brief Structure for representing time with nanosecond precision.
  */
@@ -73,7 +112,7 @@ struct timespec {
 #endif
 #endif
 
-#ifndef _WINSOCK2API_
+#if !defined(_WINSOCK2API_) && !defined(_WINSOCKAPI_)
 #ifndef _TIMEVAL_DEFINED
 #define _TIMEVAL_DEFINED
 #if defined(_MSC_VER) || defined(__MINGW32__)
@@ -165,42 +204,25 @@ struct itimerval {
 #endif
 
 /* Interval timer definitions */
-#define ITIMER_REAL                                                            \
-  0 /**< Decrements in real time, and delivers SIGALRM upon expiration. */
-#define ITIMER_VIRTUAL                                                         \
-  1 /**< Decrements only when the process is executing, and delivers SIGVTALRM \
-       upon expiration. */
-#define ITIMER_PROF                                                            \
-  2 /**< Decrements both when the process executes and when the system is      \
-       executing on behalf of the process. */
-
-/* Clock Types */
-#ifndef CLOCK_REALTIME
-#define CLOCK_REALTIME 0
-#endif
-#ifndef CLOCK_MONOTONIC
-#define CLOCK_MONOTONIC 1
-#endif
-#ifndef CLOCK_PROCESS_CPUTIME_ID
-#define CLOCK_PROCESS_CPUTIME_ID 2
-#endif
-#ifndef CLOCK_THREAD_CPUTIME_ID
-#define CLOCK_THREAD_CPUTIME_ID 3
-#endif
-
-#if defined(_MSC_VER)
-
-#endif
-#define tzset _tzset /**< Map tzset to _tzset on Windows */
-#if defined(_MSC_VER) && defined(__STDC__)
-#define utimbuf _utimbuf /**< Map utimbuf to _utimbuf in strict ANSI mode */
-#endif
-
-/* Functions that require polyfill on Windows */
-
-/**
- * @brief Format string for 64-bit integers, accommodating different compilers.
+/** @brief Decrements in real time, and delivers SIGALRM upon expiration. */
+#define ITIMER_REAL 0
+/** @brief Decrements only when the process is executing, delivering SIGVTALRM.
  */
+#define ITIMER_VIRTUAL 1
+/** @brief Decrements both when process and system execute on behalf of process.
+ */
+#define ITIMER_PROF 2
+
+#if defined(_WIN32)
+#ifndef tzset
+/** @brief Map tzset to _tzset on Windows. */
+#define tzset _tzset
+#endif
+#endif
+#if defined(_MSC_VER) && defined(__STDC__)
+/** @brief Map utimbuf to _utimbuf in strict ANSI mode on MSVC. */
+#define utimbuf _utimbuf
+#endif
 
 /**
  * @brief Gets the value of an interval timer.
@@ -218,6 +240,14 @@ int getitimer(int which, struct itimerval *value);
  * @return 0 on success, -1 on error.
  */
 int gettimeofday(struct timeval *tv, struct timezone *tz);
+
+/**
+ * @brief Sets the current time of day (unprivileged validation polyfill).
+ * @param tv Pointer to a timeval structure containing the requested time.
+ * @param tz Pointer to a timezone structure (obsolete, may be NULL).
+ * @return 0 if both tv and tz are NULL, or -1 with errno set (EINVAL or EPERM).
+ */
+int settimeofday(const struct timeval *tv, const struct timezone *tz);
 
 /**
  * @brief Sets the value of an interval timer.
@@ -240,94 +270,15 @@ int setitimer(int which, const struct itimerval *value,
  */
 int utimes(const char *filename, const struct timeval times[2]);
 
-/**
- * @brief Get the current time of the specified clock.
- * @param clk_id The clock ID (e.g., CLOCK_REALTIME, CLOCK_MONOTONIC).
- * @param tp A pointer to a timespec structure to store the time.
- * @return 0 on success, -1 on error.
- */
-int clock_gettime(int clk_id, struct timespec *tp);
+#endif /* _WIN32 || DOS || __WATCOMC__ */
 
 /**
- * @brief Set the time of the specified clock.
- * @param clk_id The clock ID (e.g., CLOCK_REALTIME).
- * @param tp A pointer to a timespec structure containing the new time.
- * @return 0 on success, -1 on error.
+ * @brief Portable settimeofday validation helper.
+ * @param tv Pointer to a timeval structure containing the requested time.
+ * @param tz Pointer to a timezone structure (obsolete, may be NULL).
+ * @return 0 if both tv and tz are NULL, or -1 with errno set (EINVAL or EPERM).
  */
-int clock_settime(int clk_id, const struct timespec *tp);
-
-/**
- * @brief High-resolution sleep with nanosecond precision.
- * @param req The requested time to sleep.
- * @param rem The remaining time if interrupted (optional).
- * @return 0 on success, -1 on error.
- */
-int nanosleep(const struct timespec *req, struct timespec *rem);
-
-#if defined(__MINGW32__) || defined(__MINGW64__)
-/**
- * @brief Thread-safe version of localtime for MinGW.
- * @param timep A pointer to the time_t value to convert.
- * @param result A pointer to a tm structure to store the result.
- * @return A pointer to the result, or NULL on error.
- */
-struct tm *posix_localtime_r(const time_t *timep, struct tm *result);
-
-/**
- * @brief Thread-safe version of gmtime for MinGW.
- * @param timep A pointer to the time_t value to convert.
- * @param result A pointer to a tm structure to store the result.
- * @return A pointer to the result, or NULL on error.
- */
-struct tm *posix_gmtime_r(const time_t *timep, struct tm *result);
-#undef localtime_r
-/** @brief Alias localtime_r to posix_localtime_r on MinGW. */
-#define localtime_r posix_localtime_r
-#undef gmtime_r
-/** @brief Alias gmtime_r to posix_gmtime_r on MinGW. */
-#define gmtime_r posix_gmtime_r
-#else
-/**
- * @brief Thread-safe version of localtime.
- * @param timep A pointer to the time_t value to convert.
- * @param result A pointer to a tm structure to store the result.
- * @return A pointer to the result, or NULL on error.
- */
-struct tm *localtime_r(const time_t *timep, struct tm *result);
-
-/**
- * @brief Thread-safe version of gmtime.
- * @param timep A pointer to the time_t value to convert.
- * @param result A pointer to a tm structure to store the result.
- * @return A pointer to the result, or NULL on error.
- */
-struct tm *gmtime_r(const time_t *timep, struct tm *result);
-#endif
-
-/**
- * @brief Parse a time string into a struct tm.
- * @param buf The string to parse.
- * @param fmt The format string.
- * @param tm The tm structure to store the parsed time.
- * @return A pointer to the first character not processed in buf, or NULL on
- * error.
- */
-char *strptime(const char *buf, const char *fmt, struct tm *tm);
-
-#elif defined(__CYGWIN__)
-/**
- * @brief Sets the time of the specified clock with POSIX tv_nsec validation.
- * @param clk_id The clock to set.
- * @param tp A pointer to a timespec structure containing the new time.
- * @return 0 on success, -1 on error.
- */
-int posix_cygwin_clock_settime(clockid_t clk_id, const struct timespec *tp);
-#undef clock_settime
-/** @brief Redefine clock_settime on Cygwin to enforce POSIX tv_nsec bounds. */
-#define clock_settime posix_cygwin_clock_settime
-#else /* _WIN32 */
-
-#endif /* _WIN32 */
+int posix_settimeofday(const struct timeval *tv, const struct timezone *tz);
 
 #ifdef __cplusplus
 }

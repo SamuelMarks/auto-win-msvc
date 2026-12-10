@@ -10,6 +10,12 @@
 #include <string.h>
 /* clang-format on */
 
+typedef char
+    posix_sig_atomic_width_check[(sizeof(sig_atomic_t) >= sizeof(pid_t)) ? 1
+                                                                         : -1];
+typedef char posix_custom_sig_atomic_width_check
+    [(sizeof(posix_sig_atomic_t) >= sizeof(pid_t)) ? 1 : -1];
+
 static int g_test_handler_called = 0;
 static void test_custom_handler(int signum) {
   if (signum) {
@@ -112,6 +118,12 @@ TEST test_signal_constants(void) {
   ASSERT_EQ(28, SIGWINCH);
   ASSERT_EQ(1, SA_NOCLDSTOP);
   ASSERT_EQ(2, SA_NOCLDWAIT);
+  ASSERT_EQ(1, CLD_EXITED);
+  ASSERT_EQ(2, CLD_KILLED);
+  ASSERT_EQ(3, CLD_DUMPED);
+  ASSERT_EQ(4, CLD_TRAPPED);
+  ASSERT_EQ(5, CLD_STOPPED);
+  ASSERT_EQ(6, CLD_CONTINUED);
   ASSERT_EQ(4, SA_SIGINFO);
 #else
   ASSERT(SIGINT > 0);
@@ -805,10 +817,34 @@ TEST test_posix_signal_simulations(void) {
 }
 #endif
 
+TEST test_sig_atomic_t_width(void) {
+  volatile sig_atomic_t atom_pid;
+  volatile posix_sig_atomic_t patom_pid;
+  pid_t sample_pid;
+
+  ASSERT(sizeof(sig_atomic_t) >= sizeof(pid_t));
+  ASSERT(sizeof(posix_sig_atomic_t) >= sizeof(pid_t));
+
+  sample_pid = (pid_t)12345;
+  atom_pid = (sig_atomic_t)sample_pid;
+  patom_pid = (posix_sig_atomic_t)sample_pid;
+  ASSERT_EQ((long)sample_pid, (long)(pid_t)atom_pid);
+  ASSERT_EQ((long)sample_pid, (long)(pid_t)patom_pid);
+
+  sample_pid = (pid_t)-1;
+  atom_pid = (sig_atomic_t)sample_pid;
+  patom_pid = (posix_sig_atomic_t)sample_pid;
+  ASSERT_EQ((long)sample_pid, (long)(pid_t)atom_pid);
+  ASSERT_EQ((long)sample_pid, (long)(pid_t)patom_pid);
+
+  PASS();
+}
+
 SUITE(suite_posix_signal_signal) {
   RUN_TEST(test_posix_signal_get_info);
   RUN_TEST(test_posix_signal_init);
   RUN_TEST(test_signal_constants);
+  RUN_TEST(test_sig_atomic_t_width);
   RUN_TEST(test_posix_signal_sigemptyset);
   RUN_TEST(test_posix_signal_sigfillset);
   RUN_TEST(test_posix_signal_sigaddset);

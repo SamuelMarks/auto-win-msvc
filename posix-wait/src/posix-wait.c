@@ -178,16 +178,12 @@ pid_t wait(int *stat_loc) { return waitpid(-1, stat_loc, 0); }
 
 /** @brief wait3 function. */
 pid_t wait3(int *stat_loc, int options, struct rusage *rusage) {
-  pid_t ret;
-  if (rusage != NULL) {
-    unsigned char *p = (unsigned char *)rusage;
-    size_t k;
-    for (k = 0; k < 72; k++) {
-      p[k] = 0;
-    }
-  }
-  ret = waitpid(-1, stat_loc, options);
-  return ret;
+  return posix_wait4((pid_t)-1, stat_loc, options, rusage);
+}
+
+/** @brief wait4 function. */
+pid_t wait4(pid_t pid, int *stat_loc, int options, struct rusage *rusage) {
+  return posix_wait4(pid, stat_loc, options, rusage);
 }
 
 /** @brief waitpid function. */
@@ -364,7 +360,7 @@ int posix_wait_kill(pid_t pid, int sig) {
 
 #endif /* _WIN32 && !DOS */
 
-#if defined(__MSDOS__) || defined(__WATCOMC__)
+#if defined(__MSDOS__) || defined(__DOS__) || defined(__WATCOMC__)
 
 extern int awm_vfork_try_reap(int pid, int *stat_loc);
 
@@ -400,10 +396,12 @@ int waitid(idtype_t idtype, id_t id, siginfo_t *infop, int options) {
 
 /** @brief Wait for process termination with resource usage on DOS. */
 pid_t wait3(int *stat_loc, int options, struct rusage *rusage) {
-  if (stat_loc || options || rusage) {
-  }
-  errno = ECHILD;
-  return -1;
+  return posix_wait4((pid_t)-1, stat_loc, options, rusage);
+}
+
+/** @brief Wait for specific process termination with resource usage on DOS. */
+pid_t wait4(pid_t pid, int *stat_loc, int options, struct rusage *rusage) {
+  return posix_wait4(pid, stat_loc, options, rusage);
 }
 
 /** @brief Send a signal to a process on DOS. */
@@ -474,9 +472,35 @@ int waitid(idtype_t idtype, id_t id, siginfo_t *infop, int options) {
 }
 #endif /* __CYGWIN__ */
 
-#if !defined(_WIN32) && !defined(__MSDOS__) && !defined(__WATCOMC__)
+#if !defined(_WIN32) && !defined(__MSDOS__) && !defined(__DOS__) &&            \
+    !defined(__WATCOMC__)
 int posix_wait_kill(pid_t pid, int sig) { return kill(pid, sig); }
 #endif
+
+/** @brief Portable wait4 wrapper across Windows, DOS, and POSIX platforms. */
+pid_t posix_wait4(pid_t pid, int *stat_loc, int options,
+                  struct rusage *rusage) {
+#if defined(_WIN32) || defined(__MSDOS__) || defined(__DOS__) ||               \
+    defined(__WATCOMC__)
+  if (rusage != NULL) {
+    unsigned char *p = (unsigned char *)rusage;
+    size_t k;
+    for (k = 0; k < 72; k++) {
+      p[k] = 0;
+    }
+  }
+  return waitpid(pid, stat_loc, options);
+#else
+  if (rusage != NULL) {
+    unsigned char *p = (unsigned char *)rusage;
+    size_t k;
+    for (k = 0; k < sizeof(*rusage); k++) {
+      p[k] = 0;
+    }
+  }
+  return waitpid(pid, stat_loc, options);
+#endif
+}
 
 /**
  * @brief Retrieves information on posix-wait polyfill availability.

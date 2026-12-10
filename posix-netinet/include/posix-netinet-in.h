@@ -30,6 +30,10 @@ extern "C" {
 /** @brief Dummy IP protocol for IPv4. */
 #define IPPROTO_IP 0
 #endif
+#ifndef IPPROTO_ICMP
+/** @brief Internet Control Message Protocol. */
+#define IPPROTO_ICMP 1
+#endif
 #ifndef IPPROTO_TCP
 /** @brief Transmission Control Protocol. */
 #define IPPROTO_TCP 6
@@ -37,6 +41,18 @@ extern "C" {
 #ifndef IPPROTO_UDP
 /** @brief User Datagram Protocol. */
 #define IPPROTO_UDP 17
+#endif
+#ifndef IPPROTO_ICMPV6
+/** @brief Internet Control Message Protocol for IPv6. */
+#define IPPROTO_ICMPV6 58
+#endif
+#ifndef IPPROTO_RAW
+/** @brief Raw IP packets protocol. */
+#define IPPROTO_RAW 255
+#endif
+#ifndef IPV6_CHECKSUM
+/** @brief Compute and insert IPv6 checksum offset socket option. */
+#define IPV6_CHECKSUM 7
 #endif
 #ifndef INADDR_ANY
 /** @brief Bind to any incoming address. */

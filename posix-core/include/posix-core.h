@@ -47,6 +47,7 @@ typedef int error_type_t;
 #endif
 #include <stdio.h>
 #include <string.h>
+#include <wchar.h>
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #if defined(_MSC_VER) && _MSC_VER >= 1900
@@ -60,11 +61,18 @@ typedef int error_type_t;
 #include <share.h>
 #include <sys/stat.h>
 #elif defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+#if defined(__WATCOMC__)
+#include <../h/sys/types.h>
+#include <../h/sys/stat.h>
+#include <../h/io.h>
+#undef gid_t
+#define gid_t uid_t
+#endif
 #include <direct.h>
 #include <fcntl.h>
 #if defined(_MSC_VER) && _MSC_VER >= 1900
 #include <../ucrt/io.h>
-#else
+#elif !defined(__WATCOMC__)
 #include <io.h>
 #endif
 #include <process.h>
@@ -337,6 +345,16 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #endif
 
+#ifndef O_ACCMODE
+/** @brief File access mode bitmask (O_RDONLY | O_WRONLY | O_RDWR). */
+#define O_ACCMODE 3
+#endif
+#ifndef O_NOATIME
+/** @brief Do not update file last access timestamp on read (stub when
+ * unsupported). */
+#define O_NOATIME 0
+#endif
+
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef O_NONBLOCK
 #define O_NONBLOCK 0x4000
@@ -430,24 +448,26 @@ int posix_open(const char *pathname, int flags, ...);
 
 /** @brief open */
 #if defined(_WIN32) && !defined(__CYGWIN__)
-/** @brief Opens a file in binary mode on Windows forwarding to posix_open. */
+/**
+ * @brief Opens a file in binary mode on Windows forwarding safely to
+ * posix_open without reading missing variadic mode arguments on 2-arg O_CREAT.
+ * @param[in] filename Null-terminated path to open.
+ * @param[in] oflag Open access and creation flags.
+ * @return Non-negative file descriptor on success, or -1 on error.
+ */
 static __inline int posix_core_open(const char *filename, int oflag, ...) {
-  int pmode = 0;
-  oflag |= _O_BINARY;
-  if (oflag & _O_CREAT) {
-    va_list ap;
-    va_start(ap, oflag);
-    pmode = va_arg(ap, int) & (_S_IREAD | _S_IWRITE);
-    va_end(ap);
-    if ((pmode & _S_IWRITE) == 0) {
-      pmode |= (_S_IREAD | _S_IWRITE);
-    }
-  }
-  return posix_open(filename, oflag, pmode);
+  return posix_open(filename, oflag | _O_BINARY, (_S_IREAD | _S_IWRITE));
 }
 #ifndef open
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #define open posix_core_open
+#endif
+#endif
+#elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
+    !defined(_WIN32)
+#ifndef open
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
+#define open posix_open
 #endif
 #endif
 #elif (defined(__APPLE__) || defined(AUTO_WIN_MSVC_EMULATE_PROCFS)) &&         \
@@ -470,6 +490,12 @@ int posix_close(intptr_t fd);
 #undef close
 #define close posix_close
 #endif
+#elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
+    !defined(_WIN32)
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
+#undef close
+#define close(fd) posix_close((intptr_t)(fd))
+#endif
 #endif
 
 /** @brief read */
@@ -479,6 +505,12 @@ ssize_t posix_read(intptr_t fd, void *buf, size_t count);
 #undef read
 #define read posix_read
 #endif
+#elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
+    !defined(_WIN32)
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
+#undef read
+#define read(fd, buf, cnt) posix_read((intptr_t)(fd), (buf), (size_t)(cnt))
+#endif
 #endif
 
 /** @brief write */
@@ -487,6 +519,12 @@ ssize_t posix_write(intptr_t fd, const void *buf, size_t count);
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef write
 #define write posix_write
+#endif
+#elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
+    !defined(_WIN32)
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
+#undef write
+#define write(fd, buf, cnt) posix_write((intptr_t)(fd), (buf), (size_t)(cnt))
 #endif
 #endif
 
@@ -516,6 +554,13 @@ off_t posix_lseek(int fd, off_t offset, int whence);
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef lseek
 #define lseek posix_lseek
+#endif
+#endif
+#elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
+    !defined(_WIN32)
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
+#ifndef lseek
+#define lseek(fd, off, wh) posix_lseek((int)(fd), (off_t)(off), (wh))
 #endif
 #endif
 #else
@@ -693,6 +738,14 @@ static __inline int posix_core_usleep(unsigned int usec) {
 #define isatty posix_isatty
 /** @brief Check if file descriptor is a tty. */
 extern int posix_isatty(intptr_t fd);
+#endif
+#elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
+    !defined(_WIN32)
+/** @brief Check if file descriptor is an interactive DOS console tty. */
+extern int posix_isatty(intptr_t fd);
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
+#undef isatty
+#define isatty(fd) posix_isatty((intptr_t)(fd))
 #endif
 #else
 /* isatty */
@@ -952,10 +1005,11 @@ int fchownat(int dirfd, const char *pathname, uid_t owner, gid_t group,
 /* fchownat */
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
-/** @brief fdatasync */
-int fdatasync(intptr_t fd);
+/** @brief Flushes modified file data to permanent storage. */
+int fdatasync(int fd);
 #elif defined(__APPLE__)
-int fdatasync(intptr_t fd);
+/** @brief Flushes modified file data to permanent storage. */
+int fdatasync(int fd);
 #else
 /* fdatasync */
 #endif
@@ -1267,16 +1321,30 @@ void sync(void);
 #endif
 #ifndef _SC_PAGESIZE
 #define _SC_PAGESIZE 1
-#define _SC_PAGE_SIZE 1
+#endif
+#ifndef _SC_PAGE_SIZE
+#define _SC_PAGE_SIZE _SC_PAGESIZE
+#endif
+#ifndef _SC_NPROCESSORS_ONLN
 #define _SC_NPROCESSORS_ONLN 2
+#endif
+#ifndef _SC_NPROCESSORS_CONF
 #define _SC_NPROCESSORS_CONF 3
+#endif
+#ifndef _SC_CLK_TCK
 #define _SC_CLK_TCK 4
+#endif
+#ifndef _SC_PHYS_PAGES
 #define _SC_PHYS_PAGES 5
+#endif
+#ifndef _SC_AVPHYS_PAGES
 #define _SC_AVPHYS_PAGES 6
-#define _SC_OPEN_MAX 7
 #endif
 #ifndef _SC_OPEN_MAX
 #define _SC_OPEN_MAX 7
+#endif
+#ifndef _SC_ARG_MAX
+#define _SC_ARG_MAX 8
 #endif
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -1472,7 +1540,7 @@ FILE *posix_fopen(const char *pathname, const char *mode);
 #if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
     ((defined(__APPLE__) || defined(AUTO_WIN_MSVC_EMULATE_PROCFS)) &&          \
      (defined(BB_VER) || defined(AUTO_WIN_MSVC_EMULATE_PROCFS)))
-#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
+#if !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS) && !defined(posix_fopen)
 #ifndef fopen
 #define fopen posix_fopen
 #endif
@@ -1542,11 +1610,63 @@ int posix_fgetc(FILE *stream);
 
 /** @brief Close stream or socket-backed stream. */
 int posix_fclose(FILE *stream);
-#if defined(_WIN32) && !defined(__CYGWIN__)
+#if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
+    ((defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&       \
+     !defined(_WIN32))
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef fclose
 #define fclose posix_fclose
 #endif
+#endif
+
+/**
+ * @brief Flushes a stream, synchronizing open_memstream buffers when tracked.
+ * @param[in] stream Stream to flush, or NULL to flush all open streams.
+ * @return 0 on success, or EOF on error.
+ */
+int posix_fflush(FILE *stream);
+#if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
+    ((defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&       \
+     !defined(_WIN32))
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
+#undef fflush
+#define fflush posix_fflush
+#endif
+#endif
+
+/**
+ * @brief Opens a dynamic memory buffer output stream (POSIX.1-2008).
+ * @param[out] bufp Receives heap buffer pointer updated on fflush/fclose.
+ * @param[out] sizep Receives byte count (excluding NUL) on fflush/fclose.
+ * @return Writable FILE stream on success, or NULL on error with errno set.
+ */
+FILE *posix_open_memstream(char **bufp, size_t *sizep);
+#if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
+    ((defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&       \
+     !defined(_WIN32))
+#ifndef open_memstream
+#define open_memstream posix_open_memstream
+#endif
+#endif
+
+/**
+ * @brief Installs custom allocation and tmpfile hooks for open_memstream tests.
+ * @param[in] malloc_fn Custom allocation callback, or NULL for default malloc.
+ * @param[in] tmpfile_fn Custom temporary stream callback, or NULL for default.
+ */
+void posix_rw_set_memstream_hooks(void *(*malloc_fn)(size_t),
+                                  FILE *(*tmpfile_fn)(void));
+
+/**
+ * @brief Clears all tracked open_memstream slots for isolated unit testing.
+ */
+void posix_rw_reset_memstreams(void);
+
+#if !defined(_WIN32) || defined(__CYGWIN__)
+/**
+ * @brief Clears all tracked virtual /dev/urandom and /dev/random descriptors.
+ */
+void posix_rw_reset_virtual_random_fds(void);
 #endif
 
 /** @brief Test end-of-file indicator on stream or socket-backed stream. */
@@ -1629,6 +1749,26 @@ int posix_fileno(FILE *stream);
 #ifndef F_SETLKW
 #define F_SETLKW 7
 #endif
+#ifndef F_RDLCK
+#define F_RDLCK 1
+#endif
+#ifndef F_WRLCK
+#define F_WRLCK 2
+#endif
+#ifndef F_UNLCK
+#define F_UNLCK 3
+#endif
+#ifndef _FLOCK_DEFINED
+#define _FLOCK_DEFINED
+/** @brief Advisory file record lock descriptor structure on DOS. */
+struct flock {
+  short l_type;   /**< Lock type: F_RDLCK, F_WRLCK, or F_UNLCK. */
+  short l_whence; /**< Starting offset base: SEEK_SET, SEEK_CUR, or SEEK_END. */
+  off_t l_start;  /**< Relative starting byte offset. */
+  off_t l_len;    /**< Number of bytes to lock (0 means until EOF). */
+  pid_t l_pid;    /**< Process ID holding the blocking lock. */
+};
+#endif
 #ifndef F_DUPFD_CLOEXEC
 #define F_DUPFD_CLOEXEC 1030
 #endif
@@ -1651,7 +1791,7 @@ typedef unsigned long useconds_t;
 /** @brief Synchronizes file state on DOS/OpenWatcom. */
 int fsync(int fd);
 /** @brief Synchronizes file data on DOS/OpenWatcom. */
-int fdatasync(intptr_t fd);
+int fdatasync(int fd);
 /** @brief File control operations on DOS/OpenWatcom. */
 int fcntl(intptr_t fd, int cmd, ...);
 /** @brief Sets an environment variable on DOS/OpenWatcom. */
@@ -1930,7 +2070,8 @@ void posix_core_get_default_common_hooks(
 /** @brief Installs custom cross-platform hooks for posix-core (NULL resets). */
 void posix_core_set_common_hooks(const struct posix_core_common_hooks *hooks);
 
-#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
+#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
+    defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
 /** @brief Checks whether a file descriptor refers to a terminal device. */
 int posix_isatty(intptr_t fd);
 #endif
@@ -1941,6 +2082,77 @@ int posix_isatty(intptr_t fd);
 void ASSIGN_CONST_PTR(const void *pptr, void *v);
 /** @brief Zero-allocates memory into a const-qualified pointer slot. */
 void XZALLOC_CONST_PTR(const void *pptr, size_t size);
+/**
+ * @brief Arms or disarms the caller-frame vfork bridge for the next fork()
+ * call.
+ * @param[in] mode 1 to return 0 (child), 2 to return parent_pid (parent), 0 to
+ * disarm.
+ * @param[in] parent_pid Simulated child PID returned to parent when mode == 2.
+ */
+void awm_vfork_arm_fork(int mode, int parent_pid);
+/**
+ * @brief Arms the next fork() call to run the child path (returning 0).
+ */
+void awm_vfork_arm_child_fork(void);
+/**
+ * @brief Arms the next fork() call to run the parent path (returning pid).
+ * @param[in] pid Simulated child PID to return from fork().
+ */
+void awm_vfork_arm_parent_fork(int pid);
+/**
+ * @brief Consumes any armed caller-frame fork override state.
+ * @param[out] out_pid Receives 0 in child mode or armed PID in parent mode.
+ * @return Armed mode consumed (1 or 2), or 0 if not armed.
+ */
+int awm_vfork_consume_armed_fork(int *out_pid);
+/**
+ * @brief Generates a 31-bit non-negative pseudo-random integer in [0,
+ * 0x7fffffff].
+ * @return Pseudo-random long value in [0, 2147483647].
+ */
+long posix_random(void);
+/**
+ * @brief Seeds the 31-bit POSIX pseudo-random number generator.
+ * @param[in] seed Unsigned seed value.
+ */
+void posix_srandom(unsigned int seed);
+/**
+ * @brief Determines the number of terminal column positions required by wc.
+ * @param[in] wc Wide character code point.
+ * @return 0 for NUL/combining characters, 1 or 2 for printable characters, or
+ * -1 if non-printable.
+ */
+int posix_wcwidth(wchar_t wc);
+/**
+ * @brief Sets the host name of the current machine (validated unprivileged
+ * stub).
+ * @param[in] name Host name character array.
+ * @param[in] len Length of name in bytes.
+ * @return 0 on success, or -1 on error with errno set.
+ */
+int posix_sethostname(const char *name, size_t len);
+/**
+ * @brief Adjusts the scheduling priority (nice value) of the calling process.
+ * @param[in] inc Priority increment to add to the current nice value.
+ * @return Updated nice value clamped to [-20, 19].
+ */
+int posix_nice(int inc);
+#endif
+
+#if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
+    ((defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&       \
+     !defined(_WIN32))
+/** @brief Generates a 31-bit non-negative pseudo-random integer in [0,
+ * 0x7fffffff]. */
+long random(void);
+/** @brief Seeds the 31-bit POSIX pseudo-random number generator. */
+void srandom(unsigned int seed);
+/** @brief Determines the display column width of wide character wc. */
+int wcwidth(wchar_t wc);
+/** @brief Sets the host name of the current machine. */
+int sethostname(const char *name, size_t len);
+/** @brief Increments the process scheduling nice value by inc. */
+int nice(int inc);
 #endif
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -2098,6 +2310,16 @@ struct posix_core_win32_hooks {
                           unsigned long fl, unsigned char *data,
                           unsigned long *len); /**< CryptDecrypt. */
   int (*crypt_destroy_key_fn)(size_t key);     /**< CryptDestroyKey. */
+  int (*create_process_fn)(const char *app_name, char *cmd_line,
+                           void *proc_attr, void *thread_attr,
+                           int inherit_handles, unsigned long flags,
+                           void *env_block, const char *cur_dir,
+                           void *startup_info,
+                           void *proc_info); /**< CreateProcessA. */
+  unsigned long (*search_path_fn)(const char *path, const char *file_name,
+                                  const char *ext, unsigned long buf_len,
+                                  char *buf,
+                                  char **file_part); /**< SearchPathA. */
 };
 
 /** @brief Copies default Win32 hooks for posix-core into out_hooks. */
@@ -2112,8 +2334,6 @@ void posix_core_reset_process_state(int child_count, int vfork_depth,
 void my_exit_hook(int status);
 /** @brief Terminates the current process via Kernel32 TerminateProcess. */
 auto_win_msvc_error_t auto_win_exit(int code);
-/** @brief Sets the system clock (stub on Windows). */
-int settimeofday(const void *tv, const void *tz);
 /** @brief Pushes a simulated vfork state frame on Windows. */
 int awm_vfork_push(void **globals_slot);
 /** @brief Retrieves the active jmp_buf pointer for the current vfork frame. */

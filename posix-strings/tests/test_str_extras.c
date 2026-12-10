@@ -35,6 +35,7 @@ TEST test_stpcpy_and_stpncpy(void) {
 
 TEST test_strchrnul_and_memops(void) {
   char str[] = "abcde";
+  char hay[] = "abacad";
   char buf[16];
   void *mret;
 
@@ -48,6 +49,19 @@ TEST test_strchrnul_and_memops(void) {
 
   ASSERT_EQ((void *)(str + 3), posix_memrchr(str, 'd', 5));
   ASSERT_EQ(NULL, posix_memrchr(str, 'z', 5));
+
+  /* posix_memmem and memmem coverage across all branches */
+  ASSERT_EQ((void *)str, posix_memmem(str, 5, "", 0));
+  ASSERT_EQ(NULL, posix_memmem(NULL, 5, "a", 1));
+  ASSERT_EQ(NULL, posix_memmem(str, 5, NULL, 1));
+  ASSERT_EQ(NULL, posix_memmem(str, 2, "abc", 3));
+  ASSERT_EQ((void *)(str + 2), posix_memmem(str, 5, "cd", 2));
+  ASSERT_EQ(NULL, posix_memmem(hay, 6, "ae", 2));
+  ASSERT_EQ((void *)(hay + 4), posix_memmem(hay, 6, "ad", 2));
+#if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
+    defined(__DOS__)
+  ASSERT_EQ((void *)(str + 1), (memmem)(str, 5, "bc", 2));
+#endif
 
   PASS();
 }

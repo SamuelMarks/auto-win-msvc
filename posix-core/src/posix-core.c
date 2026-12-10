@@ -44,6 +44,11 @@
 static void *default_common_malloc(size_t size) { return malloc(size); }
 static void default_common_free(void *ptr) { free(ptr); }
 
+#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
+static int g_awm_armed_fork_mode = 0;
+static int g_awm_armed_fork_pid = 0;
+#endif
+
 static int default_common_open_scratch(const char *path) {
   int fd;
 #if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
@@ -336,6 +341,51 @@ CryptDecrypt(WIN_HCRYPTKEY hKey, WIN_HCRYPTHASH hHash, int Final,
              unsigned long *pdwDataLen);
 __declspec(dllimport) int __stdcall CryptDestroyKey(WIN_HCRYPTKEY hKey);
 
+typedef struct _POSIX_STARTUPINFOA {
+  unsigned long cb;
+  char *lpReserved;
+  char *lpDesktop;
+  char *lpTitle;
+  unsigned long dwX;
+  unsigned long dwY;
+  unsigned long dwXSize;
+  unsigned long dwYSize;
+  unsigned long dwXCountChars;
+  unsigned long dwYCountChars;
+  unsigned long dwFillAttribute;
+  unsigned long dwFlags;
+  unsigned short wShowWindow;
+  unsigned short cbReserved2;
+  unsigned char *lpReserved2;
+  void *hStdInput;
+  void *hStdOutput;
+  void *hStdError;
+} POSIX_STARTUPINFOA;
+
+typedef struct _POSIX_PROCESS_INFORMATION {
+  void *hProcess;
+  void *hThread;
+  unsigned long dwProcessId;
+  unsigned long dwThreadId;
+} POSIX_PROCESS_INFORMATION;
+
+__declspec(dllimport) int __stdcall
+CreateProcessA(const char *lpApplicationName, char *lpCommandLine,
+               void *lpProcessAttributes, void *lpThreadAttributes,
+               int bInheritHandles, unsigned long dwCreationFlags,
+               void *lpEnvironment, const char *lpCurrentDirectory,
+               POSIX_STARTUPINFOA *lpStartupInfo,
+               POSIX_PROCESS_INFORMATION *lpProcessInformation);
+
+__declspec(dllimport) unsigned long __stdcall
+SearchPathA(const char *lpPath, const char *lpFileName, const char *lpExtension,
+            unsigned long nBufferLength, char *lpBuffer, char **lpFilePart);
+
+static intptr_t win32_spawn_create_process(int mode, int search_path,
+                                           const char *cmd,
+                                           const char *const *argv,
+                                           const char *const *envp);
+
 extern int posix_socketpair(int domain, int type, int protocol,
                             intptr_t socket_vector[2]);
 
@@ -430,21 +480,25 @@ static int default_win32_mktemp_s(char *tmpl, size_t sz) {
 }
 static intptr_t default_win32_execve(const char *cmd, const char *const *argv,
                                      const char *const *envp) {
-  return _execve(cmd, argv, envp);
+  intptr_t rc = win32_spawn_create_process(_P_WAIT, 0, cmd, argv, envp);
+  if (rc != -1) {
+    awm_vfork_exit((int)rc);
+  }
+  return -1;
 }
 static intptr_t default_win32_spawnve(int mode, const char *cmd,
                                       const char *const *argv,
                                       const char *const *envp) {
-  return _spawnve(mode, cmd, argv, envp);
+  return win32_spawn_create_process(mode, 0, cmd, argv, envp);
 }
 static intptr_t default_win32_spawnvpe(int mode, const char *cmd,
                                        const char *const *argv,
                                        const char *const *envp) {
-  return _spawnvpe(mode, cmd, argv, envp);
+  return win32_spawn_create_process(mode, 1, cmd, argv, envp);
 }
 static intptr_t default_win32_spawnv(int mode, const char *cmd,
                                      const char *const *argv) {
-  return _spawnv(mode, cmd, argv);
+  return win32_spawn_create_process(mode, 0, cmd, argv, NULL);
 }
 static int default_win32_raise(int sig) { return raise(sig); }
 static void *default_win32_get_module_handle(const char *n) {
@@ -646,6 +700,24 @@ static int default_win32_crypt_decrypt(size_t key, size_t hash, int final_b,
 static int default_win32_crypt_destroy_key(size_t key) {
   return CryptDestroyKey(key);
 }
+static int default_win32_create_process(const char *app_name, char *cmd_line,
+                                        void *proc_attr, void *thread_attr,
+                                        int inherit_handles,
+                                        unsigned long flags, void *env_block,
+                                        const char *cur_dir, void *startup_info,
+                                        void *proc_info) {
+  return CreateProcessA(app_name, cmd_line, proc_attr, thread_attr,
+                        inherit_handles, flags, env_block, cur_dir,
+                        (POSIX_STARTUPINFOA *)startup_info,
+                        (POSIX_PROCESS_INFORMATION *)proc_info);
+}
+static unsigned long default_win32_search_path(const char *path,
+                                               const char *file_name,
+                                               const char *ext,
+                                               unsigned long buf_len, char *buf,
+                                               char **file_part) {
+  return SearchPathA(path, file_name, ext, buf_len, buf, file_part);
+}
 
 static const struct posix_core_win32_hooks k_default_win32_hooks = {
     default_win32_malloc,
@@ -726,7 +798,9 @@ static const struct posix_core_win32_hooks k_default_win32_hooks = {
     default_win32_crypt_derive_key,
     default_win32_crypt_encrypt,
     default_win32_crypt_decrypt,
-    default_win32_crypt_destroy_key};
+    default_win32_crypt_destroy_key,
+    default_win32_create_process,
+    default_win32_search_path};
 
 static struct posix_core_win32_hooks g_core_win32_hooks = {
     default_win32_malloc,
@@ -807,7 +881,9 @@ static struct posix_core_win32_hooks g_core_win32_hooks = {
     default_win32_crypt_derive_key,
     default_win32_crypt_encrypt,
     default_win32_crypt_decrypt,
-    default_win32_crypt_destroy_key};
+    default_win32_crypt_destroy_key,
+    default_win32_create_process,
+    default_win32_search_path};
 
 /** @brief Copies default Win32 hooks for posix-core into out_hooks. */
 void posix_core_get_default_win32_hooks(
@@ -1904,15 +1980,34 @@ int fchownat(int dirfd, const char *pathname, uid_t owner, gid_t group,
 }
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
-/** @brief Flushes modified file data to storage. */
-int fdatasync(intptr_t fd) {
+/**
+ * @brief Flushes modified file data to storage, succeeding cleanly on
+ * directory or read-only handles where FlushFileBuffers reports
+ * ERROR_ACCESS_DENIED or ERROR_INVALID_FUNCTION.
+ * @param[in] fd Open file or directory descriptor.
+ * @return 0 on success, or -1 on error with errno set to EBADF.
+ */
+int fdatasync(int fd) {
   ptrdiff_t handle;
-  handle = safe_get_osfhandle(fd);
+  handle = safe_get_osfhandle((intptr_t)fd);
   if (handle == -1) {
     errno = EBADF;
     return -1;
   }
-  if (g_core_win32_hooks.commit_fn((int)fd) == -1) {
+  if (!g_core_win32_hooks.flush_file_buffers_fn((void *)handle)) {
+    unsigned long err = g_core_win32_hooks.get_last_error_fn();
+    if (err == 5UL /* ERROR_ACCESS_DENIED */ ||
+        err == 1UL /* ERROR_INVALID_FUNCTION */) {
+      return 0;
+    }
+    errno = EBADF;
+    return -1;
+  }
+  if (g_core_win32_hooks.commit_fn(fd) == -1) {
+    if (g_core_win32_hooks.get_last_error_fn() ==
+        5UL /* ERROR_ACCESS_DENIED */) {
+      return 0;
+    }
     errno = EBADF;
     return -1;
   }
@@ -1920,12 +2015,12 @@ int fdatasync(intptr_t fd) {
 }
 #elif defined(__APPLE__) && !defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
 /** @brief Flushes modified file data to storage. */
-int fdatasync(intptr_t fd) {
+int fdatasync(int fd) {
   if (fd < 0) {
     errno = EBADF;
     return -1;
   }
-  return fsync((int)fd);
+  return fsync(fd);
 }
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -2092,6 +2187,11 @@ int fork(void) {
   RTL_USER_PROCESS_INFORMATION info;
   unsigned long status;
   char parent_cwd[260];
+  int armed_pid = 0;
+
+  if (awm_vfork_consume_armed_fork(&armed_pid) != 0) {
+    return armed_pid;
+  }
 
   ntdll = g_core_win32_hooks.get_module_handle_fn("ntdll.dll");
   if (!ntdll) {
@@ -2184,12 +2284,20 @@ long fpathconf(intptr_t fd, int name) {
     return -1;
   }
   switch (name) {
+  case _PC_LINK_MAX:
+  case _PC_CHOWN_RESTRICTED:
+  case _PC_NO_TRUNC:
+    return 1;
+  case _PC_MAX_CANON:
+  case _PC_MAX_INPUT:
   case _PC_NAME_MAX:
     return 255;
   case _PC_PATH_MAX:
     return 260;
   case _PC_PIPE_BUF:
     return 4096;
+  case _PC_VDISABLE:
+    return 0;
   default:
     errno = EINVAL;
     return -1;
@@ -2512,13 +2620,25 @@ long pathconf(const char *pathname, int name) {
     errno = EINVAL;
     return -1;
   }
+  if (pathname[0] == '\0') {
+    errno = ENOENT;
+    return -1;
+  }
   switch (name) {
+  case _PC_LINK_MAX:
+  case _PC_CHOWN_RESTRICTED:
+  case _PC_NO_TRUNC:
+    return 1;
+  case _PC_MAX_CANON:
+  case _PC_MAX_INPUT:
   case _PC_NAME_MAX:
     return 255;
   case _PC_PATH_MAX:
     return 260;
   case _PC_PIPE_BUF:
     return 4096;
+  case _PC_VDISABLE:
+    return 0;
   default:
     errno = EINVAL;
     return -1;
@@ -2697,7 +2817,11 @@ ssize_t readlink(const char *pathname, char *buf, size_t bufsiz) {
   }
 
   attrs = g_core_win32_hooks.get_file_attributes_fn(pathname);
-  if (attrs == 0xFFFFFFFFUL || !(attrs & 0x400UL)) {
+  if (attrs == 0xFFFFFFFFUL) {
+    errno = ENOENT;
+    return -1;
+  }
+  if (!(attrs & 0x400UL)) {
     errno = EINVAL;
     return -1;
   }
@@ -2991,23 +3115,53 @@ long sysconf(int name) {
     return 1000;
   case _SC_OPEN_MAX:
     return 2048;
+  case _SC_ARG_MAX:
+    return 32767;
   default:
     errno = EINVAL;
     return -1;
   }
 }
 #endif
-#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
-/** @brief Check if file descriptor refers to a terminal. */
+#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
+    defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+/**
+ * @brief Checks whether a file descriptor refers to an interactive terminal.
+ * @param[in] fd File descriptor to query.
+ * @return Non-zero if fd is a true interactive console, 0 otherwise.
+ */
 int posix_isatty(intptr_t fd) {
+#if (defined(__DOS__) || defined(__MSDOS__)) && defined(__WATCOMC__) &&        \
+    !defined(_WIN32)
+  union REGS regs;
+#endif
   if (fd < 0 || fd >= 2048) {
     errno = EBADF;
     return 0;
   }
 #if defined(_WIN32) && !defined(__CYGWIN__)
   return g_core_win32_hooks.isatty_fn((int)fd);
+#elif (defined(__DOS__) || defined(__MSDOS__)) && defined(__WATCOMC__) &&      \
+    !defined(_WIN32)
+  if (_osmajor < 2U) {
+    return (isatty)((int)fd);
+  }
+  memset(&regs, 0, sizeof(regs));
+  regs.w.ax = 0x4400U;
+  regs.w.bx = (unsigned short)fd;
+  (void)intdos(&regs, &regs);
+  if (regs.w.cflag != 0U) {
+    errno = EBADF;
+    return 0;
+  }
+  if ((regs.w.dx & 0x0080U) != 0U && (regs.w.dx & 0x0003U) != 0U &&
+      (regs.w.dx & 0x0004U) == 0U) {
+    return 1;
+  }
+  errno = ENOTTY;
+  return 0;
 #else
-  return isatty((int)fd);
+  return (isatty)((int)fd);
 #endif
 }
 #endif
@@ -3180,6 +3334,8 @@ void posix_core_reset_process_state(int child_count, int vfork_depth,
   g_posix_child_count = child_count;
   g_awm_vfork_depth = vfork_depth;
   g_awm_reap_count = reap_count;
+  g_awm_armed_fork_mode = 0;
+  g_awm_armed_fork_pid = 0;
 }
 
 /** @brief Pushes a simulated vfork state frame on Windows. */
@@ -3388,6 +3544,288 @@ static void free_quoted_argv(char **qargv) {
   g_core_win32_hooks.free_fn(qargv);
 }
 
+static int env_key_cmp_ci(const char *a, const char *b) {
+  size_t i = 0;
+  for (;;) {
+    unsigned char ca = (unsigned char)a[i];
+    unsigned char cb = (unsigned char)b[i];
+    int end_a = (ca == '\0') || (i > 0U && ca == '=');
+    int end_b = (cb == '\0') || (i > 0U && cb == '=');
+    if (end_a || end_b) {
+      if (end_a && end_b) {
+        return 0;
+      }
+      return end_a ? -1 : 1;
+    }
+    if (ca >= 'a' && ca <= 'z') {
+      ca = (unsigned char)(ca - ('a' - 'A'));
+    }
+    if (cb >= 'a' && cb <= 'z') {
+      cb = (unsigned char)(cb - ('a' - 'A'));
+    }
+    if (ca != cb) {
+      return (int)ca - (int)cb;
+    }
+    i++;
+  }
+}
+
+static void free_const_str_array(const char **arr) {
+  union {
+    const char **cpp;
+    void *vp;
+  } u;
+  u.cpp = arr;
+  g_core_win32_hooks.free_fn(u.vp);
+}
+
+static char *build_win_env_block(const char *const *envp, int *out_oom) {
+  size_t count = 0;
+  size_t valid = 0;
+  size_t total_bytes = 0;
+  size_t i;
+  const char **items;
+  char *block;
+  char *dst;
+
+  *out_oom = 0;
+  if (!envp) {
+    return NULL;
+  }
+  while (envp[count] != NULL) {
+    count++;
+  }
+  items = (const char **)g_core_win32_hooks.malloc_fn((count + 1U) *
+                                                      sizeof(const char *));
+  if (!items) {
+    *out_oom = 1;
+    return NULL;
+  }
+  for (i = 0; i < count; i++) {
+    const char *eq = strchr(envp[i], '=');
+    if (eq != NULL) {
+      items[valid++] = envp[i];
+      total_bytes += strlen(envp[i]) + 1U;
+    }
+  }
+  for (i = 1; i < valid; i++) {
+    const char *cur = items[i];
+    size_t j = i;
+    while (j > 0U && env_key_cmp_ci(items[j - 1U], cur) > 0) {
+      items[j] = items[j - 1U];
+      j--;
+    }
+    items[j] = cur;
+  }
+  block = (char *)g_core_win32_hooks.malloc_fn(total_bytes + 2U);
+  if (!block) {
+    free_const_str_array(items);
+    *out_oom = 1;
+    return NULL;
+  }
+  if (valid == 0U) {
+    block[0] = '\0';
+    block[1] = '\0';
+    free_const_str_array(items);
+    return block;
+  }
+  dst = block;
+  for (i = 0; i < valid; i++) {
+    size_t elen = strlen(items[i]) + 1U;
+    memcpy(dst, items[i], elen);
+    dst += elen;
+  }
+  *dst = '\0';
+  free_const_str_array(items);
+  return block;
+}
+
+static char *build_win_cmdline(const char *app_path, const char *const *argv) {
+  int cnt = 0;
+  int i;
+  size_t total_len = 0;
+  char **parts;
+  char *cmd_line;
+  char *dst;
+
+  if (argv[0] == NULL) {
+    cnt = 1;
+  } else {
+    while (argv[cnt] != NULL) {
+      cnt++;
+    }
+  }
+  parts = (char **)g_core_win32_hooks.malloc_fn((size_t)cnt * sizeof(char *));
+  if (!parts) {
+    return NULL;
+  }
+  for (i = 0; i < cnt; i++) {
+    const char *src = (argv[0] == NULL) ? app_path : argv[i];
+    size_t slen = strlen(src);
+    if (slen >= 2U && src[0] == '"' && src[slen - 1U] == '"') {
+      parts[i] = (char *)g_core_win32_hooks.malloc_fn(slen + 1U);
+      if (parts[i] != NULL) {
+        memcpy(parts[i], src, slen + 1U);
+      }
+    } else {
+      parts[i] = quote_win_arg(src);
+    }
+    if (!parts[i]) {
+      while (i > 0) {
+        i--;
+        g_core_win32_hooks.free_fn(parts[i]);
+      }
+      g_core_win32_hooks.free_fn(parts);
+      return NULL;
+    }
+    total_len += strlen(parts[i]) + 1U;
+  }
+  cmd_line = (char *)g_core_win32_hooks.malloc_fn(total_len + 1U);
+  if (!cmd_line) {
+    for (i = 0; i < cnt; i++) {
+      g_core_win32_hooks.free_fn(parts[i]);
+    }
+    g_core_win32_hooks.free_fn(parts);
+    return NULL;
+  }
+  dst = cmd_line;
+  for (i = 0; i < cnt; i++) {
+    size_t plen = strlen(parts[i]);
+    if (i > 0) {
+      *dst++ = ' ';
+    }
+    memcpy(dst, parts[i], plen);
+    dst += plen;
+    g_core_win32_hooks.free_fn(parts[i]);
+  }
+  *dst = '\0';
+  g_core_win32_hooks.free_fn(parts);
+  return cmd_line;
+}
+
+static int resolve_win_spawn_app(int search_path, const char *cmd,
+                                 char *out_buf, size_t out_cap) {
+  size_t clen = strlen(cmd);
+  if (!search_path || strchr(cmd, '/') != NULL || strchr(cmd, '\\') != NULL) {
+    unsigned long attrs = g_core_win32_hooks.get_file_attributes_fn(cmd);
+    if (attrs != 0xFFFFFFFFUL && (attrs & 0x10UL) == 0UL) {
+      if (clen >= out_cap) {
+        return -1;
+      }
+      memcpy(out_buf, cmd, clen + 1U);
+      return 0;
+    }
+    if (clen + 5U <= out_cap) {
+      memcpy(out_buf, cmd, clen);
+      memcpy(out_buf + clen, ".exe", 5U);
+      attrs = g_core_win32_hooks.get_file_attributes_fn(out_buf);
+      if (attrs != 0xFFFFFFFFUL && (attrs & 0x10UL) == 0UL) {
+        return 0;
+      }
+    }
+    return -1;
+  }
+  {
+    unsigned long n = g_core_win32_hooks.search_path_fn(
+        NULL, cmd, ".exe", (unsigned long)out_cap, out_buf, NULL);
+    if (n > 0UL && n < (unsigned long)out_cap) {
+      return 0;
+    }
+  }
+  return -1;
+}
+
+static intptr_t win32_spawn_create_process(int mode, int search_path,
+                                           const char *cmd,
+                                           const char *const *argv,
+                                           const char *const *envp) {
+  char app_buf[512];
+  char *cmd_line;
+  char *env_block;
+  int env_oom = 0;
+  POSIX_STARTUPINFOA si;
+  POSIX_PROCESS_INFORMATION pi;
+  ptrdiff_t h0;
+  ptrdiff_t h1;
+  ptrdiff_t h2;
+  int ok;
+
+  if (!cmd || cmd[0] == '\0' || !argv) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (resolve_win_spawn_app(search_path, cmd, app_buf, sizeof(app_buf)) != 0) {
+    errno = ENOENT;
+    return -1;
+  }
+  cmd_line = build_win_cmdline(app_buf, argv);
+  if (!cmd_line) {
+    errno = ENOMEM;
+    return -1;
+  }
+  env_block = build_win_env_block(envp, &env_oom);
+  if (env_oom) {
+    g_core_win32_hooks.free_fn(cmd_line);
+    errno = ENOMEM;
+    return -1;
+  }
+
+  fflush(NULL);
+  sync_win_std_handles();
+  memset(&si, 0, sizeof(si));
+  memset(&pi, 0, sizeof(pi));
+  si.cb = (unsigned long)sizeof(si);
+  h0 = safe_get_osfhandle(0);
+  h1 = safe_get_osfhandle(1);
+  h2 = safe_get_osfhandle(2);
+  if (h0 != -1 || h1 != -1 || h2 != -1) {
+    si.dwFlags = 0x00000100UL;
+    si.hStdInput = (h0 != -1) ? (void *)h0 : NULL;
+    si.hStdOutput = (h1 != -1) ? (void *)h1 : NULL;
+    si.hStdError = (h2 != -1) ? (void *)h2 : NULL;
+    if (h0 != -1) {
+      (void)g_core_win32_hooks.set_handle_information_fn((void *)h0, 1UL, 1UL);
+    }
+    if (h1 != -1) {
+      (void)g_core_win32_hooks.set_handle_information_fn((void *)h1, 1UL, 1UL);
+    }
+    if (h2 != -1) {
+      (void)g_core_win32_hooks.set_handle_information_fn((void *)h2, 1UL, 1UL);
+    }
+  }
+
+  ok = g_core_win32_hooks.create_process_fn(app_buf, cmd_line, NULL, NULL, 1,
+                                            0UL, env_block, NULL, &si, &pi);
+  g_core_win32_hooks.free_fn(cmd_line);
+  if (env_block != NULL) {
+    g_core_win32_hooks.free_fn(env_block);
+  }
+  if (!ok) {
+    unsigned long werr = g_core_win32_hooks.get_last_error_fn();
+    if (werr == 2UL || werr == 3UL) {
+      errno = ENOENT;
+    } else if (werr == 193UL) {
+      errno = ENOEXEC;
+    } else {
+      errno = EACCES;
+    }
+    return -1;
+  }
+
+  (void)g_core_win32_hooks.close_handle_fn(pi.hThread);
+  if (mode == _P_WAIT) {
+    unsigned long exit_code = 0UL;
+    (void)g_core_win32_hooks.wait_for_single_object_fn(pi.hProcess,
+                                                       0xFFFFFFFFUL);
+    if (!g_core_win32_hooks.get_exit_code_process_fn(pi.hProcess, &exit_code)) {
+      exit_code = 1UL;
+    }
+    (void)g_core_win32_hooks.close_handle_fn(pi.hProcess);
+    return (intptr_t)exit_code;
+  }
+  return (intptr_t)pi.hProcess;
+}
+
 /** @brief Synchronous POSIX execve wrapper for Windows/Wine. */
 int posix_execve(const char *pathname, char *const argv[], char *const envp[]) {
   intptr_t rc;
@@ -3453,6 +3891,7 @@ int posix_execv(const char *pathname, char *const argv[]) {
 /** @brief Synchronous POSIX execvp wrapper for Windows/Wine. */
 int posix_execvp(const char *file, char *const argv[]) {
   intptr_t rc;
+  int sp_mode;
   char self_buf[512];
   const char *target = file;
   char **qargv;
@@ -3470,8 +3909,9 @@ int posix_execvp(const char *file, char *const argv[]) {
   }
   fflush(NULL);
   sync_win_std_handles();
+  sp_mode = (g_awm_vfork_depth > 0) ? 1 : _P_WAIT;
   qargv = build_quoted_argv((const char *const *)argv);
-  rc = g_core_win32_hooks.spawnvpe_fn(_P_WAIT, target,
+  rc = g_core_win32_hooks.spawnvpe_fn(sp_mode, target,
                                       qargv ? (const char *const *)qargv
                                             : (const char *const *)argv,
                                       (const char *const *)_environ);
@@ -3494,7 +3934,7 @@ int posix_execvp(const char *file, char *const argv[]) {
     bb_argv[k + 1] = NULL;
     qargv = build_quoted_argv(bb_argv);
     rc = g_core_win32_hooks.spawnve_fn(
-        _P_WAIT, self_buf, qargv ? (const char *const *)qargv : bb_argv,
+        sp_mode, self_buf, qargv ? (const char *const *)qargv : bb_argv,
         (const char *const *)_environ);
     free_quoted_argv(qargv);
   }
@@ -3519,9 +3959,12 @@ int posix_execvp(const char *file, char *const argv[]) {
           sh_argv[k + 2] = NULL;
           qargv = build_quoted_argv(sh_argv);
           rc = g_core_win32_hooks.spawnv_fn(
-              _P_WAIT, self_buf, qargv ? (const char *const *)qargv : sh_argv);
+              sp_mode, self_buf, qargv ? (const char *const *)qargv : sh_argv);
           free_quoted_argv(qargv);
           if (rc != -1) {
+            if (g_awm_vfork_depth > 0) {
+              awm_vfork_finish_frame(0, (void *)rc);
+            }
             awm_vfork_exit((int)rc);
           }
         }
@@ -3532,6 +3975,9 @@ int posix_execvp(const char *file, char *const argv[]) {
       return -1;
     }
     return -1;
+  }
+  if (g_awm_vfork_depth > 0) {
+    awm_vfork_finish_frame(0, (void *)rc);
   }
   awm_vfork_exit((int)rc);
   return -1;
@@ -3965,16 +4411,48 @@ int getpagesize(void) {
   return (int)si.dwPageSize;
 }
 
-/** @brief Resolves a relative pathname into an absolute canonical path. */
+/**
+ * @brief Resolves a relative pathname into an absolute canonical path.
+ * @param[in] path Input pathname to resolve.
+ * @param[out] resolved_path Caller buffer of at least PATH_MAX bytes, or NULL
+ * to allocate via malloc.
+ * @return Pointer to resolved path on success, or NULL on error with errno.
+ */
 char *realpath(const char *path, char *resolved_path) {
+  char *out_buf;
+  char *res;
   if (path == NULL) {
     errno = EINVAL;
     return NULL;
   }
-  if (resolved_path == NULL) {
-    return g_core_win32_hooks.fullpath_fn(NULL, path, 4096);
+  if (path[0] == '\0') {
+    errno = ENOENT;
+    return NULL;
   }
-  return g_core_win32_hooks.fullpath_fn(resolved_path, path, 260);
+  if (g_core_win32_hooks.get_file_attributes_fn(path) == 0xFFFFFFFFUL) {
+    errno = ENOENT;
+    return NULL;
+  }
+  if (resolved_path == NULL) {
+    out_buf = (char *)g_core_win32_hooks.malloc_fn(4096U);
+    if (out_buf == NULL) {
+      errno = ENOMEM;
+      return NULL;
+    }
+    res = g_core_win32_hooks.fullpath_fn(out_buf, path, 4096U);
+    if (res == NULL) {
+      g_core_win32_hooks.free_fn(out_buf);
+      errno = ENOENT;
+      return NULL;
+    }
+    return res;
+  }
+  res = g_core_win32_hooks.fullpath_fn(resolved_path, path, 260U);
+  if (res == NULL) {
+    errno = ENOENT;
+    return NULL;
+  }
+  return res;
 }
 
 /** \brief fchdir function. */
@@ -3992,15 +4470,6 @@ int chroot(const char *path) {
   if (path == NULL) {
     errno = EINVAL;
     return -1;
-  }
-  errno = ENOSYS;
-  return -1;
-}
-
-/** \brief settimeofday function. */
-int settimeofday(const void *tv, const void *tz) {
-  if (tv == NULL && tz == NULL) {
-    return 0;
   }
   errno = ENOSYS;
   return -1;
@@ -4182,6 +4651,10 @@ int mkostemp(char *tmpl, int flags) {
 int mkstemp(char *tmpl) { return mkostemp(tmpl, 0); }
 
 int fork(void) {
+  int armed_pid = 0;
+  if (awm_vfork_consume_armed_fork(&armed_pid) != 0) {
+    return armed_pid;
+  }
   errno = ENOSYS;
   return -1;
 }
@@ -4276,15 +4749,49 @@ int clearenv(void) {
 
 int getpagesize(void) { return 4096; }
 
+/**
+ * @brief Resolves a relative pathname into an absolute canonical path on DOS.
+ * @param[in] path Input pathname to resolve.
+ * @param[out] resolved_path Caller buffer of at least PATH_MAX (260) bytes, or
+ * NULL to allocate via malloc.
+ * @return Pointer to resolved path on success, or NULL on error with errno.
+ */
 char *realpath(const char *path, char *resolved_path) {
+  struct stat st;
+  char *out_buf;
+  char *res;
   if (path == NULL) {
     errno = EINVAL;
     return NULL;
   }
-  if (resolved_path == NULL) {
-    return _fullpath(NULL, path, 260);
+  if (path[0] == '\0') {
+    errno = ENOENT;
+    return NULL;
   }
-  return _fullpath(resolved_path, path, 260);
+  if (stat(path, &st) != 0) {
+    errno = ENOENT;
+    return NULL;
+  }
+  if (resolved_path == NULL) {
+    out_buf = (char *)malloc(260U);
+    if (out_buf == NULL) {
+      errno = ENOMEM;
+      return NULL;
+    }
+    res = _fullpath(out_buf, path, 260U);
+    if (res == NULL) {
+      free(out_buf);
+      errno = ENOENT;
+      return NULL;
+    }
+    return res;
+  }
+  res = _fullpath(resolved_path, path, 260U);
+  if (res == NULL) {
+    errno = ENOENT;
+    return NULL;
+  }
+  return res;
 }
 
 int fchdir(int fd) {
@@ -4305,7 +4812,7 @@ int chroot(const char *path) {
   return -1;
 }
 
-int fdatasync(intptr_t fd) {
+int fdatasync(int fd) {
   if (fd < 0) {
     errno = EBADF;
     return -1;
@@ -4321,7 +4828,19 @@ int fcntl(intptr_t fd, int cmd, ...) {
   if (cmd == F_DUPFD || cmd == F_DUPFD_CLOEXEC) {
     return dup((int)fd);
   }
-  if (cmd == F_GETFD || cmd == F_SETFD || cmd == F_GETFL || cmd == F_SETFL) {
+  if (cmd == F_GETFD || cmd == F_SETFD || cmd == F_GETFL || cmd == F_SETFL ||
+      cmd == F_SETLK || cmd == F_SETLKW) {
+    return 0;
+  }
+  if (cmd == F_GETLK) {
+    va_list ap;
+    struct flock *fl;
+    va_start(ap, cmd);
+    fl = va_arg(ap, struct flock *);
+    va_end(ap);
+    if (fl != NULL) {
+      fl->l_type = F_UNLCK;
+    }
     return 0;
   }
   errno = ENOSYS;
@@ -4386,18 +4905,13 @@ int faccessat(int dirfd, const char *pathname, int mode, int flags) {
 }
 
 int openat(int dirfd, const char *pathname, int flags, ...) {
-  int mode = 0;
   (void)dirfd;
   if (!pathname) {
     errno = EINVAL;
     return -1;
   }
   if (flags & O_CREAT) {
-    va_list ap;
-    va_start(ap, flags);
-    mode = va_arg(ap, int);
-    va_end(ap);
-    return open(pathname, flags, mode);
+    return open(pathname, flags, 0666);
   }
   return open(pathname, flags);
 }
@@ -4592,22 +5106,72 @@ size_t confstr(int name, char *buf, size_t len) {
   return 0;
 }
 
+/**
+ * @brief Queries configurable limit variables for an open descriptor on DOS.
+ * @param[in] fd Open file descriptor.
+ * @param[in] name Limit selector (_PC_PATH_MAX, _PC_NAME_MAX, etc.).
+ * @return Limit value on success, or -1 on error with errno set.
+ */
 long fpathconf(intptr_t fd, int name) {
   if (fd < 0) {
     errno = EBADF;
     return -1;
   }
-  (void)name;
-  return 255;
+  switch (name) {
+  case _PC_LINK_MAX:
+  case _PC_CHOWN_RESTRICTED:
+  case _PC_NO_TRUNC:
+    return 1;
+  case _PC_MAX_CANON:
+  case _PC_MAX_INPUT:
+  case _PC_NAME_MAX:
+    return 255;
+  case _PC_PATH_MAX:
+    return 260;
+  case _PC_PIPE_BUF:
+    return 4096;
+  case _PC_VDISABLE:
+    return 0;
+  default:
+    errno = EINVAL;
+    return -1;
+  }
 }
 
+/**
+ * @brief Queries configurable limit variables for a file path on DOS.
+ * @param[in] pathname File or directory pathname.
+ * @param[in] name Limit selector (_PC_PATH_MAX, _PC_NAME_MAX, etc.).
+ * @return Limit value on success, or -1 on error with errno set.
+ */
 long pathconf(const char *pathname, int name) {
   if (!pathname) {
     errno = EINVAL;
     return -1;
   }
-  (void)name;
-  return 255;
+  if (pathname[0] == '\0') {
+    errno = ENOENT;
+    return -1;
+  }
+  switch (name) {
+  case _PC_LINK_MAX:
+  case _PC_CHOWN_RESTRICTED:
+  case _PC_NO_TRUNC:
+    return 1;
+  case _PC_MAX_CANON:
+  case _PC_MAX_INPUT:
+  case _PC_NAME_MAX:
+    return 255;
+  case _PC_PATH_MAX:
+    return 260;
+  case _PC_PIPE_BUF:
+    return 4096;
+  case _PC_VDISABLE:
+    return 0;
+  default:
+    errno = EINVAL;
+    return -1;
+  }
 }
 
 long sysconf(int name) {
@@ -4621,6 +5185,8 @@ long sysconf(int name) {
     return 100;
   case _SC_OPEN_MAX:
     return 20;
+  case _SC_ARG_MAX:
+    return 4096;
   default:
     return 1;
   }
@@ -4954,6 +5520,8 @@ int posix_execvp(const char *file, char *const argv[]) {
 #undef execve
 #undef execv
 #undef execvp
+#undef execl
+#undef execlp
 /** @brief Standard execve wrapper for DOS. */
 int execve(const char *pathname, char *const argv[], char *const envp[]) {
   return posix_execve(pathname, argv, envp);
@@ -4965,6 +5533,46 @@ int execv(const char *pathname, char *const argv[]) {
 /** @brief Standard execvp wrapper for DOS. */
 int execvp(const char *file, char *const argv[]) {
   return posix_execvp(file, argv);
+}
+/** @brief Standard execl wrapper for DOS. */
+int execl(const char *pathname, const char *arg0, ...) {
+  const char *argv[64];
+  size_t i = 0;
+  va_list ap;
+  argv[i++] = arg0;
+  if (arg0 != NULL) {
+    va_start(ap, arg0);
+    while (i < 63) {
+      const char *a = va_arg(ap, const char *);
+      argv[i++] = a;
+      if (a == NULL) {
+        break;
+      }
+    }
+    va_end(ap);
+  }
+  argv[63] = NULL;
+  return posix_execv(pathname, (char *const *)argv);
+}
+/** @brief Standard execlp wrapper for DOS. */
+int execlp(const char *file, const char *arg0, ...) {
+  const char *argv[64];
+  size_t i = 0;
+  va_list ap;
+  argv[i++] = arg0;
+  if (arg0 != NULL) {
+    va_start(ap, arg0);
+    while (i < 63) {
+      const char *a = va_arg(ap, const char *);
+      argv[i++] = a;
+      if (a == NULL) {
+        break;
+      }
+    }
+    va_end(ap);
+  }
+  argv[63] = NULL;
+  return posix_execvp(file, (char *const *)argv);
 }
 
 #endif
@@ -4999,6 +5607,148 @@ auto_win_msvc_error_t posix_core_init(int *out_status) {
   *out_status = 1;
   return AUTO_WIN_MSVC_SUCCESS;
 }
+
+/** @brief Arms or disarms the caller-frame vfork bridge for fork(). */
+void awm_vfork_arm_fork(int mode, int parent_pid) {
+  if (mode == 1) {
+    g_awm_armed_fork_mode = 1;
+    g_awm_armed_fork_pid = 0;
+  } else if (mode == 2) {
+    g_awm_armed_fork_mode = 2;
+    g_awm_armed_fork_pid = parent_pid;
+  } else {
+    g_awm_armed_fork_mode = 0;
+    g_awm_armed_fork_pid = 0;
+  }
+}
+
+/** @brief Arms the next fork() call to run the child path (returning 0). */
+void awm_vfork_arm_child_fork(void) { awm_vfork_arm_fork(1, 0); }
+
+/** @brief Arms the next fork() call to run the parent path (returning pid). */
+void awm_vfork_arm_parent_fork(int pid) { awm_vfork_arm_fork(2, pid); }
+
+/** @brief Consumes any armed caller-frame fork override state. */
+int awm_vfork_consume_armed_fork(int *out_pid) {
+  if (g_awm_armed_fork_mode == 1) {
+    g_awm_armed_fork_mode = 0;
+    g_awm_armed_fork_pid = 0;
+    errno = 0;
+    if (out_pid != NULL) {
+      *out_pid = 0;
+    }
+    return 1;
+  }
+  if (g_awm_armed_fork_mode == 2) {
+    int pid = g_awm_armed_fork_pid;
+    g_awm_armed_fork_mode = 0;
+    g_awm_armed_fork_pid = 0;
+    if (out_pid != NULL) {
+      *out_pid = pid;
+    }
+    return 2;
+  }
+  return 0;
+}
+
+static unsigned long g_awm_random_state = 1UL;
+
+/** @brief Seeds the 31-bit POSIX pseudo-random number generator. */
+void posix_srandom(unsigned int seed) {
+  g_awm_random_state = (seed != 0U) ? (unsigned long)seed : 1UL;
+}
+
+/** @brief Generates a 31-bit non-negative pseudo-random integer in [0,
+ * 0x7fffffff]. */
+long posix_random(void) {
+  unsigned long x = g_awm_random_state;
+  x ^= (x << 13) & 0xFFFFFFFFUL;
+  x ^= (x >> 17);
+  x ^= (x << 5) & 0xFFFFFFFFUL;
+  g_awm_random_state = x;
+  return (long)(x & 0x7FFFFFFFUL);
+}
+
+/** @brief Determines the display column width of wide character wc. */
+int posix_wcwidth(wchar_t wc) {
+  unsigned long u = (unsigned long)wc;
+  if (u == 0UL) {
+    return 0;
+  }
+  if (u < 0x20UL || (u >= 0x7FUL && u < 0xA0UL)) {
+    return -1;
+  }
+#if !defined(_WIN32) && !defined(__WATCOMC__)
+  if (u > 0x10FFFFUL) {
+    return -1;
+  }
+#endif
+  if ((u >= 0x0300UL && u <= 0x036FUL) || (u >= 0x200BUL && u <= 0x200FUL) ||
+      u == 0xFEFFUL) {
+    return 0;
+  }
+  if ((u >= 0x1100UL && u <= 0x115FUL) || (u >= 0x2E80UL && u <= 0xD7A3UL) ||
+      (u >= 0xF900UL && u <= 0xFAFFUL) || (u >= 0xFF01UL && u <= 0xFF60UL)) {
+    return 2;
+  }
+#if !defined(_WIN32) && !defined(__WATCOMC__)
+  if (u >= 0x1F300UL && u <= 0x3FFFDUL) {
+    return 2;
+  }
+#endif
+  return 1;
+}
+
+/** @brief Sets the host name of the current machine (validated unprivileged
+ * stub). */
+int posix_sethostname(const char *name, size_t len) {
+  if (name == NULL) {
+    errno = EFAULT;
+    return -1;
+  }
+  if (len > 255U) {
+    errno = EINVAL;
+    return -1;
+  }
+  errno = EPERM;
+  return -1;
+}
+
+static int g_awm_nice_val = 0;
+
+/** @brief Adjusts the scheduling priority (nice value) of the calling process.
+ */
+int posix_nice(int inc) {
+  int next_val;
+  if (inc == 0) {
+    return g_awm_nice_val;
+  }
+  next_val = g_awm_nice_val + inc;
+  if (next_val > 19) {
+    next_val = 19;
+  } else if (next_val < -20) {
+    next_val = -20;
+  }
+  g_awm_nice_val = next_val;
+  return g_awm_nice_val;
+}
+#endif
+
+#if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
+    ((defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&       \
+     !defined(_WIN32))
+/** @brief Generates a 31-bit non-negative pseudo-random integer. */
+long random(void) { return posix_random(); }
+/** @brief Seeds the 31-bit POSIX pseudo-random number generator. */
+void srandom(unsigned int seed) { posix_srandom(seed); }
+/** @brief Determines the display column width of wide character wc. */
+int wcwidth(wchar_t wc) { return posix_wcwidth(wc); }
+/** @brief Sets the host name of the current machine. */
+int sethostname(const char *name, size_t len) {
+  return posix_sethostname(name, len);
+}
+/** @brief Increments the process scheduling nice value by inc. */
+int nice(int inc) { return posix_nice(inc); }
 #endif
 
 /** @brief Internal tracking slot for scratch-file simulated popen streams. */

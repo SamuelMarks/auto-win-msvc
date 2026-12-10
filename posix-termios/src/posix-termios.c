@@ -217,6 +217,17 @@ int cfsetospeed(struct termios *termios_p, speed_t speed) {
   return 0;
 }
 
+/** @brief cfsetspeed function setting both input and output baud rates. */
+int cfsetspeed(struct termios *termios_p, speed_t speed) {
+  if (!termios_p) {
+    errno = EINVAL;
+    return -1;
+  }
+  termios_p->c_ispeed = speed;
+  termios_p->c_ospeed = speed;
+  return 0;
+}
+
 /** @brief tcdrain function. */
 int tcdrain(int fd) {
 #ifdef _WIN32

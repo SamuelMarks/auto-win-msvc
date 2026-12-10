@@ -22,6 +22,9 @@
 #include_next <sys/types.h>
 #elif defined(__WATCOMC__)
 #include <../h/sys/types.h>
+#include <../h/sys/stat.h>
+#undef gid_t
+#define gid_t uid_t
 #else
 #include <sys/types.h>
 #endif

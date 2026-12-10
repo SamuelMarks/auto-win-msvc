@@ -23,6 +23,12 @@ repos:
     - --style=LLVM
 - repo: local
   hooks:
+  - id: forbid-patch-and-diff-files
+    name: Forbid .patch, .diff, and PATCH_COMMAND hooks
+    entry: python scripts/check_patches.py
+    language: python
+    pass_filenames: false
+    always_run: true
   - id: check-c99-comments
     name: Check C99 Comments (//)
     entry: python scripts/check_c99_comments.py

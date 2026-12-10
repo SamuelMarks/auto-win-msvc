@@ -196,6 +196,72 @@ TEST test_posix_socketpair(void) {
 #endif
 }
 
+struct awm_conn_method_table {
+  int (*listen)(int fd, int backlog);
+  int (*accept)(int fd);
+  int (*connect)(int fd);
+  int (*shutdown)(int fd, int how);
+  int (*bind)(int fd);
+  int (*send)(int fd);
+  int (*recv)(int fd);
+};
+
+static int awm_dummy_listen_m(int fd, int backlog) { return fd + backlog; }
+static int awm_dummy_unary_m(int fd) { return fd * 2; }
+static int awm_dummy_shutdown_m(int fd, int how) { return fd + how; }
+
+TEST test_function_like_socket_macros_and_constants(void) {
+  struct awm_conn_method_table ct;
+  struct sockaddr sa;
+  socklen_t slen = (socklen_t)sizeof(sa);
+#if !defined(_WIN32)
+  int (*gsn_fn)(int, struct sockaddr *, socklen_t *) = getsockname;
+  int (*gpn_fn)(int, struct sockaddr *, socklen_t *) = getpeername;
+#endif
+
+  ct.listen = awm_dummy_listen_m;
+  ct.accept = awm_dummy_unary_m;
+  ct.connect = awm_dummy_unary_m;
+  ct.shutdown = awm_dummy_shutdown_m;
+  ct.bind = awm_dummy_unary_m;
+  ct.send = awm_dummy_unary_m;
+  ct.recv = awm_dummy_unary_m;
+
+  ASSERT_EQ(15, (ct.listen)(10, 5));
+  ASSERT_EQ(20, (ct.accept)(10));
+  ASSERT_EQ(20, (ct.connect)(10));
+  ASSERT_EQ(12, (ct.shutdown)(10, 2));
+  ASSERT_EQ(20, (ct.bind)(10));
+  ASSERT_EQ(20, (ct.send)(10));
+  ASSERT_EQ(20, (ct.recv)(10));
+
+  memset(&sa, 0, sizeof(sa));
+  ASSERT_EQ(-1, listen(-1, 5));
+  ASSERT_EQ(-1, shutdown(-1, SHUT_RDWR));
+  ASSERT_EQ(-1, getsockname(-1, &sa, &slen));
+  ASSERT_EQ(-1, getpeername(-1, &sa, &slen));
+#if !defined(_WIN32)
+  ASSERT_EQ(-1, gsn_fn(-1, &sa, &slen));
+  ASSERT_EQ(-1, gpn_fn(-1, &sa, &slen));
+#endif
+
+#ifdef IPPROTO_ICMPV6
+  ASSERT_EQ(58, IPPROTO_ICMPV6);
+#endif
+#ifdef IPPROTO_RAW
+  ASSERT_EQ(255, IPPROTO_RAW);
+#endif
+#ifdef IPV6_CHECKSUM
+#if (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&        \
+    !defined(_WIN32)
+  ASSERT_EQ(7, IPV6_CHECKSUM);
+#else
+  ASSERT(IPV6_CHECKSUM > 0);
+#endif
+#endif
+  PASS();
+}
+
 TEST test_posix_listen(void) {
   int rc = posix_listen(-1, 5);
   ASSERT_EQ(-1, rc);
@@ -210,4 +276,5 @@ SUITE(suite_posix_sockets_conn) {
   RUN_TEST(test_posix_connect_retry);
   RUN_TEST(test_posix_socketpair);
   RUN_TEST(test_posix_listen);
+  RUN_TEST(test_function_like_socket_macros_and_constants);
 }

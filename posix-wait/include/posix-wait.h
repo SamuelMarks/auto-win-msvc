@@ -17,7 +17,8 @@
 #elif defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
 #include <sys/types.h>
 #endif
-#if !defined(_WIN32) && !defined(__MSDOS__) && !defined(__WATCOMC__)
+#if !defined(_WIN32) && !defined(__MSDOS__) && !defined(__DOS__) &&             \
+    !defined(__WATCOMC__)
 #ifndef _POSIX_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
 #endif
@@ -47,7 +48,8 @@ extern "C" {
  */
 auto_win_msvc_error_t posix_wait_get_info(int *out_available);
 
-#if defined(_WIN32) || defined(__MSDOS__) || defined(__WATCOMC__)
+#if defined(_WIN32) || defined(__MSDOS__) || defined(__DOS__) ||               \
+    defined(__WATCOMC__)
 
 /**
  * @brief PID type definition for Windows.
@@ -109,6 +111,32 @@ typedef struct {
 #define WNOWAIT 0x01000000
 #endif
 
+/* SIGCHLD si_code constants */
+#ifndef CLD_EXITED
+/** @brief Child has exited. */
+#define CLD_EXITED 1
+#endif
+#ifndef CLD_KILLED
+/** @brief Child was killed. */
+#define CLD_KILLED 2
+#endif
+#ifndef CLD_DUMPED
+/** @brief Child terminated abnormally and dumped core. */
+#define CLD_DUMPED 3
+#endif
+#ifndef CLD_TRAPPED
+/** @brief Traced child has trapped. */
+#define CLD_TRAPPED 4
+#endif
+#ifndef CLD_STOPPED
+/** @brief Child has stopped. */
+#define CLD_STOPPED 5
+#endif
+#ifndef CLD_CONTINUED
+/** @brief Stopped child has continued. */
+#define CLD_CONTINUED 6
+#endif
+
 /* POSIX wait status macros */
 #define WIFEXITED(status) (((status) & 0x7F) == 0)
 #define WEXITSTATUS(status) (((status) & 0xFF00) >> 8)
@@ -150,6 +178,18 @@ struct rusage;
  * running, or -1 on error.
  */
 pid_t wait3(int *stat_loc, int options, struct rusage *rusage);
+
+/**
+ * @brief Waits for a specific child process and retrieves resource usage.
+ *
+ * @param pid The process ID or process group ID to wait for.
+ * @param stat_loc Pointer to an integer where status information is stored.
+ * @param options Options modifying wait behavior.
+ * @param rusage Pointer to a struct rusage to store resource usage information.
+ * @return The process ID of the terminated child, 0 if WNOHANG and child
+ * running, or -1 on error.
+ */
+pid_t wait4(pid_t pid, int *stat_loc, int options, struct rusage *rusage);
 
 /**
  * @brief Waits for a child process to change state.
@@ -195,6 +235,32 @@ typedef enum { P_ALL, P_PID, P_PGID } idtype_t;
 #ifndef WNOWAIT
 #define WNOWAIT 0x01000000
 #endif
+
+/* SIGCHLD si_code constants */
+#ifndef CLD_EXITED
+/** @brief Child has exited. */
+#define CLD_EXITED 1
+#endif
+#ifndef CLD_KILLED
+/** @brief Child was killed. */
+#define CLD_KILLED 2
+#endif
+#ifndef CLD_DUMPED
+/** @brief Child terminated abnormally and dumped core. */
+#define CLD_DUMPED 3
+#endif
+#ifndef CLD_TRAPPED
+/** @brief Traced child has trapped. */
+#define CLD_TRAPPED 4
+#endif
+#ifndef CLD_STOPPED
+/** @brief Child has stopped. */
+#define CLD_STOPPED 5
+#endif
+#ifndef CLD_CONTINUED
+/** @brief Stopped child has continued. */
+#define CLD_CONTINUED 6
+#endif
 int waitid(idtype_t idtype, id_t id, siginfo_t *infop, int options);
 #endif
 
@@ -207,6 +273,18 @@ int waitid(idtype_t idtype, id_t id, siginfo_t *infop, int options);
 int posix_wait_kill(pid_t pid, int sig);
 
 #endif /* defined(_WIN32) || defined(__MSDOS__) || defined(__WATCOMC__) */
+
+struct rusage;
+
+/**
+ * @brief Portable wait4 wrapper across Windows, DOS, and POSIX platforms.
+ * @param pid The process ID or process group ID to wait for.
+ * @param stat_loc Pointer to an integer where status information is stored.
+ * @param options Options modifying wait behavior.
+ * @param rusage Pointer to a struct rusage to store resource usage information.
+ * @return The process ID of the terminated child, 0 if WNOHANG, or -1 on error.
+ */
+pid_t posix_wait4(pid_t pid, int *stat_loc, int options, struct rusage *rusage);
 
 /**
  * @brief Microsoft-compatible cwait.
