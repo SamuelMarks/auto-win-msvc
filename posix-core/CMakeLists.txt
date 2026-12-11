@@ -90,6 +90,7 @@ if(MSVC AND NOT CMAKE_HOST_WIN32 AND NOT CMAKE_NM)
 endif()
 
 add_library(posix-core src/posix-core.c src/posix_read_write.c src/posix_asprintf.c src/posix_dprintf.c)
+target_compile_definitions(posix-core PUBLIC POSIX_CORE_LINKED=1)
 set_target_properties(posix-core PROPERTIES DEFINE_SYMBOL "auto_win_msvc_export_lib_EXPORTS" WINDOWS_EXPORT_ALL_SYMBOLS ON)
 if(BUILD_SHARED_LIBS)
     target_compile_definitions(posix-core PRIVATE auto_win_msvc_export_lib_EXPORTS)

@@ -1251,6 +1251,7 @@ add_library(auto-win-msvc::auto-win-msvc ALIAS auto-win-msvc)
 set_target_properties(auto-win-msvc PROPERTIES DEFINE_SYMBOL "auto_win_msvc_export_lib_EXPORTS")
 target_compile_definitions(auto-win-msvc PUBLIC
     AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE
+    POSIX_CORE_LINKED=1
     $<$<C_COMPILER_ID:MSVC>:_CRT_NONSTDC_NO_DEPRECATE>
     $<$<C_COMPILER_ID:MSVC>:_WINSOCK_DEPRECATED_NO_WARNINGS>)
 if(NOT WATCOM AND NOT CMAKE_C_COMPILER_ID MATCHES "Watcom" AND NOT CMAKE_SYSTEM_NAME STREQUAL "DOS")

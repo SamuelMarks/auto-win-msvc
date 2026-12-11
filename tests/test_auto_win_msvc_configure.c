@@ -390,8 +390,16 @@ TEST test_cfg_kill_and_waitpid(void) {
   reset_cfg_mocks();
   ASSERT_EQ(0, auto_win_msvc_kill(self_pid, SIGHUP));
   ASSERT_EQ(0, auto_win_msvc_kill(self_pid, 0));
+  ASSERT_EQ(0, auto_win_msvc_kill((pid_t)0, 9));
   ASSERT_EQ(0, auto_win_msvc_kill(self_pid + 99999, 9));
   ASSERT_EQ(0, auto_win_msvc_kill(self_pid, SIGUSR1));
+
+  /* External child PID termination (e.g. SIGUSR1 / SIGKILL) */
+  reset_cfg_mocks();
+  g_openproc_ok = 1;
+  g_termproc_ok = 1;
+  g_closehandle_ok = 1;
+  ASSERT_EQ(0, auto_win_msvc_kill(self_pid + 99999, SIGUSR1));
 
   /* sig == 9 on self_pid: OpenProcess NULL */
   reset_cfg_mocks();
@@ -478,6 +486,18 @@ TEST test_cfg_kill_and_waitpid(void) {
   status = 0;
   ASSERT_EQ((pid_t)12345, auto_win_msvc_waitpid(12345, &status, 0));
   ASSERT_EQ((42 << 8), status);
+
+  /* WNOHANG (options & 1) non-blocking poll path */
+  reset_cfg_mocks();
+  g_openproc_ok = 1;
+  g_wait_result = WAIT_TIMEOUT;
+  g_closehandle_ok = 1;
+  ASSERT_EQ((pid_t)0, auto_win_msvc_waitpid(12345, &status, 1));
+  reset_cfg_mocks();
+  g_openproc_ok = 1;
+  g_wait_result = WAIT_TIMEOUT;
+  g_closehandle_ok = 0;
+  ASSERT_EQ((pid_t)-1, auto_win_msvc_waitpid(12345, &status, 1));
   PASS();
 }
 
@@ -699,6 +719,7 @@ TEST test_cfg_dos_color_and_getenv(void) {
     !defined(__WATCOMC__)
 TEST test_cfg_mega_library_unix_paths(void) {
   FILE *mf;
+  struct mntent *ent;
   DIR *dp;
   DIR *dp2;
   struct timespec ts;
@@ -714,10 +735,11 @@ TEST test_cfg_mega_library_unix_paths(void) {
     }
   }
   ASSERT(mf != NULL);
-  ASSERT(getmntent(mf) != NULL);
-  while (getmntent(mf) != NULL) {
+  ent = getmntent(mf);
+  ASSERT(ent != NULL);
+  while ((ent = getmntent(mf)) != NULL) {
   }
-  ASSERT(getmntent(mf) == NULL);
+  ASSERT(ent == NULL);
   ASSERT_EQ(1, endmntent(mf));
   remove("awm_tmp_mtab.txt");
 

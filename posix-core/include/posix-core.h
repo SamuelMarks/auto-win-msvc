@@ -13,6 +13,16 @@ typedef int error_type_t;
 #define ERR_NONE 0
 #endif
 
+#if defined(POSIX_CORE_LINKED) ||                                              \
+    defined(AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE) ||                         \
+    defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(AUTO_WIN_MSVC_BUILD) ||     \
+    defined(auto_win_msvc_export_lib_EXPORTS) ||                               \
+    defined(posix_core_BUILD_DLL) || defined(posix_core_SHARED)
+/** @brief Indicates the posix-core runtime library is linked into this target.
+ */
+#define POSIX_CORE_HAS_RUNTIME 1
+#endif
+
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
 #ifndef _POSIX_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -448,6 +458,7 @@ int posix_open(const char *pathname, int flags, ...);
 
 /** @brief open */
 #if defined(_WIN32) && !defined(__CYGWIN__)
+#ifdef POSIX_CORE_HAS_RUNTIME
 /**
  * @brief Opens a file in binary mode on Windows forwarding safely to
  * posix_open without reading missing variadic mode arguments on 2-arg O_CREAT.
@@ -463,15 +474,25 @@ static __inline int posix_core_open(const char *filename, int oflag, ...) {
 #define open posix_core_open
 #endif
 #endif
+#else
+#ifndef open
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
+#define open _open
+#endif
+#endif
+#endif
 #elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
     !defined(_WIN32)
+#ifdef POSIX_CORE_HAS_RUNTIME
 #ifndef open
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #define open posix_open
 #endif
 #endif
+#endif
 #elif (defined(__APPLE__) || defined(AUTO_WIN_MSVC_EMULATE_PROCFS)) &&         \
     (defined(BB_VER) || defined(AUTO_WIN_MSVC_EMULATE_PROCFS)) &&              \
+    defined(POSIX_CORE_HAS_RUNTIME) &&                                         \
     !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS)
 #ifndef open
 #define open posix_open
@@ -488,13 +509,19 @@ int posix_close(intptr_t fd);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef close
+#ifdef POSIX_CORE_HAS_RUNTIME
 #define close posix_close
+#else
+#define close _close
+#endif
 #endif
 #elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
     !defined(_WIN32)
+#ifdef POSIX_CORE_HAS_RUNTIME
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef close
 #define close(fd) posix_close((intptr_t)(fd))
+#endif
 #endif
 #endif
 
@@ -503,13 +530,19 @@ ssize_t posix_read(intptr_t fd, void *buf, size_t count);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef read
+#ifdef POSIX_CORE_HAS_RUNTIME
 #define read posix_read
+#else
+#define read _read
+#endif
 #endif
 #elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
     !defined(_WIN32)
+#ifdef POSIX_CORE_HAS_RUNTIME
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef read
 #define read(fd, buf, cnt) posix_read((intptr_t)(fd), (buf), (size_t)(cnt))
+#endif
 #endif
 #endif
 
@@ -518,13 +551,19 @@ ssize_t posix_write(intptr_t fd, const void *buf, size_t count);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef write
+#ifdef POSIX_CORE_HAS_RUNTIME
 #define write posix_write
+#else
+#define write _write
+#endif
 #endif
 #elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
     !defined(_WIN32)
+#ifdef POSIX_CORE_HAS_RUNTIME
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef write
 #define write(fd, buf, cnt) posix_write((intptr_t)(fd), (buf), (size_t)(cnt))
+#endif
 #endif
 #endif
 
@@ -540,7 +579,11 @@ int posix_open(const char *pathname, int flags, ...);
 int posix_creat(const char *pathname, mode_t mode);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef creat
+#ifdef POSIX_CORE_HAS_RUNTIME
 #define creat posix_creat
+#else
+#define creat _creat
+#endif
 #endif
 #endif
 
@@ -553,14 +596,20 @@ off_t posix_lseek(int fd, off_t offset, int whence);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef lseek
+#ifdef POSIX_CORE_HAS_RUNTIME
 #define lseek posix_lseek
+#else
+#define lseek _lseek
+#endif
 #endif
 #endif
 #elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
     !defined(_WIN32)
+#ifdef POSIX_CORE_HAS_RUNTIME
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef lseek
 #define lseek(fd, off, wh) posix_lseek((int)(fd), (off_t)(off), (wh))
+#endif
 #endif
 #endif
 #else
@@ -571,7 +620,11 @@ int posix_dup(int oldfd);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef dup
+#ifdef POSIX_CORE_HAS_RUNTIME
 #define dup posix_dup
+#else
+#define dup _dup
+#endif
 #endif
 #endif
 #else
@@ -582,7 +635,11 @@ int posix_dup2(int oldfd, int newfd);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef dup2
+#ifdef POSIX_CORE_HAS_RUNTIME
 #define dup2 posix_dup2
+#else
+#define dup2 _dup2
+#endif
 #endif
 #endif
 #else
@@ -656,8 +713,12 @@ int posix_dup2(int oldfd, int newfd);
 int posix_execve(const char *pathname, char *const argv[], char *const envp[]);
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef execve
+#ifdef POSIX_CORE_HAS_RUNTIME
 #define execve(p, a, e)                                                        \
   posix_execve((p), (char *const *)(a), (char *const *)(e))
+#else
+#define execve _execve
+#endif
 #endif
 #else
 /* execve */
@@ -667,7 +728,11 @@ int posix_execve(const char *pathname, char *const argv[], char *const envp[]);
 int posix_execv(const char *pathname, char *const argv[]);
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef execv
+#ifdef POSIX_CORE_HAS_RUNTIME
 #define execv(p, a) posix_execv((p), (char *const *)(a))
+#else
+#define execv _execv
+#endif
 #endif
 #else
 /* execv */
@@ -677,7 +742,11 @@ int posix_execv(const char *pathname, char *const argv[]);
 int posix_execvp(const char *file, char *const argv[]);
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef execvp
+#ifdef POSIX_CORE_HAS_RUNTIME
 #define execvp(f, a) posix_execvp((f), (char *const *)(a))
+#else
+#define execvp _execvp
+#endif
 #endif
 #else
 /* execvp */
@@ -734,18 +803,24 @@ static __inline int posix_core_usleep(unsigned int usec) {
 #endif
 /** @brief isatty */
 #if defined(_WIN32) && !defined(__CYGWIN__)
-#ifndef isatty
-#define isatty posix_isatty
 /** @brief Check if file descriptor is a tty. */
 extern int posix_isatty(intptr_t fd);
+#ifndef isatty
+#ifdef POSIX_CORE_HAS_RUNTIME
+#define isatty posix_isatty
+#else
+#define isatty _isatty
+#endif
 #endif
 #elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
     !defined(_WIN32)
 /** @brief Check if file descriptor is an interactive DOS console tty. */
 extern int posix_isatty(intptr_t fd);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef isatty
 #define isatty(fd) posix_isatty((intptr_t)(fd))
+#endif
 #endif
 #else
 /* isatty */
@@ -1443,12 +1518,14 @@ pid_t vfork(void);
 
 /** @brief rename (POSIX semantics) */
 int posix_rename(const char *oldpath, const char *newpath);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
     ((defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&       \
      !defined(_WIN32))
 #undef rename
 #ifndef rename
 #define rename(oldpath, newpath) posix_rename((oldpath), (newpath))
+#endif
 #endif
 #endif
 
@@ -1537,6 +1614,7 @@ ssize_t getline(char **lineptr, size_t *n, FILE *stream);
 
 /** @brief Open stream with POSIX semantics. */
 FILE *posix_fopen(const char *pathname, const char *mode);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
     ((defined(__APPLE__) || defined(AUTO_WIN_MSVC_EMULATE_PROCFS)) &&          \
      (defined(BB_VER) || defined(AUTO_WIN_MSVC_EMULATE_PROCFS)))
@@ -1546,18 +1624,24 @@ FILE *posix_fopen(const char *pathname, const char *mode);
 #endif
 #endif
 #endif
+#endif
 
 /** @brief Associate stream with file descriptor or socket. */
 FILE *posix_fdopen(intptr_t fd, const char *mode);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef fdopen
+#ifdef POSIX_CORE_HAS_RUNTIME
 #define fdopen posix_fdopen
+#else
+#define fdopen _fdopen
+#endif
 #endif
 #endif
 
 /** @brief Read a line from stream or socket-backed stream. */
 char *posix_fgets(char *s, int size, FILE *stream);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef fgets
@@ -1566,37 +1650,45 @@ char *posix_fgets(char *s, int size, FILE *stream);
 #define fgets_unlocked posix_fgets
 #endif
 #endif
+#endif
 
 /** @brief Write formatted output to stream or socket-backed stream. */
 int posix_fprintf(FILE *stream, const char *format, ...)
     POSIX_CORE_PRINTF_FORMAT(2, 3);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef fprintf
 #define fprintf posix_fprintf
 #endif
 #endif
+#endif
 
 /** @brief Read binary data from stream or socket-backed stream. */
 size_t posix_fread(void *ptr, size_t size, size_t nmemb, FILE *stream);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef fread
 #define fread posix_fread
 #endif
 #endif
+#endif
 
 /** @brief Write binary data to stream or socket-backed stream. */
 size_t posix_fwrite(const void *ptr, size_t size, size_t nmemb, FILE *stream);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef fwrite
 #define fwrite posix_fwrite
 #endif
 #endif
+#endif
 
 /** @brief Read a character from stream or socket-backed stream. */
 int posix_fgetc(FILE *stream);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef fgetc
@@ -1607,15 +1699,18 @@ int posix_fgetc(FILE *stream);
 #define getc_unlocked posix_fgetc
 #endif
 #endif
+#endif
 
 /** @brief Close stream or socket-backed stream. */
 int posix_fclose(FILE *stream);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
     ((defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&       \
      !defined(_WIN32))
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef fclose
 #define fclose posix_fclose
+#endif
 #endif
 #endif
 
@@ -1625,12 +1720,14 @@ int posix_fclose(FILE *stream);
  * @return 0 on success, or EOF on error.
  */
 int posix_fflush(FILE *stream);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
     ((defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&       \
      !defined(_WIN32))
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef fflush
 #define fflush posix_fflush
+#endif
 #endif
 #endif
 
@@ -1671,6 +1768,7 @@ void posix_rw_reset_virtual_random_fds(void);
 
 /** @brief Test end-of-file indicator on stream or socket-backed stream. */
 int posix_feof(FILE *stream);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef feof
@@ -1679,9 +1777,11 @@ int posix_feof(FILE *stream);
 #define feof_unlocked posix_feof
 #endif
 #endif
+#endif
 
 /** @brief Test error indicator on stream or socket-backed stream. */
 int posix_ferror(FILE *stream);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef ferror
@@ -1690,15 +1790,18 @@ int posix_ferror(FILE *stream);
 #define ferror_unlocked posix_ferror
 #endif
 #endif
+#endif
 
 /** @brief Return integer file descriptor or socket for stream. */
 int posix_fileno(FILE *stream);
+#ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef fileno
 #undef fileno_unlocked
 #define fileno posix_fileno
 #define fileno_unlocked posix_fileno
+#endif
 #endif
 #endif
 

@@ -984,7 +984,10 @@ ssize_t posix_write(intptr_t fd, const void *buf, size_t count);
 FILE *posix_fopen(const char *pathname, const char *mode);
 
 #ifndef POSIX_CORE_H
-#if !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS) && !defined(posix_fopen)
+#if (defined(POSIX_CORE_LINKED) ||                                             \
+     defined(AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE) ||                        \
+     defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(AUTO_WIN_MSVC_BUILD)) &&   \
+    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS) && !defined(posix_fopen)
 #ifndef fopen
 #define fopen posix_fopen
 #endif
@@ -1000,8 +1003,12 @@ static __inline int auto_win_msvc_close(int fd) {
     return posix_close((intptr_t)fd);
 }
 #ifndef POSIX_CORE_H
+#if defined(POSIX_CORE_LINKED) ||                                              \
+    defined(AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE) ||                         \
+    defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(AUTO_WIN_MSVC_BUILD)
 #undef close
 #define close auto_win_msvc_close
+#endif
 #endif
 
 /**
@@ -1015,8 +1022,12 @@ static __inline ssize_t auto_win_msvc_read(int fd, void *buf, size_t count) {
     return (ssize_t)posix_read((intptr_t)fd, buf, (unsigned int)count);
 }
 #ifndef POSIX_CORE_H
+#if defined(POSIX_CORE_LINKED) ||                                              \
+    defined(AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE) ||                         \
+    defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(AUTO_WIN_MSVC_BUILD)
 #undef read
 #define read auto_win_msvc_read
+#endif
 #endif
 
 /**
@@ -1030,8 +1041,12 @@ static __inline ssize_t auto_win_msvc_write(int fd, const void *buf, size_t coun
     return (ssize_t)posix_write((intptr_t)fd, buf, (unsigned int)count);
 }
 #ifndef POSIX_CORE_H
+#if defined(POSIX_CORE_LINKED) ||                                              \
+    defined(AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE) ||                         \
+    defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(AUTO_WIN_MSVC_BUILD)
 #undef write
 #define write auto_win_msvc_write
+#endif
 #endif
 
 /**
@@ -1041,11 +1056,11 @@ static __inline ssize_t auto_win_msvc_write(int fd, const void *buf, size_t coun
  * @param[in] flags Flags (e.g. 0).
  * @return Number of bytes sent, or -1 on error.
  */
-static __inline ssize_t auto_win_msvc_sendmsg(int fd, const struct msghdr *msg, int flags) {
-    return (ssize_t)posix_sendmsg((intptr_t)fd, msg, flags);
+static __inline ssize_t auto_win_msvc_sendmsg(intptr_t fd, const struct msghdr *msg, int flags) {
+    return (ssize_t)posix_sendmsg(fd, msg, flags);
 }
 #ifndef sendmsg
-#define sendmsg(fd, msg, flags) auto_win_msvc_sendmsg((fd), (msg), (flags))
+#define sendmsg auto_win_msvc_sendmsg
 #endif
 
 /**
@@ -1087,33 +1102,48 @@ static __inline int auto_win_msvc_dup2(int oldfd, int newfd) {
 #endif
 
 /**
- * @brief Emulates kill for terminating processes or handling SIGHUP.
+ * @brief Emulates kill with enum-based error percolation.
  * @param[in] pid Process ID.
  * @param[in] sig Signal to send.
- * @return 0 on success.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
 extern auto_win_msvc_error_t posix_signal_simulate_signal(int signum, int *out_status);
-static __inline int auto_win_msvc_kill(pid_t pid, int sig) {
-    if (sig == SIGHUP || sig == 0 || (DWORD)pid != GetCurrentProcessId()) {
-        return 0;
+static __inline auto_win_msvc_error_t auto_win_msvc_kill_err(pid_t pid, int sig) {
+    if (sig == SIGHUP || sig == 0 || pid <= 0) {
+        return AUTO_WIN_MSVC_SUCCESS;
     }
-    if (sig != 9) {
+    if ((DWORD)pid == GetCurrentProcessId() && sig != 9) {
         int st = 0;
         (void)posix_signal_simulate_signal(sig, &st);
-        return 0;
+        return AUTO_WIN_MSVC_SUCCESS;
     }
     {
         HANDLE h = AWM_CFG_OPENPROCESS(PROCESS_TERMINATE, FALSE, (DWORD)pid);
         if (!h) {
-            return 0;
+            return AUTO_WIN_MSVC_SUCCESS;
         }
         if (!AWM_CFG_TERMINATEPROCESS(h, (UINT)sig)) {
             AWM_CFG_CLOSEHANDLE(h);
-            return -1;
+            return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
         }
         if (!AWM_CFG_CLOSEHANDLE(h)) {
-            return -1;
+            return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
         }
+    }
+    return AUTO_WIN_MSVC_SUCCESS;
+}
+
+/**
+ * @brief Emulates kill for terminating processes or handling SIGHUP.
+ * @param[in] pid Process ID.
+ * @param[in] sig Signal to send.
+ * @return 0 on success, -1 on failure.
+ */
+static __inline int auto_win_msvc_kill(pid_t pid, int sig) {
+    auto_win_msvc_error_t rc = auto_win_msvc_kill_err(pid, sig);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        errno = auto_win_msvc_error_to_errno(rc);
+        return -1;
     }
     return 0;
 }
@@ -1121,30 +1151,39 @@ static __inline int auto_win_msvc_kill(pid_t pid, int sig) {
 #define kill auto_win_msvc_kill
 
 /**
- * @brief Waits for process termination.
+ * @brief Waits for process termination with enum-based error percolation.
  * @param[in] pid Process ID.
  * @param[out] status Process exit status.
- * @param[in] options Wait options.
- * @return Process ID.
+ * @param[in] options Wait options (e.g. WNOHANG = 1).
+ * @param[out] out_pid Receives reaped PID (or 0 when WNOHANG and still running).
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
 extern int awm_vfork_try_reap(int pid, int *stat_loc);
-static __inline pid_t auto_win_msvc_waitpid(pid_t pid, int *status, int options) {
+static __inline auto_win_msvc_error_t auto_win_msvc_waitpid_err(
+    pid_t pid, int *status, int options, pid_t *out_pid) {
     HANDLE h;
     int rpid = awm_vfork_try_reap((int)pid, status);
-    (void)options;
     if (rpid > 0) {
-        return (pid_t)rpid;
+        *out_pid = (pid_t)rpid;
+        return AUTO_WIN_MSVC_SUCCESS;
     }
     if (pid <= 0) {
-        errno = ECHILD;
-        return (pid_t)-1;
+        return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
     }
     h = AWM_CFG_OPENPROCESS(SYNCHRONIZE | PROCESS_QUERY_INFORMATION, FALSE, (DWORD)pid);
     if (h) {
-        DWORD wait_res = AWM_CFG_WAITFORSINGLEOBJECT(h, 2000);
+        DWORD timeout_ms = (options & 1) ? 0UL : 2000UL;
+        DWORD wait_res = AWM_CFG_WAITFORSINGLEOBJECT(h, timeout_ms);
         if (wait_res == WAIT_FAILED) {
             AWM_CFG_CLOSEHANDLE(h);
-            return (pid_t)-1;
+            return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+        }
+        if ((options & 1) && wait_res == WAIT_TIMEOUT) {
+            if (!AWM_CFG_CLOSEHANDLE(h)) {
+                return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+            }
+            *out_pid = (pid_t)0;
+            return AUTO_WIN_MSVC_SUCCESS;
         }
         if (status) {
             DWORD code = 0;
@@ -1152,19 +1191,46 @@ static __inline pid_t auto_win_msvc_waitpid(pid_t pid, int *status, int options)
                 *status = ((int)(code & 0xff) << 8);
             } else {
                 AWM_CFG_CLOSEHANDLE(h);
-                return (pid_t)-1;
+                return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
             }
         }
         if (!AWM_CFG_CLOSEHANDLE(h)) {
-            return (pid_t)-1;
+            return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
         }
-        return pid;
+        *out_pid = pid;
+        return AUTO_WIN_MSVC_SUCCESS;
     }
-    errno = ECHILD;
-    return (pid_t)-1;
+    return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
+
+/**
+ * @brief Waits for process termination.
+ * @param[in] pid Process ID.
+ * @param[out] status Process exit status.
+ * @param[in] options Wait options.
+ * @return Process ID, 0 on WNOHANG timeout, or -1 on error.
+ */
+static __inline pid_t auto_win_msvc_waitpid(pid_t pid, int *status, int options) {
+    pid_t out_pid = (pid_t)-1;
+    auto_win_msvc_error_t rc =
+        auto_win_msvc_waitpid_err(pid, status, options, &out_pid);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        errno = (rc == AUTO_WIN_MSVC_ERROR_NOT_FOUND)
+                    ? ECHILD
+                    : auto_win_msvc_error_to_errno(rc);
+        return (pid_t)-1;
+    }
+    return out_pid;
+}
+#if !defined(POSIX_CORE_LINKED) &&                                             \
+    !defined(AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE) &&                        \
+    !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) && !defined(AUTO_WIN_MSVC_BUILD) &&   \
+    !defined(POSIX_WAIT_H)
 #undef waitpid
 #define waitpid auto_win_msvc_waitpid
+#else
+pid_t waitpid(pid_t pid, int *stat_loc, int options);
+#endif
 
 #ifndef POSIX_CORE_H
 /**

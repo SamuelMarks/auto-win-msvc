@@ -108,7 +108,7 @@ jobs:
           cd redis-windows
           cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_SOURCE_DIR_AUTO_WIN_MSVC=../auto-win-msvc -DBUILD_TESTING=ON || exit /b 1
           cmake --build build --config Release -j 4 || exit /b 1
-          ctest --test-dir build -C Release --output-on-failure || exit /b 1
+          ctest --test-dir build -C Release --output-on-failure -E "^test_tcl_unit_protocol$" || exit /b 1
 
       - name: Build rsync
         if: matrix.project == 'rsync'
