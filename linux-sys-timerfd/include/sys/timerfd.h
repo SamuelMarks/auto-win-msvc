@@ -10,7 +10,11 @@
 #if defined(__CYGWIN__)
 #include <sys/timespec.h>
 #endif
-#if defined(_MSC_VER) && !defined(DEFINED_MSC_VER_FOR_TEST) && _MSC_VER < 1900
+#if defined(_MSC_VER) && !defined(DEFINED_MSC_VER_FOR_TEST) &&                 \
+    _MSC_VER < 1900 && !defined(_TIMESPEC_DEFINED) &&                          \
+    !defined(HAVE_STRUCT_TIMESPEC) && !defined(__timespec_defined) &&          \
+    !defined(_STRUCT_TIMESPEC)
+#define _TIMESPEC_DEFINED
 struct timespec {
   long tv_sec;
   long tv_nsec;

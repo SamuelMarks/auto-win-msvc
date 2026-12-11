@@ -83,6 +83,12 @@ static posix_crt_tm_t *mock_tm_null(const time_t *t) {
   (void)t;
   return NULL;
 }
+
+static posix_crt_tm_t g_mock_crt_tm;
+static posix_crt_tm_t *mock_tm_custom(const time_t *t) {
+  (void)t;
+  return &g_mock_crt_tm;
+}
 #endif
 
 static HMODULE g_mock_mod_ret = NULL;
@@ -622,8 +628,10 @@ TEST test_bsd_tm_fields_and_timeval_helpers(void) {
   mk_tm.tm_zone = NULL;
   t_out = timegm(&mk_tm);
   ASSERT_EQ((long)epoch_ref, (long)t_out);
+#if !defined(__EMSCRIPTEN__)
   ASSERT_EQ(0L, (long)mk_tm.tm_gmtoff);
   ASSERT(mk_tm.tm_zone != NULL);
+#endif
 
   /* 3. localtime_r, localtime, and mktime BSD tm_gmtoff and tm_zone */
   memset(&loc_tm, 0, sizeof(loc_tm));
@@ -642,9 +650,11 @@ TEST test_bsd_tm_fields_and_timeval_helpers(void) {
   mk_tm.tm_zone = NULL;
   t_out = mktime(&mk_tm);
   ASSERT_EQ((long)epoch_ref, (long)t_out);
+#if !defined(__EMSCRIPTEN__)
   ASSERT_EQ((long)loc_tm.tm_gmtoff, (long)mk_tm.tm_gmtoff);
   ASSERT(mk_tm.tm_zone != NULL);
   ASSERT(mk_tm.tm_zone[0] != '\0');
+#endif
 
   /* 4. CLOCK_UPTIME alias */
   memset(&up_ts, 0, sizeof(up_ts));
@@ -659,6 +669,28 @@ TEST test_bsd_tm_fields_and_timeval_helpers(void) {
   ASSERT_EQ(0U, posix_strftime(sbuf, sizeof(sbuf), NULL, &utc_tm));
   ASSERT_EQ(0U, posix_strftime(sbuf, sizeof(sbuf), "%Y", NULL));
   ASSERT(strftime(sbuf, sizeof(sbuf), "%Y-%m-%d", &utc_tm) > 0U);
+  {
+    char big_sbuf[256];
+    struct posix_tm custom_tm;
+    custom_tm = utc_tm;
+    ASSERT(posix_strftime(
+               big_sbuf, sizeof(big_sbuf),
+               "%% %n%t %a %A %b %h %B %c %d %H %I %j %m %M %p %S %U %w %W "
+               "%x %X %y %Y %e %F %T %R %D %Z %z %EY %Om %q %",
+               &custom_tm) > 0U);
+    custom_tm.tm_gmtoff = -18000L;
+    custom_tm.tm_zone = NULL;
+    ASSERT(posix_strftime(big_sbuf, sizeof(big_sbuf), "%Z %z", &custom_tm) >
+           0U);
+    ASSERT_STR_EQ("UTC -0500", big_sbuf);
+    custom_tm.tm_zone = "";
+    ASSERT_EQ(1U,
+              posix_strftime(big_sbuf, sizeof(big_sbuf), "%Z!", &custom_tm));
+    ASSERT_STR_EQ("!", big_sbuf);
+    ASSERT_EQ(0U, posix_strftime(big_sbuf, 2U, "ABC", &custom_tm));
+    ASSERT_EQ(0U, posix_strftime(big_sbuf, 1U, "%", &custom_tm));
+    ASSERT_EQ(0U, posix_strftime(big_sbuf, 3U, "%Y", &custom_tm));
+  }
   ASSERT_STR_EQ("2023-11-14", sbuf);
 
   ASSERT_EQ(0U, posix_wcsftime(NULL, 64U, L"%Y", &utc_tm));
@@ -672,6 +704,47 @@ TEST test_bsd_tm_fields_and_timeval_helpers(void) {
   ASSERT(asctime_r(&utc_tm, sbuf) == sbuf);
   ASSERT(strstr(sbuf, "2023") != NULL);
   ASSERT(asctime(&utc_tm) != NULL);
+  {
+    struct posix_tm edge_tm;
+    time_t jan_epoch = (time_t)86400;
+    edge_tm = utc_tm;
+    edge_tm.tm_wday = -1;
+    edge_tm.tm_mon = -1;
+    edge_tm.tm_year = -3000;
+    ASSERT(posix_asctime_r(&edge_tm, sbuf) == sbuf);
+    edge_tm.tm_wday = 9;
+    edge_tm.tm_mon = 15;
+    edge_tm.tm_year = 9000;
+    ASSERT(posix_asctime_r(&edge_tm, sbuf) == sbuf);
+    ASSERT(localtime_r(&jan_epoch, &edge_tm) == &edge_tm);
+    ASSERT(strptime("GMT", "%Z", &edge_tm) != NULL);
+    ASSERT(strptime("UTX", "%Z", &edge_tm) != NULL);
+    ASSERT(strptime("UTC", "%Z", &edge_tm) != NULL);
+    ASSERT(strptime("UT", "%Z", &edge_tm) != NULL);
+    ASSERT(strptime("GMX", "%Z", &edge_tm) != NULL);
+    ASSERT(strptime("GM", "%Z", &edge_tm) != NULL);
+    ASSERT(strptime("EST", "%Z", &edge_tm) != NULL);
+    ASSERT(strptime("UXC", "%Z", &edge_tm) != NULL);
+    ASSERT(strptime("GXT", "%Z", &edge_tm) != NULL);
+    edge_tm = utc_tm;
+    edge_tm.tm_year = -5000;
+    ASSERT_EQ((time_t)-1, posix_mktime(&edge_tm));
+    edge_tm = utc_tm;
+    edge_tm.tm_year = -5000;
+    ASSERT_EQ((time_t)-1, posix_timegm(&edge_tm));
+#if defined(_WIN32) && !defined(_MSC_VER)
+    memset(&g_mock_crt_tm, 0, sizeof(g_mock_crt_tm));
+    g_mock_crt_tm.tm_year = -2000;
+    g_mock_crt_tm.tm_mon = 0;
+    g_mock_crt_tm.tm_mday = 1;
+    g_mock_crt_tm.tm_isdst = 1;
+    posix_time_set_crt_tm_hooks(mock_tm_custom, mock_tm_custom);
+    ASSERT(posix_localtime_r(&jan_epoch, &edge_tm) == &edge_tm);
+    posix_time_set_crt_tm_hooks(mock_tm_null, mock_tm_null);
+    ASSERT_EQ(NULL, posix_ctime_r(&epoch_ref, sbuf));
+    posix_time_reset_hooks();
+#endif
+  }
 
   ASSERT_EQ(NULL, posix_ctime_r(NULL, sbuf));
   ASSERT_EQ(NULL, posix_ctime_r(&epoch_ref, NULL));

@@ -30,7 +30,10 @@
 #endif
 #endif
 
+#include <time.h>
+#ifndef POSIX_TIME_STD_TIME_H
 #include "time.h"
+#endif
 
 #if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
     defined(__WATCOMC__)

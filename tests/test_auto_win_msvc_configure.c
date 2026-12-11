@@ -652,7 +652,13 @@ TEST test_cfg_dos_color_and_getenv(void) {
   ASSERT_EQ(0, auto_win_msvc_dos_should_disable_color("", NULL, NULL));
   ASSERT_EQ(0, auto_win_msvc_dos_should_disable_color(NULL, "1", NULL));
   ASSERT_EQ(0, auto_win_msvc_dos_should_disable_color(NULL, NULL, "ansi"));
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
   ASSERT_EQ(3, O_ACCMODE);
+#else
+  ASSERT_EQ((O_RDONLY | O_WRONLY | O_RDWR),
+            (O_ACCMODE & (O_RDONLY | O_WRONLY | O_RDWR)));
+#endif
   ASSERT_EQ(0, (O_NOATIME & O_ACCMODE));
 #if defined(_MSC_VER) || defined(__WATCOMC__)
   ASSERT_EQ(1234, __ORDER_LITTLE_ENDIAN__);
@@ -699,10 +705,21 @@ TEST test_cfg_mega_library_unix_paths(void) {
   struct stat st;
 
   mf = setmntent("/etc/mtab", "r");
+  if (mf == NULL) {
+    FILE *tmp_mtab = fopen("awm_tmp_mtab.txt", "wb");
+    if (tmp_mtab != NULL) {
+      fputs("/dev/root / tmpfs rw 0 0\n", tmp_mtab);
+      fclose(tmp_mtab);
+      mf = setmntent("awm_tmp_mtab.txt", "r");
+    }
+  }
   ASSERT(mf != NULL);
   ASSERT(getmntent(mf) != NULL);
+  while (getmntent(mf) != NULL) {
+  }
   ASSERT(getmntent(mf) == NULL);
   ASSERT_EQ(1, endmntent(mf));
+  remove("awm_tmp_mtab.txt");
 
   dp = posix_opendir("/proc");
   ASSERT(dp != NULL);

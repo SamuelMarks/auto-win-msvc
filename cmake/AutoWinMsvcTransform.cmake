@@ -182,7 +182,7 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
         find_package(Git REQUIRED)
         file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/_awm_host_cdd_c")
         execute_process(
-            COMMAND "${GIT_EXECUTABLE}" clone --depth 1 "https://github.com/offscale/cdd-c.git" "${_cdd_src}"
+            COMMAND "${GIT_EXECUTABLE}" clone --depth 1 --branch master "https://github.com/SamuelMarks/cdd-c.git" "${_cdd_src}"
             RESULT_VARIABLE _clone_rc
         )
         if(NOT _clone_rc EQUAL 0)

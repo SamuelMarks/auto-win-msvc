@@ -10,7 +10,6 @@
 #pragma GCC system_header
 #include_next <xlocale.h>
 #endif
-/* clang-format on */
 
 #ifndef AUTO_WIN_MSVC_XLOCALE_H
 #define AUTO_WIN_MSVC_XLOCALE_H
@@ -22,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #endif
+/* clang-format on */
 
 #ifdef __cplusplus
 extern "C" {
@@ -36,7 +36,7 @@ extern "C" {
 #define AWM_XLOCALE_INLINE static __inline
 #elif defined(__GNUC__) || defined(__clang__)
 /** @brief Portable C89 inline specifier for xlocale helper stubs. */
-#define AWM_XLOCALE_INLINE static __extension__ __inline__
+#define AWM_XLOCALE_INLINE static __inline__
 #else
 /** @brief Portable C89 inline specifier for xlocale helper stubs. */
 #define AWM_XLOCALE_INLINE static

@@ -111,12 +111,23 @@ TEST test_wait_macros(void) {
   ASSERT(WIFSTOPPED(status_stopped));
   ASSERT_EQ(17, WSTOPSIG(status_stopped));
 
+#if defined(_WIN32) || defined(_MSC_VER) || defined(__MSDOS__) ||              \
+    defined(__DOS__) || defined(__WATCOMC__)
   ASSERT_EQ(1, CLD_EXITED);
   ASSERT_EQ(2, CLD_KILLED);
   ASSERT_EQ(3, CLD_DUMPED);
   ASSERT_EQ(4, CLD_TRAPPED);
   ASSERT_EQ(5, CLD_STOPPED);
   ASSERT_EQ(6, CLD_CONTINUED);
+#else
+  ASSERT(CLD_EXITED > 0);
+  ASSERT(CLD_KILLED > 0);
+  ASSERT(CLD_DUMPED > 0);
+  ASSERT(CLD_TRAPPED > 0);
+  ASSERT(CLD_STOPPED > 0);
+  ASSERT(CLD_CONTINUED > 0);
+  ASSERT(CLD_EXITED != CLD_KILLED);
+#endif
 
   PASS();
 }

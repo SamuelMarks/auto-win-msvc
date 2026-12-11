@@ -8,6 +8,9 @@
 #define AUTO_WIN_MSVC_NO_TM_MACRO 1
 #if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&             \
     !defined(__WATCOMC__)
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE 1
+#endif
 #ifndef _DEFAULT_SOURCE
 #define _DEFAULT_SOURCE 1
 #endif
@@ -531,6 +534,7 @@ char *posix_asctime_r(const struct posix_tm *tm_ptr, char *buf) {
   return buf;
 }
 
+#if !defined(__MINGW32__) && !defined(__MINGW64__)
 /**
  * @brief Unprefixed POSIX asctime_r symbol forwarding to posix_asctime_r.
  * @return Pointer to buf on success, or NULL on error.
@@ -538,6 +542,7 @@ char *posix_asctime_r(const struct posix_tm *tm_ptr, char *buf) {
 char *asctime_r(const struct posix_tm *tm_ptr, char *buf) {
   return posix_asctime_r(tm_ptr, buf);
 }
+#endif
 
 /**
  * @brief Formats broken-down struct posix_tm into a thread-local 26-byte
@@ -564,6 +569,7 @@ char *posix_ctime_r(const time_t *timep, char *buf) {
   return posix_asctime_r(&lt, buf);
 }
 
+#if !defined(__MINGW32__) && !defined(__MINGW64__)
 /**
  * @brief Unprefixed POSIX ctime_r symbol forwarding to posix_ctime_r.
  * @return Pointer to buf on success, or NULL on error.
@@ -571,6 +577,7 @@ char *posix_ctime_r(const time_t *timep, char *buf) {
 char *ctime_r(const time_t *timep, char *buf) {
   return posix_ctime_r(timep, buf);
 }
+#endif
 
 /**
  * @brief Formats epoch time_t as a local 26-byte ASCII timestamp.
@@ -581,17 +588,239 @@ char *posix_ctime(const time_t *timep) {
 }
 
 /**
+ * @brief Formats and appends a single strftime conversion specifier using
+ * literal CRT formats and BSD/POSIX extensions.
+ * @param[in] spec Conversion specifier character.
+ * @param[in] crt_tm Normalized 9-field CRT struct tm.
+ * @param[in] tm_ptr Extended BSD/POSIX struct posix_tm.
+ * @param[out] s Destination string buffer.
+ * @param[in] maxsize Capacity of destination buffer in bytes.
+ * @param[in,out] io_pos Current write offset in destination buffer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or error code if buffer overflows.
+ */
+static auto_win_msvc_error_t posix_strftime_one(char spec,
+                                                const posix_crt_tm_t *crt_tm,
+                                                const struct posix_tm *tm_ptr,
+                                                char *s, size_t maxsize,
+                                                size_t *io_pos) {
+  char chunk[128];
+  const char *piece = chunk;
+  size_t n = 0U;
+  chunk[0] = '\0';
+  switch (spec) {
+  case '%':
+    chunk[0] = '%';
+    chunk[1] = '\0';
+    n = 1U;
+    break;
+  case 'n':
+    chunk[0] = '\n';
+    chunk[1] = '\0';
+    n = 1U;
+    break;
+  case 't':
+    chunk[0] = '\t';
+    chunk[1] = '\0';
+    n = 1U;
+    break;
+  case 'a':
+    n = strftime(chunk, 128U, "%a", crt_tm);
+    break;
+  case 'A':
+    n = strftime(chunk, 128U, "%A", crt_tm);
+    break;
+  case 'b':
+  case 'h':
+    n = strftime(chunk, 128U, "%b", crt_tm);
+    break;
+  case 'B':
+    n = strftime(chunk, 128U, "%B", crt_tm);
+    break;
+  case 'c':
+    (void)posix_asctime_r(tm_ptr, chunk);
+    n = strlen(chunk) - 1U;
+    chunk[n] = '\0';
+    break;
+  case 'd':
+    n = strftime(chunk, 128U, "%d", crt_tm);
+    break;
+  case 'H':
+    n = strftime(chunk, 128U, "%H", crt_tm);
+    break;
+  case 'I':
+    n = strftime(chunk, 128U, "%I", crt_tm);
+    break;
+  case 'j':
+    n = strftime(chunk, 128U, "%j", crt_tm);
+    break;
+  case 'm':
+    n = strftime(chunk, 128U, "%m", crt_tm);
+    break;
+  case 'M':
+    n = strftime(chunk, 128U, "%M", crt_tm);
+    break;
+  case 'p':
+    n = strftime(chunk, 128U, "%p", crt_tm);
+    break;
+  case 'S':
+    n = strftime(chunk, 128U, "%S", crt_tm);
+    break;
+  case 'U':
+    n = strftime(chunk, 128U, "%U", crt_tm);
+    break;
+  case 'w':
+    n = strftime(chunk, 128U, "%w", crt_tm);
+    break;
+  case 'W':
+    n = strftime(chunk, 128U, "%W", crt_tm);
+    break;
+  case 'X':
+    n = strftime(chunk, 128U, "%X", crt_tm);
+    break;
+  case 'y':
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+    _snprintf_s(chunk, 128U, _TRUNCATE, "%.2d",
+                ((tm_ptr->tm_year % 100) + 100) % 100);
+#else
+    sprintf(chunk, "%.2d", ((tm_ptr->tm_year % 100) + 100) % 100);
+#endif
+    n = strlen(chunk);
+    break;
+  case 'Y':
+    n = strftime(chunk, 128U, "%Y", crt_tm);
+    break;
+  case 'e':
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+    _snprintf_s(chunk, 128U, _TRUNCATE, "%2d", tm_ptr->tm_mday % 100);
+#else
+    sprintf(chunk, "%2d", tm_ptr->tm_mday % 100);
+#endif
+    n = strlen(chunk);
+    break;
+  case 'F':
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+    _snprintf_s(chunk, 128U, _TRUNCATE, "%.4d-%.2d-%.2d",
+                tm_ptr->tm_year + 1900, (tm_ptr->tm_mon + 1) % 100,
+                tm_ptr->tm_mday % 100);
+#else
+    sprintf(chunk, "%.4d-%.2d-%.2d", tm_ptr->tm_year + 1900,
+            (tm_ptr->tm_mon + 1) % 100, tm_ptr->tm_mday % 100);
+#endif
+    n = strlen(chunk);
+    break;
+  case 'T':
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+    _snprintf_s(chunk, 128U, _TRUNCATE, "%.2d:%.2d:%.2d", tm_ptr->tm_hour % 100,
+                tm_ptr->tm_min % 100, tm_ptr->tm_sec % 100);
+#else
+    sprintf(chunk, "%.2d:%.2d:%.2d", tm_ptr->tm_hour % 100,
+            tm_ptr->tm_min % 100, tm_ptr->tm_sec % 100);
+#endif
+    n = strlen(chunk);
+    break;
+  case 'R':
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+    _snprintf_s(chunk, 128U, _TRUNCATE, "%.2d:%.2d", tm_ptr->tm_hour % 100,
+                tm_ptr->tm_min % 100);
+#else
+    sprintf(chunk, "%.2d:%.2d", tm_ptr->tm_hour % 100, tm_ptr->tm_min % 100);
+#endif
+    n = strlen(chunk);
+    break;
+  case 'x':
+  case 'D':
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+    _snprintf_s(chunk, 128U, _TRUNCATE, "%.2d/%.2d/%.2d",
+                (tm_ptr->tm_mon + 1) % 100, tm_ptr->tm_mday % 100,
+                ((tm_ptr->tm_year % 100) + 100) % 100);
+#else
+    sprintf(chunk, "%.2d/%.2d/%.2d", (tm_ptr->tm_mon + 1) % 100,
+            tm_ptr->tm_mday % 100, ((tm_ptr->tm_year % 100) + 100) % 100);
+#endif
+    n = strlen(chunk);
+    break;
+  case 'Z':
+    piece = (tm_ptr->tm_zone != NULL) ? tm_ptr->tm_zone : "UTC";
+    n = strlen(piece);
+    break;
+  case 'z': {
+    long off = tm_ptr->tm_gmtoff;
+    char sgn = '+';
+    int hh;
+    int mm;
+    if (off < 0L) {
+      sgn = '-';
+      off = -off;
+    }
+    hh = (int)((off / 3600L) % 100L);
+    mm = (int)(((off % 3600L) / 60L) % 60L);
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+    _snprintf_s(chunk, 128U, _TRUNCATE, "%c%.2d%.2d", sgn, hh, mm);
+#else
+    sprintf(chunk, "%c%.2d%.2d", sgn, hh, mm);
+#endif
+    n = strlen(chunk);
+    break;
+  }
+  default:
+    chunk[0] = '%';
+    chunk[1] = spec;
+    chunk[2] = '\0';
+    n = 2U;
+    break;
+  }
+  if (*io_pos + n >= maxsize) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  if (n > 0U) {
+    memcpy(s + *io_pos, piece, n);
+    *io_pos += n;
+  }
+  return AUTO_WIN_MSVC_SUCCESS;
+}
+
+/**
  * @brief Formats broken-down struct posix_tm into a narrow string buffer.
  * @return Number of bytes written (excluding NUL), or 0 on overflow/error.
  */
 size_t posix_strftime(char *s, size_t maxsize, const char *format,
                       const struct posix_tm *tm_ptr) {
   posix_crt_tm_t crt_tm;
+  const char *f;
+  size_t pos = 0U;
+  auto_win_msvc_error_t rc;
+
   if (s == NULL || format == NULL || tm_ptr == NULL || maxsize == 0U) {
     return 0U;
   }
   posix_tm_copy_to_crt(&crt_tm, tm_ptr);
-  return strftime(s, maxsize, format, &crt_tm);
+  f = format;
+  while (*f != '\0') {
+    if (*f != '%') {
+      if (pos + 1U >= maxsize) {
+        return 0U;
+      }
+      s[pos++] = *f++;
+    } else {
+      f++;
+      if (*f == 'E' || *f == 'O') {
+        f++;
+      }
+      if (*f == '\0') {
+        if (pos + 1U >= maxsize) {
+          return 0U;
+        }
+        s[pos++] = '%';
+        break;
+      }
+      rc = posix_strftime_one(*f++, &crt_tm, tm_ptr, s, maxsize, &pos);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return 0U;
+      }
+    }
+  }
+  s[pos] = '\0';
+  return pos;
 }
 
 /**

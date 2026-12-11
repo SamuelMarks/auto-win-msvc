@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@master
         with:
           repository: SamuelMarks/redis-windows
-          ref: 8.10.2
+          ref: master
           path: redis-windows
 
       - name: Checkout rsync
@@ -45,13 +45,13 @@ jobs:
           ref: windows
           path: rsync
 
-      - name: Checkout memcached
+      - name: Checkout memcached-windows
         if: matrix.project == 'memcached'
         uses: actions/checkout@master
         with:
-          repository: SamuelMarks/memcached
-          ref: msvc
-          path: memcached
+          repository: SamuelMarks/memcached-windows
+          ref: master
+          path: memcached-windows
 
       - name: Checkout dash-windows
         if: matrix.project == 'dash'
@@ -82,37 +82,33 @@ jobs:
         shell: pwsh
         run: |
           $ref = "e6302b2711d851bfb17eaf9316514c9d0a806cc7"
-          git clone --depth 200 https://git.busybox.net/busybox busybox-windows/busybox
+          git clone --no-checkout https://git.busybox.net/busybox busybox-windows/busybox
+          if ($LASTEXITCODE -ne 0) {
+              if (Test-Path busybox-windows/busybox) { Remove-Item -Recurse -Force busybox-windows/busybox }
+              git clone --no-checkout https://github.com/mirror/busybox.git busybox-windows/busybox
+          }
           git -C busybox-windows/busybox checkout -B master $ref
 
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Install NSIS
-        if: matrix.project == 'valkey' || matrix.project == 'redis'
-        run: |
-          choco install nsis -y
-          Add-Content $env:GITHUB_PATH "C:\Program Files (x86)\NSIS"
-
       - name: Build valkey-windows
         if: matrix.project == 'valkey'
         shell: cmd
         run: |
-          xcopy /E /I auto-win-msvc valkey-windows\auto-win-msvc
           cd valkey-windows
-          python -c "c = open('release.bat').read().replace('timeout /t 3 /nobreak > nul', 'ping 127.0.0.1 -n 4 > nul').replace('-G \"Visual Studio 17 2022\"', '').replace('$\\\"$INSTDIR', '\\\"$INSTDIR'); open('release.bat', 'w').write(c)"
-          call release.bat 9.1.2 --local-only
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_SOURCE_DIR_AUTO_WIN_MSVC=../auto-win-msvc -DBUILD_TESTING=ON || exit /b 1
+          cmake --build build --config Release -j 4 || exit /b 1
+          ctest --test-dir build -C Release --output-on-failure || exit /b 1
 
       - name: Build redis-windows
         if: matrix.project == 'redis'
         shell: cmd
         run: |
           cd redis-windows
-          (echo [submodule "build_work/redis"] & echo path = build_work/redis & echo url = https://github.com/redis/redis.git) > .gitmodules
-          python -c "c = open('build-and-release.bat').read().replace('rmdir /s /q \"%%WORK_DIR%%\"', 'rmdir /s /q \"%%SRC_DIR%%\" 2>nul').replace('ctest -C Release --output-on-failure', 'ctest -C Release -R internal- --output-on-failure'); open('build-and-release.bat', 'w').write(c)"
-          mkdir build_work\auto-win-msvc
-          xcopy /E /I /Y ..\auto-win-msvc build_work\auto-win-msvc
-          call build-and-release.bat 8.10.2 redis --local-only
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_SOURCE_DIR_AUTO_WIN_MSVC=../auto-win-msvc -DBUILD_TESTING=ON || exit /b 1
+          cmake --build build --config Release -j 4 || exit /b 1
+          ctest --test-dir build -C Release --output-on-failure || exit /b 1
 
       - name: Build rsync
         if: matrix.project == 'rsync'
@@ -128,18 +124,16 @@ jobs:
         if: matrix.project == 'memcached'
         shell: cmd
         run: |
-          cd memcached
-          cmake -B build -S . -DFETCHCONTENT_SOURCE_DIR_AUTO-WIN-MSVC=../auto-win-msvc || exit /b 1
-          cmake --build build --config Release || exit /b 1
-          build\Release\memcached.exe -h || exit /b 1
-          build\Release\sizes.exe || exit /b 1
+          cd memcached-windows
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_SOURCE_DIR_AUTO_WIN_MSVC=../auto-win-msvc -DBUILD_TESTING=ON || exit /b 1
+          cmake --build build --config Release -j 4 || exit /b 1
+          ctest --test-dir build -C Release --output-on-failure || exit /b 1
 
       - name: Build dash
         if: matrix.project == 'dash'
         shell: cmd
         run: |
           cd dash-windows
-          git -C dash apply --ignore-whitespace patches/0001-Windows-native-builds.patch 2>nul || cd .
           cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_SOURCE_DIR_AUTO_WIN_MSVC=../auto-win-msvc -DDASH_SOURCE_DIR=dash || exit /b 1
           cmake --build build --config Release || exit /b 1
           ctest --test-dir build -C Release --output-on-failure || exit /b 1

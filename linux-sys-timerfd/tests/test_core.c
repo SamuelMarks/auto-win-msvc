@@ -2,6 +2,8 @@
 #include "greatest.h"
 #include <errno.h>
 #include <stddef.h>
+#include <sys/types.h>
+#include <time.h>
 
 #ifndef _WIN32
 #define DEFINED_WIN32_FOR_TEST

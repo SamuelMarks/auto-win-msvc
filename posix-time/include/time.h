@@ -45,12 +45,13 @@
 #else
 #include <time.h>
 #endif
-#elif defined(_MSC_VER) && _MSC_VER >= 1900
+#elif defined(_MSC_VER) && !defined(__clang__) && !defined(__GNUC__) &&        \
+    _MSC_VER >= 1900
 #include <../ucrt/time.h>
 #include <../ucrt/wchar.h>
-#elif defined(_MSC_VER)
-#include <../include/time.h>
-#include <../include/wchar.h>
+#elif defined(_MSC_VER) && !defined(__clang__) && !defined(__GNUC__)
+#include <../../VC/include/time.h>
+#include <../../VC/include/wchar.h>
 #elif defined(__WATCOMC__)
 #include <../h/time.h>
 #include <../h/wchar.h>
@@ -58,6 +59,12 @@
 #pragma GCC system_header
 #include_next <time.h>
 #include <wchar.h>
+#if defined(__MINGW32__) || defined(__MINGW64__)
+#include <pthread_time.h>
+#endif
+#if defined(__CYGWIN__)
+#include <sys/types.h>
+#endif
 #else
 #include <time.h>
 #include <wchar.h>
@@ -159,6 +166,7 @@ typedef struct posix_tm posix_tm_t;
 #endif
 #endif
 
+#if !defined(__MINGW32__) && !defined(__MINGW64__)
 /**
  * @brief Get the current time of the specified clock.
  * @param clk_id The clock ID (e.g., CLOCK_REALTIME, CLOCK_MONOTONIC).
@@ -182,6 +190,7 @@ int clock_settime(int clk_id, const struct timespec *tp);
  * @return 0 on success, -1 on error.
  */
 int nanosleep(const struct timespec *req, struct timespec *rem);
+#endif
 
 /**
  * @brief Thread-safe localtime populating BSD tm_gmtoff and tm_zone fields.
@@ -317,6 +326,7 @@ struct posix_tm *gmtime_r(const time_t *timep, struct posix_tm *result);
  */
 char *strptime(const char *buf, const char *fmt, struct posix_tm *tm_ptr);
 
+#if !defined(__MINGW32__) && !defined(__MINGW64__)
 /**
  * @brief Unprefixed POSIX asctime_r symbol forwarding to posix_asctime_r.
  * @param tm_ptr Source struct posix_tm pointer.
@@ -332,6 +342,7 @@ char *asctime_r(const struct posix_tm *tm_ptr, char *buf);
  * @return Pointer to buf on success, or NULL on error.
  */
 char *ctime_r(const time_t *timep, char *buf);
+#endif
 
 #if defined(_WIN32) && !defined(_MSC_VER)
 /**

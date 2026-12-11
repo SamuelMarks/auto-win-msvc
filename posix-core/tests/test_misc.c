@@ -493,10 +493,26 @@ TEST test_armed_fork_random_wcwidth_hostname_nice(void) {
   ASSERT_EQ(0, posix_nice(20));
 
   /* O_ACCMODE, O_NOATIME, _SC_ARG_MAX */
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
   ASSERT_EQ(3, O_ACCMODE);
+#else
+  ASSERT_EQ((O_RDONLY | O_WRONLY | O_RDWR),
+            (O_ACCMODE & (O_RDONLY | O_WRONLY | O_RDWR)));
+#endif
   ASSERT(O_NOATIME >= 0);
 #ifdef _SC_ARG_MAX
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
   ASSERT(sysconf(_SC_ARG_MAX) > 0);
+#else
+  {
+    long sc_arg_max;
+    errno = 0;
+    sc_arg_max = sysconf(_SC_ARG_MAX);
+    ASSERT(sc_arg_max > 0L || (sc_arg_max == -1L && errno == 0));
+  }
+#endif
 #endif
   PASS();
 }

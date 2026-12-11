@@ -6,6 +6,9 @@
 #include <errno.h>
 #include <stddef.h>
 #include <string.h>
+#if defined(__EMSCRIPTEN__)
+#include <signal.h>
+#endif
 #include "posix-signal.h"
 #ifndef ENOSYS
 #define ENOSYS 38
@@ -859,10 +862,6 @@ int posix_signal_killpg(pid_t pgrp, int sig) {
 }
 
 #elif defined(__EMSCRIPTEN__)
-
-#include <errno.h>
-#include <signal.h>
-#include <stddef.h>
 
 /**
  * @brief Temporarily replaces the signal mask and suspends until a signal.
