@@ -14,7 +14,9 @@
 extern "C" {
 #endif
 
+/** @brief Type ccb. */
 union ccb {
+  /** @brief Field ccb_h. */
   struct ccb_hdr ccb_h;
 };
 

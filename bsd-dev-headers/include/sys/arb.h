@@ -10,10 +10,19 @@
 extern "C" {
 #endif
 
+/**
+ * @brief Macro ARB_HEAD.
+ * @param name Macro parameter name.
+ * @param type Macro parameter type.
+ */
 #define ARB_HEAD(name, type)                                                   \
   struct name {                                                                \
     int arb_root;                                                              \
   }
+/**
+ * @brief Macro ARB_ENTRY.
+ * @param type Macro parameter type.
+ */
 #define ARB_ENTRY(type)                                                        \
   struct {                                                                     \
     int arb_parent;                                                            \

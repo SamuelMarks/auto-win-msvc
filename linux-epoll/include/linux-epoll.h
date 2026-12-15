@@ -85,6 +85,7 @@ extern "C" {
 #endif
 
 #ifndef AUTO_WIN_MSVC_EPOLL_TYPES_DEFINED
+/** @brief Macro AUTO_WIN_MSVC_EPOLL_TYPES_DEFINED. */
 #define AUTO_WIN_MSVC_EPOLL_TYPES_DEFINED
 /**
  * @brief User data variable associated with an epoll event.

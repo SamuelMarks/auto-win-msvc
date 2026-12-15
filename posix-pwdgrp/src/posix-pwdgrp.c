@@ -12,12 +12,15 @@
 /* clang-format off */
 #if !defined(_WIN32)
 #ifndef _DEFAULT_SOURCE
+/** @brief Macro _DEFAULT_SOURCE. */
 #define _DEFAULT_SOURCE 1
 #endif
 #ifndef _BSD_SOURCE
+/** @brief Macro _BSD_SOURCE. */
 #define _BSD_SOURCE 1
 #endif
 #ifndef _XOPEN_SOURCE
+/** @brief Macro _XOPEN_SOURCE. */
 #define _XOPEN_SOURCE 700
 #endif
 #endif
@@ -49,6 +52,7 @@
 /* clang-format on */
 
 #ifndef PWDGRP_U_FMT
+/** @brief Macro PWDGRP_U_FMT. */
 #define PWDGRP_U_FMT "%u"
 #endif
 
@@ -977,14 +981,140 @@ int getgrouplist(const char *user, gid_t group, gid_t *groups, int *ngroups) {
 
 #else /* _WIN32 */
 
+/** @brief Typedef dummy_posix_pwdgrp_c_typedef. */
 typedef int dummy_posix_pwdgrp_c_typedef;
 
 #endif /* _WIN32 */
 
+#if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \
+    !defined(__DOS__)
+
+/** @brief Variable s_posix_bsd_pwd. */
+static struct posix_bsd_passwd s_posix_bsd_pwd;
+/** @brief Variable s_posix_bsd_empty_cls. */
+static char s_posix_bsd_empty_cls[1];
+
+/**
+ * @brief Function posix_bsd_copy_from_native.
+ * @param dst Parameter dst.
+ * @param src Parameter src.
+ * @param empty_cls Parameter empty_cls.
+ */
+static void posix_bsd_copy_from_native(struct posix_bsd_passwd *dst,
+                                       const struct passwd *src,
+                                       char *empty_cls) {
+  empty_cls[0] = '\0';
+  dst->pw_name = src->pw_name;
+  dst->pw_passwd = src->pw_passwd;
+  dst->pw_uid = src->pw_uid;
+  dst->pw_gid = src->pw_gid;
+  dst->pw_change = (time_t)0;
+  dst->pw_class = empty_cls;
+  dst->pw_gecos = src->pw_gecos;
+  dst->pw_dir = src->pw_dir;
+  dst->pw_shell = src->pw_shell;
+  dst->pw_expire = (time_t)0;
+  dst->pw_fields = _PWF_NAME | _PWF_PASSWD | _PWF_UID | _PWF_GID | _PWF_GECOS |
+                   _PWF_DIR | _PWF_SHELL | _PWF_FILES;
+}
+
+/** @brief Look up BSD-extended passwd entry by user name. */
+struct posix_bsd_passwd *posix_bsd_getpwnam(const char *name) {
+  struct passwd *pw = getpwnam(name);
+  if (pw == NULL) {
+    return NULL;
+  }
+  posix_bsd_copy_from_native(&s_posix_bsd_pwd, pw, s_posix_bsd_empty_cls);
+  return &s_posix_bsd_pwd;
+}
+
+/** @brief Look up BSD-extended passwd entry by UID. */
+struct posix_bsd_passwd *posix_bsd_getpwuid(uid_t uid) {
+  struct passwd *pw = getpwuid(uid);
+  if (pw == NULL) {
+    return NULL;
+  }
+  posix_bsd_copy_from_native(&s_posix_bsd_pwd, pw, s_posix_bsd_empty_cls);
+  return &s_posix_bsd_pwd;
+}
+
+/** @brief Read next BSD-extended passwd entry from password database. */
+struct posix_bsd_passwd *posix_bsd_getpwent(void) {
+  struct passwd *pw = getpwent();
+  if (pw == NULL) {
+    return NULL;
+  }
+  posix_bsd_copy_from_native(&s_posix_bsd_pwd, pw, s_posix_bsd_empty_cls);
+  return &s_posix_bsd_pwd;
+}
+
+/** @brief Thread-safe BSD-extended password lookup by user name. */
+int posix_bsd_getpwnam_r(const char *name, struct posix_bsd_passwd *pwd,
+                         char *buffer, size_t bufsize,
+                         struct posix_bsd_passwd **result) {
+  struct passwd nat_pwd;
+  struct passwd *nat_res = NULL;
+  int rc;
+
+  if (result == NULL) {
+    return EINVAL;
+  }
+  *result = NULL;
+  if (name == NULL || pwd == NULL || buffer == NULL) {
+    return EINVAL;
+  }
+  if (bufsize < 2U) {
+    return ERANGE;
+  }
+  rc = getpwnam_r(name, &nat_pwd, buffer + 1, bufsize - 1U, &nat_res);
+  if (rc != 0) {
+    return rc;
+  }
+  if (nat_res == NULL) {
+    return 0;
+  }
+  posix_bsd_copy_from_native(pwd, nat_res, buffer);
+  *result = pwd;
+  return 0;
+}
+
+/** @brief Thread-safe BSD-extended password lookup by UID. */
+int posix_bsd_getpwuid_r(uid_t uid, struct posix_bsd_passwd *pwd, char *buffer,
+                         size_t bufsize, struct posix_bsd_passwd **result) {
+  struct passwd nat_pwd;
+  struct passwd *nat_res = NULL;
+  int rc;
+
+  if (result == NULL) {
+    return EINVAL;
+  }
+  *result = NULL;
+  if (pwd == NULL || buffer == NULL) {
+    return EINVAL;
+  }
+  if (bufsize < 2U) {
+    return ERANGE;
+  }
+  rc = getpwuid_r(uid, &nat_pwd, buffer + 1, bufsize - 1U, &nat_res);
+  if (rc != 0) {
+    return rc;
+  }
+  if (nat_res == NULL) {
+    return 0;
+  }
+  posix_bsd_copy_from_native(pwd, nat_res, buffer);
+  *result = pwd;
+  return 0;
+}
+
+#endif /* !_WIN32 && !DOS */
+
 #if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
     !defined(__NetBSD__)
 
+/** @brief Variable g_uid_num_buf. */
 static char g_uid_num_buf[32];
+/** @brief Variable g_gid_num_buf. */
 static char g_gid_num_buf[32];
 
 const char *user_from_uid(uid_t uid, int nouser) {
@@ -1104,7 +1234,9 @@ int posix_initgroups(const char *user, gid_t group) {
  */
 int dummy_posix_pwdgrp(void);
 int dummy_posix_pwdgrp(void) { return 0; }
+/** @brief Typedef make_iso_compilers_happy_tu_posix_pwdgrp. */
 typedef int make_iso_compilers_happy_tu_posix_pwdgrp;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_11. */
 typedef int make_iso_compilers_happy_mega_batch3_11;

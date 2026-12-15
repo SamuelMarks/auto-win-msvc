@@ -4,6 +4,7 @@
  */
 
 /* clang-format off */
+/** @brief Macro POSIX_DIRENT_IMPLEMENTATION. */
 #define POSIX_DIRENT_IMPLEMENTATION 1
 #include "posix-dirent.h"
 #include <errno.h>
@@ -37,9 +38,15 @@ typedef long intptr_t;
 #endif
 /* clang-format on */
 
+/**
+ * @brief Function default_dirent_malloc.
+ * @param sz Parameter sz.
+ * @return Resulting status or value.
+ */
 #if defined(_WIN32) || defined(__WIN32__) || defined(WIN32) ||                 \
     (!defined(__linux__) && !defined(__CYGWIN__))
 static void *default_dirent_malloc(size_t sz) { return malloc(sz); }
+/** @brief Variable g_dirent_malloc. */
 static void *(*g_dirent_malloc)(size_t) = default_dirent_malloc;
 #endif
 #if !defined(_WIN32) && !defined(__WIN32__) && !defined(WIN32) &&              \
@@ -47,6 +54,7 @@ static void *(*g_dirent_malloc)(size_t) = default_dirent_malloc;
 static void *default_dirent_calloc(size_t n, size_t sz) {
   return calloc(n, sz);
 }
+/** @brief Variable g_dirent_calloc. */
 static void *(*g_dirent_calloc)(size_t, size_t) = default_dirent_calloc;
 #endif
 #if defined(_WIN32) || defined(__WIN32__) || defined(WIN32)
@@ -720,7 +728,8 @@ int dirfd(DIR *dirp) {
 #undef closedir
 #undef rewinddir
 
-#if defined(__APPLE__) && defined(_DARWIN_C_SOURCE)
+#if defined(__APPLE__) && defined(_DARWIN_C_SOURCE) &&                         \
+    !defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
 typedef int (*dirent_sysctl_fn)(int *, u_int, void *, size_t *, void *, size_t);
 static dirent_sysctl_fn g_dirent_sysctl = sysctl;
 
@@ -743,24 +752,38 @@ void posix_dirent_reset_hooks(void) {
   g_dirent_malloc = default_dirent_malloc;
   g_dirent_calloc = default_dirent_calloc;
 #endif
-#if defined(__APPLE__) && defined(_DARWIN_C_SOURCE)
+#if defined(__APPLE__) && defined(_DARWIN_C_SOURCE) &&                         \
+    !defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
   g_dirent_sysctl = sysctl;
 #endif
 }
 
 #if !defined(__linux__) && !defined(__CYGWIN__)
+/** @brief Macro POSIX_PROC_MAGIC. */
 #define POSIX_PROC_MAGIC 0x50524F43UL
 
+/** @brief Type posix_proc_dir. */
 struct posix_proc_dir {
+  /** @brief Field magic. */
   unsigned long magic;
+  /** @brief Field index. */
   int index;
+  /** @brief Field count. */
   int count;
+  /** @brief Field pids. */
   int *pids;
+  /** @brief Field entry. */
   struct dirent entry;
 };
 
+/** @brief Variable g_active_proc_dirs. */
 static struct posix_proc_dir *g_active_proc_dirs[16] = {NULL};
 
+/**
+ * @brief Function find_proc_dir_slot.
+ * @param dirp Parameter dirp.
+ * @return Resulting status or value.
+ */
 static int find_proc_dir_slot(DIR *dirp) {
 #if defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
   return ((DIR *)g_active_proc_dirs[0] == dirp) ? 0 : -1;
@@ -1112,4 +1135,5 @@ auto_win_msvc_error_t posix_dirent_get_info(int *out_available) {
 }
 #endif
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_dirent. */
 typedef int make_iso_compilers_happy_tu_posix_dirent;

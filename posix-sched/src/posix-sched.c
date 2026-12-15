@@ -210,7 +210,9 @@ int posix_sched_getaffinity(int pid, size_t cpusetsize, cpu_set_t *mask) {
 
 #endif
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_sched. */
 typedef int make_iso_compilers_happy_tu_posix_sched;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_13. */
 typedef int make_iso_compilers_happy_mega_batch3_13;

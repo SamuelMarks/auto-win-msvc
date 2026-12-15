@@ -14,12 +14,29 @@
 #include <string.h>
 /* clang-format on */
 
+/**
+ * @brief Function default_db_calloc.
+ * @param nmemb Parameter nmemb.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_db_calloc(size_t nmemb, size_t size) {
   return calloc(nmemb, size);
 }
 
+/**
+ * @brief Function default_db_malloc.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_db_malloc(size_t size) { return malloc(size); }
 
+/**
+ * @brief Function default_db_realloc.
+ * @param ptr Parameter ptr.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_db_realloc(void *ptr, size_t size) {
   return realloc(ptr, size);
 }

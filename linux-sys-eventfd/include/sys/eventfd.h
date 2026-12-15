@@ -1,3 +1,7 @@
+/**
+ * @file eventfd.h
+ * @brief Portability declarations for eventfd.h (linux-sys-eventfd).
+ */
 /* clang-format off */
 #ifndef SYS_EVENTFD_H_
 #define SYS_EVENTFD_H_
@@ -18,6 +22,9 @@ extern "C" {
 
 /**
  * @brief eventfd() creates an "eventfd object" that can be used as an event  wait/notify mechanism by user-space applications, and by the  kernel to notify user-space applications of events. The object  contains an unsigned 64-bit integer (uint64_t) counter that is  maintained by the kernel. This counter is initialized with the  value specified in the argument initval.
+ * @param initval Parameter initval.
+ * @param flags Parameter flags.
+ * @return Resulting status or value.
  */
 int eventfd(unsigned int initval, int flags);
 

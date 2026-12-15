@@ -32,6 +32,7 @@
 #if defined(_MSC_VER)
 #define NUM_FORMAT_CAST __int64
 #else
+/** @brief Macro NUM_FORMAT_CAST. */
 #define NUM_FORMAT_CAST long
 #endif
 #endif
@@ -40,14 +41,26 @@
 #if defined(_MSC_VER)
 #define NUM_FORMAT "%I64d"
 #else
+/** @brief Macro NUM_FORMAT. */
 #define NUM_FORMAT "%ld"
 #endif
 #endif
 
+/**
+ * @brief Function default_libutil_calloc.
+ * @param n Parameter n.
+ * @param sz Parameter sz.
+ * @return Resulting status or value.
+ */
 static void *default_libutil_calloc(size_t n, size_t sz) {
   return calloc(n, sz);
 }
 
+/**
+ * @brief Function default_libutil_strdup.
+ * @param s Parameter s.
+ * @return Resulting status or value.
+ */
 static char *default_libutil_strdup(const char *s) {
 #if defined(_MSC_VER)
   return _strdup(s);
@@ -56,6 +69,13 @@ static char *default_libutil_strdup(const char *s) {
 #endif
 }
 
+/**
+ * @brief Function default_libutil_write.
+ * @param fd Parameter fd.
+ * @param buf Parameter buf.
+ * @param len Parameter len.
+ * @return Resulting status or value.
+ */
 static int default_libutil_write(int fd, const void *buf, unsigned int len) {
 #if defined(_MSC_VER)
   return _write(fd, buf, len);
@@ -64,6 +84,7 @@ static int default_libutil_write(int fd, const void *buf, unsigned int len) {
 #endif
 }
 
+/** @brief Variable g_libutil_calloc. */
 static void *(*g_libutil_calloc)(size_t, size_t) = default_libutil_calloc;
 static char *(*g_libutil_strdup)(const char *) = default_libutil_strdup;
 static int (*g_libutil_write)(int, const void *,
@@ -739,6 +760,8 @@ login_cap_t *login_getclassbyname(const char *name, const struct passwd *pwd) {
   return login_getclass(name);
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_bsd_libutil. */
 typedef int make_iso_compilers_happy_tu_bsd_libutil;
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_bsd_libutil. */
 typedef int make_iso_compilers_happy_mega_bsd_libutil;

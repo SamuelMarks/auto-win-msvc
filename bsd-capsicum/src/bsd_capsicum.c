@@ -35,6 +35,12 @@
 
 #if !defined(__FreeBSD__)
 
+/**
+ * @brief Function default_capsicum_calloc.
+ * @param nmemb Parameter nmemb.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_capsicum_calloc(size_t nmemb, size_t size) {
   return calloc(nmemb, size);
 }
@@ -425,14 +431,41 @@ void fileargs_free(fileargs_t *fa) {
   }
 }
 
+/**
+ * @brief Function default_capsicum_pipe.
+ * @param pfd Parameter pfd.
+ * @return Resulting status or value.
+ */
 #if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
     !defined(__WATCOMC__)
 static int default_capsicum_pipe(int pfd[2]) { return pipe(pfd); }
+/**
+ * @brief Function default_capsicum_fork.
+ * @return Resulting status or value.
+ */
 static pid_t default_capsicum_fork(void) { return fork(); }
+/**
+ * @brief Function default_capsicum_waitpid.
+ * @param pid Parameter pid.
+ * @param status Parameter status.
+ * @param options Parameter options.
+ * @return Resulting status or value.
+ */
 static pid_t default_capsicum_waitpid(pid_t pid, int *status, int options) {
   return waitpid(pid, status, options);
 }
+/**
+ * @brief Function default_capsicum_kill.
+ * @param pid Parameter pid.
+ * @param sig Parameter sig.
+ * @return Resulting status or value.
+ */
 static int default_capsicum_kill(pid_t pid, int sig) { return kill(pid, sig); }
+/**
+ * @brief Function default_capsicum_close.
+ * @param fd Parameter fd.
+ * @return Resulting status or value.
+ */
 static int default_capsicum_close(int fd) { return close(fd); }
 
 /** @brief Overrideable pipe() hook for POSIX pdfork testing. */
@@ -462,7 +495,7 @@ static struct {
   int fd;
   /** @brief Child process identifier. */
   pid_t pid;
-} s_awm_pd_table[64];
+} s_awm_pd_table[64]; /**< Variable s_awm_pd_table. */
 #endif
 
 /** @brief Fork child process and return process descriptor. */

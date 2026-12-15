@@ -24,16 +24,19 @@ extern "C" {
 #elif defined(_MSC_VER) && _MSC_VER >= 1700
 #define NO_DISCARD _Check_return_
 #else
+/** @brief Macro NO_DISCARD. */
 #define NO_DISCARD
 #endif
 
 #ifndef ETIMEDOUT
+/** @brief Macro ETIMEDOUT. */
 #define ETIMEDOUT 138
 #endif
 #ifndef EWOULDBLOCK
 #ifdef EAGAIN
 #define EWOULDBLOCK EAGAIN
 #else
+/** @brief Macro EWOULDBLOCK. */
 #define EWOULDBLOCK 140
 #endif
 #endif

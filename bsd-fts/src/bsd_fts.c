@@ -15,12 +15,28 @@
 #include <string.h>
 /* clang-format on */
 
+/**
+ * @brief Function default_fts_calloc.
+ * @param nmemb Parameter nmemb.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_fts_calloc(size_t nmemb, size_t size) {
   return calloc(nmemb, size);
 }
 
+/**
+ * @brief Function default_fts_malloc.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_fts_malloc(size_t size) { return malloc(size); }
 
+/**
+ * @brief Function default_fts_opendir.
+ * @param name Parameter name.
+ * @return Resulting status or value.
+ */
 static DIR *default_fts_opendir(const char *name) {
 #if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
   if (_osmajor < 2) {
@@ -46,6 +62,12 @@ void bsd_fts_reset_hooks(void) {
   g_bsd_fts_opendir = default_fts_opendir;
 }
 
+/**
+ * @brief Function fts_strip_trailing_sep.
+ * @param buf Parameter buf.
+ * @param cap Parameter cap.
+ * @param path Parameter path.
+ */
 static void fts_strip_trailing_sep(char *buf, size_t cap, const char *path) {
   size_t len = strlen(path);
   if (len >= cap) {

@@ -17,7 +17,9 @@ extern "C" {
 
 #if !defined(__linux__)
 #if !defined(_STRUCT_SYSINFO_DEFINED) && !defined(_SYSINFO_DEFINED)
+/** @brief Macro _STRUCT_SYSINFO_DEFINED. */
 #define _STRUCT_SYSINFO_DEFINED 1
+/** @brief Macro _SYSINFO_DEFINED. */
 #define _SYSINFO_DEFINED 1
 
 /**

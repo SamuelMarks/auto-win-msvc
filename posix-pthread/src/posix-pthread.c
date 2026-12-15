@@ -24,27 +24,35 @@
 /* clang-format on */
 
 #ifndef EINVAL
+/** @brief Macro EINVAL. */
 #define EINVAL 22
 #endif
 #ifndef ETIMEDOUT
+/** @brief Macro ETIMEDOUT. */
 #define ETIMEDOUT 138
 #endif
 #ifndef EBUSY
+/** @brief Macro EBUSY. */
 #define EBUSY 16
 #endif
 #ifndef EAGAIN
+/** @brief Macro EAGAIN. */
 #define EAGAIN 11
 #endif
 #ifndef ENOMEM
+/** @brief Macro ENOMEM. */
 #define ENOMEM 12
 #endif
 #ifndef ENOENT
+/** @brief Macro ENOENT. */
 #define ENOENT 2
 #endif
 #ifndef EEXIST
+/** @brief Macro EEXIST. */
 #define EEXIST 17
 #endif
 #ifndef ENOSYS
+/** @brief Macro ENOSYS. */
 #define ENOSYS 40
 #endif
 
@@ -3688,7 +3696,9 @@ int sem_wait(sem_t *sem) {
 /** @brief Dummy function to prevent empty translation units. */
 int dummy_posix_pthread(void) { return 0; }
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_pthread. */
 typedef int make_iso_compilers_happy_tu_posix_pthread;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_10. */
 typedef int make_iso_compilers_happy_mega_batch3_10;

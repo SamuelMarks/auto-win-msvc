@@ -1251,9 +1251,7 @@ add_library(auto-win-msvc::auto-win-msvc ALIAS auto-win-msvc)
 set_target_properties(auto-win-msvc PROPERTIES DEFINE_SYMBOL "auto_win_msvc_export_lib_EXPORTS")
 target_compile_definitions(auto-win-msvc PUBLIC
     AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE
-    POSIX_CORE_LINKED=1
-    $<$<C_COMPILER_ID:MSVC>:_CRT_NONSTDC_NO_DEPRECATE>
-    $<$<C_COMPILER_ID:MSVC>:_WINSOCK_DEPRECATED_NO_WARNINGS>)
+    POSIX_CORE_LINKED=1)
 if(NOT WATCOM AND NOT CMAKE_C_COMPILER_ID MATCHES "Watcom" AND NOT CMAKE_SYSTEM_NAME STREQUAL "DOS")
     target_compile_definitions(auto-win-msvc PRIVATE AUTO_WIN_MSVC_MEGA_LIBRARY)
 endif()
@@ -1421,7 +1419,7 @@ add_executable(test_namespace_win_shim tests/test_namespace_win_shim.c)
 target_include_directories(test_namespace_win_shim PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${greatest_SOURCE_DIR})
 if(MSVC AND _AWM_BUILD_MEGA_SHARED AND NOT CMAKE_MSVC_RUNTIME_LIBRARY MATCHES "DLL")
     target_include_directories(test_namespace_win_shim PRIVATE "${COMBINED_POSIX_INCLUDES}" "${CMAKE_CURRENT_SOURCE_DIR}/include")
-    target_compile_definitions(test_namespace_win_shim PRIVATE AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE _CRT_NONSTDC_NO_DEPRECATE _WINSOCK_DEPRECATED_NO_WARNINGS)
+    target_compile_definitions(test_namespace_win_shim PRIVATE AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE)
     target_link_libraries(test_namespace_win_shim PRIVATE posix-core)
     add_dependencies(test_namespace_win_shim auto-win-msvc)
 else()
@@ -1433,7 +1431,7 @@ add_executable(test_auto_win_msvc_configure tests/test_auto_win_msvc_configure.c
 target_include_directories(test_auto_win_msvc_configure BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}" "${greatest_SOURCE_DIR}")
 if(MSVC AND _AWM_BUILD_MEGA_SHARED AND NOT CMAKE_MSVC_RUNTIME_LIBRARY MATCHES "DLL")
     target_include_directories(test_auto_win_msvc_configure PRIVATE "${COMBINED_POSIX_INCLUDES}")
-    target_compile_definitions(test_auto_win_msvc_configure PRIVATE AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE _CRT_NONSTDC_NO_DEPRECATE _WINSOCK_DEPRECATED_NO_WARNINGS)
+    target_compile_definitions(test_auto_win_msvc_configure PRIVATE AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE)
     target_link_libraries(test_auto_win_msvc_configure PRIVATE posix-core posix-signal)
     add_dependencies(test_auto_win_msvc_configure auto-win-msvc)
 else()

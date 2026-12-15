@@ -107,7 +107,9 @@ int pthread_setaffinity_np(pthread_t thread, size_t cpusetsize,
 #endif
 #endif
 
+/** @brief Typedef make_iso_compilers_happy_tu_bsd_pthread_np. */
 typedef int make_iso_compilers_happy_tu_bsd_pthread_np;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_2. */
 typedef int make_iso_compilers_happy_mega_batch2_2;

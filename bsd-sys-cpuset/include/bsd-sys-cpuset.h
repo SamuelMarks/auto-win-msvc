@@ -28,6 +28,7 @@ extern "C" {
 #endif
 
 #ifndef _ERROR_TYPE_T_DEFINED
+/** @brief Macro _ERROR_TYPE_T_DEFINED. */
 #define _ERROR_TYPE_T_DEFINED
 /** @brief Generic error type code. */
 typedef int error_type_t;
@@ -117,6 +118,7 @@ typedef struct {
        : 0)
 
 #ifndef _CPULEVEL_T_DEFINED
+/** @brief Macro _CPULEVEL_T_DEFINED. */
 #define _CPULEVEL_T_DEFINED
 /** @brief CPU level type. */
 typedef int cpulevel_t;
@@ -128,9 +130,13 @@ typedef int cpuwhich_t;
     !defined(__NetBSD__) && !defined(__linux__) && !defined(__CYGWIN__)
 #if !defined(__id_t_defined) && !defined(_ID_T) && !defined(_DEFINED_id_t) &&  \
     !defined(_ID_T_DEFINED)
+/** @brief Macro _ID_T. */
 #define _ID_T
+/** @brief Macro _ID_T_DEFINED. */
 #define _ID_T_DEFINED
+/** @brief Macro __id_t_defined. */
 #define __id_t_defined
+/** @brief Macro _DEFINED_id_t. */
 #define _DEFINED_id_t
 /** @brief Identifier type. */
 typedef int id_t;

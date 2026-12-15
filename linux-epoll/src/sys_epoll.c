@@ -68,7 +68,9 @@ int sys_epoll_dummy_for_coverage(void);
 int sys_epoll_dummy_for_coverage(void) { return 0; }
 
 /* Prevent empty translation unit */
+/** @brief Typedef make_iso_compilers_happy_sys_epoll_c. */
 typedef int make_iso_compilers_happy_sys_epoll_c;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_16. */
 typedef int make_iso_compilers_happy_mega_batch2_16;

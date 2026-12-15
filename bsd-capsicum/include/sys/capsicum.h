@@ -368,13 +368,33 @@ cap_rights_t *cap_rights_remove(cap_rights_t *dst, const cap_rights_t *src);
  */
 int cap_rights_contains(const cap_rights_t *big, const cap_rights_t *little);
 
-/** @brief Initialize capability rights structure (C89 variadic fallback). */
+/**
+ * @brief Initialize capability rights structure (C89 variadic fallback).
+ * @param rights Parameter rights.
+ * @param ... Parameter ....
+ * @return Resulting status or value.
+ */
 cap_rights_t *cap_rights_init(cap_rights_t *rights, ...);
-/** @brief Set capability rights on structure (C89 variadic fallback). */
+/**
+ * @brief Set capability rights on structure (C89 variadic fallback).
+ * @param rights Parameter rights.
+ * @param ... Parameter ....
+ * @return Resulting status or value.
+ */
 cap_rights_t *cap_rights_set(cap_rights_t *rights, ...);
-/** @brief Clear capability rights on structure (C89 variadic fallback). */
+/**
+ * @brief Clear capability rights on structure (C89 variadic fallback).
+ * @param rights Parameter rights.
+ * @param ... Parameter ....
+ * @return Resulting status or value.
+ */
 cap_rights_t *cap_rights_clear(cap_rights_t *rights, ...);
-/** @brief Check whether capability rights are set (C89 variadic fallback). */
+/**
+ * @brief Check whether capability rights are set (C89 variadic fallback).
+ * @param rights Parameter rights.
+ * @param ... Parameter ....
+ * @return Resulting status or value.
+ */
 int cap_rights_is_set(const cap_rights_t *rights, ...);
 
 /**

@@ -14,12 +14,17 @@
 extern "C" {
 #endif
 
+/** @brief Type tone_t. */
 typedef struct {
+  /** @brief Field frequency. */
   int frequency;
+  /** @brief Field duration. */
   int duration;
 } tone_t;
 
+/** @brief Macro SPKRTONE. */
 #define SPKRTONE _IOW('S', 1, tone_t)
+/** @brief Macro SPKRTUNE. */
 #define SPKRTUNE _IO('S', 2)
 
 #ifdef __cplusplus

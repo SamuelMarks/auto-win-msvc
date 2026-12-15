@@ -59,14 +59,32 @@ __declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(
 #endif
 
 #if !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
+/**
+ * @brief Function default_bsd_stdlib_malloc.
+ * @param sz Parameter sz.
+ * @return Resulting status or value.
+ */
 static void *default_bsd_stdlib_malloc(size_t sz) { return malloc(sz); }
+/**
+ * @brief Function default_bsd_stdlib_calloc.
+ * @param n Parameter n.
+ * @param sz Parameter sz.
+ * @return Resulting status or value.
+ */
 static void *default_bsd_stdlib_calloc(size_t n, size_t sz) {
   return calloc(n, sz);
 }
+/**
+ * @brief Function default_bsd_stdlib_realloc.
+ * @param ptr Parameter ptr.
+ * @param sz Parameter sz.
+ * @return Resulting status or value.
+ */
 static void *default_bsd_stdlib_realloc(void *ptr, size_t sz) {
   return realloc(ptr, sz);
 }
 
+/** @brief Variable g_bsd_stdlib_malloc. */
 static void *(*g_bsd_stdlib_malloc)(size_t) = default_bsd_stdlib_malloc;
 static void *(*g_bsd_stdlib_calloc)(size_t, size_t) = default_bsd_stdlib_calloc;
 static void *(*g_bsd_stdlib_realloc)(void *,
@@ -102,6 +120,7 @@ static int default_bsd_stdlib_close_fd(int fd) {
   return close(fd);
 #endif
 }
+/** @brief Variable g_bsd_stdlib_close_fd. */
 static int (*g_bsd_stdlib_close_fd)(int) = default_bsd_stdlib_close_fd;
 
 #if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
@@ -124,6 +143,7 @@ static unsigned long (*g_bsd_stdlib_mod_fname)(char *, unsigned long) =
 
 #if !defined(AWM_HAVE_GLIBC_ARC4RANDOM)
 static time_t default_bsd_stdlib_time(time_t *t) { return time(t); }
+/** @brief Variable g_bsd_stdlib_time. */
 static time_t (*g_bsd_stdlib_time)(time_t *) = default_bsd_stdlib_time;
 #endif
 #endif /* !__APPLE__ && !BSD */
@@ -281,7 +301,9 @@ void freezero(void *ptr, size_t size) {
 #if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
     !defined(__NetBSD__)
 
+/** @brief Variable g_bsd_progname. */
 static char g_bsd_progname[256] = "prog";
+/** @brief Variable g_bsd_progname_init. */
 static int g_bsd_progname_init = 0;
 
 /**
@@ -391,9 +413,13 @@ AWM_BSD_LL strtonum(const char *numstr, AWM_BSD_LL minval, AWM_BSD_LL maxval,
 
 /** @brief Internal parsed mode state for bsd_setmode/getmode. */
 struct awm_bsd_mode_state {
+  /** @brief Field is_octal. */
   int is_octal;
+  /** @brief Field octal_mode. */
   mode_t octal_mode;
+  /** @brief Field set_bits. */
   mode_t set_bits;
+  /** @brief Field clr_bits. */
   mode_t clr_bits;
 };
 
@@ -494,7 +520,9 @@ mode_t getmode(const void *bbox, mode_t omode) {
   return (mode_t)((omode & (mode_t)~st->clr_bits) | st->set_bits);
 }
 
+/** @brief Variable g_fgetln_buf. */
 static char *g_fgetln_buf = NULL;
+/** @brief Variable g_fgetln_cap. */
 static size_t g_fgetln_cap = 0;
 
 /**
@@ -541,7 +569,9 @@ char *fgetln(FILE *stream, size_t *len) {
   return g_fgetln_buf;
 }
 
+/** @brief Variable g_fgetwln_buf. */
 static wchar_t *g_fgetwln_buf = NULL;
+/** @brief Variable g_fgetwln_cap. */
 static size_t g_fgetwln_cap = 0;
 
 /**
@@ -648,6 +678,7 @@ int getbsize(int *headerlenp, long *blocksizep) {
 }
 
 #if !defined(AWM_HAVE_GLIBC_ARC4RANDOM)
+/** @brief Variable g_arc4_state. */
 static uint32_t g_arc4_state = 0;
 
 /**
@@ -814,6 +845,7 @@ int daemon(int nochdir, int noclose) {
 }
 #endif
 
+/** @brief Variable g_devname_buf. */
 static char g_devname_buf[32] = "tty";
 
 /**
@@ -987,8 +1019,17 @@ void bsd_stdlib_reset_state(void) {
 int bsd_stdlib_dummy_for_coverage(void) { return 0; }
 
 /* Prevent empty translation unit */
+/** @brief Typedef make_iso_compilers_happy_bsd_stdlib_c. */
 typedef int make_iso_compilers_happy_bsd_stdlib_c;
 
+/**
+ * @brief Function awm_next_fmt_spec.
+ * @param p Parameter p.
+ * @param mod Parameter mod.
+ * @param mod_sz Parameter mod_sz.
+ * @param conv Parameter conv.
+ * @return Resulting status or value.
+ */
 #if !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__) &&  \
     !defined(__APPLE__)
 static const char *awm_next_fmt_spec(const char *p, char *mod, size_t mod_sz,
@@ -1075,4 +1116,5 @@ const char *fmtcheck(const char *f1, const char *f2) {
 }
 #endif
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_3. */
 typedef int make_iso_compilers_happy_mega_batch2_3;

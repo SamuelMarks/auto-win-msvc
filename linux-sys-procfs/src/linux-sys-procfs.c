@@ -127,4 +127,5 @@ auto_win_msvc_error_t linux_sys_procfs_init(int *out_status) {
 }
 #endif
 
+/** @brief Typedef make_iso_compilers_happy_tu_linux_sys_procfs. */
 typedef int make_iso_compilers_happy_tu_linux_sys_procfs;

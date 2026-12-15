@@ -25,6 +25,7 @@ struct rusage;
 struct __wrusage;
 struct __siginfo;
 #ifndef WEXITED
+/** @brief Macro WEXITED. */
 #define WEXITED 4
 #endif
 

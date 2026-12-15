@@ -1,3 +1,11 @@
+#[=======================================================================[.rst:
+test_fetch
+----------
+
+Standalone FetchContent smoke test verifying ``greatest.h`` retrieval for
+``posix-wait``.
+#]=======================================================================]
+
 cmake_minimum_required(VERSION 3.14)
 project(test_fetch)
 include(FetchContent)

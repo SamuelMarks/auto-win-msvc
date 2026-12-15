@@ -14,15 +14,20 @@
 extern "C" {
 #endif
 
+/** @brief Macro DBM_INSERT. */
 #define DBM_INSERT 0
+/** @brief Macro DBM_REPLACE. */
 #define DBM_REPLACE 1
 
 /** @brief Datum structure for ndbm. */
 typedef struct {
+  /** @brief Field dptr. */
   char *dptr;
+  /** @brief Field dsize. */
   int dsize;
 } datum;
 
+/** @brief Typedef DBM. */
 typedef DB DBM;
 
 /** @brief Open an ndbm database. */

@@ -508,75 +508,147 @@ struct rpc_createerr rpc_createerr;
 #endif /* non-Apple base SunRPC */
 
 #if !defined(__FreeBSD__)
-/** @brief XDR rpcb v3/v4 mapping entry filter. */
+/* @brief XDR rpcb v3/v4 mapping entry filter. */
+/**
+ * @brief Function xdr_rpcb.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_rpcb(XDR *xdrs, RPCB *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR rpcb mapping list pointer filter. */
+/* @brief XDR rpcb mapping list pointer filter. */
+/**
+ * @brief Function xdr_rpcblist_ptr.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_rpcblist_ptr(XDR *xdrs, rpcblist_ptr *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR rpcb remote call arguments filter. */
+/* @brief XDR rpcb remote call arguments filter. */
+/**
+ * @brief Function xdr_rpcb_rmtcallargs.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_rpcb_rmtcallargs(XDR *xdrs, rpcb_rmtcallargs *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR rpcb remote call result filter. */
+/* @brief XDR rpcb remote call result filter. */
+/**
+ * @brief Function xdr_rpcb_rmtcallres.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_rpcb_rmtcallres(XDR *xdrs, rpcb_rmtcallres *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR rpcb entry list pointer filter. */
+/* @brief XDR rpcb entry list pointer filter. */
+/**
+ * @brief Function xdr_rpcb_entry_list_ptr.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_rpcb_entry_list_ptr(XDR *xdrs, rpcb_entry_list_ptr *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR rpcb statistics array filter. */
+/* @brief XDR rpcb statistics array filter. */
+/**
+ * @brief Function xdr_rpcb_stat_byvers.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_rpcb_stat_byvers(XDR *xdrs, rpcb_stat_byvers objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR TI-RPC netbuf filter. */
+/* @brief XDR TI-RPC netbuf filter. */
+/**
+ * @brief Function xdr_netbuf.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_netbuf(XDR *xdrs, struct netbuf *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
 #if !defined(__APPLE__)
-/** @brief XDR NIS domainname filter. */
+/* @brief XDR NIS domainname filter. */
+/**
+ * @brief Function xdr_domainname.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_domainname(XDR *xdrs, char **objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR ypbind response filter. */
+/* @brief XDR ypbind response filter. */
+/**
+ * @brief Function xdr_ypbind_resp.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_ypbind_resp(XDR *xdrs, struct ypbind_resp *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR ypreq_key filter. */
+/* @brief XDR ypreq_key filter. */
+/**
+ * @brief Function xdr_ypreq_key.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_ypreq_key(XDR *xdrs, struct ypreq_key *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR ypresp_val filter. */
+/* @brief XDR ypresp_val filter. */
+/**
+ * @brief Function xdr_ypresp_val.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_ypresp_val(XDR *xdrs, struct ypresp_val *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
 #endif
-/** @brief Retrieve list of NIS maps in domain. */
+/* @brief Retrieve list of NIS maps in domain. */
+/**
+ * @brief Function yp_maplist.
+ * @param indomain Parameter indomain.
+ * @param outmaplist Parameter outmaplist.
+ * @return Resulting status or value.
+ */
 int yp_maplist(const char *indomain, struct ypmaplist **outmaplist) {
   (void)indomain;
   if (outmaplist != NULL) {
@@ -584,61 +656,121 @@ int yp_maplist(const char *indomain, struct ypmaplist **outmaplist) {
   }
   return YPERR_YPBIND;
 }
-/** @brief XDR NFS mount dirpath filter. */
+/* @brief XDR NFS mount dirpath filter. */
+/**
+ * @brief Function xdr_dirpath.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_dirpath(XDR *xdrs, dirpath *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR NFS mountlist filter. */
+/* @brief XDR NFS mountlist filter. */
+/**
+ * @brief Function xdr_mountlist.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_mountlist(XDR *xdrs, mountlist *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR NFS exports list filter. */
+/* @brief XDR NFS exports list filter. */
+/**
+ * @brief Function xdr_exports.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_exports(XDR *xdrs, exports *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR extended quota arguments filter. */
+/* @brief XDR extended quota arguments filter. */
+/**
+ * @brief Function xdr_ext_getquota_args.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_ext_getquota_args(XDR *xdrs, struct ext_getquota_args *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR quota arguments filter. */
+/* @brief XDR quota arguments filter. */
+/**
+ * @brief Function xdr_getquota_args.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_getquota_args(XDR *xdrs, struct getquota_args *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR quota result filter. */
+/* @brief XDR quota result filter. */
+/**
+ * @brief Function xdr_getquota_rslt.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_getquota_rslt(XDR *xdrs, struct getquota_rslt *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR rstat statstime filter. */
+/* @brief XDR rstat statstime filter. */
+/**
+ * @brief Function xdr_statstime.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_statstime(XDR *xdrs, struct statstime *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief Query remote host kernel statistics via rstatd. */
+/* @brief Query remote host kernel statistics via rstatd. */
+/**
+ * @brief Function rstat.
+ * @param host Parameter host.
+ * @param statp Parameter statp.
+ * @return Resulting status or value.
+ */
 int rstat(const char *host, struct statstime *statp) {
   (void)host;
   (void)statp;
   return -1;
 }
-/** @brief XDR rnusers utmpidlearr filter. */
+/* @brief XDR rnusers utmpidlearr filter. */
+/**
+ * @brief Function xdr_utmpidlearr.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_utmpidlearr(XDR *xdrs, struct utmpidlearr *objp) {
   (void)xdrs;
   (void)objp;
   return TRUE;
 }
-/** @brief XDR rnusers utmp_array filter. */
+/* @brief XDR rnusers utmp_array filter. */
+/**
+ * @brief Function xdr_utmp_array.
+ * @param xdrs Parameter xdrs.
+ * @param objp Parameter objp.
+ * @return Resulting status or value.
+ */
 bool_t xdr_utmp_array(XDR *xdrs, struct utmp_array *objp) {
   (void)xdrs;
   (void)objp;
@@ -646,22 +778,22 @@ bool_t xdr_utmp_array(XDR *xdrs, struct utmp_array *objp) {
 }
 /** @brief Open /etc/netconfig iteration handle. */
 void *setnetconfig(void) { return NULL; }
-/** @brief Read next netconfig entry. */
+/* @brief Read next netconfig entry. */
 struct netconfig *getnetconfig(void *h) {
   (void)h;
   return NULL;
 }
-/** @brief Close /etc/netconfig iteration handle. */
+/* @brief Close /etc/netconfig iteration handle. */
 int endnetconfig(void *h) {
   (void)h;
   return 0;
 }
-/** @brief Look up netconfig entry by netid. */
+/* @brief Look up netconfig entry by netid. */
 struct netconfig *getnetconfigent(const char *n) {
   (void)n;
   return NULL;
 }
-/** @brief Free netconfig entry returned by getnetconfigent. */
+/* @brief Free netconfig entry returned by getnetconfigent. */
 void freenetconfigent(struct netconfig *n) { (void)n; }
 /** @brief Print netconfig error message to stderr. */
 void nc_perror(const char *s) { (void)s; }
@@ -670,41 +802,41 @@ char *nc_sperror(void) {
   static char msg[] = "netconfig unavailable";
   return msg;
 }
-/** @brief Open nettype configuration handle. */
+/* @brief Open nettype configuration handle. */
 void *__rpc_setconf(const char *n) {
   (void)n;
   return NULL;
 }
-/** @brief Close nettype configuration handle. */
+/* @brief Close nettype configuration handle. */
 void __rpc_endconf(void *v) { (void)v; }
-/** @brief Read next matching netconfig entry for nettype handle. */
+/* @brief Read next matching netconfig entry for nettype handle. */
 struct netconfig *__rpc_getconf(void *v) {
   (void)v;
   return NULL;
 }
-/** @brief Retrieve preferred IP netconfig entry. */
+/* @brief Retrieve preferred IP netconfig entry. */
 struct netconfig *__rpc_getconfip(const char *n) {
   (void)n;
   return NULL;
 }
-/** @brief Create socket descriptor from netconfig entry. */
+/* @brief Create socket descriptor from netconfig entry. */
 int __rpc_nconf2fd(const struct netconfig *n) {
   (void)n;
   return -1;
 }
-/** @brief Convert netconfig entry to socket parameters. */
+/* @brief Convert netconfig entry to socket parameters. */
 int __rpc_nconf2sockinfo(const struct netconfig *n, struct __rpc_sockinfo *s) {
   (void)n;
   (void)s;
   return 0;
 }
-/** @brief Convert universal address string to netbuf for address family. */
+/* @brief Convert universal address string to netbuf for address family. */
 struct netbuf *__rpc_uaddr2taddr_af(int af, const char *u) {
   (void)af;
   (void)u;
   return NULL;
 }
-/** @brief Convert netbuf to universal address string for address family. */
+/* @brief Convert netbuf to universal address string for address family. */
 char *__rpc_taddr2uaddr_af(int af, const struct netbuf *n) {
   (void)af;
   (void)n;
@@ -729,7 +861,15 @@ enum clnt_stat rpc_broadcast_exp(rpcprog_t prog, rpcvers_t vers, rpcproc_t proc,
   (void)nettype;
   return RPC_CANTSEND;
 }
-/** @brief Create RPC client for specified transport netconfig. */
+/* @brief Create RPC client for specified transport netconfig. */
+/*
+ * @brief Function clnt_tp_create.
+ * @param h Parameter h.
+ * @param p Parameter p.
+ * @param v Parameter v.
+ * @param n Parameter n.
+ * @return Resulting status or value.
+ */
 CLIENT *clnt_tp_create(const char *h, rpcprog_t p, rpcvers_t v,
                        const struct netconfig *n) {
   (void)h;
@@ -738,7 +878,18 @@ CLIENT *clnt_tp_create(const char *h, rpcprog_t p, rpcvers_t v,
   (void)n;
   return NULL;
 }
-/** @brief Create TLI/socket RPC client handle. */
+/* @brief Create TLI/socket RPC client handle. */
+/*
+ * @brief Function clnt_tli_create.
+ * @param fd Parameter fd.
+ * @param n Parameter n.
+ * @param b Parameter b.
+ * @param p Parameter p.
+ * @param v Parameter v.
+ * @param s Parameter s.
+ * @param r Parameter r.
+ * @return Resulting status or value.
+ */
 CLIENT *clnt_tli_create(int fd, const struct netconfig *n, struct netbuf *b,
                         rpcprog_t p, rpcvers_t v, u_int s, u_int r) {
   (void)fd;
@@ -750,7 +901,17 @@ CLIENT *clnt_tli_create(int fd, const struct netconfig *n, struct netbuf *b,
   (void)r;
   return NULL;
 }
-/** @brief Create virtual-circuit (stream) RPC client handle. */
+/* @brief Create virtual-circuit (stream) RPC client handle. */
+/*
+ * @brief Function clnt_vc_create.
+ * @param fd Parameter fd.
+ * @param ra Parameter ra.
+ * @param p Parameter p.
+ * @param v Parameter v.
+ * @param s Parameter s.
+ * @param r Parameter r.
+ * @return Resulting status or value.
+ */
 CLIENT *clnt_vc_create(int fd, const struct netbuf *ra, rpcprog_t p,
                        rpcvers_t v, u_int s, u_int r) {
   (void)fd;
@@ -761,7 +922,17 @@ CLIENT *clnt_vc_create(int fd, const struct netbuf *ra, rpcprog_t p,
   (void)r;
   return NULL;
 }
-/** @brief Create datagram RPC client handle. */
+/* @brief Create datagram RPC client handle. */
+/*
+ * @brief Function clnt_dg_create.
+ * @param fd Parameter fd.
+ * @param sa Parameter sa.
+ * @param p Parameter p.
+ * @param v Parameter v.
+ * @param s Parameter s.
+ * @param r Parameter r.
+ * @return Resulting status or value.
+ */
 CLIENT *clnt_dg_create(int fd, const struct netbuf *sa, rpcprog_t p,
                        rpcvers_t v, u_int s, u_int r) {
   (void)fd;
@@ -772,20 +943,42 @@ CLIENT *clnt_dg_create(int fd, const struct netbuf *sa, rpcprog_t p,
   (void)r;
   return NULL;
 }
-/** @brief Create in-process raw memory RPC client handle. */
+/* @brief Create in-process raw memory RPC client handle. */
+/*
+ * @brief Function clnt_raw_create.
+ * @param p Parameter p.
+ * @param v Parameter v.
+ * @return Resulting status or value.
+ */
 CLIENT *clnt_raw_create(rpcprog_t p, rpcvers_t v) {
   (void)p;
   (void)v;
   return NULL;
 }
-/** @brief Unregister RPC service mapping from rpcbind. */
+/* @brief Unregister RPC service mapping from rpcbind. */
+/*
+ * @brief Function rpcb_unset.
+ * @param p Parameter p.
+ * @param v Parameter v.
+ * @param n Parameter n.
+ * @return Resulting status or value.
+ */
 bool_t rpcb_unset(rpcprog_t p, rpcvers_t v, const struct netconfig *n) {
   (void)p;
   (void)v;
   (void)n;
   return FALSE;
 }
-/** @brief Look up transport address for RPC service via rpcbind. */
+/* @brief Look up transport address for RPC service via rpcbind. */
+/*
+ * @brief Function rpcb_getaddr.
+ * @param p Parameter p.
+ * @param v Parameter v.
+ * @param n Parameter n.
+ * @param a Parameter a.
+ * @param h Parameter h.
+ * @return Resulting status or value.
+ */
 struct netbuf *rpcb_getaddr(rpcprog_t p, rpcvers_t v, const struct netconfig *n,
                             struct sockaddr *a, const char *h) {
   (void)p;
@@ -818,7 +1011,10 @@ enum clnt_stat rpc_broadcast(rpcprog_t prog, rpcvers_t vers, rpcproc_t proc,
                            eachresult, 0, 0, nettype);
 }
 
-/** @brief Coverage probe helper returning 0. */
+/**
+ * @brief Coverage probe helper returning 0.
+ * @return Resulting status or value.
+ */
 int bsd_rpc_dummy_for_coverage(void);
 int bsd_rpc_dummy_for_coverage(void) { return 0; }
 

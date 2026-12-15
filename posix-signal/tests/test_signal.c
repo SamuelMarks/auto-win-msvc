@@ -125,6 +125,7 @@ TEST test_signal_constants(void) {
   ASSERT_EQ(5, CLD_STOPPED);
   ASSERT_EQ(6, CLD_CONTINUED);
   ASSERT_EQ(4, SA_SIGINFO);
+  ASSERT_EQ(0, SI_USER);
 #else
   ASSERT(SIGINT > 0);
   ASSERT(SIGTERM > 0);

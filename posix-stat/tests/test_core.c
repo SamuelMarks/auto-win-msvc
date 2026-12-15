@@ -1380,11 +1380,13 @@ TEST test_posix_stat_extra_coverage(void) {
 TEST test_bsd_stat_fields(void) {
 #if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
     defined(__WATCOMC__) || defined(__APPLE__) || defined(__FreeBSD__) ||      \
-    defined(__OpenBSD__) || defined(__NetBSD__)
+    defined(__OpenBSD__) || defined(__NetBSD__) || defined(__GLIBC__)
   struct stat st;
   FILE *fp;
   int fd;
   const char *fname = "tstatbsd.tmp";
+
+  ASSERT_EQ(0x00000001U, (unsigned int)SFBSD_MNTPOINT);
 
 #if defined(_MSC_VER)
   if (fopen_s(&fp, fname, "w") != 0) {
@@ -1484,7 +1486,59 @@ TEST test_bsd_stat_fields(void) {
   PASS();
 }
 
+TEST test_addressable_stat_funcs(void) {
+  int (*stat_fp)(const char *, struct stat *);
+  int (*lstat_fp)(const char *, struct stat *);
+  int (*fstat_fp)(int, struct stat *);
+  struct stat st;
+  FILE *tmpf;
+  int fd;
+
+  stat_fp = posix_stat_func;
+  lstat_fp = posix_lstat;
+  fstat_fp = posix_fstat;
+
+  memset(&st, 0, sizeof(st));
+  ASSERT_EQ(0, stat_fp(".", &st));
+  ASSERT(S_ISDIR(st.st_mode));
+
+  memset(&st, 0, sizeof(st));
+  ASSERT_EQ(0, lstat_fp(".", &st));
+  ASSERT(S_ISDIR(st.st_mode));
+
+  ASSERT_EQ(-1, fstat_fp(-1, &st));
+  ASSERT_EQ(-1, fstat_fp(0, NULL));
+
+#if defined(_MSC_VER)
+  tmpf = NULL;
+  if (fopen_s(&tmpf, "awm_addr_stat.tmp", "wb+") != 0) {
+    tmpf = NULL;
+  }
+#else
+  tmpf = fopen("awm_addr_stat.tmp", "wb+");
+#endif
+  if (tmpf != NULL) {
+    fputs("abc", tmpf);
+    fflush(tmpf);
+#if defined(_MSC_VER) || defined(_WIN32)
+    fd = _fileno(tmpf);
+#else
+    fd = fileno(tmpf);
+#endif
+    memset(&st, 0, sizeof(st));
+    ASSERT_EQ(0, fstat_fp(fd, &st));
+    ASSERT_EQ(0, S_TYPEISMQ(&st));
+    ASSERT_EQ(0, S_TYPEISSEM(&st));
+    ASSERT_EQ(0, S_TYPEISSHM(&st));
+    ASSERT_EQ(0, S_TYPEISTMO(&st));
+    fclose(tmpf);
+    remove("awm_addr_stat.tmp");
+  }
+  PASS();
+}
+
 SUITE(suite_posix_stat_core) {
+  RUN_TEST(test_addressable_stat_funcs);
   RUN_TEST(test_posix_stat_extra_coverage);
   RUN_TEST(test_bsd_stat_fields);
   RUN_TEST(test_posix_stat_get_info);

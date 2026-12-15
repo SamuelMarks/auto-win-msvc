@@ -49,6 +49,7 @@
 #if defined(_MSC_VER)
 #define NUM_FORMAT_CAST __int64
 #else
+/** @brief Macro NUM_FORMAT_CAST. */
 #define NUM_FORMAT_CAST long
 #endif
 #endif
@@ -57,6 +58,7 @@
 #if defined(_MSC_VER)
 #define NUM_FORMAT "%I64d"
 #else
+/** @brief Macro NUM_FORMAT. */
 #define NUM_FORMAT "%ld"
 #endif
 #endif
@@ -1132,12 +1134,15 @@ auto_win_msvc_error_t posix_ipc_get_info(int *out_available) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef dummy_translation_unit. */
 typedef int dummy_translation_unit;
 
 /* Prevent empty translation unit */
 typedef int make_iso_compilers_happy_tu;
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_ipc. */
 typedef int make_iso_compilers_happy_tu_posix_ipc;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_4. */
 typedef int make_iso_compilers_happy_mega_batch3_4;

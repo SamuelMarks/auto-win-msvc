@@ -267,15 +267,36 @@ typedef struct fhandle {
   char fh_fid[32]; /**< Raw file identifier bytes. */
 } fhandle_t;
 
-/** @brief Retrieve mounted filesystem statistics array. */
+/**
+ * @brief Retrieve mounted filesystem statistics array.
+ * @param mntbufp Parameter mntbufp.
+ * @param flags Parameter flags.
+ * @return Resulting status or value.
+ */
 int getmntinfo(struct statfs **mntbufp, int flags);
-/** @brief Retrieve list of all mounted filesystems. */
+/**
+ * @brief Retrieve list of all mounted filesystems.
+ * @param buf Parameter buf.
+ * @param bufsize Parameter bufsize.
+ * @param mode Parameter mode.
+ * @return Resulting status or value.
+ */
 int getfsstat(struct statfs *buf, long bufsize, int mode);
 #endif
-/** @brief Query filesystem statistics by file handle. */
+/**
+ * @brief Query filesystem statistics by file handle.
+ * @param fhp Parameter fhp.
+ * @param buf Parameter buf.
+ * @return Resulting status or value.
+ */
 int fhstatfs(const fhandle_t *fhp, struct statfs *buf);
 #if !defined(__FreeBSD__) && !defined(__APPLE__)
-/** @brief Retrieve xvfsconf entry for a named filesystem type. */
+/**
+ * @brief Retrieve xvfsconf entry for a named filesystem type.
+ * @param filesystemname Parameter filesystemname.
+ * @param vfcp Parameter vfcp.
+ * @return Resulting status or value.
+ */
 int getvfsbyname(const char *filesystemname, struct xvfsconf *vfcp);
 #endif
 

@@ -8,12 +8,15 @@
 
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
 #ifndef _POSIX_C_SOURCE
+/** @brief Macro _POSIX_C_SOURCE. */
 #define _POSIX_C_SOURCE 200809L
 #endif
 #ifndef _XOPEN_SOURCE
+/** @brief Macro _XOPEN_SOURCE. */
 #define _XOPEN_SOURCE 700
 #endif
 #ifndef _DEFAULT_SOURCE
+/** @brief Macro _DEFAULT_SOURCE. */
 #define _DEFAULT_SOURCE 1
 #endif
 #endif
@@ -123,6 +126,9 @@ auto_win_msvc_error_t posix_poll_get_info(int *out_available);
 /**
  * @brief Poll a set of file descriptors for I/O readiness.
  * @return Number of ready descriptors, 0 on timeout, or -1 on error.
+ * @param fds Parameter fds.
+ * @param nfds Parameter nfds.
+ * @param timeout Parameter timeout.
  */
 int posix_poll(struct pollfd *fds, unsigned long nfds, int timeout);
 
@@ -132,6 +138,10 @@ struct timespec;
  * @brief Poll a set of file descriptors for I/O readiness with timespec timeout
  * and signal mask.
  * @return Number of ready descriptors, 0 on timeout, or -1 on error.
+ * @param fds Parameter fds.
+ * @param nfds Parameter nfds.
+ * @param tmo_p Parameter tmo_p.
+ * @param sigmask Parameter sigmask.
  */
 int posix_ppoll(struct pollfd *fds, unsigned long nfds,
                 const struct timespec *tmo_p, const sigset_t *sigmask);

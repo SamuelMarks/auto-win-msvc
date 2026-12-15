@@ -72,6 +72,7 @@ auto_win_msvc_error_t posix_dlfcn_get_info(int *out_available);
 #endif
 
 #ifndef _DL_INFO_DEFINED
+/** @brief Macro _DL_INFO_DEFINED. */
 #define _DL_INFO_DEFINED
 /**
  * @struct Dl_info

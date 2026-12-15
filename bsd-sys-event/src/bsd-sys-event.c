@@ -1,3 +1,7 @@
+/**
+ * @file bsd-sys-event.c
+ * @brief Portability implementation for bsd-sys-event.c (bsd-sys-event).
+ */
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
     defined(__WATCOMC__) || defined(__DOS__) || defined(__MSDOS__) ||          \
     defined(__linux__) || defined(__CYGWIN__)
@@ -42,7 +46,9 @@ auto_win_msvc_error_t bsd_sys_event_get_support(int *out_supported) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_bsd_sys_event. */
 typedef int make_iso_compilers_happy_tu_bsd_sys_event;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_7. */
 typedef int make_iso_compilers_happy_mega_batch2_7;

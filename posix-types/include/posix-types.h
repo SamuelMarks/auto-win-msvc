@@ -93,6 +93,15 @@ typedef long ssize_t;
 #endif
 #endif
 
+#ifndef SSIZE_MAX
+/** @brief Maximum value representable by POSIX ssize_t. */
+#if defined(_WIN64)
+#define SSIZE_MAX 9223372036854775807i64
+#else
+#define SSIZE_MAX 2147483647L
+#endif
+#endif
+
 /**
  * @brief File mode type.
  * MSVC defines this as unsigned short.

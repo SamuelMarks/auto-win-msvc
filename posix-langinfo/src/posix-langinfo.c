@@ -229,7 +229,9 @@ auto_win_msvc_error_t posix_langinfo_get_info(int *out_available) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_langinfo. */
 typedef int make_iso_compilers_happy_tu_posix_langinfo;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_5. */
 typedef int make_iso_compilers_happy_mega_batch3_5;

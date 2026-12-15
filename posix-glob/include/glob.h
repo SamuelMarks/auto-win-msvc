@@ -1,6 +1,7 @@
 #ifndef POSIX_GLOB_GLOB_H
 #if defined(__GNUC__)
 #endif
+/** @brief Macro POSIX_GLOB_GLOB_H. */
 #define POSIX_GLOB_GLOB_H
 
 /**
@@ -27,12 +28,15 @@ extern "C" {
 #endif
 
 #ifndef GLOB_BRACE
+/** @brief Macro GLOB_BRACE. */
 #define GLOB_BRACE 0x0080
 #endif
 #ifndef GLOB_TILDE
+/** @brief Macro GLOB_TILDE. */
 #define GLOB_TILDE 0x0100
 #endif
 #ifndef GLOB_NOMAGIC
+/** @brief Macro GLOB_NOMAGIC. */
 #define GLOB_NOMAGIC 0x0800
 #endif
 

@@ -866,6 +866,10 @@ static int mock_rw_epoll_close_fn(int fd) {
   (void)fd;
   return g_mock_epoll_close_ret;
 }
+static void *mock_rw_null_module_handle_fn(const char *name) {
+  (void)name;
+  return NULL;
+}
 
 TEST test_rw_win32_default_wrappers_and_real_sockets(void) {
   struct posix_rw_win32_hooks def;
@@ -930,6 +934,7 @@ TEST test_rw_win32_stdio_tmpfile_vproc_fopen(void) {
   g_mock_use_osfh = 1;
   g_mock_osfh_val = -1;
   h.get_osfhandle_fn = mock_rw_get_osfhandle;
+  h.get_module_handle_fn = mock_rw_null_module_handle_fn;
   posix_rw_set_win32_hooks(&h);
   posix_rw_ensure_binary_stdio(1);
 

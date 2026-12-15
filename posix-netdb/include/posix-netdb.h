@@ -138,45 +138,59 @@ int *posix_dos_h_errno_location(void);
 #endif
 
 #ifndef AI_PASSIVE
+/** @brief Macro AI_PASSIVE. */
 #define AI_PASSIVE 0x0001
 #endif
 #ifndef AI_CANONNAME
+/** @brief Macro AI_CANONNAME. */
 #define AI_CANONNAME 0x0002
 #endif
 #ifndef AI_NUMERICHOST
+/** @brief Macro AI_NUMERICHOST. */
 #define AI_NUMERICHOST 0x0004
 #endif
 #ifndef AI_NUMERICSERV
+/** @brief Macro AI_NUMERICSERV. */
 #define AI_NUMERICSERV 0x0008
 #endif
 #ifndef AI_V4MAPPED
+/** @brief Macro AI_V4MAPPED. */
 #define AI_V4MAPPED 0x0800
 #endif
 #ifndef AI_ALL
+/** @brief Macro AI_ALL. */
 #define AI_ALL 0x0100
 #endif
 #ifndef AI_ADDRCONFIG
+/** @brief Macro AI_ADDRCONFIG. */
 #define AI_ADDRCONFIG 0x0400
 #endif
 #ifndef NI_NOFQDN
+/** @brief Macro NI_NOFQDN. */
 #define NI_NOFQDN 0x0001
 #endif
 #ifndef NI_NUMERICHOST
+/** @brief Macro NI_NUMERICHOST. */
 #define NI_NUMERICHOST 0x0002
 #endif
 #ifndef NI_NAMEREQD
+/** @brief Macro NI_NAMEREQD. */
 #define NI_NAMEREQD 0x0004
 #endif
 #ifndef NI_NUMERICSERV
+/** @brief Macro NI_NUMERICSERV. */
 #define NI_NUMERICSERV 0x0008
 #endif
 #ifndef NI_DGRAM
+/** @brief Macro NI_DGRAM. */
 #define NI_DGRAM 0x0010
 #endif
 #ifndef NI_MAXHOST
+/** @brief Macro NI_MAXHOST. */
 #define NI_MAXHOST 1025
 #endif
 #ifndef NI_MAXSERV
+/** @brief Macro NI_MAXSERV. */
 #define NI_MAXSERV 32
 #endif
 #ifndef EAI_SYSTEM
@@ -206,6 +220,7 @@ int posix_getaddrinfo(const char *nodename, const char *servname,
 
 /**
  * @brief Free address info structure allocated by getaddrinfo.
+ * @param ai Parameter ai.
  */
 void posix_freeaddrinfo(struct addrinfo *ai);
 
@@ -230,15 +245,20 @@ const char *posix_hstrerror(int err);
 void posix_herror(const char *s);
 
 #undef getaddrinfo
+/** @brief Macro getaddrinfo. */
 #define getaddrinfo posix_getaddrinfo
 #undef freeaddrinfo
+/** @brief Macro freeaddrinfo. */
 #define freeaddrinfo posix_freeaddrinfo
 #undef gai_strerror
+/** @brief Macro gai_strerror. */
 #define gai_strerror posix_gai_strerror
 #ifndef hstrerror
+/** @brief Macro hstrerror. */
 #define hstrerror posix_hstrerror
 #endif
 #ifndef herror
+/** @brief Macro herror. */
 #define herror posix_herror
 #endif
 

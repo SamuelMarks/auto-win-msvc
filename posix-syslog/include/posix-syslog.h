@@ -74,9 +74,11 @@ extern "C" {
 /** @brief Reserved for local use 7. */
 #define LOG_LOCAL7 (23 << 3)
 #ifndef LOG_PRIMASK
+/** @brief Macro LOG_PRIMASK. */
 #define LOG_PRIMASK 0x07
 #endif
 #ifndef LOG_FACMASK
+/** @brief Macro LOG_FACMASK. */
 #define LOG_FACMASK 0x03f8
 #endif
 
@@ -137,6 +139,11 @@ int setlogmask(int mask);
 #define POSIX_SYSLOG_PRINTF_ATTR(fmt, args)                                    \
   __attribute__((__format__(__printf__, fmt, args)))
 #else
+/**
+ * @brief Macro POSIX_SYSLOG_PRINTF_ATTR.
+ * @param fmt Macro parameter fmt.
+ * @param args Macro parameter args.
+ */
 #define POSIX_SYSLOG_PRINTF_ATTR(fmt, args)
 #endif
 

@@ -18,9 +18,13 @@
 extern "C" {
 #endif
 
+/** @brief Typedef s32q_t. */
 typedef int32_t s32q_t;
+/** @brief Typedef u32q_t. */
 typedef uint32_t u32q_t;
+/** @brief Typedef s64q_t. */
 typedef int64_t s64q_t;
+/** @brief Typedef u64q_t. */
 typedef uint64_t u64q_t;
 
 #ifdef __cplusplus

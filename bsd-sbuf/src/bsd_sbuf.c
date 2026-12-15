@@ -16,12 +16,29 @@
 #include <string.h>
 /* clang-format on */
 
+/**
+ * @brief Function default_sbuf_calloc.
+ * @param nmemb Parameter nmemb.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_sbuf_calloc(size_t nmemb, size_t size) {
   return calloc(nmemb, size);
 }
 
+/**
+ * @brief Function default_sbuf_malloc.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_sbuf_malloc(size_t size) { return malloc(size); }
 
+/**
+ * @brief Function default_sbuf_realloc.
+ * @param ptr Parameter ptr.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_sbuf_realloc(void *ptr, size_t size) {
   return realloc(ptr, size);
 }
@@ -35,6 +52,14 @@ static void *default_sbuf_realloc(void *ptr, size_t size) {
 #define BSD_SBUF_PRINTF_ATTR(fmt_idx, arg_idx)
 #endif
 
+/**
+ * @brief Function default_sbuf_vsnprintf.
+ * @param buf Parameter buf.
+ * @param size Parameter size.
+ * @param fmt Parameter fmt.
+ * @param ap Parameter ap.
+ * @return Resulting status or value.
+ */
 static int default_sbuf_vsnprintf(char *buf, size_t size, const char *fmt,
                                   va_list ap) BSD_SBUF_PRINTF_ATTR(3, 0);
 static int default_sbuf_vsnprintf(char *buf, size_t size, const char *fmt,

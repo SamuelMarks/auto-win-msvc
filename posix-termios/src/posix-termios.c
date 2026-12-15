@@ -466,7 +466,12 @@ typedef int make_iso_compilers_happy_tu;
 
 /* Dummy function to prevent empty translation unit */
 int dummy_posix_termios(void);
+/**
+ * @brief Function dummy_posix_termios.
+ * @return Resulting status or value.
+ */
 int dummy_posix_termios(void) { return 0; }
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_tu_posix_termios. */
 typedef int make_iso_compilers_happy_tu_posix_termios;

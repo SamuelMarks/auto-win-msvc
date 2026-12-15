@@ -24,24 +24,31 @@ extern "C" {
 #endif
 
 #ifndef FIOCLEX
+/** @brief Macro FIOCLEX. */
 #define FIOCLEX _IO('f', 1)
 #endif
 #ifndef FIONCLEX
+/** @brief Macro FIONCLEX. */
 #define FIONCLEX _IO('f', 2)
 #endif
 #ifndef FIONREAD
+/** @brief Macro FIONREAD. */
 #define FIONREAD _IOR('f', 127, int)
 #endif
 #ifndef FIONBIO
+/** @brief Macro FIONBIO. */
 #define FIONBIO _IOW('f', 126, int)
 #endif
 #ifndef FIOASYNC
+/** @brief Macro FIOASYNC. */
 #define FIOASYNC _IOW('f', 125, int)
 #endif
 #ifndef FIOSETOWN
+/** @brief Macro FIOSETOWN. */
 #define FIOSETOWN _IOW('f', 124, int)
 #endif
 #ifndef FIOGETOWN
+/** @brief Macro FIOGETOWN. */
 #define FIOGETOWN _IOR('f', 123, int)
 #endif
 

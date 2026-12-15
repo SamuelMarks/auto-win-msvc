@@ -1,3 +1,7 @@
+/**
+ * @file un.h
+ * @brief Portability declarations for un.h (posix-sockets).
+ */
 #if defined(__GNUC__)
 #endif
 /* clang-format off */

@@ -1,5 +1,10 @@
+/**
+ * @file posix-sockets.c
+ * @brief Portability implementation for posix-sockets.c (posix-sockets).
+ */
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
 /* posix-sockets.c - Strict C89 Implementation */
+/** @brief Macro POSIX_SOCKETS_EXPORTS. */
 #define POSIX_SOCKETS_EXPORTS
 /* clang-format off */
 #include "posix-sockets.h"
@@ -9,8 +14,10 @@
 #endif
 
 #ifndef _ERROR_TYPE_T_DEFINED
+/** @brief Macro _ERROR_TYPE_T_DEFINED. */
 #define _ERROR_TYPE_T_DEFINED
 typedef int error_type_t;
+/** @brief Macro ERR_NONE. */
 #define ERR_NONE 0
 #endif
 
@@ -37,12 +44,15 @@ typedef int error_type_t;
 /* clang-format on */
 
 #ifndef _O_RDWR
+/** @brief Macro _O_RDWR. */
 #define _O_RDWR 2
 #endif
 #ifndef _O_BINARY
+/** @brief Macro _O_BINARY. */
 #define _O_BINARY 0x8000
 #endif
 #ifndef EINVAL
+/** @brief Macro EINVAL. */
 #define EINVAL 38
 #endif
 
@@ -287,6 +297,7 @@ void posix_sockets_set_win32_hooks(
 #endif /* _WIN32 */
 
 #ifndef SAFE_GET_OSFHANDLE
+/** @brief Macro SAFE_GET_OSFHANDLE. */
 #define SAFE_GET_OSFHANDLE
 #if defined(_WIN32)
 #if defined(_MSC_VER) && _MSC_VER >= 1400
@@ -326,6 +337,10 @@ static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
   return h;
 }
 #else
+/**
+ * @brief Macro safe_get_osfhandle.
+ * @param fd Macro parameter fd.
+ */
 #define safe_get_osfhandle(fd) ((fd) < 0 ? (ptrdiff_t)-1 : (ptrdiff_t)(fd))
 #endif
 #endif
@@ -350,6 +365,10 @@ static SOCKET resolve_socket_or_fd_sock(intptr_t fd) {
 }
 #define GET_SOCKET(fd) resolve_socket_or_fd_sock(fd)
 #else
+/**
+ * @brief Macro GET_SOCKET.
+ * @param fd Macro parameter fd.
+ */
 #define GET_SOCKET(fd) (fd)
 #endif
 
@@ -427,12 +446,34 @@ static void __cdecl null_invalid_parameter_handler_auto(const wchar_t *a,
   (void)e;
 }
 
+#if defined(_MSC_VER) || defined(__MINGW32__)
+extern IMAGE_DOS_HEADER __ImageBase;
+#define POSIX_SOCKETS_THIS_IMAGE ((const void *)&__ImageBase)
+#else
+#define POSIX_SOCKETS_THIS_IMAGE ((const void *)0)
+#endif
+
+/**
+ * @brief Performs automatic Winsock2 CRT startup initialization only when
+ * executing inside the main executable image (skipping DLL DllMain Loader
+ * Lock).
+ * @param[in] exe_module Base address returned by GetModuleHandleA(NULL).
+ * @param[in] this_image Base address of the current PE image (&__ImageBase).
+ */
+void posix_sockets_auto_init_image(const void *exe_module,
+                                   const void *this_image) {
+  if (exe_module != NULL && exe_module == this_image) {
+    WSADATA wsaData;
+    (void)g_sock_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsaData);
+    _set_invalid_parameter_handler(
+        (_invalid_parameter_handler)null_invalid_parameter_handler_auto);
+    null_invalid_parameter_handler_auto(NULL, NULL, NULL, 0, 0);
+  }
+}
+
 static void __cdecl __init_winsock_auto(void) {
-  WSADATA wsaData;
-  WSAStartup(MAKEWORD(2, 2), &wsaData);
-  _set_invalid_parameter_handler(
-      (_invalid_parameter_handler)null_invalid_parameter_handler_auto);
-  null_invalid_parameter_handler_auto(NULL, NULL, NULL, 0, 0);
+  posix_sockets_auto_init_image((const void *)GetModuleHandleA(NULL),
+                                POSIX_SOCKETS_THIS_IMAGE);
 }
 
 #if defined(_MSC_VER)
@@ -626,9 +667,10 @@ void posix_endprotoent(void) { return; }
 /** @brief Closes the services database connection (no-op stub). */
 void posix_endservent(void) { return; }
 
+/** @brief Macro POSIX_AI_CUSTOM_MAGIC. */
 #define POSIX_AI_CUSTOM_MAGIC 0x41574D53
 
-/**
+/*
  * @brief Frees address information allocated by posix_getaddrinfo.
  * @param[in] ai Address info list to free.
  */
@@ -2331,7 +2373,9 @@ void posix_freeifaddrs(struct ifaddrs *ifa) { (void)ifa; }
 int dummy_posix_sockets(void);
 int dummy_posix_sockets(void) { return 0; }
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_sockets. */
 typedef int make_iso_compilers_happy_tu_posix_sockets;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_15. */
 typedef int make_iso_compilers_happy_mega_batch3_15;

@@ -43,38 +43,90 @@ posix_cygwin_sem_timedwait(sem_t *sem, const struct timespec *abs_timeout) {
 #if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
     defined(__DOS__) || !(defined(__GNUC__) || defined(__clang__))
 
+/** @brief Type awm_sem_s. */
 typedef struct awm_sem_s {
+  /** @brief Field handle. */
   void *handle;
+  /** @brief Field p. */
   void *p;
+  /** @brief Field count. */
   long count;
 } sem_t;
 
 #ifndef SEM_FAILED
+/** @brief Macro SEM_FAILED. */
 #define SEM_FAILED ((sem_t *)0)
 #endif
 #ifndef SEM_VALUE_MAX
+/** @brief Macro SEM_VALUE_MAX. */
 #define SEM_VALUE_MAX 32767
 #endif
 
-/** @brief Initialize an unnamed semaphore. */
+/**
+ * @brief Initialize an unnamed semaphore.
+ * @param sem Parameter sem.
+ * @param pshared Parameter pshared.
+ * @param value Parameter value.
+ * @return Resulting status or value.
+ */
 int sem_init(sem_t *sem, int pshared, unsigned int value);
-/** @brief Destroy an unnamed semaphore. */
+/**
+ * @brief Destroy an unnamed semaphore.
+ * @param sem Parameter sem.
+ * @return Resulting status or value.
+ */
 int sem_destroy(sem_t *sem);
-/** @brief Lock a semaphore. */
+/**
+ * @brief Lock a semaphore.
+ * @param sem Parameter sem.
+ * @return Resulting status or value.
+ */
 int sem_wait(sem_t *sem);
-/** @brief Attempt to lock a semaphore without blocking. */
+/**
+ * @brief Attempt to lock a semaphore without blocking.
+ * @param sem Parameter sem.
+ * @return Resulting status or value.
+ */
 int sem_trywait(sem_t *sem);
-/** @brief Lock a semaphore with timeout. */
+/**
+ * @brief Lock a semaphore with timeout.
+ * @param sem Parameter sem.
+ * @param abs_timeout Parameter abs_timeout.
+ * @return Resulting status or value.
+ */
 int sem_timedwait(sem_t *sem, const struct timespec *abs_timeout);
-/** @brief Unlock a semaphore. */
+/**
+ * @brief Unlock a semaphore.
+ * @param sem Parameter sem.
+ * @return Resulting status or value.
+ */
 int sem_post(sem_t *sem);
-/** @brief Query current value of a semaphore. */
+/**
+ * @brief Query current value of a semaphore.
+ * @param sem Parameter sem.
+ * @param sval Parameter sval.
+ * @return Resulting status or value.
+ */
 int sem_getvalue(sem_t *sem, int *sval);
-/** @brief Open or create a named semaphore. */
+/**
+ * @brief Open or create a named semaphore.
+ * @param name Parameter name.
+ * @param oflag Parameter oflag.
+ * @param ... Parameter ....
+ * @return Resulting status or value.
+ */
 sem_t *sem_open(const char *name, int oflag, ...);
-/** @brief Close a named semaphore. */
+/**
+ * @brief Close a named semaphore.
+ * @param sem Parameter sem.
+ * @return Resulting status or value.
+ */
 int sem_close(sem_t *sem);
-/** @brief Unlink a named semaphore. */
+/**
+ * @brief Unlink a named semaphore.
+ * @param name Parameter name.
+ * @return Resulting status or value.
+ */
 int sem_unlink(const char *name);
 
 #endif /* POSIX vs Windows/DOS */

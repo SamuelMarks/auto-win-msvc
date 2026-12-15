@@ -1,8 +1,16 @@
+/**
+ * @file posix-core.c
+ * @brief Portability implementation for posix-core.c (posix-core).
+ */
 /* posix-core.c - Strict C89 Implementation */
+/** @brief Macro POSIX_CORE_SRC_BUILD. */
+#define POSIX_CORE_SRC_BUILD 1
 
 /* clang-format off */
 #include "posix-core.h"
+#include <ctype.h>
 #include <errno.h>
+#include <locale.h>
 #include <setjmp.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -41,14 +49,30 @@
 #endif
 /* clang-format on */
 
+/**
+ * @brief Function default_common_malloc.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_common_malloc(size_t size) { return malloc(size); }
+/**
+ * @brief Function default_common_free.
+ * @param ptr Parameter ptr.
+ */
 static void default_common_free(void *ptr) { free(ptr); }
 
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
+/** @brief Variable g_awm_armed_fork_mode. */
 static int g_awm_armed_fork_mode = 0;
+/** @brief Variable g_awm_armed_fork_pid. */
 static int g_awm_armed_fork_pid = 0;
 #endif
 
+/**
+ * @brief Function default_common_open_scratch.
+ * @param path Parameter path.
+ * @return Resulting status or value.
+ */
 static int default_common_open_scratch(const char *path) {
   int fd;
 #if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
@@ -94,6 +118,12 @@ static int default_common_open_scratch(const char *path) {
 #endif
 }
 
+/**
+ * @brief Function default_common_fopen.
+ * @param path Parameter path.
+ * @param mode Parameter mode.
+ * @return Resulting status or value.
+ */
 static FILE *default_common_fopen(const char *path, const char *mode) {
 #if defined(_MSC_VER)
   FILE *fp = NULL;
@@ -106,14 +136,30 @@ static FILE *default_common_fopen(const char *path, const char *mode) {
 #endif
 }
 
+/**
+ * @brief Function default_common_system.
+ * @param cmd Parameter cmd.
+ * @return Resulting status or value.
+ */
 static int default_common_system(const char *cmd) { return system(cmd); }
 
+/**
+ * @brief Function mkstemp.
+ * @param tmpl Parameter tmpl.
+ * @return Resulting status or value.
+ */
 #if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
     !defined(__WATCOMC__)
 extern int mkstemp(char *tmpl);
+/**
+ * @brief Function default_common_mkstemp.
+ * @param tmpl Parameter tmpl.
+ * @return Resulting status or value.
+ */
 static int default_common_mkstemp(char *tmpl) { return mkstemp(tmpl); }
 #endif
 
+/** @brief Variable k_default_common_hooks. */
 static const struct posix_core_common_hooks k_default_common_hooks = {
     default_common_malloc,
     default_common_free,
@@ -127,6 +173,7 @@ static const struct posix_core_common_hooks k_default_common_hooks = {
 #endif
 };
 
+/** @brief Variable g_core_common_hooks. */
 static struct posix_core_common_hooks g_core_common_hooks = {
     default_common_malloc,
     default_common_free,
@@ -139,6 +186,99 @@ static struct posix_core_common_hooks g_core_common_hooks = {
     default_common_mkstemp
 #endif
 };
+
+/** @brief Type awm_vfork_region_entry. */
+typedef struct awm_vfork_region_entry {
+  /** @brief Field addr. */
+  void *addr;
+  /** @brief Field size. */
+  size_t size;
+} awm_vfork_region_entry_t;
+
+/** @brief Type awm_vfork_arena_entry. */
+typedef struct awm_vfork_arena_entry {
+  /** @brief Field save_fn. */
+  awm_vfork_arena_save_fn save_fn;
+  /** @brief Field restore_fn. */
+  awm_vfork_arena_restore_fn restore_fn;
+} awm_vfork_arena_entry_t;
+
+/** @brief Type awm_vfork_snap_slot. */
+typedef struct awm_vfork_snap_slot {
+  /** @brief Field active. */
+  int active;
+  /** @brief Field num_regions. */
+  int num_regions;
+  /** @brief Field region_addrs. */
+  void *region_addrs[16];
+  /** @brief Field region_sizes. */
+  size_t region_sizes[16];
+  /** @brief Field region_copies. */
+  void *region_copies[16];
+  /** @brief Field num_arenas. */
+  int num_arenas;
+  /** @brief Field arena_restores. */
+  awm_vfork_arena_restore_fn arena_restores[8];
+  /** @brief Field arena_snaps. */
+  void *arena_snaps[8];
+} awm_vfork_snap_slot_t;
+
+#if defined(_MSC_VER)
+#pragma data_seg(".awm_rt")
+static awm_vfork_region_entry_t g_awm_vfork_regions[16] = {{NULL, 0U}};
+static int g_awm_vfork_region_count = 0;
+static awm_vfork_arena_entry_t g_awm_vfork_arenas[8] = {{NULL, NULL}};
+static int g_awm_vfork_arena_count = 0;
+static awm_vfork_snap_slot_t g_awm_vfork_snaps[16] = {{0}};
+static FILE *g_awm_dos125_mkstemp_fp = NULL;
+static int g_awm_dos125_mkstemp_fd = -1;
+#pragma data_seg()
+#elif (defined(__GNUC__) || defined(__clang__)) && defined(_WIN32)
+#define AWM_RT_SEC __attribute__((section(".awm_rt")))
+static AWM_RT_SEC awm_vfork_region_entry_t g_awm_vfork_regions[16];
+static AWM_RT_SEC int g_awm_vfork_region_count = 0;
+static AWM_RT_SEC awm_vfork_arena_entry_t g_awm_vfork_arenas[8];
+static AWM_RT_SEC int g_awm_vfork_arena_count = 0;
+static AWM_RT_SEC awm_vfork_snap_slot_t g_awm_vfork_snaps[16];
+static AWM_RT_SEC FILE *g_awm_dos125_mkstemp_fp = NULL;
+static AWM_RT_SEC int g_awm_dos125_mkstemp_fd = -1;
+#else
+/** @brief Variable g_awm_vfork_regions. */
+static awm_vfork_region_entry_t g_awm_vfork_regions[16];
+/** @brief Variable g_awm_vfork_region_count. */
+static int g_awm_vfork_region_count = 0;
+/** @brief Variable g_awm_vfork_arenas. */
+static awm_vfork_arena_entry_t g_awm_vfork_arenas[8];
+/** @brief Variable g_awm_vfork_arena_count. */
+static int g_awm_vfork_arena_count = 0;
+/** @brief Variable g_awm_vfork_snaps. */
+static awm_vfork_snap_slot_t g_awm_vfork_snaps[16];
+/** @brief Variable g_awm_dos125_mkstemp_fp. */
+static FILE *g_awm_dos125_mkstemp_fp = NULL;
+/** @brief Variable g_awm_dos125_mkstemp_fd. */
+static int g_awm_dos125_mkstemp_fd = -1;
+#endif
+
+/**
+ * @brief Caches an MS-DOS 1.25 FCB FILE stream and descriptor so a subsequent
+ * fdopen / posix_claim_dos125_mkstemp_fp call can adopt it.
+ * @param[in] fp Open stdio stream pointer (or NULL to clear any cached stream).
+ * @param[in] fd File descriptor associated with fp.
+ * @return Cached descriptor fd on success, or -1 if fp is NULL or fd < 0.
+ */
+int posix_cache_dos125_mkstemp_fp(FILE *fp, int fd) {
+  if (g_awm_dos125_mkstemp_fp != NULL && g_awm_dos125_mkstemp_fp != fp) {
+    fclose(g_awm_dos125_mkstemp_fp);
+  }
+  if (fp == NULL || fd < 0) {
+    g_awm_dos125_mkstemp_fp = NULL;
+    g_awm_dos125_mkstemp_fd = -1;
+    return -1;
+  }
+  g_awm_dos125_mkstemp_fp = fp;
+  g_awm_dos125_mkstemp_fd = fd;
+  return fd;
+}
 
 /** @brief Copies default cross-platform hooks for posix-core into out_hooks. */
 void posix_core_get_default_common_hooks(
@@ -1527,7 +1667,15 @@ int posix_fadvise(intptr_t fd, off_t offset, off_t len, int advice) {
 }
 #elif (defined(__APPLE__) || !defined(__linux__)) && !defined(__CYGWIN__) &&   \
     !defined(__EMSCRIPTEN__) && !defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
-/** @brief Advises the kernel on expected file data access patterns. */
+/* @brief Advises the kernel on expected file data access patterns. */
+/**
+ * @brief Function posix_fadvise.
+ * @param fd Parameter fd.
+ * @param offset Parameter offset.
+ * @param len Parameter len.
+ * @param advice Parameter advice.
+ * @return Resulting status or value.
+ */
 int posix_fadvise(intptr_t fd, off_t offset, off_t len, int advice) {
   if (fd < 0) {
     return EBADF;
@@ -1591,7 +1739,14 @@ int posix_fallocate(intptr_t fd, off_t offset, off_t len) {
 }
 #elif (defined(__APPLE__) || !defined(__linux__)) && !defined(__CYGWIN__) &&   \
     !defined(__EMSCRIPTEN__) && !defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
-/** @brief Ensures disk space is allocated for a file range. */
+/* @brief Ensures disk space is allocated for a file range. */
+/**
+ * @brief Function posix_fallocate.
+ * @param fd Parameter fd.
+ * @param offset Parameter offset.
+ * @param len Parameter len.
+ * @return Resulting status or value.
+ */
 int posix_fallocate(intptr_t fd, off_t offset, off_t len) {
   if (fd < 0) {
     return EBADF;
@@ -2084,7 +2239,14 @@ int fexecve(intptr_t fd, char *const argv[], char *const envp[]) {
 }
 #elif (defined(__APPLE__) || !defined(__linux__)) && !defined(__CYGWIN__) &&   \
     !defined(__EMSCRIPTEN__) && !defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
-/** @brief Executes a program specified via an open file descriptor. */
+/* @brief Executes a program specified via an open file descriptor. */
+/**
+ * @brief Function fexecve.
+ * @param fd Parameter fd.
+ * @param argv Parameter argv.
+ * @param envp Parameter envp.
+ * @return Resulting status or value.
+ */
 int fexecve(intptr_t fd, char *const argv[], char *const envp[]) {
   if (fd < 0 || !argv || !envp) {
     errno = EINVAL;
@@ -2689,7 +2851,7 @@ int pipe2(int pipefd[2], int flags) {
 }
 #elif defined(__APPLE__) && !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) ||            \
     !defined(__linux__) && !defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
-/** @brief Creates a pipe with additional descriptor flags. */
+/* @brief Creates a pipe with additional descriptor flags. */
 int pipe2(int pipefd[2], int flags) {
   if (!pipefd || flags < 0) {
     errno = EINVAL;
@@ -3308,23 +3470,44 @@ typedef struct awm_vfork_frame {
   void *saved_globals;
 } awm_vfork_frame_t;
 
-static awm_vfork_frame_t g_awm_vfork_frames[16];
-static int g_awm_vfork_depth = 0;
-static int g_awm_next_vfork_pid = 40000;
-static int g_awm_last_parent_pid = 0;
-
 typedef struct awm_reap_entry {
   int pid;
   int status;
   void *hProcess;
 } awm_reap_entry_t;
 
+#if defined(_MSC_VER)
+#pragma data_seg(".awm_rt")
+static awm_vfork_frame_t g_awm_vfork_frames[16] = {{{0}}};
+static int g_awm_vfork_depth = 0;
+static int g_awm_next_vfork_pid = 40000;
+static int g_awm_last_parent_pid = 0;
+static awm_reap_entry_t g_awm_reap_table[64] = {{0, 0, NULL}};
+static int g_awm_reap_count = 0;
+#pragma data_seg()
+#elif (defined(__GNUC__) || defined(__clang__)) && defined(_WIN32)
+static AWM_RT_SEC awm_vfork_frame_t g_awm_vfork_frames[16];
+static AWM_RT_SEC int g_awm_vfork_depth = 0;
+static AWM_RT_SEC int g_awm_next_vfork_pid = 40000;
+static AWM_RT_SEC int g_awm_last_parent_pid = 0;
+static AWM_RT_SEC awm_reap_entry_t g_awm_reap_table[64];
+static AWM_RT_SEC int g_awm_reap_count = 0;
+#else
+static awm_vfork_frame_t g_awm_vfork_frames[16];
+static int g_awm_vfork_depth = 0;
+static int g_awm_next_vfork_pid = 40000;
+static int g_awm_last_parent_pid = 0;
 static awm_reap_entry_t g_awm_reap_table[64];
 static int g_awm_reap_count = 0;
+#endif
 
 /** @brief Resets internal timer, fork, and vfork tracking tables for tests. */
 void posix_core_reset_process_state(int child_count, int vfork_depth,
                                     int reap_count) {
+  int fi;
+  for (fi = 0; fi < 16; ++fi) {
+    awm_vfork_snapshot_pop(fi, 0);
+  }
   g_alarm_timer = NULL;
   g_alarm_remaining_ms = 0;
   g_alarm_start_ticks = 0;
@@ -3341,12 +3524,17 @@ void posix_core_reset_process_state(int child_count, int vfork_depth,
 /** @brief Pushes a simulated vfork state frame on Windows. */
 int awm_vfork_push(void **globals_slot) {
   int i;
+  int frame_idx;
   awm_vfork_frame_t *f;
   if (g_awm_vfork_depth >= 16) {
     errno = EAGAIN;
     return -1;
   }
   fflush(NULL);
+  frame_idx = g_awm_vfork_depth;
+  if (awm_vfork_snapshot_push(frame_idx) != 0) {
+    return -1;
+  }
   f = &g_awm_vfork_frames[g_awm_vfork_depth++];
   memset(f, 0, sizeof(*f));
   (void)g_core_win32_hooks.getcwd_fn(f->saved_cwd, sizeof(f->saved_cwd));
@@ -3386,10 +3574,13 @@ int awm_vfork_depth(void) { return g_awm_vfork_depth; }
 
 static void awm_vfork_finish_frame(int status, void *hProcess) {
   int i;
+  int frame_idx;
   awm_vfork_frame_t *f;
   int child_pid;
   fflush(NULL);
-  f = &g_awm_vfork_frames[--g_awm_vfork_depth];
+  frame_idx = --g_awm_vfork_depth;
+  f = &g_awm_vfork_frames[frame_idx];
+  awm_vfork_snapshot_pop(frame_idx, 1);
   if (f->globals_slot) {
     *f->globals_slot = f->saved_globals;
   }
@@ -4098,6 +4289,73 @@ int posix_rename(const char *oldpath, const char *newpath) {
     errno = EINVAL;
     return -1;
   }
+#if defined(__WATCOMC__)
+  if (_osmajor < 2U) {
+    FILE *src;
+    FILE *dst;
+    unsigned char *mem = NULL;
+    size_t cap = 512U;
+    size_t len = 0U;
+    while (oldpath[0] == '.' && (oldpath[1] == '/' || oldpath[1] == '\\')) {
+      oldpath += 2;
+    }
+    while (newpath[0] == '.' && (newpath[1] == '/' || newpath[1] == '\\')) {
+      newpath += 2;
+    }
+    if (strcmp(oldpath, newpath) == 0) {
+      return access(oldpath, 0) == 0 ? 0 : -1;
+    }
+    src = fopen(oldpath, "rb");
+    if (src == NULL) {
+      errno = ENOENT;
+      return -1;
+    }
+    mem = (unsigned char *)malloc(cap);
+    if (mem == NULL) {
+      fclose(src);
+      errno = ENOMEM;
+      return -1;
+    }
+    for (;;) {
+      size_t got;
+      if (len + 256U > cap) {
+        unsigned char *nmem;
+        cap *= 2U;
+        nmem = (unsigned char *)realloc(mem, cap);
+        if (nmem == NULL) {
+          free(mem);
+          fclose(src);
+          errno = ENOMEM;
+          return -1;
+        }
+        mem = nmem;
+      }
+      got = fread(mem + len, 1U, cap - len, src);
+      len += got;
+      if (got == 0U) {
+        break;
+      }
+    }
+    fclose(src);
+    (void)unlink(oldpath);
+    (void)unlink(newpath);
+    dst = fopen(newpath, "wb");
+    if (dst == NULL) {
+      free(mem);
+      return -1;
+    }
+    if (len > 0U && fwrite(mem, 1U, len, dst) != len) {
+      fclose(dst);
+      free(mem);
+      return -1;
+    }
+    free(mem);
+    if (fclose(dst) != 0) {
+      return -1;
+    }
+    return 0;
+  }
+#endif
   if (strcmp(oldpath, newpath) == 0) {
     return access(oldpath, 0) == 0 ? 0 : -1;
   }
@@ -4140,7 +4398,7 @@ int posix_mkstemp(char *tmpl) { return mkstemp(tmpl); }
  */
 char *posix_mkdtemp(char *tmpl) { return mkdtemp(tmpl); }
 #else
-/** @brief Renames a file with POSIX semantics. */
+/* @brief Renames a file with POSIX semantics. */
 int posix_rename(const char *oldpath, const char *newpath) {
   if (!oldpath || !newpath) {
     errno = EINVAL;
@@ -4149,6 +4407,11 @@ int posix_rename(const char *oldpath, const char *newpath) {
   return rename(oldpath, newpath);
 }
 
+/**
+ * @brief Function mkdtemp.
+ * @param tmpl Parameter tmpl.
+ * @return Resulting status or value.
+ */
 extern char *mkdtemp(char *tmpl);
 
 /** @brief Creates and opens a unique temporary file with flags. */
@@ -4185,6 +4448,7 @@ char *posix_mkdtemp(char *tmpl) { return mkdtemp(tmpl); }
 /* Prevent empty translation unit */
 typedef int make_iso_compilers_happy_tu;
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_core. */
 typedef int make_iso_compilers_happy_tu_posix_core;
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -4626,6 +4890,24 @@ int mkostemp(char *tmpl, int flags) {
     errno = EINVAL;
     return -1;
   }
+#if defined(__WATCOMC__)
+  if (_osmajor < 2U) {
+    static unsigned int s_dos125_seq = 0U;
+    FILE *fp;
+    s_dos125_seq = (s_dos125_seq + 1U) % 100000U;
+    if (awm_dos_mkstemp_format_83(candidate, len + 1, tmpl, s_dos125_seq) !=
+        0) {
+      errno = EINVAL;
+      return -1;
+    }
+    fp = fopen(candidate, (flags & O_TEXT) ? "w" : "wb");
+    if (fp == NULL) {
+      return -1;
+    }
+    strcpy(tmpl, candidate);
+    return posix_cache_dos125_mkstemp_fp(fp, fileno(fp));
+  }
+#endif
   for (attempt = 0; attempt < 1000U; ++attempt) {
     int fd;
     int open_flags = O_CREAT | O_EXCL | O_RDWR | flags;
@@ -5388,12 +5670,17 @@ static int g_awm_dos_reap_count = 0;
 /** @brief Push a simulated vfork state frame on DOS. */
 int awm_vfork_push(void **globals_slot) {
   int i;
+  int frame_idx;
   awm_dos_vfork_frame_t *f;
   if (g_awm_dos_vfork_depth >= 8) {
     errno = EAGAIN;
     return -1;
   }
   fflush(NULL);
+  frame_idx = g_awm_dos_vfork_depth;
+  if (awm_vfork_snapshot_push(frame_idx) != 0) {
+    return -1;
+  }
   f = &g_awm_dos_vfork_frames[g_awm_dos_vfork_depth++];
   memset(f, 0, sizeof(*f));
   (void)getcwd(f->saved_cwd, sizeof(f->saved_cwd));
@@ -5423,6 +5710,7 @@ int awm_vfork_depth(void) { return g_awm_dos_vfork_depth; }
 /** @brief Exit a simulated vfork child frame and restore parent context. */
 void awm_vfork_exit(int status) {
   int i;
+  int frame_idx;
   awm_dos_vfork_frame_t *f;
   int child_pid;
   fflush(NULL);
@@ -5430,7 +5718,9 @@ void awm_vfork_exit(int status) {
     _exit(status);
     return;
   }
-  f = &g_awm_dos_vfork_frames[--g_awm_dos_vfork_depth];
+  frame_idx = --g_awm_dos_vfork_depth;
+  f = &g_awm_dos_vfork_frames[frame_idx];
+  awm_vfork_snapshot_pop(frame_idx, 1);
   if (f->globals_slot) {
     *f->globals_slot = f->saved_globals;
   }
@@ -5651,6 +5941,7 @@ int awm_vfork_consume_armed_fork(int *out_pid) {
   return 0;
 }
 
+/** @brief Variable g_awm_random_state. */
 static unsigned long g_awm_random_state = 1UL;
 
 /** @brief Seeds the 31-bit POSIX pseudo-random number generator. */
@@ -5714,6 +6005,7 @@ int posix_sethostname(const char *name, size_t len) {
   return -1;
 }
 
+/** @brief Variable g_awm_nice_val. */
 static int g_awm_nice_val = 0;
 
 /** @brief Adjusts the scheduling priority (nice value) of the calling process.
@@ -5737,8 +6029,10 @@ int posix_nice(int inc) {
 #if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
     ((defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&       \
      !defined(_WIN32))
+#undef random
 /** @brief Generates a 31-bit non-negative pseudo-random integer. */
 long random(void) { return posix_random(); }
+#undef srandom
 /** @brief Seeds the 31-bit POSIX pseudo-random number generator. */
 void srandom(unsigned int seed) { posix_srandom(seed); }
 /** @brief Determines the display column width of wide character wc. */
@@ -5759,7 +6053,9 @@ typedef struct awm_scratch_pipe_slot {
   int read_exit_code; /**< Captured command status for read-mode pipes. */
 } awm_scratch_pipe_slot_t;
 
+/** @brief Variable g_awm_scratch_pipes. */
 static awm_scratch_pipe_slot_t g_awm_scratch_pipes[8];
+/** @brief Variable g_awm_scratch_seq. */
 static unsigned int g_awm_scratch_seq = 0U;
 
 int awm_dos_mkstemp_format_83(char *out_buf, size_t out_cap, const char *tmpl,
@@ -5864,6 +6160,40 @@ int awm_dos_mkstemp_format_83(char *out_buf, size_t out_cap, const char *tmpl,
   return 0;
 }
 
+/**
+ * @brief Function awm_is_simple_echo_cmd.
+ * @param command Parameter command.
+ * @param out_payload Parameter out_payload.
+ * @return Resulting status or value.
+ */
+static int awm_is_simple_echo_cmd(const char *command,
+                                  const char **out_payload) {
+  const char *p = command;
+  const char *it;
+  while (*p == ' ' || *p == '\t') {
+    ++p;
+  }
+  if (strncmp(p, "echo", 4U) != 0 ||
+      (p[4] != '\0' && p[4] != ' ' && p[4] != '\t')) {
+    return 0;
+  }
+  p += 4;
+  if (*p == ' ' || *p == '\t') {
+    ++p;
+  }
+  if (*p == '-') {
+    return 0;
+  }
+  for (it = p; *it != '\0'; ++it) {
+    if (*it == '|' || *it == ';' || *it == '&' || *it == '<' || *it == '>' ||
+        *it == '`' || *it == '$' || *it == '\\' || *it == '\n' || *it == '\r') {
+      return 0;
+    }
+  }
+  *out_payload = p;
+  return 1;
+}
+
 /** @brief Opens a scratch-file-backed pipe stream for single-tasking shims. */
 FILE *awm_popen_scratch(const char *command, const char *type) {
   int slot_idx = -1;
@@ -5874,6 +6204,7 @@ FILE *awm_popen_scratch(const char *command, const char *type) {
   FILE *fp;
   int sys_rc = 0;
   size_t wcmd_cap;
+  const char *echo_payload = NULL;
 
   if (!command || !type || (type[0] != 'r' && type[0] != 'w') ||
       (type[1] != '\0' && !(type[1] == 'b' && type[2] == '\0') &&
@@ -5895,6 +6226,38 @@ FILE *awm_popen_scratch(const char *command, const char *type) {
     return NULL;
   }
 
+#if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
+  if (!is_write && _osmajor < 2U &&
+      g_core_common_hooks.fopen_fn == default_common_fopen &&
+      g_core_common_hooks.open_scratch_fn == default_common_open_scratch &&
+      awm_is_simple_echo_cmd(command, &echo_payload)) {
+    static unsigned char s_dos125_echo_buf[256];
+    size_t elen = 0U;
+    FILE *tf = fopen("CON", "rb");
+    if (tf == NULL) {
+      return NULL;
+    }
+    while (*echo_payload != '\0' && elen + 1U < sizeof(s_dos125_echo_buf)) {
+      if (*echo_payload != '"' && *echo_payload != '\'') {
+        s_dos125_echo_buf[elen++] = (unsigned char)*echo_payload;
+      }
+      ++echo_payload;
+    }
+    s_dos125_echo_buf[elen++] = 10U;
+    (void)setvbuf(tf, (char *)s_dos125_echo_buf, _IOFBF,
+                  sizeof(s_dos125_echo_buf));
+    tf->_flag &= ~(_ISTTY | _EOF | _SFERR | _UNGET);
+    tf->_flag |= _READ | _BINARY;
+    tf->_ptr = s_dos125_echo_buf;
+    tf->_cnt = (int)elen;
+    g_awm_scratch_pipes[slot_idx].fp = tf;
+    g_awm_scratch_pipes[slot_idx].tmp_path[0] = '\0';
+    g_awm_scratch_pipes[slot_idx].write_cmd = NULL;
+    g_awm_scratch_pipes[slot_idx].read_exit_code = 0;
+    return tf;
+  }
+#endif
+
 #if defined(_MSC_VER)
   sprintf_s(tmp_name, sizeof(tmp_name), "SEDP%04u.TMP",
             (g_awm_scratch_seq++) % 10000U);
@@ -5906,20 +6269,43 @@ FILE *awm_popen_scratch(const char *command, const char *type) {
   }
 
   if (!is_write) {
-    size_t cmd_len = strlen(command) + strlen(tmp_name) + 8U;
-    char *redir_cmd = (char *)g_core_common_hooks.malloc_fn(cmd_len);
-    if (!redir_cmd) {
-      (void)remove(tmp_name);
-      errno = ENOMEM;
-      return NULL;
-    }
-#if defined(_MSC_VER)
-    sprintf_s(redir_cmd, cmd_len, "%s > %s", command, tmp_name);
-#else
-    sprintf(redir_cmd, "%s > %s", command, tmp_name);
+    if (awm_is_simple_echo_cmd(command, &echo_payload)) {
+      FILE *wfp = g_core_common_hooks.fopen_fn(tmp_name, "wb");
+      if (!wfp) {
+        (void)remove(tmp_name);
+        return NULL;
+      }
+      while (*echo_payload != '\0') {
+        if (*echo_payload != '"' && *echo_payload != '\'') {
+          (void)fputc((unsigned char)*echo_payload, wfp);
+        }
+        ++echo_payload;
+      }
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
+      if (!is_binary) {
+        (void)fputc('\r', wfp);
+      }
 #endif
-    sys_rc = g_core_common_hooks.system_fn(redir_cmd);
-    g_core_common_hooks.free_fn(redir_cmd);
+      (void)fputc('\n', wfp);
+      fclose(wfp);
+      sys_rc = 0;
+    } else {
+      size_t cmd_len = strlen(command) + strlen(tmp_name) + 8U;
+      char *redir_cmd = (char *)g_core_common_hooks.malloc_fn(cmd_len);
+      if (!redir_cmd) {
+        (void)remove(tmp_name);
+        errno = ENOMEM;
+        return NULL;
+      }
+#if defined(_MSC_VER)
+      sprintf_s(redir_cmd, cmd_len, "%s > %s", command, tmp_name);
+#else
+      sprintf(redir_cmd, "%s > %s", command, tmp_name);
+#endif
+      sys_rc = g_core_common_hooks.system_fn(redir_cmd);
+      g_core_common_hooks.free_fn(redir_cmd);
+    }
     fp = g_core_common_hooks.fopen_fn(tmp_name, is_binary ? "rb" : "r");
     if (!fp) {
       (void)remove(tmp_name);
@@ -6039,4 +6425,619 @@ int awm_fwriting(FILE *stream) {
 #else
   return 0;
 #endif
+}
+
+#undef isalnum
+#undef isalpha
+#undef isblank
+#undef iscntrl
+#undef isdigit
+#undef isgraph
+#undef islower
+#undef isprint
+#undef ispunct
+#undef isspace
+#undef isupper
+#undef isxdigit
+#undef tolower
+#undef toupper
+#undef isascii
+#undef toascii
+
+/**
+ * @brief Tests whether character c is alphanumeric with static function
+ * linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Non-zero if c is alphanumeric, 0 otherwise.
+ */
+int posix_isalnum(int c) { return (isalnum)(c); }
+
+/**
+ * @brief Tests whether character c is alphabetic with static function linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Non-zero if c is alphabetic, 0 otherwise.
+ */
+int posix_isalpha(int c) { return (isalpha)(c); }
+
+/**
+ * @brief Tests whether character c is a horizontal blank (space or tab) with
+ * static function linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Non-zero if c is a blank character, 0 otherwise.
+ */
+int posix_isblank(int c) {
+#if defined(_MSC_VER) && _MSC_VER >= 1800
+  return (isblank)(c);
+#elif !defined(_MSC_VER) && !defined(__WATCOMC__) && !defined(__MINGW32__) &&  \
+    !defined(__MINGW64__) &&                                                   \
+    ((defined(_POSIX_C_SOURCE) && _POSIX_C_SOURCE >= 200112L) ||               \
+     (defined(_XOPEN_SOURCE) && _XOPEN_SOURCE >= 600) ||                       \
+     (defined(__STDC_VERSION__) && __STDC_VERSION__ >= 199901L))
+  return (isblank)(c);
+#else
+  return (c == ' ' || c == '\t') ? 1 : 0;
+#endif
+}
+
+/**
+ * @brief Tests whether character c is a control character with static function
+ * linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Non-zero if c is a control character, 0 otherwise.
+ */
+int posix_iscntrl(int c) { return (iscntrl)(c); }
+
+/**
+ * @brief Tests whether character c is a decimal digit with static function
+ * linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Non-zero if c is a decimal digit, 0 otherwise.
+ */
+int posix_isdigit(int c) { return (isdigit)(c); }
+
+/**
+ * @brief Tests whether character c has a graphical representation with static
+ * function linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Non-zero if c is graphical (excluding space), 0 otherwise.
+ */
+int posix_isgraph(int c) { return (isgraph)(c); }
+
+/**
+ * @brief Tests whether character c is lowercase with static function linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Non-zero if c is lowercase, 0 otherwise.
+ */
+int posix_islower(int c) { return (islower)(c); }
+
+/**
+ * @brief Tests whether character c is printable (including space, excluding
+ * horizontal tab) with static function linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Non-zero if c is printable and not horizontal tab, 0 otherwise.
+ */
+int posix_isprint(int c) {
+  if (c == '\t') {
+    return 0;
+  }
+  return (isprint)(c);
+}
+
+/**
+ * @brief Tests whether character c is punctuation with static function linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Non-zero if c is punctuation, 0 otherwise.
+ */
+int posix_ispunct(int c) { return (ispunct)(c); }
+
+/**
+ * @brief Tests whether character c is white-space with static function linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Non-zero if c is white-space, 0 otherwise.
+ */
+int posix_isspace(int c) { return (isspace)(c); }
+
+/**
+ * @brief Tests whether character c is uppercase with static function linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Non-zero if c is uppercase, 0 otherwise.
+ */
+int posix_isupper(int c) { return (isupper)(c); }
+
+/**
+ * @brief Tests whether character c is a hexadecimal digit with static function
+ * linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Non-zero if c is a hexadecimal digit, 0 otherwise.
+ */
+int posix_isxdigit(int c) { return (isxdigit)(c); }
+
+/**
+ * @brief Converts uppercase letter c to lowercase with static function linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Lowercase equivalent if c is uppercase, otherwise c unchanged.
+ */
+int posix_tolower(int c) { return (tolower)(c); }
+
+/**
+ * @brief Converts lowercase letter c to uppercase with static function linkage.
+ * @param[in] c Character value castable from unsigned char, or EOF.
+ * @return Uppercase equivalent if c is lowercase, otherwise c unchanged.
+ */
+int posix_toupper(int c) { return (toupper)(c); }
+
+/**
+ * @brief Tests whether integer c is a 7-bit US-ASCII character code (0..127).
+ * @param[in] c Integer character value to test.
+ * @return 1 if c is in the inclusive range 0..127, 0 otherwise.
+ */
+int posix_isascii(int c) { return ((unsigned int)c <= 0x7fU) ? 1 : 0; }
+
+/**
+ * @brief Masks integer c to a 7-bit US-ASCII character code by clearing high
+ * bits.
+ * @param[in] c Integer character value to mask.
+ * @return Bitwise AND of c with 0x7f.
+ */
+int posix_toascii(int c) { return c & 0x7f; }
+
+/**
+ * @brief Registers a mutable .data/.bss or custom memory region to snapshot and
+ * restore across in-process awm_vfork subshells.
+ * @param[in] addr Base address of mutable memory region.
+ * @param[in] size Size of region in bytes.
+ * @return 0 on success, or -1 if arguments are invalid or table is full.
+ */
+int awm_vfork_register_region(void *addr, size_t size) {
+  int i;
+  if (addr == NULL || size == 0U) {
+    errno = EINVAL;
+    return -1;
+  }
+  for (i = 0; i < g_awm_vfork_region_count; ++i) {
+    if (g_awm_vfork_regions[i].addr == addr &&
+        g_awm_vfork_regions[i].size == size) {
+      return 0;
+    }
+  }
+  if (g_awm_vfork_region_count >= 16) {
+    errno = ENOMEM;
+    return -1;
+  }
+  g_awm_vfork_regions[g_awm_vfork_region_count].addr = addr;
+  g_awm_vfork_regions[g_awm_vfork_region_count].size = size;
+  g_awm_vfork_region_count++;
+  return 0;
+}
+
+/**
+ * @brief Clears all registered awm_vfork memory snapshot regions.
+ */
+void awm_vfork_clear_regions(void) { g_awm_vfork_region_count = 0; }
+
+/**
+ * @brief Registers custom bump-arena save/restore callbacks for awm_vfork.
+ * @param[in] save_fn Callback capturing arena state on subshell entry.
+ * @param[in] restore_fn Callback restoring/freeing arena state on subshell
+ * exit.
+ * @return 0 on success, or -1 if arguments are invalid or table is full.
+ */
+int awm_vfork_register_arena(awm_vfork_arena_save_fn save_fn,
+                             awm_vfork_arena_restore_fn restore_fn) {
+  if (save_fn == NULL || restore_fn == NULL) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (g_awm_vfork_arena_count >= 8) {
+    errno = ENOMEM;
+    return -1;
+  }
+  g_awm_vfork_arenas[g_awm_vfork_arena_count].save_fn = save_fn;
+  g_awm_vfork_arenas[g_awm_vfork_arena_count].restore_fn = restore_fn;
+  g_awm_vfork_arena_count++;
+  return 0;
+}
+
+/**
+ * @brief Clears all registered awm_vfork custom arena callbacks.
+ */
+void awm_vfork_clear_arenas(void) { g_awm_vfork_arena_count = 0; }
+
+/**
+ * @brief Function awm_read_le32.
+ * @param p Parameter p.
+ * @return Resulting status or value.
+ */
+static unsigned long awm_read_le32(const unsigned char *p) {
+  return (unsigned long)p[0] | ((unsigned long)p[1] << 8) |
+         ((unsigned long)p[2] << 16) | ((unsigned long)p[3] << 24);
+}
+
+/**
+ * @brief Function awm_read_le16.
+ * @param p Parameter p.
+ * @return Resulting status or value.
+ */
+static unsigned int awm_read_le16(const unsigned char *p) {
+  return (unsigned int)p[0] | ((unsigned int)p[1] << 8);
+}
+
+/**
+ * @brief Discovers writable PE/COFF .data and .bss sections in module_base,
+ * strictly excluding .awm_rt and CRT metadata sections.
+ * @param[in] module_base Pointer to PE/COFF image base in memory.
+ * @param[out] out_addrs Array of up to 8 section virtual addresses.
+ * @param[out] out_sizes Array of up to 8 section byte sizes.
+ * @return Number of discovered sections (0..8), or -1 on invalid arguments.
+ */
+int awm_vfork_discover_pe_data_sections(const void *module_base,
+                                        void *out_addrs[8],
+                                        size_t out_sizes[8]) {
+  union {
+    const void *cv;
+    unsigned char *mut;
+  } base_u;
+  const unsigned char *base;
+  unsigned long lfanew;
+  const unsigned char *pe;
+  unsigned int num_secs;
+  unsigned int opt_sz;
+  const unsigned char *sec_tab;
+  unsigned int i;
+  int found = 0;
+
+  if (module_base == NULL || out_addrs == NULL || out_sizes == NULL) {
+    errno = EINVAL;
+    return -1;
+  }
+  base_u.cv = module_base;
+  base = (const unsigned char *)module_base;
+  if (base[0] != (unsigned char)'M' || base[1] != (unsigned char)'Z') {
+    return 0;
+  }
+  lfanew = awm_read_le32(base + 0x3CU);
+  if (lfanew < 0x40UL || lfanew > 0x1000UL) {
+    return 0;
+  }
+  pe = base + lfanew;
+  if (pe[0] != (unsigned char)'P' || pe[1] != (unsigned char)'E' ||
+      pe[2] != 0U || pe[3] != 0U) {
+    return 0;
+  }
+  num_secs = awm_read_le16(pe + 6U);
+  if (num_secs > 96U) {
+    num_secs = 96U;
+  }
+  opt_sz = awm_read_le16(pe + 20U);
+  sec_tab = pe + 24U + opt_sz;
+
+  for (i = 0U; i < num_secs && found < 8; ++i) {
+    const unsigned char *sec = sec_tab + (i * 40U);
+    unsigned long vsize = awm_read_le32(sec + 8U);
+    unsigned long vaddr = awm_read_le32(sec + 12U);
+    unsigned long rsize = awm_read_le32(sec + 16U);
+    unsigned long chars = awm_read_le32(sec + 36U);
+    int is_data_name = (memcmp(sec, ".data\0\0\0", 8U) == 0 ||
+                        memcmp(sec, ".bss\0\0\0\0", 8U) == 0);
+    size_t eff_sz = (size_t)(vsize != 0UL ? vsize : rsize);
+    if (is_data_name && ((chars & 0xC0000000UL) == 0xC0000000UL) &&
+        vaddr != 0UL && eff_sz != 0U) {
+      out_addrs[found] = (void *)(base_u.mut + vaddr);
+      out_sizes[found] = eff_sz;
+      found++;
+    }
+  }
+  return found;
+}
+
+/**
+ * @brief Captures registered memory regions and custom arenas into vfork slot
+ * frame_idx.
+ * @param[in] frame_idx Active vfork frame slot index (0..15).
+ * @return 0 on success, or -1 on invalid index or snapshot failure.
+ */
+int awm_vfork_snapshot_push(int frame_idx) {
+  awm_vfork_snap_slot_t *slot;
+  int i;
+  if (frame_idx < 0 || frame_idx >= 16) {
+    errno = EINVAL;
+    return -1;
+  }
+  awm_vfork_snapshot_pop(frame_idx, 0);
+  if (g_awm_vfork_region_count == 0 && g_awm_vfork_arena_count == 0) {
+    return 0;
+  }
+  slot = &g_awm_vfork_snaps[frame_idx];
+  memset(slot, 0, sizeof(*slot));
+  slot->active = 1;
+
+  for (i = 0; i < g_awm_vfork_region_count; ++i) {
+    void *copy = g_core_common_hooks.malloc_fn(g_awm_vfork_regions[i].size);
+    if (copy == NULL) {
+      awm_vfork_snapshot_pop(frame_idx, 0);
+      errno = ENOMEM;
+      return -1;
+    }
+    memcpy(copy, g_awm_vfork_regions[i].addr, g_awm_vfork_regions[i].size);
+    slot->region_addrs[i] = g_awm_vfork_regions[i].addr;
+    slot->region_sizes[i] = g_awm_vfork_regions[i].size;
+    slot->region_copies[i] = copy;
+    slot->num_regions = i + 1;
+  }
+
+  for (i = 0; i < g_awm_vfork_arena_count; ++i) {
+    void *asnap = NULL;
+    if (g_awm_vfork_arenas[i].save_fn(&asnap) != 0) {
+      awm_vfork_snapshot_pop(frame_idx, 0);
+      errno = ENOMEM;
+      return -1;
+    }
+    slot->arena_restores[i] = g_awm_vfork_arenas[i].restore_fn;
+    slot->arena_snaps[i] = asnap;
+    slot->num_arenas = i + 1;
+  }
+  return 0;
+}
+
+/**
+ * @brief Restores or discards captured memory regions and custom arenas for
+ * vfork slot frame_idx.
+ * @param[in] frame_idx Active vfork frame slot index (0..15).
+ * @param[in] do_restore Non-zero to restore memory contents, 0 to free only.
+ */
+void awm_vfork_snapshot_pop(int frame_idx, int do_restore) {
+  awm_vfork_snap_slot_t *slot;
+  int i;
+  if (frame_idx < 0 || frame_idx >= 16) {
+    return;
+  }
+  slot = &g_awm_vfork_snaps[frame_idx];
+  if (!slot->active) {
+    return;
+  }
+  for (i = slot->num_arenas - 1; i >= 0; --i) {
+    slot->arena_restores[i](slot->arena_snaps[i], do_restore);
+    slot->arena_restores[i] = NULL;
+    slot->arena_snaps[i] = NULL;
+  }
+  for (i = slot->num_regions - 1; i >= 0; --i) {
+    if (do_restore != 0) {
+      memcpy(slot->region_addrs[i], slot->region_copies[i],
+             slot->region_sizes[i]);
+    }
+    g_core_common_hooks.free_fn(slot->region_copies[i]);
+    slot->region_copies[i] = NULL;
+  }
+  slot->num_arenas = 0;
+  slot->num_regions = 0;
+  slot->active = 0;
+}
+
+/**
+ * @brief Function awm_locale_mentions_utf8.
+ * @param s Parameter s.
+ * @return Resulting status or value.
+ */
+static int awm_locale_mentions_utf8(const char *s) {
+  return (strstr(s, "UTF-8") != NULL || strstr(s, "utf-8") != NULL ||
+          strstr(s, "UTF8") != NULL || strstr(s, "utf8") != NULL)
+             ? 1
+             : 0;
+}
+
+/**
+ * @brief Function awm_default_setlocale_cb.
+ * @param category Parameter category.
+ * @param locale Parameter locale.
+ * @return Resulting status or value.
+ */
+static char *awm_default_setlocale_cb(int category, const char *locale) {
+  return (setlocale)(category, locale);
+}
+
+/**
+ * @brief Configures C locale with UCRT UTF-8 (*.UTF-8 -> .UTF-8) and POSIX -> C
+ * fallback resolution using explicit environment and callback parameters.
+ * @param[in] category Standard <locale.h> LC_* category constant.
+ * @param[in] locale Requested locale string, "" for environment, or NULL.
+ * @param[in] env_override Optional LC_ALL/LANG override string when locale=="".
+ * @param[in] setlocale_cb Underlying setlocale implementation (NULL uses CRT).
+ * @return Active locale name string, or NULL if unresolvable.
+ */
+char *posix_setlocale_with_env(int category, const char *locale,
+                               const char *env_override,
+                               char *(*setlocale_cb)(int, const char *)) {
+  char *(*cb)(int, const char *) =
+      (setlocale_cb != NULL) ? setlocale_cb : awm_default_setlocale_cb;
+  char *res;
+
+  if (locale == NULL) {
+    return cb(category, NULL);
+  }
+  if (strcmp(locale, "POSIX") == 0) {
+    return cb(category, "C");
+  }
+  if (locale[0] == '\0' && env_override != NULL && env_override[0] != '\0') {
+    if (strcmp(env_override, "POSIX") == 0) {
+      return cb(category, "C");
+    }
+    if (awm_locale_mentions_utf8(env_override)) {
+      res = cb(category, env_override);
+      if (res != NULL) {
+        return res;
+      }
+      res = cb(category, ".UTF-8");
+      if (res != NULL) {
+        return res;
+      }
+      return cb(category, "C");
+    }
+    res = cb(category, env_override);
+    if (res != NULL) {
+      return res;
+    }
+  }
+  res = cb(category, locale);
+  if (res != NULL) {
+    return res;
+  }
+  if (awm_locale_mentions_utf8(locale)) {
+    res = cb(category, ".UTF-8");
+    if (res != NULL) {
+      return res;
+    }
+    return cb(category, "C");
+  }
+  return NULL;
+}
+
+/**
+ * @brief Configures C locale with MSVC UCRT UTF-8 (*.UTF-8 -> .UTF-8) and
+ * POSIX -> C fallback resolution.
+ * @param[in] category Standard <locale.h> LC_* category constant.
+ * @param[in] locale Requested locale string, "" for environment, or NULL.
+ * @return Active locale name string, or NULL if unresolvable.
+ */
+char *posix_setlocale(int category, const char *locale) {
+  if (locale != NULL && locale[0] == '\0') {
+#if defined(_MSC_VER)
+    char *res;
+    char *ev = NULL;
+    size_t ev_len = 0U;
+    if (_dupenv_s(&ev, &ev_len, "LC_ALL") == 0 && ev != NULL && ev[0] != '\0') {
+      res = posix_setlocale_with_env(category, locale, ev, NULL);
+      free(ev);
+      return res;
+    }
+    free(ev);
+    ev = NULL;
+    if (_dupenv_s(&ev, &ev_len, "LANG") == 0 && ev != NULL && ev[0] != '\0') {
+      res = posix_setlocale_with_env(category, locale, ev, NULL);
+      free(ev);
+      return res;
+    }
+    free(ev);
+#else
+    const char *ev = getenv("LC_ALL");
+    if (ev == NULL || ev[0] == '\0') {
+      ev = getenv("LANG");
+    }
+    if (ev != NULL && ev[0] != '\0') {
+      return posix_setlocale_with_env(category, locale, ev, NULL);
+    }
+#endif
+  }
+  return posix_setlocale_with_env(category, locale, NULL, NULL);
+}
+
+/**
+ * @brief Zero-size-safe malloc wrapper clamping 0-byte requests to 1 byte.
+ * @param[in] size Requested byte count.
+ * @return Allocated memory block, or NULL on allocation failure.
+ */
+void *posix_watcom_malloc(size_t size) {
+  return g_core_common_hooks.malloc_fn(size != 0U ? size : 1U);
+}
+
+/**
+ * @brief Zero-size-safe calloc wrapper clamping 0-element/size requests to 1.
+ * @param[in] nmemb Requested element count.
+ * @param[in] size Requested element byte size.
+ * @return Zero-initialized memory block, or NULL on allocation failure.
+ */
+void *posix_watcom_calloc(size_t nmemb, size_t size) {
+  size_t eff_n = (nmemb != 0U && size != 0U) ? nmemb : 1U;
+  size_t eff_s = (nmemb != 0U && size != 0U) ? size : 1U;
+  size_t total = eff_n * eff_s;
+  void *p = g_core_common_hooks.malloc_fn(total);
+  if (p != NULL) {
+    memset(p, 0, total);
+  }
+  return p;
+}
+
+/**
+ * @brief Zero-size-safe realloc wrapper clamping 0-byte requests to 1 byte.
+ * @param[in] ptr Existing allocation pointer, or NULL.
+ * @param[in] size Requested new byte count.
+ * @return Reallocated memory block, or NULL on allocation failure.
+ */
+void *posix_watcom_realloc(void *ptr, size_t size) {
+  size_t eff = (size != 0U) ? size : 1U;
+  if (ptr == NULL) {
+    return g_core_common_hooks.malloc_fn(eff);
+  }
+  return realloc(ptr, eff);
+}
+
+/**
+ * @brief Sets binary/text translation mode on fd, safely handling MS-DOS < 2.0
+ * standard FCB streams without unsupported DOS 2+ handle syscalls.
+ * @param[in] fd File descriptor.
+ * @param[in] mode Translation mode (e.g. O_BINARY or O_TEXT).
+ * @return Previous translation mode or 0 on success, -1 on invalid fd.
+ */
+int posix_setmode(int fd, int mode) {
+  if (fd < 0) {
+    errno = EBADF;
+    return -1;
+  }
+#if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
+  {
+    int eff_mode = (mode == 0) ? O_BINARY : mode;
+    int rc = (_osmajor >= 2 || fd >= 5) ? setmode(fd, eff_mode) : 0;
+    if (fd == 0 || fd == stdin->_handle) {
+      if ((eff_mode & O_BINARY) != 0) {
+        stdin->_flag |= _BINARY;
+      } else {
+        stdin->_flag &= ~_BINARY;
+      }
+      return 0;
+    }
+    if (fd == 1 || fd == stdout->_handle) {
+      if ((eff_mode & O_BINARY) != 0) {
+        stdout->_flag |= _BINARY;
+      } else {
+        stdout->_flag &= ~_BINARY;
+      }
+      return 0;
+    }
+    return rc;
+  }
+#elif defined(_WIN32) && !defined(__CYGWIN__)
+  return _setmode(fd, (mode == 0) ? _O_BINARY : mode);
+#else
+  (void)mode;
+  return 0;
+#endif
+}
+
+/**
+ * @brief Claims a pending MS-DOS 1.25 FCB FILE stream opened by posix_mkostemp
+ * when fdopen is subsequently invoked on its descriptor.
+ * @param[in] fd File descriptor returned by posix_mkostemp.
+ * @param[in] mode Requested stdio mode string ("w", "wb", etc.).
+ * @return Claimed FILE stream pointer, or NULL if no matching stream is cached.
+ */
+FILE *posix_claim_dos125_mkstemp_fp(int fd, const char *mode) {
+  if (fd < 0 || g_awm_dos125_mkstemp_fp == NULL ||
+      fd != g_awm_dos125_mkstemp_fd) {
+    (void)mode;
+    return NULL;
+  }
+  {
+    FILE *fp = g_awm_dos125_mkstemp_fp;
+    g_awm_dos125_mkstemp_fp = NULL;
+    g_awm_dos125_mkstemp_fd = -1;
+#if defined(__WATCOMC__)
+    if (mode != NULL && strchr(mode, 'b') == NULL) {
+      fp->_flag &= ~_BINARY;
+    } else {
+      fp->_flag |= _BINARY;
+    }
+#else
+    (void)mode;
+#endif
+    return fp;
+  }
 }

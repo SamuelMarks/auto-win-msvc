@@ -1,3 +1,7 @@
+/**
+ * @file posix-arpa-inet.c
+ * @brief Portability implementation for posix-arpa-inet.c (posix-arpa).
+ */
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
     defined(__WATCOMC__) || defined(__DOS__) || defined(__MSDOS__)
 /* clang-format off */
@@ -221,7 +225,9 @@ const char *posix_inet_ntop(int af, const void *src, char *dst, size_t size) {
 }
 #endif
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_arpa_inet. */
 typedef int make_iso_compilers_happy_tu_posix_arpa_inet;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_1. */
 typedef int make_iso_compilers_happy_mega_batch3_1;

@@ -19,13 +19,20 @@
 #endif
 /* clang-format on */
 
+/**
+ * @brief Function default_libproc_malloc.
+ * @param sz Parameter sz.
+ * @return Resulting status or value.
+ */
 static void *default_libproc_malloc(size_t sz) { return malloc(sz); }
+/** @brief Variable g_libproc_malloc. */
 static void *(*g_libproc_malloc)(size_t) = default_libproc_malloc;
 
 #if !defined(_WIN32) && !defined(_WIN64)
 static void *default_libproc_calloc(size_t n, size_t sz) {
   return calloc(n, sz);
 }
+/** @brief Variable g_libproc_calloc. */
 static void *(*g_libproc_calloc)(size_t, size_t) = default_libproc_calloc;
 #endif
 
@@ -317,9 +324,13 @@ void posix_libproc_reset_hooks(void) {
 #endif
 }
 
+/** @brief Type generic_proc_cursor. */
 struct generic_proc_cursor {
+  /** @brief Field entries. */
   struct posix_proc_entry *entries;
+  /** @brief Field count. */
   size_t count;
+  /** @brief Field index. */
   size_t index;
 };
 
@@ -442,7 +453,9 @@ auto_win_msvc_error_t posix_libproc_get_info(int *out_available) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_libproc. */
 typedef int make_iso_compilers_happy_tu_posix_libproc;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_6. */
 typedef int make_iso_compilers_happy_mega_batch3_6;

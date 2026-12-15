@@ -16,19 +16,41 @@ extern "C" {
 
 /** @brief Link-level socket address structure. */
 struct sockaddr_dl {
+  /** @brief Field sdl_len. */
   unsigned char sdl_len;
+  /** @brief Field sdl_family. */
   unsigned char sdl_family;
+  /** @brief Field sdl_index. */
   unsigned short sdl_index;
+  /** @brief Field sdl_type. */
   unsigned char sdl_type;
+  /** @brief Field sdl_nlen. */
   unsigned char sdl_nlen;
+  /** @brief Field sdl_alen. */
   unsigned char sdl_alen;
+  /** @brief Field sdl_slen. */
   unsigned char sdl_slen;
+  /** @brief Field sdl_data. */
   char sdl_data[46];
 };
 
+/**
+ * @brief Macro LLADDR.
+ * @param s Macro parameter s.
+ */
 #define LLADDR(s) ((caddr_t)((s)->sdl_data + (s)->sdl_nlen))
 
+/**
+ * @brief Function link_addr.
+ * @param addr Parameter addr.
+ * @param sdl Parameter sdl.
+ */
 void link_addr(const char *addr, struct sockaddr_dl *sdl);
+/**
+ * @brief Function link_ntoa.
+ * @param sdl Parameter sdl.
+ * @return Resulting status or value.
+ */
 char *link_ntoa(const struct sockaddr_dl *sdl);
 
 #ifdef __cplusplus

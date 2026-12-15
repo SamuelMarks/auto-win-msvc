@@ -101,27 +101,35 @@ extern "C" {
 #else /* POSIX fallback defaults when omitted by host <paths.h> */
 
 #ifndef _PATH_VARTMP
+/** @brief Macro _PATH_VARTMP. */
 #define _PATH_VARTMP "/var/tmp/"
 #endif
 #ifndef _PATH_CSHELL
+/** @brief Macro _PATH_CSHELL. */
 #define _PATH_CSHELL "/bin/csh"
 #endif
 #ifndef _PATH_DEV
+/** @brief Macro _PATH_DEV. */
 #define _PATH_DEV "/dev/"
 #endif
 #ifndef _PATH_VI
+/** @brief Macro _PATH_VI. */
 #define _PATH_VI "/usr/bin/vi"
 #endif
 #ifndef _PATH_MAILDIR
+/** @brief Macro _PATH_MAILDIR. */
 #define _PATH_MAILDIR "/var/mail"
 #endif
 #ifndef _PATH_PAGER
+/** @brief Macro _PATH_PAGER. */
 #define _PATH_PAGER "/usr/bin/more"
 #endif
 #ifndef _PATH_LOCALE
+/** @brief Macro _PATH_LOCALE. */
 #define _PATH_LOCALE "/usr/share/locale"
 #endif
 #ifndef _PATH_WORDS
+/** @brief Macro _PATH_WORDS. */
 #define _PATH_WORDS "/usr/share/dict/words"
 #endif
 

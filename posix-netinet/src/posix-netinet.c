@@ -37,7 +37,9 @@ auto_win_msvc_error_t posix_netinet_is_ipv4_loopback(unsigned long addr,
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_netinet. */
 typedef int make_iso_compilers_happy_tu_posix_netinet;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_9. */
 typedef int make_iso_compilers_happy_mega_batch3_9;

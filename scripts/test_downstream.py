@@ -58,7 +58,14 @@ def main() -> None:
     current_awm_dir = os.getcwd()
 
     ignore_pats = shutil.ignore_patterns(
-        ".git", "build*", "__pycache__", "valkey_src", "Testing", ".vs", "out"
+        ".git",
+        "build*",
+        "__pycache__",
+        "valkey_src",
+        "rewritten_src",
+        "Testing",
+        ".vs",
+        "out",
     )
 
     dummy_bin_dir = os.path.join(tempfile.gettempdir(), "dummy_bin")

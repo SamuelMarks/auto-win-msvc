@@ -14,12 +14,15 @@
     !defined(__WATCOMC__)
 #if !defined(_SYS_CDEFS_H_) && !defined(_FEATURES_H)
 #ifndef _DEFAULT_SOURCE
+/** @brief Macro _DEFAULT_SOURCE. */
 #define _DEFAULT_SOURCE 1
 #endif
 #ifndef _BSD_SOURCE
+/** @brief Macro _BSD_SOURCE. */
 #define _BSD_SOURCE 1
 #endif
 #ifndef _DARWIN_C_SOURCE
+/** @brief Macro _DARWIN_C_SOURCE. */
 #define _DARWIN_C_SOURCE 1
 #endif
 #endif

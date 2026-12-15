@@ -167,12 +167,15 @@ int posix_getrlimit(int resource, struct rlimit *rlp);
 int posix_setrlimit(int resource, const struct rlimit *rlp);
 
 #ifndef getrusage
+/** @brief Macro getrusage. */
 #define getrusage posix_getrusage
 #endif
 #ifndef getrlimit
+/** @brief Macro getrlimit. */
 #define getrlimit posix_getrlimit
 #endif
 #ifndef setrlimit
+/** @brief Macro setrlimit. */
 #define setrlimit posix_setrlimit
 #endif
 

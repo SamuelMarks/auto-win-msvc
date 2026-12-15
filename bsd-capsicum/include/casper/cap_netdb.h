@@ -15,7 +15,12 @@
 extern "C" {
 #endif
 
-/** @brief Look up protocol entry by name via Casper netdb channel. */
+/**
+ * @brief Look up protocol entry by name via Casper netdb channel.
+ * @param chan Parameter chan.
+ * @param name Parameter name.
+ * @return Resulting status or value.
+ */
 static __inline struct protoent *cap_getprotobyname(cap_channel_t *chan,
                                                     const char *name) {
   (void)chan;

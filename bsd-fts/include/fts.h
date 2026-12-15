@@ -21,86 +21,151 @@ extern "C" {
 #endif
 
 /* fts_open options */
-#define FTS_COMFOLLOW 0x0001  /* follow command line symlinks */
-#define FTS_LOGICAL 0x0002    /* logical walk */
-#define FTS_NOCHDIR 0x0004    /* don't change directories */
-#define FTS_NOSTAT 0x0008     /* don't get stat info */
-#define FTS_PHYSICAL 0x0010   /* physical walk */
-#define FTS_SEEDOT 0x0020     /* return dot and dot-dot */
-#define FTS_XDEV 0x0040       /* don't cross devices */
-#define FTS_WHITEOUT 0x0080   /* return whiteout information */
+/** @brief Macro FTS_COMFOLLOW. */
+#define FTS_COMFOLLOW 0x0001 /* follow command line symlinks */
+/** @brief Macro FTS_LOGICAL. */
+#define FTS_LOGICAL 0x0002 /* logical walk */
+/** @brief Macro FTS_NOCHDIR. */
+#define FTS_NOCHDIR 0x0004 /* don't change directories */
+/** @brief Macro FTS_NOSTAT. */
+#define FTS_NOSTAT 0x0008 /* don't get stat info */
+/** @brief Macro FTS_PHYSICAL. */
+#define FTS_PHYSICAL 0x0010 /* physical walk */
+/** @brief Macro FTS_SEEDOT. */
+#define FTS_SEEDOT 0x0020 /* return dot and dot-dot */
+/** @brief Macro FTS_XDEV. */
+#define FTS_XDEV 0x0040 /* don't cross devices */
+/** @brief Macro FTS_WHITEOUT. */
+#define FTS_WHITEOUT 0x0080 /* return whiteout information */
+/** @brief Macro FTS_OPTIONMASK. */
 #define FTS_OPTIONMASK 0x00ff /* valid user option mask */
-#define FTS_NAMEONLY 0x0100   /* (private) child names only */
-#define FTS_STOP 0x0200       /* (private) unrecoverable error */
+/** @brief Macro FTS_NAMEONLY. */
+#define FTS_NAMEONLY 0x0100 /* (private) child names only */
+/** @brief Macro FTS_STOP. */
+#define FTS_STOP 0x0200 /* (private) unrecoverable error */
 
 /* FTSENT fts_info values */
-#define FTS_D 1       /* preorder directory */
-#define FTS_DC 2      /* directory that causes cycles */
+/** @brief Macro FTS_D. */
+#define FTS_D 1 /* preorder directory */
+/** @brief Macro FTS_DC. */
+#define FTS_DC 2 /* directory that causes cycles */
+/** @brief Macro FTS_DEFAULT. */
 #define FTS_DEFAULT 3 /* none of the above */
-#define FTS_DNR 4     /* unreadable directory */
-#define FTS_DOT 5     /* dot or dot-dot */
-#define FTS_DP 6      /* postorder directory */
-#define FTS_ERR 7     /* error; errno is set */
-#define FTS_F 8       /* regular file */
-#define FTS_INIT 9    /* initialized only */
-#define FTS_NS 10     /* stat(2) failed */
-#define FTS_NSOK 11   /* no stat(2) requested */
-#define FTS_SL 12     /* symbolic link */
+/** @brief Macro FTS_DNR. */
+#define FTS_DNR 4 /* unreadable directory */
+/** @brief Macro FTS_DOT. */
+#define FTS_DOT 5 /* dot or dot-dot */
+/** @brief Macro FTS_DP. */
+#define FTS_DP 6 /* postorder directory */
+/** @brief Macro FTS_ERR. */
+#define FTS_ERR 7 /* error; errno is set */
+/** @brief Macro FTS_F. */
+#define FTS_F 8 /* regular file */
+/** @brief Macro FTS_INIT. */
+#define FTS_INIT 9 /* initialized only */
+/** @brief Macro FTS_NS. */
+#define FTS_NS 10 /* stat(2) failed */
+/** @brief Macro FTS_NSOK. */
+#define FTS_NSOK 11 /* no stat(2) requested */
+/** @brief Macro FTS_SL. */
+#define FTS_SL 12 /* symbolic link */
+/** @brief Macro FTS_SLNONE. */
 #define FTS_SLNONE 13 /* symbolic link without target */
-#define FTS_W 14      /* whiteout object */
+/** @brief Macro FTS_W. */
+#define FTS_W 14 /* whiteout object */
 
 /* fts_set instructions */
-#define FTS_AGAIN 1   /* read node again */
-#define FTS_FOLLOW 2  /* follow symbolic link */
+/** @brief Macro FTS_AGAIN. */
+#define FTS_AGAIN 1 /* read node again */
+/** @brief Macro FTS_FOLLOW. */
+#define FTS_FOLLOW 2 /* follow symbolic link */
+/** @brief Macro FTS_NOINSTR. */
 #define FTS_NOINSTR 3 /* no instructions */
-#define FTS_SKIP 4    /* discard node */
+/** @brief Macro FTS_SKIP. */
+#define FTS_SKIP 4 /* discard node */
 
+/** @brief Macro FTS_ROOTPARENTLEVEL. */
 #define FTS_ROOTPARENTLEVEL -1
+/** @brief Macro FTS_ROOTLEVEL. */
 #define FTS_ROOTLEVEL 0
 
 struct _ftsent;
 
 /** @brief File hierarchy traversal stream state. */
 typedef struct {
-  struct _ftsent *fts_cur;    /* current node */
-  struct _ftsent *fts_child;  /* linked list of children */
+  /** @brief Field fts_cur. */
+  struct _ftsent *fts_cur; /* current node */
+  /** @brief Field fts_child. */
+  struct _ftsent *fts_child; /* linked list of children */
+  /** @brief Field fts_array. */
   struct _ftsent **fts_array; /* sort array */
-  dev_t fts_dev;              /* starting device # */
-  char *fts_path;             /* path for this descent */
-  int fts_rfd;                /* fd for root */
-  size_t fts_pathlen;         /* sizeof(path) */
-  size_t fts_nitems;          /* elements in the sort array */
+  /** @brief Field fts_dev. */
+  dev_t fts_dev; /* starting device # */
+  /** @brief Field fts_path. */
+  char *fts_path; /* path for this descent */
+  /** @brief Field fts_rfd. */
+  int fts_rfd; /* fd for root */
+  /** @brief Field fts_pathlen. */
+  size_t fts_pathlen; /* sizeof(path) */
+  /** @brief Field fts_nitems. */
+  size_t fts_nitems; /* elements in the sort array */
+  /** @brief Field fts_compar. */
   int (*fts_compar)(const struct _ftsent *const *,
                     const struct _ftsent *const *); /* compare fn */
-  int fts_options;                                  /* fts_open options */
+  /** @brief Field fts_options. */
+  int fts_options; /* fts_open options */
+  /** @brief Field fts_clientptr. */
   void *fts_clientptr; /*的数据 pointer for application */
 } FTS;
 
 /** @brief Entry representing a single file or directory in FTS traversal. */
 typedef struct _ftsent {
-  struct _ftsent *fts_cycle;  /* cycle node */
+  /** @brief Field fts_cycle. */
+  struct _ftsent *fts_cycle; /* cycle node */
+  /** @brief Field fts_parent. */
   struct _ftsent *fts_parent; /* parent directory */
-  struct _ftsent *fts_link;   /* next file in directory */
-  int64_t fts_number;         /* local numeric value */
-  void *fts_pointer;          /* local address value */
-  char *fts_accpath;          /* access path */
-  char *fts_path;             /* root path */
-  int fts_errno;              /* errno for this node */
-  int fts_symfd;              /* fd for symlink */
-  size_t fts_pathlen;         /* strlen(fts_path) */
-  size_t fts_namelen;         /* strlen(fts_name) */
-  ino_t fts_ino;              /* inode */
-  dev_t fts_dev;              /* device */
-  nlink_t fts_nlink;          /* link count */
-  long fts_level;             /* depth (-1 to N) */
-  unsigned short fts_info;    /* user status for FTSENT structure */
-  unsigned short fts_flags;   /* private flags for FTSENT structure */
-  unsigned short fts_instr;   /* fts_set() instructions */
-  struct stat *fts_statp;     /* stat(2) information */
-  char *fts_name;             /* file name */
-  FTS *fts_fts;               /* backpointer to FTS */
-  struct stat fts_statbuf;    /* inline stat storage */
-  char fts_namebuf[260];      /* inline name storage */
+  /** @brief Field fts_link. */
+  struct _ftsent *fts_link; /* next file in directory */
+  /** @brief Field fts_number. */
+  int64_t fts_number; /* local numeric value */
+  /** @brief Field fts_pointer. */
+  void *fts_pointer; /* local address value */
+  /** @brief Field fts_accpath. */
+  char *fts_accpath; /* access path */
+  /** @brief Field fts_path. */
+  char *fts_path; /* root path */
+  /** @brief Field fts_errno. */
+  int fts_errno; /* errno for this node */
+  /** @brief Field fts_symfd. */
+  int fts_symfd; /* fd for symlink */
+  /** @brief Field fts_pathlen. */
+  size_t fts_pathlen; /* strlen(fts_path) */
+  /** @brief Field fts_namelen. */
+  size_t fts_namelen; /* strlen(fts_name) */
+  /** @brief Field fts_ino. */
+  ino_t fts_ino; /* inode */
+  /** @brief Field fts_dev. */
+  dev_t fts_dev; /* device */
+  /** @brief Field fts_nlink. */
+  nlink_t fts_nlink; /* link count */
+  /** @brief Field fts_level. */
+  long fts_level; /* depth (-1 to N) */
+  /** @brief Field fts_info. */
+  unsigned short fts_info; /* user status for FTSENT structure */
+  /** @brief Field fts_flags. */
+  unsigned short fts_flags; /* private flags for FTSENT structure */
+  /** @brief Field fts_instr. */
+  unsigned short fts_instr; /* fts_set() instructions */
+  /** @brief Field fts_statp. */
+  struct stat *fts_statp; /* stat(2) information */
+  /** @brief Field fts_name. */
+  char *fts_name; /* file name */
+  /** @brief Field fts_fts. */
+  FTS *fts_fts; /* backpointer to FTS */
+  /** @brief Field fts_statbuf. */
+  struct stat fts_statbuf; /* inline stat storage */
+  /** @brief Field fts_namebuf. */
+  char fts_namebuf[260]; /* inline name storage */
 } FTSENT;
 
 /**

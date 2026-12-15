@@ -21,16 +21,41 @@ extern "C" {
 #endif
 
 #if !defined(__APPLE__) && !defined(_RPC_NETDB_H)
+/** @brief Type rpcent. */
 struct rpcent {
+  /** @brief Field r_name. */
   char *r_name;
+  /** @brief Field r_aliases. */
   char **r_aliases;
+  /** @brief Field r_number. */
   int r_number;
 };
 
+/**
+ * @brief Function getrpcbyname.
+ * @param rpc_name Parameter rpc_name.
+ * @return Resulting status or value.
+ */
 struct rpcent *getrpcbyname(const char *rpc_name);
+/**
+ * @brief Function getrpcbynumber.
+ * @param number Parameter number.
+ * @return Resulting status or value.
+ */
 struct rpcent *getrpcbynumber(int number);
+/**
+ * @brief Function getrpcent.
+ * @return Resulting status or value.
+ */
 struct rpcent *getrpcent(void);
+/**
+ * @brief Function setrpcent.
+ * @param stayopen Parameter stayopen.
+ */
 void setrpcent(int stayopen);
+/**
+ * @brief Function endrpcent.
+ */
 void endrpcent(void);
 #endif
 

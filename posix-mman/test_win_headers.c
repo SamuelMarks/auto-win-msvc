@@ -6,4 +6,4 @@
 #include <minwindef.h>
 /* clang-format on */
 
-int main() { return 0; }
+int main(void) { return 0; }

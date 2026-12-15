@@ -1,6 +1,7 @@
 #ifndef POSIX_GLOB_FNMATCH_H
 #if defined(__GNUC__)
 #endif
+/** @brief Macro POSIX_GLOB_FNMATCH_H. */
 #define POSIX_GLOB_FNMATCH_H
 
 /**
@@ -28,12 +29,15 @@ extern "C" {
 #endif
 
 #ifndef FNM_LEADING_DIR
+/** @brief Macro FNM_LEADING_DIR. */
 #define FNM_LEADING_DIR 0x08
 #endif
 #ifndef FNM_CASEFOLD
+/** @brief Macro FNM_CASEFOLD. */
 #define FNM_CASEFOLD 0x10
 #endif
 #ifndef FNM_IGNORECASE
+/** @brief Macro FNM_IGNORECASE. */
 #define FNM_IGNORECASE FNM_CASEFOLD
 #endif
 

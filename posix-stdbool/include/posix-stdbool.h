@@ -16,6 +16,7 @@ extern "C" {
 #endif
 
 #ifndef _STDBOOL
+/** @brief Macro _STDBOOL. */
 #define _STDBOOL
 
 /** @brief Macro defining whether bool, true, and false are defined. */
@@ -31,6 +32,7 @@ extern "C" {
     ((defined(__GNUC__) || defined(__clang__)) && !defined(__STRICT_ANSI__))
 #define bool _Bool
 #else
+/** @brief Macro bool. */
 #define bool unsigned char
 #endif
 

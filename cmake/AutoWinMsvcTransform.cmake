@@ -1,11 +1,169 @@
-# AutoWinMsvcTransform.cmake - Automated AST/CST Source Transformation via cdd-c
-#
-# Provides auto_win_msvc_transform_sources() to lower C99/C11/C23/GNU/BSD C
-# constructs into MSVC- and OpenWatcom-compatible C out-of-tree at configure
-# and build time using host-built cdd-c-transform, without modifying upstream
-# source checkouts or applying .patch files.
+#[=======================================================================[.rst:
+AutoWinMsvcTransform
+--------------------
 
-set(_AWM_TRANSFORM_MODULE_DIR "${CMAKE_CURRENT_LIST_DIR}")
+Automated out-of-tree Concrete Syntax Tree (CST) C source and template
+transformation module powered by host-built ``cdd-c-transform``
+(``https://github.com/SamuelMarks/cdd-c``, ``GIT_TAG master``).
+
+Lowers C99, C11, C23, GNU, BSD, Autoconf ``config_h.in``, Gnulib ``.in.h``,
+and Glibc ``.gl.h`` constructs into strict MSVC-, OpenWatcom-, Clang-, and
+GCC-compatible C out-of-tree at configure and build time without mutating
+upstream source checkouts, applying ``.patch``/``.diff`` files, or running
+CMake ``string(REPLACE)`` / ``string(REGEX REPLACE)`` rewrites.
+
+Public Commands
+^^^^^^^^^^^^^^^
+
+.. command:: auto_win_msvc_transform_sources
+
+  Transforms C translation units (and optionally reachable project headers)
+  out-of-tree via ``cdd-c-transform``::
+
+    auto_win_msvc_transform_sources(
+        SOURCES <src1.c> [<src2.c> ...]
+        [OUTPUT_DIR <dir>]
+        [OUTPUT_VAR <var>]
+        [SOURCE_ROOT <dir> | ROOT_DIR <dir>]
+        [INCLUDE_DIRS <inc1> ...]
+        [TRANSFORM_HEADERS]
+        [RENAME_MAIN <new_main_fn>]
+        [NORMALIZE_MAIN]
+        [MULTICALL_PREFIX <prefix>]
+        [MULTICALL_RENAME_STATICS]
+        [REWRITE_ESCAPED_INCLUDES]
+        [DLL_EXPORT_MACRO <macro>]
+        [DLL_EXPORTS_GUARD <guard_macro>]
+        [DLL_STATIC_GUARD <static_macro>]
+        [DLL_DATA_SYMBOLS <sym1> [<sym2> ...]]
+        [TARGET_PROFILE <modern|legacy|watcom|iso-c11|iso-c99|iso-c89>]
+        [TARGET_NAME <custom_target>]
+        [EXTRA_ARGS <arg1> ...]
+    )
+
+.. command:: auto_win_msvc_transform_applet_script_mode
+
+  Transforms one or more applet C translation units in either CMake configure
+  mode or ``cmake -P`` script mode, normalizing ``main`` signatures and
+  isolating external/static symbols for multicall binaries::
+
+    auto_win_msvc_transform_applet_script_mode(
+        [INPUT <in.c> OUTPUT <out.c>]
+        [SOURCES <src1.c> ... OUT_DIR <dir> [ROOT_DIR <dir>]]
+        [APPLET_ID <applet_ident>]
+        [RENAME_MAIN <fn_name>]
+        [NORMALIZE_MAIN]
+        [MULTICALL_PREFIX <prefix>]
+        [MULTICALL_RENAME_STATICS]
+        [TRANSFORM_LOCAL_INCLUDES]
+        [REWRITE_ESCAPED_INCLUDES]
+        [WITH_AUTO_WIN_MSVC]
+        [TARGET_PROFILE <profile>]
+        [CDD_EXECUTABLE <path>]
+        [INCLUDE_DIRS <inc1> ...]
+        [EXTRA_ARGS <arg1> ...]
+    )
+
+.. command:: auto_win_msvc_generate_autoconf_header
+
+  Instantiates an Autoconf ``config_h.in`` template into ``config.h`` via
+  ``cdd-c-transform --autoconf-config-h`` (``CDD_PASS_GNULIB``)::
+
+    auto_win_msvc_generate_autoconf_header(
+        TEMPLATE <config_h.in> | INPUT <config_h.in>
+        OUTPUT <config.h>
+        [CONFIG_GUARD <macro> | GUARD_NAME <macro>]
+        [EXTRACT_AC_INIT <configure.ac>]
+        [TARBALL_VERSION <.tarball-version>]
+        [DEFINES <KEY[=VAL]> ...]
+        [UNDEFS <KEY> ...]
+        [PREPEND_INCLUDES <hdr> ...]
+        [APPEND_INCLUDES <hdr> ...]
+        [INCLUDE_DIRS <inc1> ...]
+        [WITH_AUTO_WIN_MSVC]
+        [TARGET_PROFILE <profile>]
+        [CDD_EXECUTABLE <path>]
+        [EXTRA_ARGS <arg1> ...]
+    )
+
+.. command:: auto_win_msvc_instantiate_gnulib_headers
+
+  Instantiates Gnulib ``.in.h`` and Glibc ``.gl.h`` header templates via
+  ``cdd-c-transform`` ``CDD_PASS_GNULIB``::
+
+    auto_win_msvc_instantiate_gnulib_headers(
+        [TEMPLATE <foo.in.h> | INPUT <foo.in.h>]
+        [OUTPUT <foo.h>]
+        [TEMPLATES <in1[:out1]> ...]
+        [OUT_DIR <dir>]
+        [ROOT_DIR <dir>]
+        [SNIPPET_DIR <dir> | GNULIB_SNIPPET_DIR <dir>]
+        [SUBSTS <VAR=VAL> ...]
+        [SUBST_FILE <file>]
+        [GNULIB_DEFAULT_ZERO]
+        [GLIBC_TO_GNULIB]
+        [DEFINES <KEY[=VAL]> ...]
+        [UNDEFS <KEY> ...]
+        [PREPEND_INCLUDES <hdr> ...]
+        [APPEND_INCLUDES <hdr> ...]
+        [INCLUDE_DIRS <inc1> ...]
+        [WITH_AUTO_WIN_MSVC]
+        [TARGET_PROFILE <profile>]
+        [CDD_EXECUTABLE <path>]
+        [EXTRA_ARGS <arg1> ...]
+    )
+
+Internal Helpers
+^^^^^^^^^^^^^^^^
+
+.. command:: _auto_win_msvc_try_cdd_c_transform
+
+  Probes whether a candidate ``cdd-c-transform`` executable exists and exits 0
+  on ``--help``.
+
+.. command:: _auto_win_msvc_find_local_cdd_c_source
+
+  Locates an explicitly configured or pre-fetched ``cdd-c`` source checkout.
+
+.. command:: _auto_win_msvc_is_bootstrapped_cdd_stale
+
+  Checks whether a bootstrapped ``_awm_host_cdd_c/build`` binary is older than
+  its ``cdd-c`` source tree.
+
+.. command:: _auto_win_msvc_resolve_cdd_c_transform
+
+  Resolves or host-bootstraps ``cdd-c-transform`` (fetching ``SamuelMarks/cdd-c``
+  at ``GIT_TAG master`` via ``FetchContent_MakeAvailable`` when no explicit
+  checkout is configured).
+
+.. command:: _auto_win_msvc_cdd_supports_flag
+
+  Probes ``cdd-c-transform transform --help`` for support of a CLI option or
+  target profile token.
+
+.. command:: _auto_win_msvc_select_target_flag
+
+  Computes the ``--target-msvc=<profile>`` flag for the active target toolchain
+  (defaulting C11-capable non-MSVC GCC/Clang hosts to ``--target-msvc=iso-c11``
+  when supported by the active ``cdd-c-transform`` binary, falling back to
+  ``--target-msvc=iso-c99``).
+
+.. command:: _auto_win_msvc_write_fallback_cdd_int128
+
+  Writes a self-contained C89 ``cdd_int128.h`` companion header when staging
+  128-bit integer support without a local ``cdd-c/include`` tree.
+
+.. command:: _auto_win_msvc_stage_cdd_int128
+
+  Stages ``cdd_int128.h`` and its companion headers into an output directory
+  whenever transformed sources reference ``cdd_int128.h``.
+#]=======================================================================]
+
+if(NOT CMAKE_SCRIPT_MODE_FILE)
+    set(_AWM_TRANSFORM_MODULE_DIR "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "Directory containing AutoWinMsvcTransform.cmake" FORCE)
+else()
+    set(_AWM_TRANSFORM_MODULE_DIR "${CMAKE_CURRENT_LIST_DIR}")
+endif()
 
 function(_auto_win_msvc_try_cdd_c_transform _cand _out_ok)
     set(${_out_ok} FALSE PARENT_SCOPE)
@@ -24,7 +182,6 @@ endfunction()
 
 function(_auto_win_msvc_find_local_cdd_c_source _out_src)
     set(${_out_src} "" PARENT_SCOPE)
-    get_filename_component(_awm_root "${_AWM_TRANSFORM_MODULE_DIR}/.." REALPATH)
     set(_src_candidates "")
     if(DEFINED CDD_C_SOURCE_DIR AND NOT "${CDD_C_SOURCE_DIR}" STREQUAL "")
         list(APPEND _src_candidates "${CDD_C_SOURCE_DIR}")
@@ -32,11 +189,16 @@ function(_auto_win_msvc_find_local_cdd_c_source _out_src)
     if(DEFINED ENV{CDD_C_SOURCE_DIR} AND NOT "$ENV{CDD_C_SOURCE_DIR}" STREQUAL "")
         list(APPEND _src_candidates "$ENV{CDD_C_SOURCE_DIR}")
     endif()
+    if(DEFINED FETCHCONTENT_SOURCE_DIR_CDD_C AND NOT "${FETCHCONTENT_SOURCE_DIR_CDD_C}" STREQUAL "")
+        list(APPEND _src_candidates "${FETCHCONTENT_SOURCE_DIR_CDD_C}")
+    endif()
+    if(DEFINED FETCHCONTENT_SOURCE_DIR_CDD-C AND NOT "${FETCHCONTENT_SOURCE_DIR_CDD-C}" STREQUAL "")
+        list(APPEND _src_candidates "${FETCHCONTENT_SOURCE_DIR_CDD-C}")
+    endif()
+    if(DEFINED FETCHCONTENT_SOURCE_DIR_AWM_HOST_CDD_C AND NOT "${FETCHCONTENT_SOURCE_DIR_AWM_HOST_CDD_C}" STREQUAL "")
+        list(APPEND _src_candidates "${FETCHCONTENT_SOURCE_DIR_AWM_HOST_CDD_C}")
+    endif()
     list(APPEND _src_candidates
-        "${_awm_root}/../cdd-openapi-test-harness/cdd-c"
-        "${_awm_root}/../cdd-c"
-        "${CMAKE_SOURCE_DIR}/../cdd-openapi-test-harness/cdd-c"
-        "${CMAKE_SOURCE_DIR}/../cdd-c"
         "${CMAKE_BINARY_DIR}/_awm_host_cdd_c/src"
     )
     foreach(_sc IN LISTS _src_candidates)
@@ -79,9 +241,14 @@ function(_auto_win_msvc_is_bootstrapped_cdd_stale _bin_path _cdd_src _out_stale)
 endfunction()
 
 function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
-    get_filename_component(_awm_root "${_AWM_TRANSFORM_MODULE_DIR}/.." REALPATH)
     _auto_win_msvc_find_local_cdd_c_source(_cdd_src)
     set(_force_rebuild_host_cdd FALSE)
+
+    if("${CMAKE_BINARY_DIR}" STREQUAL "")
+        set(_eff_bin_dir "${CMAKE_CURRENT_BINARY_DIR}")
+    else()
+        set(_eff_bin_dir "${CMAKE_BINARY_DIR}")
+    endif()
 
     if(DEFINED CDD_C_TRANSFORM_EXECUTABLE AND NOT "${CDD_C_TRANSFORM_EXECUTABLE}" STREQUAL "")
         _auto_win_msvc_is_bootstrapped_cdd_stale("${CDD_C_TRANSFORM_EXECUTABLE}" "${_cdd_src}" _cached_stale)
@@ -104,7 +271,9 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
         else()
             _auto_win_msvc_try_cdd_c_transform("$ENV{CDD_C_TRANSFORM_EXECUTABLE}" _env_ok)
             if(_env_ok)
-                set(CDD_C_TRANSFORM_EXECUTABLE "$ENV{CDD_C_TRANSFORM_EXECUTABLE}" CACHE FILEPATH "Host cdd-c-transform executable" FORCE)
+                if(NOT CMAKE_SCRIPT_MODE_FILE)
+                    set(CDD_C_TRANSFORM_EXECUTABLE "$ENV{CDD_C_TRANSFORM_EXECUTABLE}" CACHE FILEPATH "Host cdd-c-transform executable" FORCE)
+                endif()
                 set(${_out_exe} "$ENV{CDD_C_TRANSFORM_EXECUTABLE}" PARENT_SCOPE)
                 return()
             endif()
@@ -112,9 +281,9 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
     endif()
 
     foreach(_host_cached
-        "${CMAKE_BINARY_DIR}/_awm_host_cdd_c/build/cdd-c-transform"
-        "${CMAKE_BINARY_DIR}/_awm_host_cdd_c/build/cdd-c-transform.exe"
-        "${CMAKE_BINARY_DIR}/_awm_host_cdd_c/build/Release/cdd-c-transform.exe"
+        "${_eff_bin_dir}/_awm_host_cdd_c/build/cdd-c-transform"
+        "${_eff_bin_dir}/_awm_host_cdd_c/build/cdd-c-transform.exe"
+        "${_eff_bin_dir}/_awm_host_cdd_c/build/Release/cdd-c-transform.exe"
     )
         if(EXISTS "${_host_cached}")
             _auto_win_msvc_is_bootstrapped_cdd_stale("${_host_cached}" "${_cdd_src}" _host_stale)
@@ -128,38 +297,23 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
 
     if(NOT _force_rebuild_host_cdd)
         set(_candidates
-            "${CMAKE_BINARY_DIR}/_awm_host_cdd_c/build/cdd-c-transform"
-            "${CMAKE_BINARY_DIR}/_awm_host_cdd_c/build/cdd-c-transform.exe"
-            "${CMAKE_BINARY_DIR}/_awm_host_cdd_c/build/Release/cdd-c-transform.exe"
-            "${_awm_root}/../cdd-openapi-test-harness/cdd-c/build_clang/cdd-c-transform"
-            "${_awm_root}/../cdd-openapi-test-harness/cdd-c/build_clang/cdd-c-transform.exe"
-            "${_awm_root}/../cdd-openapi-test-harness/cdd-c/build_gcc/cdd-c-transform"
-            "${_awm_root}/../cdd-openapi-test-harness/cdd-c/build_gcc/cdd-c-transform.exe"
-            "${_awm_root}/../cdd-openapi-test-harness/cdd-c/build/cdd-c-transform"
-            "${_awm_root}/../cdd-openapi-test-harness/cdd-c/build/cdd-c-transform.exe"
-            "${_awm_root}/../cdd-openapi-test-harness/cdd-c/build/Release/cdd-c-transform.exe"
-            "${_awm_root}/../cdd-openapi-test-harness/cdd-c/build_host/cdd-c-transform"
-            "${_awm_root}/../cdd-openapi-test-harness/cdd-c/build_host/cdd-c-transform.exe"
-            "${_awm_root}/../cdd-c/build_clang/cdd-c-transform"
-            "${_awm_root}/../cdd-c/build_clang/cdd-c-transform.exe"
-            "${_awm_root}/../cdd-c/build_gcc/cdd-c-transform"
-            "${_awm_root}/../cdd-c/build_gcc/cdd-c-transform.exe"
-            "${_awm_root}/../cdd-c/build/cdd-c-transform"
-            "${_awm_root}/../cdd-c/build/cdd-c-transform.exe"
-            "${_awm_root}/../cdd-c/build/Release/cdd-c-transform.exe"
-            "${CMAKE_SOURCE_DIR}/../cdd-openapi-test-harness/cdd-c/build_clang/cdd-c-transform"
-            "${CMAKE_SOURCE_DIR}/../cdd-openapi-test-harness/cdd-c/build_clang/cdd-c-transform.exe"
-            "${CMAKE_SOURCE_DIR}/../cdd-openapi-test-harness/cdd-c/build_gcc/cdd-c-transform"
-            "${CMAKE_SOURCE_DIR}/../cdd-openapi-test-harness/cdd-c/build_gcc/cdd-c-transform.exe"
-            "${CMAKE_SOURCE_DIR}/../cdd-openapi-test-harness/cdd-c/build/cdd-c-transform"
-            "${CMAKE_SOURCE_DIR}/../cdd-openapi-test-harness/cdd-c/build/cdd-c-transform.exe"
-            "${CMAKE_SOURCE_DIR}/../cdd-c/build_clang/cdd-c-transform"
-            "${CMAKE_SOURCE_DIR}/../cdd-c/build_clang/cdd-c-transform.exe"
-            "${CMAKE_SOURCE_DIR}/../cdd-c/build_gcc/cdd-c-transform"
-            "${CMAKE_SOURCE_DIR}/../cdd-c/build_gcc/cdd-c-transform.exe"
-            "${CMAKE_SOURCE_DIR}/../cdd-c/build/cdd-c-transform"
-            "${CMAKE_SOURCE_DIR}/../cdd-c/build/cdd-c-transform.exe"
+            "${_eff_bin_dir}/_awm_host_cdd_c/build/cdd-c-transform"
+            "${_eff_bin_dir}/_awm_host_cdd_c/build/cdd-c-transform.exe"
+            "${_eff_bin_dir}/_awm_host_cdd_c/build/Release/cdd-c-transform.exe"
         )
+        if(NOT "${_cdd_src}" STREQUAL "")
+            list(APPEND _candidates
+                "${_cdd_src}/build_clang/cdd-c-transform"
+                "${_cdd_src}/build_clang/cdd-c-transform.exe"
+                "${_cdd_src}/build_gcc/cdd-c-transform"
+                "${_cdd_src}/build_gcc/cdd-c-transform.exe"
+                "${_cdd_src}/build/cdd-c-transform"
+                "${_cdd_src}/build/cdd-c-transform.exe"
+                "${_cdd_src}/build/Release/cdd-c-transform.exe"
+                "${_cdd_src}/build_host/cdd-c-transform"
+                "${_cdd_src}/build_host/cdd-c-transform.exe"
+            )
+        endif()
         find_program(_path_cdd NAMES cdd-c-transform NO_CACHE)
         if(_path_cdd)
             list(APPEND _candidates "${_path_cdd}")
@@ -169,29 +323,56 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
             get_filename_component(_cand_abs "${_cand}" ABSOLUTE)
             _auto_win_msvc_try_cdd_c_transform("${_cand_abs}" _cand_ok)
             if(_cand_ok)
-                set(CDD_C_TRANSFORM_EXECUTABLE "${_cand_abs}" CACHE FILEPATH "Host cdd-c-transform executable" FORCE)
+                if(NOT CMAKE_SCRIPT_MODE_FILE)
+                    set(CDD_C_TRANSFORM_EXECUTABLE "${_cand_abs}" CACHE FILEPATH "Host cdd-c-transform executable" FORCE)
+                endif()
                 set(${_out_exe} "${_cand_abs}" PARENT_SCOPE)
                 return()
             endif()
         endforeach()
     endif()
 
-    # Bootstrap or refresh a native host build of cdd-c-transform
     if("${_cdd_src}" STREQUAL "")
-        set(_cdd_src "${CMAKE_BINARY_DIR}/_awm_host_cdd_c/src")
-        find_package(Git REQUIRED)
-        file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/_awm_host_cdd_c")
-        execute_process(
-            COMMAND "${GIT_EXECUTABLE}" clone --depth 1 --branch master "https://github.com/SamuelMarks/cdd-c.git" "${_cdd_src}"
-            RESULT_VARIABLE _clone_rc
-        )
-        if(NOT _clone_rc EQUAL 0)
-            message(FATAL_ERROR "Failed to clone cdd-c for host cdd-c-transform bootstrap (${_clone_rc})")
+        set(_cdd_src "${_eff_bin_dir}/_awm_host_cdd_c/src")
+        if(NOT CMAKE_SCRIPT_MODE_FILE)
+            include(FetchContent)
+            FetchContent_Declare(
+                awm_host_cdd_c
+                GIT_REPOSITORY "https://github.com/SamuelMarks/cdd-c.git"
+                GIT_TAG "master"
+                SOURCE_DIR "${_cdd_src}"
+                SOURCE_SUBDIR "__awm_host_bootstrap_only__"
+            )
+            FetchContent_MakeAvailable(awm_host_cdd_c)
+        else()
+            find_package(Git REQUIRED)
+            file(MAKE_DIRECTORY "${_eff_bin_dir}/_awm_host_cdd_c")
+            execute_process(
+                COMMAND "${GIT_EXECUTABLE}" clone --depth 1 --branch master "https://github.com/SamuelMarks/cdd-c.git" "${_cdd_src}"
+                RESULT_VARIABLE _clone_rc
+            )
+            if(NOT _clone_rc EQUAL 0)
+                message(FATAL_ERROR "Failed to clone cdd-c for host cdd-c-transform bootstrap (${_clone_rc})")
+            endif()
         endif()
     endif()
 
-    set(_host_bld "${CMAKE_BINARY_DIR}/_awm_host_cdd_c/build")
+    set(_host_bld "${_eff_bin_dir}/_awm_host_cdd_c/build")
     file(MAKE_DIRECTORY "${_host_bld}")
+    set(_host_cmake_extra_args "")
+    if(CYGWIN)
+        list(APPEND _host_cmake_extra_args -G "Unix Makefiles")
+        if(EXISTS "/usr/bin/make")
+            list(APPEND _host_cmake_extra_args "-DCMAKE_MAKE_PROGRAM=/usr/bin/make")
+        elseif(EXISTS "/bin/make")
+            list(APPEND _host_cmake_extra_args "-DCMAKE_MAKE_PROGRAM=/bin/make")
+        elseif(CMAKE_MAKE_PROGRAM)
+            list(APPEND _host_cmake_extra_args "-DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}")
+        endif()
+        if(EXISTS "/usr/bin/gcc")
+            list(APPEND _host_cmake_extra_args "-DCMAKE_C_COMPILER=/usr/bin/gcc")
+        endif()
+    endif()
     message(STATUS "[auto-win-msvc] Bootstrapping host cdd-c-transform from ${_cdd_src}")
     execute_process(
         COMMAND "${CMAKE_COMMAND}" -E env
@@ -207,6 +388,7 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
             "${CMAKE_COMMAND}"
             -S "${_cdd_src}"
             -B "${_host_bld}"
+            ${_host_cmake_extra_args}
             -DCMAKE_BUILD_TYPE=Release
             -DCDD_C_TRANSFORMER_ONLY=ON
             -DBUILD_TESTING=OFF
@@ -232,13 +414,57 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
     )
         _auto_win_msvc_try_cdd_c_transform("${_built_cand}" _built_ok)
         if(_built_ok)
-            set(CDD_C_TRANSFORM_EXECUTABLE "${_built_cand}" CACHE FILEPATH "Host cdd-c-transform executable" FORCE)
+            if(NOT CMAKE_SCRIPT_MODE_FILE)
+                set(CDD_C_TRANSFORM_EXECUTABLE "${_built_cand}" CACHE FILEPATH "Host cdd-c-transform executable" FORCE)
+            endif()
             set(${_out_exe} "${_built_cand}" PARENT_SCOPE)
             return()
         endif()
     endforeach()
 
     message(FATAL_ERROR "Bootstrapped cdd-c-transform binary not runnable in ${_host_bld}")
+endfunction()
+
+function(_auto_win_msvc_cdd_supports_flag _cdd_bin _needle _out_supported)
+    set(${_out_supported} FALSE PARENT_SCOPE)
+    if("${_cdd_bin}" STREQUAL "" OR NOT EXISTS "${_cdd_bin}")
+        return()
+    endif()
+    execute_process(
+        COMMAND "${_cdd_bin}" transform --help
+        OUTPUT_VARIABLE _help_out
+        ERROR_VARIABLE _help_err
+        RESULT_VARIABLE _help_rc
+    )
+    if(_help_rc EQUAL 0)
+        string(FIND "${_help_out}${_help_err}" "${_needle}" _found_pos)
+        if(NOT _found_pos EQUAL -1)
+            set(${_out_supported} TRUE PARENT_SCOPE)
+        endif()
+    endif()
+endfunction()
+
+function(_auto_win_msvc_select_target_flag _explicit_profile _cdd_bin _out_flag)
+    if(NOT "${_explicit_profile}" STREQUAL "")
+        set(${_out_flag} "--target-msvc=${_explicit_profile}" PARENT_SCOPE)
+        return()
+    endif()
+    if(CMAKE_SYSTEM_NAME STREQUAL "DOS" OR CMAKE_C_COMPILER_ID MATCHES "Watcom")
+        set(${_out_flag} "--target-msvc=watcom" PARENT_SCOPE)
+    elseif(MSVC AND MSVC_VERSION LESS 1928)
+        set(${_out_flag} "--target-msvc=legacy" PARENT_SCOPE)
+    elseif(MSVC)
+        set(${_out_flag} "--target-msvc=modern" PARENT_SCOPE)
+    elseif(NOT CMAKE_SCRIPT_MODE_FILE AND (NOT DEFINED CMAKE_C11_COMPILE_FEATURES OR "${CMAKE_C11_COMPILE_FEATURES}" STREQUAL ""))
+        set(${_out_flag} "--target-msvc=iso-c99" PARENT_SCOPE)
+    else()
+        _auto_win_msvc_cdd_supports_flag("${_cdd_bin}" "iso-c11" _supports_iso_c11)
+        if(_supports_iso_c11)
+            set(${_out_flag} "--target-msvc=iso-c11" PARENT_SCOPE)
+        else()
+            set(${_out_flag} "--target-msvc=iso-c99" PARENT_SCOPE)
+        endif()
+    endif()
 endfunction()
 
 function(_auto_win_msvc_write_fallback_cdd_int128 _dest_hdr)
@@ -483,9 +709,9 @@ endfunction()
 
 function(auto_win_msvc_transform_sources)
     cmake_parse_arguments(TRANSFORM
-        "TRANSFORM_HEADERS"
-        "OUTPUT_DIR;OUTPUT_VAR;RENAME_MAIN;SOURCE_ROOT;ROOT_DIR"
-        "SOURCES;INCLUDE_DIRS;EXTRA_ARGS"
+        "TRANSFORM_HEADERS;NORMALIZE_MAIN;MULTICALL_RENAME_STATICS;REWRITE_ESCAPED_INCLUDES"
+        "OUTPUT_DIR;OUTPUT_VAR;RENAME_MAIN;SOURCE_ROOT;ROOT_DIR;TARGET_NAME;DLL_EXPORT_MACRO;DLL_EXPORTS_GUARD;DLL_STATIC_GUARD;MULTICALL_PREFIX;TARGET_PROFILE"
+        "SOURCES;INCLUDE_DIRS;EXTRA_ARGS;DLL_DATA_SYMBOLS"
         ${ARGN}
     )
 
@@ -497,16 +723,8 @@ function(auto_win_msvc_transform_sources)
     endif()
 
     _auto_win_msvc_resolve_cdd_c_transform(_cdd_bin)
-
-    if(CMAKE_SYSTEM_NAME STREQUAL "DOS" OR CMAKE_C_COMPILER_ID MATCHES "Watcom")
-        set(_target_flag "--target-msvc=watcom")
-    elseif(MSVC AND MSVC_VERSION LESS 1928)
-        set(_target_flag "--target-msvc=legacy")
-    elseif(MSVC)
-        set(_target_flag "--target-msvc=modern")
-    else()
-        set(_target_flag "--target-msvc=iso-c99")
-    endif()
+    _auto_win_msvc_select_target_flag("${TRANSFORM_TARGET_PROFILE}" "${_cdd_bin}" _target_flag)
+    _auto_win_msvc_cdd_supports_flag("${_cdd_bin}" "--depfile" _cdd_supports_depfile)
 
     set(_root_dir "")
     if(TRANSFORM_SOURCE_ROOT)
@@ -567,21 +785,52 @@ function(auto_win_msvc_transform_sources)
         list(REMOVE_DUPLICATES _eff_inc_dirs)
     endif()
 
+    set(_opt_flags "")
+    if(TRANSFORM_RENAME_MAIN)
+        list(APPEND _opt_flags "--rename-main" "${TRANSFORM_RENAME_MAIN}")
+    endif()
+    if(TRANSFORM_NORMALIZE_MAIN)
+        list(APPEND _opt_flags "--normalize-main-signature")
+    endif()
+    if(TRANSFORM_MULTICALL_PREFIX)
+        list(APPEND _opt_flags "--multicall-prefix" "${TRANSFORM_MULTICALL_PREFIX}")
+    endif()
+    if(TRANSFORM_MULTICALL_RENAME_STATICS)
+        list(APPEND _opt_flags "--multicall-rename-statics")
+    endif()
+    if(TRANSFORM_REWRITE_ESCAPED_INCLUDES)
+        list(APPEND _opt_flags "--rewrite-escaped-relative-includes")
+    endif()
+    if(TRANSFORM_DLL_EXPORT_MACRO)
+        list(APPEND _opt_flags "--dll-export-macro" "${TRANSFORM_DLL_EXPORT_MACRO}")
+    endif()
+    if(TRANSFORM_DLL_EXPORTS_GUARD)
+        list(APPEND _opt_flags "--dll-exports-guard" "${TRANSFORM_DLL_EXPORTS_GUARD}")
+    endif()
+    if(TRANSFORM_DLL_STATIC_GUARD)
+        list(APPEND _opt_flags "--dll-static-guard" "${TRANSFORM_DLL_STATIC_GUARD}")
+    endif()
+    foreach(_dll_sym IN LISTS TRANSFORM_DLL_DATA_SYMBOLS)
+        string(FIND "${_dll_sym}" "," _comma_pos)
+        if(NOT _comma_pos EQUAL -1)
+            list(APPEND _opt_flags "--dll-data-symbols" "${_dll_sym}")
+        else()
+            list(APPEND _opt_flags "--dll-data-symbol" "${_dll_sym}")
+        endif()
+    endforeach()
+    if(TRANSFORM_EXTRA_ARGS)
+        list(APPEND _opt_flags ${TRANSFORM_EXTRA_ARGS})
+    endif()
+
     set(_common_args "${_target_flag}" "--with-auto-win-msvc")
     foreach(_inc_abs IN LISTS _eff_inc_dirs)
         list(APPEND _common_args "-I" "${_inc_abs}")
     endforeach()
-    if(TRANSFORM_RENAME_MAIN)
-        list(APPEND _common_args "--rename-main" "${TRANSFORM_RENAME_MAIN}")
-    endif()
-    if(TRANSFORM_EXTRA_ARGS)
-        list(APPEND _common_args ${TRANSFORM_EXTRA_ARGS})
-    endif()
+    list(APPEND _common_args ${_opt_flags})
 
     file(MAKE_DIRECTORY "${TRANSFORM_OUTPUT_DIR}")
     set(_transformed_hdr_outputs "")
 
-    # Transform headers out-of-tree when requested or when flat include dirs are supplied
     if("${_root_dir}" STREQUAL "")
         if(_eff_inc_dirs)
             set(_inc_gen_dir "${TRANSFORM_OUTPUT_DIR}/include")
@@ -609,7 +858,6 @@ function(auto_win_msvc_transform_sources)
             string(FIND "${_inc_abs}/" "${_root_dir}/" _in_root_pos)
             if(_in_root_pos EQUAL 0)
                 file(GLOB _repo_hdrs "${_inc_abs}/*.h")
-                list(FILTER _repo_hdrs EXCLUDE REGEX "\\.src\\.h$")
                 if(_repo_hdrs)
                     execute_process(
                         COMMAND "${_cdd_bin}" ${_common_args}
@@ -630,6 +878,38 @@ function(auto_win_msvc_transform_sources)
             endif()
         endforeach()
     endif()
+
+    set(_src_inc_dirs "")
+    if("${_root_dir}" STREQUAL "")
+        if(EXISTS "${TRANSFORM_OUTPUT_DIR}/include")
+            list(APPEND _src_inc_dirs "${TRANSFORM_OUTPUT_DIR}/include")
+        endif()
+        list(APPEND _src_inc_dirs ${_eff_inc_dirs})
+    else()
+        foreach(_inc_abs IN LISTS _eff_inc_dirs)
+            if("${_inc_abs}" STREQUAL "${_root_dir}")
+                list(APPEND _src_inc_dirs "${TRANSFORM_OUTPUT_DIR}")
+            else()
+                string(FIND "${_inc_abs}/" "${_root_dir}/" _in_root_pos)
+                if(_in_root_pos EQUAL 0)
+                    file(RELATIVE_PATH _rel_inc_dir "${_root_dir}" "${_inc_abs}")
+                    if(EXISTS "${TRANSFORM_OUTPUT_DIR}/${_rel_inc_dir}")
+                        list(APPEND _src_inc_dirs "${TRANSFORM_OUTPUT_DIR}/${_rel_inc_dir}")
+                    endif()
+                endif()
+            endif()
+            list(APPEND _src_inc_dirs "${_inc_abs}")
+        endforeach()
+    endif()
+    if(_src_inc_dirs)
+        list(REMOVE_DUPLICATES _src_inc_dirs)
+    endif()
+
+    set(_src_common_args "${_target_flag}" "--with-auto-win-msvc")
+    foreach(_inc_dir IN LISTS _src_inc_dirs)
+        list(APPEND _src_common_args "-I" "${_inc_dir}")
+    endforeach()
+    list(APPEND _src_common_args ${_opt_flags})
 
     set(_transformed_list "")
     set(_seen_src_abs "")
@@ -696,21 +976,33 @@ function(auto_win_msvc_transform_sources)
             if(EXISTS "${src_abs}")
                 list(APPEND _batch_root_srcs "${src_abs}")
             endif()
-            add_custom_command(
-                OUTPUT "${out_src}"
-                COMMAND "${_cdd_bin}" ${_common_args}
-                    --transform-local-includes
-                    --root-dir "${_root_dir}"
-                    --out-dir "${TRANSFORM_OUTPUT_DIR}"
-                    "${src_abs}"
-                DEPENDS "${src_abs}" "${_cdd_bin}"
-                COMMENT "Transforming ${src_name} via cdd-c-transform"
-                VERBATIM
-            )
+            if(CMAKE_GENERATOR MATCHES "^Ninja" AND _cdd_supports_depfile)
+                add_custom_command(
+                    OUTPUT "${out_src}"
+                    COMMAND "${_cdd_bin}" ${_src_common_args}
+                        --transform-local-includes
+                        --root-dir "${_root_dir}"
+                        --out-dir "${TRANSFORM_OUTPUT_DIR}"
+                        --depfile "${out_src}.d"
+                        "${src_abs}"
+                    DEPFILE "${out_src}.d"
+                    DEPENDS "${src_abs}" "${_cdd_bin}"
+                    COMMENT "Transforming ${src_name} via cdd-c-transform"
+                    VERBATIM
+                )
+            else()
+                add_custom_command(
+                    OUTPUT "${out_src}"
+                    COMMAND "${_cdd_bin}" ${_src_common_args} "${src_abs}" -o "${out_src}"
+                    DEPENDS "${src_abs}" "${_cdd_bin}"
+                    COMMENT "Transforming ${src_name} via cdd-c-transform"
+                    VERBATIM
+                )
+            endif()
         else()
             if(EXISTS "${src_abs}")
                 execute_process(
-                    COMMAND "${_cdd_bin}" ${_common_args} "${src_abs}" -o "${out_src}"
+                    COMMAND "${_cdd_bin}" ${_src_common_args} "${src_abs}" -o "${out_src}"
                     RESULT_VARIABLE _res
                 )
                 if(NOT _res EQUAL 0)
@@ -719,7 +1011,7 @@ function(auto_win_msvc_transform_sources)
             endif()
             add_custom_command(
                 OUTPUT "${out_src}"
-                COMMAND "${_cdd_bin}" ${_common_args} "${src_abs}" -o "${out_src}"
+                COMMAND "${_cdd_bin}" ${_src_common_args} "${src_abs}" -o "${out_src}"
                 DEPENDS "${src_abs}" "${_cdd_bin}"
                 COMMENT "Transforming ${src_name} via cdd-c-transform"
                 VERBATIM
@@ -731,7 +1023,7 @@ function(auto_win_msvc_transform_sources)
 
     if(_batch_root_srcs)
         execute_process(
-            COMMAND "${_cdd_bin}" ${_common_args}
+            COMMAND "${_cdd_bin}" ${_src_common_args}
                 --transform-local-includes
                 --root-dir "${_root_dir}"
                 --out-dir "${TRANSFORM_OUTPUT_DIR}"
@@ -760,5 +1052,295 @@ function(auto_win_msvc_transform_sources)
         include_directories("${TRANSFORM_OUTPUT_DIR}")
     endif()
 
+    if(TRANSFORM_TARGET_NAME)
+        if(TARGET "${TRANSFORM_TARGET_NAME}")
+            message(FATAL_ERROR "auto_win_msvc_transform_sources TARGET_NAME '${TRANSFORM_TARGET_NAME}' already exists")
+        endif()
+        add_custom_target("${TRANSFORM_TARGET_NAME}" DEPENDS ${_transformed_list})
+    endif()
+
     set(${TRANSFORM_OUTPUT_VAR} "${_transformed_list}" PARENT_SCOPE)
+endfunction()
+
+function(auto_win_msvc_transform_applet_script_mode)
+    cmake_parse_arguments(APPLET
+        "NORMALIZE_MAIN;MULTICALL_RENAME_STATICS;TRANSFORM_LOCAL_INCLUDES;REWRITE_ESCAPED_INCLUDES;WITH_AUTO_WIN_MSVC"
+        "INPUT;OUTPUT;APPLET_ID;RENAME_MAIN;MULTICALL_PREFIX;ROOT_DIR;OUT_DIR;TARGET_PROFILE;CDD_EXECUTABLE"
+        "SOURCES;INCLUDE_DIRS;EXTRA_ARGS"
+        ${ARGN}
+    )
+
+    if(APPLET_CDD_EXECUTABLE)
+        set(_cdd_bin "${APPLET_CDD_EXECUTABLE}")
+    else()
+        _auto_win_msvc_resolve_cdd_c_transform(_cdd_bin)
+    endif()
+
+    _auto_win_msvc_select_target_flag("${APPLET_TARGET_PROFILE}" "${_cdd_bin}" _target_flag)
+    set(_args "${_target_flag}")
+    if(APPLET_WITH_AUTO_WIN_MSVC OR NOT DEFINED APPLET_WITH_AUTO_WIN_MSVC)
+        list(APPEND _args "--with-auto-win-msvc")
+    endif()
+
+    if(NOT APPLET_RENAME_MAIN AND APPLET_APPLET_ID)
+        if(APPLET_MULTICALL_PREFIX)
+            set(APPLET_RENAME_MAIN "${APPLET_MULTICALL_PREFIX}main")
+        else()
+            set(APPLET_RENAME_MAIN "fbsd_${APPLET_APPLET_ID}_main")
+        endif()
+    endif()
+    if(NOT APPLET_MULTICALL_PREFIX AND APPLET_APPLET_ID)
+        set(APPLET_MULTICALL_PREFIX "fbsd_${APPLET_APPLET_ID}_")
+    endif()
+
+    if(APPLET_RENAME_MAIN)
+        list(APPEND _args "--rename-main" "${APPLET_RENAME_MAIN}")
+        list(APPEND _args "--normalize-main-signature")
+    elseif(APPLET_NORMALIZE_MAIN)
+        list(APPEND _args "--normalize-main-signature")
+    endif()
+    if(APPLET_MULTICALL_PREFIX)
+        list(APPEND _args "--multicall-prefix" "${APPLET_MULTICALL_PREFIX}")
+    endif()
+    if(APPLET_MULTICALL_RENAME_STATICS OR APPLET_APPLET_ID)
+        list(APPEND _args "--multicall-rename-statics")
+    endif()
+    if(APPLET_TRANSFORM_LOCAL_INCLUDES)
+        list(APPEND _args "--transform-local-includes")
+    endif()
+    if(APPLET_REWRITE_ESCAPED_INCLUDES)
+        list(APPEND _args "--rewrite-escaped-relative-includes")
+    endif()
+    foreach(_inc IN LISTS APPLET_INCLUDE_DIRS)
+        list(APPEND _args "-I" "${_inc}")
+    endforeach()
+    if(APPLET_EXTRA_ARGS)
+        list(APPEND _args ${APPLET_EXTRA_ARGS})
+    endif()
+
+    if(APPLET_INPUT AND APPLET_OUTPUT)
+        get_filename_component(_out_parent "${APPLET_OUTPUT}" DIRECTORY)
+        if(_out_parent)
+            file(MAKE_DIRECTORY "${_out_parent}")
+        endif()
+        execute_process(
+            COMMAND "${_cdd_bin}" ${_args} "${APPLET_INPUT}" -o "${APPLET_OUTPUT}"
+            RESULT_VARIABLE _rc
+        )
+        if(NOT _rc EQUAL 0)
+            message(FATAL_ERROR "auto_win_msvc_transform_applet_script_mode failed (${_rc}) on ${APPLET_INPUT}")
+        endif()
+    elseif(APPLET_SOURCES AND APPLET_OUT_DIR)
+        file(MAKE_DIRECTORY "${APPLET_OUT_DIR}")
+        set(_dir_args "--out-dir" "${APPLET_OUT_DIR}")
+        if(APPLET_ROOT_DIR)
+            list(APPEND _dir_args "--root-dir" "${APPLET_ROOT_DIR}")
+        endif()
+        execute_process(
+            COMMAND "${_cdd_bin}" ${_args} ${_dir_args} ${APPLET_SOURCES}
+            RESULT_VARIABLE _rc
+        )
+        if(NOT _rc EQUAL 0)
+            message(FATAL_ERROR "auto_win_msvc_transform_applet_script_mode batch failed (${_rc}) into ${APPLET_OUT_DIR}")
+        endif()
+    else()
+        message(FATAL_ERROR "auto_win_msvc_transform_applet_script_mode requires INPUT+OUTPUT or SOURCES+OUT_DIR")
+    endif()
+endfunction()
+
+function(auto_win_msvc_generate_autoconf_header)
+    cmake_parse_arguments(AC
+        "WITH_AUTO_WIN_MSVC"
+        "TEMPLATE;INPUT;OUTPUT;CONFIG_GUARD;GUARD_NAME;EXTRACT_AC_INIT;TARBALL_VERSION;TARGET_PROFILE;CDD_EXECUTABLE"
+        "DEFINES;UNDEFS;PREPEND_INCLUDES;APPEND_INCLUDES;INCLUDE_DIRS;EXTRA_ARGS"
+        ${ARGN}
+    )
+
+    set(_in_file "${AC_TEMPLATE}")
+    if("${_in_file}" STREQUAL "")
+        set(_in_file "${AC_INPUT}")
+    endif()
+    if("${_in_file}" STREQUAL "" OR "${AC_OUTPUT}" STREQUAL "")
+        message(FATAL_ERROR "auto_win_msvc_generate_autoconf_header requires TEMPLATE (or INPUT) and OUTPUT")
+    endif()
+
+    if(AC_CDD_EXECUTABLE)
+        set(_cdd_bin "${AC_CDD_EXECUTABLE}")
+    else()
+        _auto_win_msvc_resolve_cdd_c_transform(_cdd_bin)
+    endif()
+
+    _auto_win_msvc_select_target_flag("${AC_TARGET_PROFILE}" "${_cdd_bin}" _target_flag)
+    set(_args "${_target_flag}" "--autoconf-config-h" "--passes=gnulib")
+    if(AC_WITH_AUTO_WIN_MSVC)
+        list(APPEND _args "--with-auto-win-msvc")
+    endif()
+
+    set(_guard "${AC_CONFIG_GUARD}")
+    if("${_guard}" STREQUAL "")
+        set(_guard "${AC_GUARD_NAME}")
+    endif()
+    if(NOT "${_guard}" STREQUAL "")
+        list(APPEND _args "--config-guard=${_guard}")
+    endif()
+    if(AC_EXTRACT_AC_INIT)
+        list(APPEND _args "--extract-ac-init=${AC_EXTRACT_AC_INIT}")
+    endif()
+    if(AC_TARBALL_VERSION)
+        list(APPEND _args "--tarball-version=${AC_TARBALL_VERSION}")
+    endif()
+    foreach(_def IN LISTS AC_DEFINES)
+        list(APPEND _args "--define=${_def}")
+    endforeach()
+    foreach(_und IN LISTS AC_UNDEFS)
+        list(APPEND _args "--undef=${_und}")
+    endforeach()
+    foreach(_pre IN LISTS AC_PREPEND_INCLUDES)
+        list(APPEND _args "--prepend-include=${_pre}")
+    endforeach()
+    foreach(_app IN LISTS AC_APPEND_INCLUDES)
+        list(APPEND _args "--append-include=${_app}")
+    endforeach()
+    foreach(_inc IN LISTS AC_INCLUDE_DIRS)
+        list(APPEND _args "-I" "${_inc}")
+    endforeach()
+    if(AC_EXTRA_ARGS)
+        list(APPEND _args ${AC_EXTRA_ARGS})
+    endif()
+
+    get_filename_component(_out_parent "${AC_OUTPUT}" DIRECTORY)
+    if(_out_parent)
+        file(MAKE_DIRECTORY "${_out_parent}")
+    endif()
+
+    execute_process(
+        COMMAND "${_cdd_bin}" ${_args} "${_in_file}" -o "${AC_OUTPUT}"
+        RESULT_VARIABLE _rc
+    )
+    if(NOT _rc EQUAL 0)
+        message(FATAL_ERROR "auto_win_msvc_generate_autoconf_header failed (${_rc}) on ${_in_file}")
+    endif()
+endfunction()
+
+function(auto_win_msvc_instantiate_gnulib_headers)
+    cmake_parse_arguments(GL
+        "GNULIB_DEFAULT_ZERO;GLIBC_TO_GNULIB;WITH_AUTO_WIN_MSVC"
+        "TEMPLATE;INPUT;OUTPUT;OUT_DIR;ROOT_DIR;SNIPPET_DIR;GNULIB_SNIPPET_DIR;SUBST_FILE;TARGET_PROFILE;CDD_EXECUTABLE"
+        "TEMPLATES;SUBSTS;DEFINES;UNDEFS;PREPEND_INCLUDES;APPEND_INCLUDES;INCLUDE_DIRS;EXTRA_ARGS"
+        ${ARGN}
+    )
+
+    if(GL_CDD_EXECUTABLE)
+        set(_cdd_bin "${GL_CDD_EXECUTABLE}")
+    else()
+        _auto_win_msvc_resolve_cdd_c_transform(_cdd_bin)
+    endif()
+
+    _auto_win_msvc_select_target_flag("${GL_TARGET_PROFILE}" "${_cdd_bin}" _target_flag)
+    set(_args "${_target_flag}" "--passes=gnulib,gnu,c_lowering,msvc_port")
+    if(GL_WITH_AUTO_WIN_MSVC OR NOT DEFINED GL_WITH_AUTO_WIN_MSVC)
+        list(APPEND _args "--with-auto-win-msvc")
+    endif()
+    if(GL_GNULIB_DEFAULT_ZERO)
+        list(APPEND _args "--gnulib-default-zero")
+    endif()
+    if(GL_GLIBC_TO_GNULIB)
+        list(APPEND _args "--glibc-to-gnulib")
+    endif()
+
+    set(_snip_dir "${GL_SNIPPET_DIR}")
+    if("${_snip_dir}" STREQUAL "")
+        set(_snip_dir "${GL_GNULIB_SNIPPET_DIR}")
+    endif()
+    if(NOT "${_snip_dir}" STREQUAL "")
+        list(APPEND _args "--gnulib-snippet-dir=${_snip_dir}")
+    endif()
+    if(GL_SUBST_FILE)
+        list(APPEND _args "--subst-file=${GL_SUBST_FILE}")
+    endif()
+    foreach(_sub IN LISTS GL_SUBSTS)
+        list(APPEND _args "--subst=${_sub}")
+    endforeach()
+    foreach(_def IN LISTS GL_DEFINES)
+        list(APPEND _args "--define=${_def}")
+    endforeach()
+    foreach(_und IN LISTS GL_UNDEFS)
+        list(APPEND _args "--undef=${_und}")
+    endforeach()
+    foreach(_pre IN LISTS GL_PREPEND_INCLUDES)
+        list(APPEND _args "--prepend-include=${_pre}")
+    endforeach()
+    foreach(_app IN LISTS GL_APPEND_INCLUDES)
+        list(APPEND _args "--append-include=${_app}")
+    endforeach()
+    foreach(_inc IN LISTS GL_INCLUDE_DIRS)
+        list(APPEND _args "-I" "${_inc}")
+    endforeach()
+    if(GL_EXTRA_ARGS)
+        list(APPEND _args ${GL_EXTRA_ARGS})
+    endif()
+
+    set(_single_in "${GL_TEMPLATE}")
+    if("${_single_in}" STREQUAL "")
+        set(_single_in "${GL_INPUT}")
+    endif()
+
+    if(NOT "${_single_in}" STREQUAL "" AND NOT "${GL_OUTPUT}" STREQUAL "")
+        get_filename_component(_out_parent "${GL_OUTPUT}" DIRECTORY)
+        if(_out_parent)
+            file(MAKE_DIRECTORY "${_out_parent}")
+        endif()
+        execute_process(
+            COMMAND "${_cdd_bin}" ${_args} "${_single_in}" -o "${GL_OUTPUT}"
+            RESULT_VARIABLE _rc
+        )
+        if(NOT _rc EQUAL 0)
+            message(FATAL_ERROR "auto_win_msvc_instantiate_gnulib_headers failed (${_rc}) on ${_single_in}")
+        endif()
+    elseif(GL_TEMPLATES)
+        foreach(_spec IN LISTS GL_TEMPLATES)
+            string(FIND "${_spec}" ":" _colon_pos)
+            set(_pair_in "")
+            set(_pair_out "")
+            if(_colon_pos GREATER 1)
+                string(SUBSTRING "${_spec}" 0 ${_colon_pos} _cand_in)
+                math(EXPR _rest_pos "${_colon_pos} + 1")
+                string(SUBSTRING "${_spec}" ${_rest_pos} -1 _cand_out)
+                if(EXISTS "${_cand_in}")
+                    set(_pair_in "${_cand_in}")
+                    set(_pair_out "${_cand_out}")
+                endif()
+            endif()
+            if(NOT "${_pair_in}" STREQUAL "" AND NOT "${_pair_out}" STREQUAL "")
+                get_filename_component(_out_parent "${_pair_out}" DIRECTORY)
+                if(_out_parent)
+                    file(MAKE_DIRECTORY "${_out_parent}")
+                endif()
+                execute_process(
+                    COMMAND "${_cdd_bin}" ${_args} "${_pair_in}" -o "${_pair_out}"
+                    RESULT_VARIABLE _rc
+                )
+                if(NOT _rc EQUAL 0)
+                    message(FATAL_ERROR "auto_win_msvc_instantiate_gnulib_headers failed (${_rc}) on ${_pair_in}")
+                endif()
+            elseif(GL_OUT_DIR)
+                file(MAKE_DIRECTORY "${GL_OUT_DIR}")
+                set(_dir_args "--out-dir" "${GL_OUT_DIR}")
+                if(GL_ROOT_DIR)
+                    list(APPEND _dir_args "--root-dir" "${GL_ROOT_DIR}")
+                endif()
+                execute_process(
+                    COMMAND "${_cdd_bin}" ${_args} ${_dir_args} "${_spec}"
+                    RESULT_VARIABLE _rc
+                )
+                if(NOT _rc EQUAL 0)
+                    message(FATAL_ERROR "auto_win_msvc_instantiate_gnulib_headers failed (${_rc}) on ${_spec}")
+                endif()
+            else()
+                message(FATAL_ERROR "auto_win_msvc_instantiate_gnulib_headers TEMPLATES item '${_spec}' requires <in>:<out> or OUT_DIR")
+            endif()
+        endforeach()
+    else()
+        message(FATAL_ERROR "auto_win_msvc_instantiate_gnulib_headers requires TEMPLATE+OUTPUT or TEMPLATES")
+    endif()
 endfunction()

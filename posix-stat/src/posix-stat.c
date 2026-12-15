@@ -18,6 +18,7 @@ __extension__ typedef unsigned long long stat_u64;
 typedef unsigned __int64 stat_u64;
 #define U64_C(x) x##UI64
 #else
+/** @brief Typedef stat_u64. */
 typedef unsigned long long stat_u64;
 #endif
 
@@ -621,8 +622,7 @@ static int is_virtual_proc_stat(const char *pathname,
  * paths.
  * @return 0 on success, -1 on failure with errno set.
  */
-int posix_stat(const char *pathname, void *statbuf) {
-  struct posix_stat *st = (struct posix_stat *)statbuf;
+int posix_stat(const char *pathname, struct posix_stat *st) {
   struct _stat64 raw_st;
   int rc;
   HANDLE hFile;
@@ -658,12 +658,21 @@ int posix_stat(const char *pathname, void *statbuf) {
 }
 
 /**
+ * @brief Addressable function-pointer target for POSIX stat(pathname, statbuf).
+ * @param[in] pathname Path to file or directory.
+ * @param[out] statbuf Structure receiving file status.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_stat_func(const char *pathname, struct posix_stat *statbuf) {
+  return posix_stat(pathname, statbuf);
+}
+
+/**
  * @brief Obtains file status by file descriptor, synthesizing execute
  * permission bits (S_IXUSR | S_IXGRP | S_IXOTH) for executable and .dll files.
  * @return 0 on success, -1 on failure with errno set.
  */
-int posix_fstat(int fd, void *statbuf) {
-  struct posix_stat *st = (struct posix_stat *)statbuf;
+int posix_fstat(int fd, struct posix_stat *st) {
   struct _stat64 raw_st;
   int rc;
   ptrdiff_t osfh = -1;
@@ -730,9 +739,9 @@ int fstatat(int dirfd, const char *pathname, void *statbuf, int flags) {
     return -1;
   }
   if (flags & AT_SYMLINK_NOFOLLOW) {
-    return posix_lstat(fullpath, statbuf);
+    return posix_lstat(fullpath, (struct posix_stat *)statbuf);
   }
-  return posix_stat(fullpath, statbuf);
+  return posix_stat(fullpath, (struct posix_stat *)statbuf);
 }
 
 /**
@@ -797,8 +806,7 @@ int futimens(int fd, const struct timespec times[2]) {
  * @brief Obtains file status without following symbolic links.
  * @return 0 on success, -1 on failure with errno set.
  */
-int posix_lstat(const char *pathname, void *statbuf_ptr) {
-  struct posix_stat *statbuf = (struct posix_stat *)statbuf_ptr;
+int posix_lstat(const char *pathname, struct posix_stat *statbuf) {
   WIN32_FILE_ATTRIBUTE_DATA info;
   stat_u64 t;
 
@@ -1023,6 +1031,12 @@ int utimensat(int dirfd, const char *pathname, const struct timespec times[2],
 #undef lstat
 
 #if !defined(__linux__)
+/**
+ * @brief Function is_virtual_proc_stat_posix.
+ * @param pathname Parameter pathname.
+ * @param statbuf Parameter statbuf.
+ * @return Resulting status or value.
+ */
 static int is_virtual_proc_stat_posix(const char *pathname,
                                       struct stat *statbuf) {
 #if defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
@@ -1202,16 +1216,15 @@ static void dos_copy_raw_to_posix_stat(struct posix_stat *dst,
 }
 #endif
 
+#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+
 /**
- * @brief Obtains file status, supporting virtual /proc paths on non-Linux
- * POSIX systems.
+ * @brief Obtains file status on DOS.
  * @return 0 on success, -1 on failure with errno set.
  */
-int posix_stat(const char *pathname, void *statbuf) {
-#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
-  struct posix_stat *pst = (struct posix_stat *)statbuf;
+int posix_stat(const char *pathname, struct posix_stat *statbuf) {
   struct stat raw_st;
-  if (pathname == NULL || pst == NULL) {
+  if (pathname == NULL || statbuf == NULL) {
     errno = EINVAL;
     return -1;
   }
@@ -1219,72 +1232,40 @@ int posix_stat(const char *pathname, void *statbuf) {
     pathname++;
   }
   if (is_virtual_proc_stat_posix(pathname, &raw_st)) {
-    dos_copy_raw_to_posix_stat(pst, &raw_st);
+    dos_copy_raw_to_posix_stat(statbuf, &raw_st);
     return 0;
   }
   if (dos_native_stat(pathname, &raw_st) != 0) {
     return -1;
   }
-  dos_copy_raw_to_posix_stat(pst, &raw_st);
+  dos_copy_raw_to_posix_stat(statbuf, &raw_st);
   return 0;
-#else
-  struct stat *st = (struct stat *)statbuf;
-#ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
-  if (pathname == NULL || st == NULL) {
-    errno = EINVAL;
-    return -1;
-  }
-  while (pathname[0] == '/' && pathname[1] == '/') {
-    pathname++;
-  }
-#endif
-#if !defined(__linux__)
-  if (is_virtual_proc_stat_posix(pathname, st)) {
-    return 0;
-  }
-#endif
-  return stat(pathname, st);
-#endif
 }
 
 /**
- * @brief Obtains file status without following symbolic links, supporting
- * virtual /proc paths on non-Linux POSIX systems.
+ * @brief Addressable function-pointer target for POSIX stat(pathname, statbuf)
+ * on DOS.
  * @return 0 on success, -1 on failure with errno set.
  */
-int posix_lstat(const char *pathname, void *statbuf) {
-#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+int posix_stat_func(const char *pathname, struct posix_stat *statbuf) {
   return posix_stat(pathname, statbuf);
-#else
-  struct stat *st = (struct stat *)statbuf;
-#ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
-  if (pathname == NULL || st == NULL) {
-    errno = EINVAL;
-    return -1;
-  }
-  while (pathname[0] == '/' && pathname[1] == '/') {
-    pathname++;
-  }
-#if !defined(__linux__)
-  if (is_virtual_proc_stat_posix(pathname, st)) {
-    return 0;
-  }
-#endif
-#endif
-  return lstat(pathname, st);
-#endif
 }
 
-#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+/**
+ * @brief Obtains file status without following symbolic links on DOS.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_lstat(const char *pathname, struct posix_stat *statbuf) {
+  return posix_stat(pathname, statbuf);
+}
 
 /**
  * @brief Obtains file status by open file descriptor on DOS.
  * @return 0 on success, -1 on failure with errno set.
  */
-int posix_fstat(int fd, void *statbuf) {
-  struct posix_stat *pst = (struct posix_stat *)statbuf;
+int posix_fstat(int fd, struct posix_stat *statbuf) {
   struct stat raw_st;
-  if (pst == NULL) {
+  if (statbuf == NULL) {
     errno = EINVAL;
     return -1;
   }
@@ -1292,13 +1273,108 @@ int posix_fstat(int fd, void *statbuf) {
     errno = EBADF;
     return -1;
   }
+#if defined(__WATCOMC__)
+  if (_osmajor < 2) {
+    off_t cur_pos = lseek(fd, (off_t)0, SEEK_CUR);
+    memset(statbuf, 0, sizeof(*statbuf));
+    statbuf->st_mode = (mode_t)(S_IFREG | S_IRUSR | S_IWUSR);
+    statbuf->st_nlink = 1;
+    statbuf->st_blksize = (blksize_t)4096;
+    if (cur_pos >= (off_t)0) {
+      off_t end_pos = lseek(fd, (off_t)0, SEEK_END);
+      if (end_pos > (off_t)0) {
+        statbuf->st_size = end_pos;
+        statbuf->st_blocks = (blkcnt_t)((end_pos + (off_t)511) / (off_t)512);
+      }
+      (void)lseek(fd, cur_pos, SEEK_SET);
+    }
+    return 0;
+  }
+#endif
   memset(&raw_st, 0, sizeof(raw_st));
   if ((fstat)(fd, &raw_st) != 0) {
     return -1;
   }
-  dos_copy_raw_to_posix_stat(pst, &raw_st);
+  dos_copy_raw_to_posix_stat(statbuf, &raw_st);
+  statbuf->st_mode = (mode_t)(statbuf->st_mode | S_IWUSR);
   return 0;
 }
+
+#else
+
+/**
+ * @brief Obtains file status, supporting virtual /proc paths on non-Linux
+ * POSIX systems.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_stat(const char *pathname, struct stat *statbuf) {
+#ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
+  if (pathname == NULL || statbuf == NULL) {
+    errno = EINVAL;
+    return -1;
+  }
+  while (pathname[0] == '/' && pathname[1] == '/') {
+    pathname++;
+  }
+#endif
+#if !defined(__linux__)
+  if (is_virtual_proc_stat_posix(pathname, statbuf)) {
+    return 0;
+  }
+#endif
+  return stat(pathname, statbuf);
+}
+
+/**
+ * @brief Addressable function-pointer target for POSIX stat(pathname, statbuf).
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_stat_func(const char *pathname, struct stat *statbuf) {
+  return posix_stat(pathname, statbuf);
+}
+
+/**
+ * @brief Obtains file status by open file descriptor.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_fstat(int fd, struct stat *statbuf) {
+  if (statbuf == NULL) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (fd < 0) {
+    errno = EBADF;
+    return -1;
+  }
+  return fstat(fd, statbuf);
+}
+
+/**
+ * @brief Obtains file status without following symbolic links, supporting
+ * virtual /proc paths on non-Linux POSIX systems.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_lstat(const char *pathname, struct stat *statbuf) {
+#ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
+  if (pathname == NULL || statbuf == NULL) {
+    errno = EINVAL;
+    return -1;
+  }
+  while (pathname[0] == '/' && pathname[1] == '/') {
+    pathname++;
+  }
+#if !defined(__linux__)
+  if (is_virtual_proc_stat_posix(pathname, statbuf)) {
+    return 0;
+  }
+#endif
+#endif
+  return lstat(pathname, statbuf);
+}
+
+#endif
+
+#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
 
 /** @brief DOS-1.x/2.x-safe chmod wrapper. */
 int posix_dos_chmod(const char *pathname, mode_t mode) {
@@ -1348,7 +1424,7 @@ int fstatat(int dirfd, const char *pathname, void *statbuf, int flags) {
     errno = EBADF;
     return -1;
   }
-  return posix_stat(pathname, statbuf);
+  return posix_stat(pathname, (struct posix_stat *)statbuf);
 }
 
 /** @brief Set file timestamps by file descriptor on DOS. */
@@ -1456,4 +1532,5 @@ int fchflags(int fd, unsigned long flags) {
 #endif
 
 /* Prevent empty translation unit on ISO C compilers */
+/** @brief Typedef make_iso_compilers_happy_tu_posix_stat. */
 typedef int make_iso_compilers_happy_tu_posix_stat;

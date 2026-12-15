@@ -272,7 +272,7 @@ class TestStandalonePythonScripts(unittest.TestCase):
                 self.assertEqual(ctx.exception.code, 1)
 
     def test_check_patches(self) -> None:
-        """Verify check_patches.py rejects .patch/.diff, patch_wepoll*, and PATCH_COMMAND."""
+        """Verify check_patches.py rejects .patch/.diff, patch_wepoll*, PATCH_COMMAND, and cmake/*.cmake string(REPLACE)."""
         mod, abs_path = _load_module("check_patches_mod", "scripts/check_patches.py")
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -280,14 +280,26 @@ class TestStandalonePythonScripts(unittest.TestCase):
             os.makedirs(os.path.join(tmp, "build_tmp"), exist_ok=True)
             os.makedirs(os.path.join(tmp, "_deps"), exist_ok=True)
             os.makedirs(os.path.join(tmp, "scripts"), exist_ok=True)
+            os.makedirs(os.path.join(tmp, "cmake"), exist_ok=True)
             os.makedirs(os.path.join(tmp, "mod1"), exist_ok=True)
 
             bad_p = os.path.join(tmp, "mod1", "legacy.patch")
             bad_w = os.path.join(tmp, "mod1", "patch_wepoll.cmake")
+            bad_cm = os.path.join(tmp, "cmake", "MutateSource.cmake")
+            clean_cm = os.path.join(tmp, "cmake", "CleanHelper.cmake")
             with open(bad_p, "w", encoding="utf-8") as f:
                 f.write("--- a" + NL + "+++ b" + NL)
             with open(bad_w, "w", encoding="utf-8") as f:
                 f.write("# forbidden" + NL)
+            with open(bad_cm, "w", encoding="utf-8") as f:
+                f.write(
+                    'file(READ "foo.c" _c)'
+                    + NL
+                    + 'string(REGEX REPLACE "a" "b" _c "${_c}")'
+                    + NL
+                )
+            with open(clean_cm, "w", encoding="utf-8") as f:
+                f.write('string(FIND "${_p}" "/" _idx)' + NL)
             with open(
                 os.path.join(tmp, "mod1", "notes.txt"), "w", encoding="utf-8"
             ) as f:
@@ -306,6 +318,7 @@ class TestStandalonePythonScripts(unittest.TestCase):
 
             os.remove(bad_p)
             os.remove(bad_w)
+            os.remove(bad_cm)
             with open(cmake_path, "w", encoding="utf-8") as f:
                 f.write("project(clean_mod LANGUAGES C)" + NL)
             with open(abs_path, "r", encoding="utf-8") as src_f:

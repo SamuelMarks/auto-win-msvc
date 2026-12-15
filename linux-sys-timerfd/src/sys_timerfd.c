@@ -1,3 +1,7 @@
+/**
+ * @file sys_timerfd.c
+ * @brief Portability implementation for sys_timerfd.c (linux-sys-timerfd).
+ */
 /* clang-format off */
 #include "sys/timerfd.h"
 #if defined(_MSC_VER) || defined(_WIN32)
@@ -41,4 +45,5 @@ int timerfd_settime(int fd, int flags, const struct itimerspec *new_value,
 #endif /* _MSC_VER || _WIN32 */
 
 /* Prevent empty translation unit */
+/** @brief Typedef make_iso_compilers_happy_sys_timerfd_c. */
 typedef int make_iso_compilers_happy_sys_timerfd_c;

@@ -1,6 +1,7 @@
 #ifndef POSIX_NETDB_NETDB_H
 #if defined(__GNUC__) || defined(__clang__)
 #endif
+/** @brief Macro POSIX_NETDB_NETDB_H. */
 #define POSIX_NETDB_NETDB_H
 
 /**

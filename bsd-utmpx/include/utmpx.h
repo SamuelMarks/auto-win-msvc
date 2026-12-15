@@ -81,17 +81,41 @@ struct utmpx {
 void setutxent(void);
 /** @brief Close user accounting database. */
 void endutxent(void);
-/** @brief Read next entry from user accounting database. */
+/**
+ * @brief Read next entry from user accounting database.
+ * @return Resulting status or value.
+ */
 struct utmpx *getutxent(void);
-/** @brief Search user accounting database by ID/type. */
+/**
+ * @brief Search user accounting database by ID/type.
+ * @param id Parameter id.
+ * @return Resulting status or value.
+ */
 struct utmpx *getutxid(const struct utmpx *id);
-/** @brief Search user accounting database by line. */
+/**
+ * @brief Search user accounting database by line.
+ * @param line Parameter line.
+ * @return Resulting status or value.
+ */
 struct utmpx *getutxline(const struct utmpx *line);
-/** @brief Write entry to user accounting database. */
+/**
+ * @brief Write entry to user accounting database.
+ * @param utmpx Parameter utmpx.
+ * @return Resulting status or value.
+ */
 struct utmpx *pututxline(const struct utmpx *utmpx);
-/** @brief Select active/lastlogin/log user accounting database. */
+/**
+ * @brief Select active/lastlogin/log user accounting database.
+ * @param db Parameter db.
+ * @param file Parameter file.
+ * @return Resulting status or value.
+ */
 int setutxdb(int db, const char *file);
-/** @brief Find user accounting entry by username. */
+/**
+ * @brief Find user accounting entry by username.
+ * @param user Parameter user.
+ * @return Resulting status or value.
+ */
 struct utmpx *getutxuser(const char *user);
 
 #ifdef __cplusplus

@@ -126,6 +126,7 @@ extern "C" {
 #if defined(LITTLE_ENDIAN)
 #define __LITTLE_ENDIAN LITTLE_ENDIAN
 #else
+/** @brief Macro __LITTLE_ENDIAN. */
 #define __LITTLE_ENDIAN 1234
 #endif
 #endif
@@ -134,6 +135,7 @@ extern "C" {
 #if defined(BIG_ENDIAN)
 #define __BIG_ENDIAN BIG_ENDIAN
 #else
+/** @brief Macro __BIG_ENDIAN. */
 #define __BIG_ENDIAN 4321
 #endif
 #endif
@@ -142,6 +144,7 @@ extern "C" {
 #if defined(PDP_ENDIAN)
 #define __PDP_ENDIAN PDP_ENDIAN
 #else
+/** @brief Macro __PDP_ENDIAN. */
 #define __PDP_ENDIAN 3412
 #endif
 #endif
@@ -150,23 +153,28 @@ extern "C" {
 #if defined(BYTE_ORDER)
 #define __BYTE_ORDER BYTE_ORDER
 #else
+/** @brief Macro __BYTE_ORDER. */
 #define __BYTE_ORDER __LITTLE_ENDIAN
 #endif
 #endif
 
 #ifndef LITTLE_ENDIAN
+/** @brief Macro LITTLE_ENDIAN. */
 #define LITTLE_ENDIAN __LITTLE_ENDIAN
 #endif
 
 #ifndef BIG_ENDIAN
+/** @brief Macro BIG_ENDIAN. */
 #define BIG_ENDIAN __BIG_ENDIAN
 #endif
 
 #ifndef PDP_ENDIAN
+/** @brief Macro PDP_ENDIAN. */
 #define PDP_ENDIAN __PDP_ENDIAN
 #endif
 
 #ifndef BYTE_ORDER
+/** @brief Macro BYTE_ORDER. */
 #define BYTE_ORDER __BYTE_ORDER
 #endif
 

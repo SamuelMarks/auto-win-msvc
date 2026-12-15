@@ -16,19 +16,30 @@
 /* clang-format on */
 
 #ifndef ERR_MOCK_VFPRINTF
+/** @brief Macro ERR_MOCK_VFPRINTF. */
 #define ERR_MOCK_VFPRINTF vfprintf
 #endif
 
 #ifndef ERR_MOCK_FPRINTF
+/** @brief Macro ERR_MOCK_FPRINTF. */
 #define ERR_MOCK_FPRINTF fprintf
 #endif
 
 #ifndef ERR_DEFAULT_EXIT
+/**
+ * @brief Macro ERR_DEFAULT_EXIT.
+ * @param status Macro parameter status.
+ */
 #define ERR_DEFAULT_EXIT(status) exit(status)
 #endif
 
+/**
+ * @brief Function default_err_terminate.
+ * @param eval Parameter eval.
+ */
 static void default_err_terminate(int eval) { ERR_DEFAULT_EXIT(eval); }
 
+/** @brief Variable g_err_terminate. */
 static linux_err_terminate_fn_t g_err_terminate = default_err_terminate;
 
 /**
@@ -51,9 +62,15 @@ void linux_err_reset_terminate_for_test(void) {
     defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__) ||            \
     defined(__DOS__) || defined(__MSDOS__)
 
+/** @brief Variable g_err_file. */
 static FILE *g_err_file = NULL;
+/** @brief Variable g_err_exit. */
 static void (*g_err_exit)(int) = NULL;
 
+/**
+ * @brief Function get_err_stream.
+ * @return Resulting status or value.
+ */
 static FILE *get_err_stream(void) {
   return (g_err_file != NULL) ? g_err_file : stderr;
 }
@@ -68,8 +85,21 @@ void err_set_file(void *vfp) { g_err_file = (FILE *)vfp; }
  */
 void err_set_exit(void (*ef)(int)) { g_err_exit = ef; }
 
+/**
+ * @brief Function vwarnc_impl.
+ * @param code Parameter code.
+ * @param fmt Parameter fmt.
+ * @param args Parameter args.
+ */
 static void vwarnc_impl(int code, const char *fmt, va_list args)
     LINUX_ERR_PRINTF(2, 0);
+/**
+ * @brief Function verrc_impl.
+ * @param eval Parameter eval.
+ * @param code Parameter code.
+ * @param fmt Parameter fmt.
+ * @param args Parameter args.
+ */
 static void verrc_impl(int eval, int code, const char *fmt, va_list args)
     LINUX_ERR_PRINTF(3, 0);
 
@@ -270,4 +300,5 @@ void warnx(const char *fmt, ...) {
 int linux_err_dummy_for_coverage(void) { return 0; }
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_err_c. */
 typedef int make_iso_compilers_happy_mega_err_c;

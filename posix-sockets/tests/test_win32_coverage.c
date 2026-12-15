@@ -782,6 +782,9 @@ TEST test_win32_default_hooks_and_real_io(void) {
   g_def_hooks.free_fn(p2);
 
   ASSERT_EQ(0, g_def_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsa_data));
+  posix_sockets_auto_init_image(NULL, &wsa_data);
+  posix_sockets_auto_init_image(&wsa_data, &nb_mode);
+  posix_sockets_auto_init_image(&wsa_data, &wsa_data);
   (void)g_def_hooks.wsa_get_last_error_fn();
   g_def_hooks.sleep_fn(0);
   (void)g_def_hooks.getservbyname_fn("nonexistent_svc_awm", "tcp");

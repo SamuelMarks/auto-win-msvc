@@ -1,3 +1,11 @@
+#[=======================================================================[.rst:
+test_fetch
+----------
+
+Standalone FetchContent smoke test verifying ``greatest.h`` retrieval for
+``posix-ipc``.
+#]=======================================================================]
+
 include(FetchContent)
 FetchContent_Declare(
   greatest

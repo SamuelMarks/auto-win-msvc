@@ -18,9 +18,13 @@
 extern "C" {
 #endif
 
+/** @brief Macro SA_CTRL_DP_REED_SOLOMON. */
 #define SA_CTRL_DP_REED_SOLOMON 1
+/** @brief Macro SA_CTRL_DP_METHOD_MAX. */
 #define SA_CTRL_DP_METHOD_MAX 0xff
+/** @brief Macro SA_CTRL_DP_RS_LENGTH. */
 #define SA_CTRL_DP_RS_LENGTH 4
+/** @brief Macro SA_CTRL_DP_PI_LENGTH_MASK. */
 #define SA_CTRL_DP_PI_LENGTH_MASK 0x3f
 
 #ifdef __cplusplus

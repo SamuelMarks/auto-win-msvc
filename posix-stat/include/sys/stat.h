@@ -2,6 +2,7 @@
 #ifndef SYS_STAT_WRAPPER_H
 #if defined(__GNUC__)
 #endif
+/** @brief Macro SYS_STAT_WRAPPER_H. */
 #define SYS_STAT_WRAPPER_H
 
 /**
@@ -146,6 +147,104 @@ extern "C" {
 #endif
 
 #endif /* defined(_WIN32) || defined(_MSC_VER) */
+
+#if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \
+    !defined(__DOS__) && !defined(__APPLE__) && !defined(__FreeBSD__) &&       \
+    !defined(__OpenBSD__) && !defined(__NetBSD__)
+#ifndef UF_NODUMP
+/** @brief Do not dump file. */
+#define UF_NODUMP 0x00000001UL
+#endif
+#ifndef UF_IMMUTABLE
+/** @brief File may not be changed. */
+#define UF_IMMUTABLE 0x00000002UL
+#endif
+#ifndef UF_APPEND
+/** @brief Writes to file may only append. */
+#define UF_APPEND 0x00000004UL
+#endif
+#ifndef UF_OPAQUE
+/** @brief Directory is opaque wrt. union. */
+#define UF_OPAQUE 0x00000008UL
+#endif
+#ifndef UF_NOUNLINK
+/** @brief File may not be removed or renamed. */
+#define UF_NOUNLINK 0x00000010UL
+#endif
+#ifndef SF_ARCHIVED
+/** @brief File is archived. */
+#define SF_ARCHIVED 0x00010000UL
+#endif
+#ifndef SF_IMMUTABLE
+/** @brief Superuser: file may not be changed. */
+#define SF_IMMUTABLE 0x00020000UL
+#endif
+#ifndef SF_APPEND
+/** @brief Superuser: writes to file may only append. */
+#define SF_APPEND 0x00040000UL
+#endif
+#ifndef SF_NOUNLINK
+/** @brief Superuser: file may not be removed or renamed. */
+#define SF_NOUNLINK 0x00100000UL
+#endif
+#ifndef SF_SNAPSHOT
+/** @brief Snapshot inode. */
+#define SF_SNAPSHOT 0x00200000UL
+#endif
+#ifndef SFBSD_MNTPOINT
+/** @brief FreeBSD mount-point directory status flag. */
+#define SFBSD_MNTPOINT 0x00000001U
+#endif
+#ifndef st_atimespec
+/** @brief BSD timespec alias for st_atim on POSIX/Linux struct stat. */
+#define st_atimespec st_atim
+#endif
+#ifndef st_mtimespec
+/** @brief BSD timespec alias for st_mtim on POSIX/Linux struct stat. */
+#define st_mtimespec st_mtim
+#endif
+#ifndef st_ctimespec
+/** @brief BSD timespec alias for st_ctim on POSIX/Linux struct stat. */
+#define st_ctimespec st_ctim
+#endif
+#ifndef st_birthtim
+/** @brief BSD creation timespec fallback mapped to st_ctim on Linux. */
+#define st_birthtim st_ctim
+#endif
+#ifndef st_birthtimespec
+/** @brief BSD creation timespec alias mapped to st_ctim on Linux. */
+#define st_birthtimespec st_ctim
+#endif
+#ifndef st_birthtime
+/** @brief BSD creation time seconds alias mapped to st_ctim.tv_sec on Linux. */
+#define st_birthtime st_ctim.tv_sec
+#endif
+#if defined(__GLIBC__)
+#if defined(__i386__)
+#ifndef st_flags
+/** @brief BSD file flags mapped to zero-initialized glibc i386 stat slot. */
+#define st_flags __glibc_reserved4
+#endif
+#ifndef st_gen
+/** @brief BSD inode generation mapped to zero-initialized glibc i386 slot. */
+#define st_gen __glibc_reserved5
+#endif
+#else
+#ifndef st_flags
+/** @brief BSD file flags mapped to zero-initialized glibc stat slot. */
+#define st_flags __glibc_reserved[0]
+#endif
+#ifndef st_gen
+/** @brief BSD inode generation mapped to zero-initialized glibc stat slot. */
+#define st_gen __glibc_reserved[1]
+#endif
+#endif
+#ifndef st_bsdflags
+/** @brief FreeBSD 16 BSD status flags alias mapped to st_flags on glibc. */
+#define st_bsdflags st_flags
+#endif
+#endif /* defined(__GLIBC__) */
+#endif
 
 #ifndef S_TYPEISMQ
 /**

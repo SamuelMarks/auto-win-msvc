@@ -17,8 +17,11 @@
 extern "C" {
 #endif
 
+/** @brief Typedef n_short. */
 typedef uint16_t n_short;
+/** @brief Typedef n_long. */
 typedef uint32_t n_long;
+/** @brief Typedef n_time. */
 typedef uint32_t n_time;
 
 #ifdef __cplusplus

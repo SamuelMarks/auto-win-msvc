@@ -11,6 +11,14 @@
 #include <string.h>
 
 #if !defined(_MSC_VER) && !defined(vsnprintf) && !defined(__APPLE__)
+/**
+ * @brief Function vsnprintf.
+ * @param str Parameter str.
+ * @param size Parameter size.
+ * @param format Parameter format.
+ * @param ap Parameter ap.
+ * @return Resulting status or value.
+ */
 extern int vsnprintf(char *str, size_t size, const char *format, va_list ap);
 #endif
 
@@ -42,15 +50,23 @@ ReportEventA(WIN_HANDLE hEventLog, WIN_WORD wType, WIN_WORD wCategory,
 static WIN_HANDLE g_EventSource = NULL;
 static int g_Facility = LOG_USER;
 #endif
+/** @brief Variable g_Ident. */
 static char *g_Ident = NULL;
+/** @brief Variable g_LogOpt. */
 static int g_LogOpt = 0;
+/** @brief Variable g_LogMask. */
 static int g_LogMask = 0xFF;
 
 #if defined(_WIN32) && !defined(DEFINED_WIN32_FOR_TEST)
 __declspec(dllexport)
 #endif
+/** @brief Variable posix_syslog_mock_malloc_ptr. */
 void *(*posix_syslog_mock_malloc_ptr)(size_t) = NULL;
 
+/**
+ * @brief Macro LOCAL_MALLOC.
+ * @param size Macro parameter size.
+ */
 #define LOCAL_MALLOC(size)                                                     \
   (posix_syslog_mock_malloc_ptr ? posix_syslog_mock_malloc_ptr(size)           \
                                 : malloc(size))
@@ -117,6 +133,12 @@ int setlogmask(int mask) {
   return old_mask;
 }
 
+/**
+ * @brief Function vsyslog.
+ * @param priority Parameter priority.
+ * @param format Parameter format.
+ * @param args Parameter args.
+ */
 void vsyslog(int priority, const char *format, va_list args) {
   char buffer[4096];
   int prio;
@@ -170,6 +192,12 @@ void vsyslog(int priority, const char *format, va_list args) {
 #endif
 }
 
+/**
+ * @brief Function syslog.
+ * @param priority Parameter priority.
+ * @param format Parameter format.
+ * @param ... Parameter ....
+ */
 void syslog(int priority, const char *format, ...) {
   va_list args;
   va_start(args, format);
@@ -178,4 +206,5 @@ void syslog(int priority, const char *format, ...) {
 }
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_tu_posix_syslog. */
 typedef int make_iso_compilers_happy_tu_posix_syslog;

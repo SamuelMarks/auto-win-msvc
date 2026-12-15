@@ -17,6 +17,14 @@
 #include <pty.h>
 #endif
 #include <stddef.h>
+#if defined(AUTO_WIN_MSVC_BSD_PASSWD) && !defined(_WIN32) &&                   \
+    !defined(__WATCOMC__) && !defined(__MSDOS__) && !defined(__DOS__) &&       \
+    !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
+    !defined(__NetBSD__)
+#include <pwd.h>
+#include <stdlib.h>
+#include <string.h>
+#endif
 #if !defined(_MSC_VER) || _MSC_VER >= 1600
 #include <stdint.h>
 #else
@@ -66,6 +74,7 @@ typedef long awm_hexdump_flags_t;
 /** @brief Omit ASCII character representation in hexdump output. */
 #define HD_OMIT_CHARS (1L << 18)
 #else
+/** @brief Typedef awm_hexdump_flags_t. */
 typedef int awm_hexdump_flags_t;
 /** @brief Omit offset column in hexdump output. */
 #define HD_OMIT_COUNT (1 << 16)
@@ -378,6 +387,43 @@ int pw_init(const char *dir, const char *master);
  * @param[out] pw Structure to initialize.
  */
 void pw_initpwd(struct passwd *pw);
+
+#if defined(AUTO_WIN_MSVC_BSD_PASSWD) && !defined(_WIN32) &&                   \
+    !defined(__WATCOMC__) && !defined(__MSDOS__) && !defined(__DOS__) &&       \
+    !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
+    !defined(__NetBSD__)
+/**
+ * @brief Inline BSD struct passwd duplication matching sizeof(struct passwd).
+ * @param[in] pw Source BSD passwd structure.
+ * @return Allocated copy, or NULL on NULL input or allocation failure.
+ */
+static __inline struct passwd *awm_bsd_pw_dup(const struct passwd *pw) {
+  struct passwd *copy;
+  if (pw == NULL) {
+    return NULL;
+  }
+  copy = (struct passwd *)calloc(1U, sizeof(struct passwd));
+  if (copy != NULL) {
+    *copy = *pw;
+  }
+  return copy;
+}
+
+/**
+ * @brief Inline BSD struct passwd zero-initializer matching sizeof(*pw).
+ * @param[out] pw Destination BSD passwd structure.
+ */
+static __inline void awm_bsd_pw_initpwd(struct passwd *pw) {
+  if (pw != NULL) {
+    memset(pw, 0, sizeof(*pw));
+  }
+}
+
+/** @brief Redirect pw_dup to size-matched BSD struct passwd inline helper. */
+#define pw_dup awm_bsd_pw_dup
+/** @brief Redirect pw_initpwd to size-matched BSD struct passwd helper. */
+#define pw_initpwd awm_bsd_pw_initpwd
+#endif
 
 /**
  * @brief Format a passwd structure as a master.passwd line.

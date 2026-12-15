@@ -63,6 +63,12 @@ static void *my_realloc(void *ptr, size_t size) {
 
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
 /* helper to append to glob_t */
+/**
+ * @brief Function glob_append.
+ * @param pglob Parameter pglob.
+ * @param path Parameter path.
+ * @return Resulting status or value.
+ */
 static int glob_append(glob_t *pglob, const char *path) {
   size_t new_count = pglob->gl_pathc + 1;
   size_t alloc_count = pglob->gl_offs + new_count + 1;
@@ -93,7 +99,12 @@ static int glob_append(glob_t *pglob, const char *path) {
   return 0;
 }
 
-/** \brief glob_compare function. */
+/**
+ * \brief glob_compare function.
+ * @param a Parameter a.
+ * @param b Parameter b.
+ * @return Resulting status or value.
+ */
 static int glob_compare(const void *a, const void *b) {
   const char *sa = *(const char *const *)a;
   const char *sb = *(const char *const *)b;
@@ -590,11 +601,19 @@ auto_win_msvc_error_t posix_glob_get_info(int *out_available) {
 /** @brief Dummy typedef preventing empty translation unit warnings. */
 typedef int make_iso_compilers_happy_tu;
 
-/** @brief Dummy anchor symbol ensuring non-empty posix-glob archive. */
+/**
+ * @brief Dummy anchor symbol ensuring non-empty posix-glob archive.
+ * @return Resulting status or value.
+ */
 int dummy_posix_glob(void);
 int dummy_posix_glob(void) { return 0; }
 
-/** @brief Internal qsort comparator exposed for unit testing. */
+/**
+ * @brief Internal qsort comparator exposed for unit testing.
+ * @param a Parameter a.
+ * @param b Parameter b.
+ * @return Resulting status or value.
+ */
 int posix_glob_compare_test_internal(const void *a, const void *b);
 /** @brief Internal qsort comparator exposed for unit testing. */
 int posix_glob_compare_test_internal(const void *a, const void *b) {

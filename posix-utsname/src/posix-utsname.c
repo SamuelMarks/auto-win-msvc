@@ -12,10 +12,12 @@
 /* clang-format on */
 
 #ifndef EFAULT
+/** @brief Macro EFAULT. */
 #define EFAULT 14
 #endif
 
 #ifndef EINVAL
+/** @brief Macro EINVAL. */
 #define EINVAL 38
 #endif
 
@@ -293,4 +295,5 @@ auto_win_msvc_error_t posix_utsname_get_info(int *out_available) {
 }
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_tu_posix_utsname. */
 typedef int make_iso_compilers_happy_tu_posix_utsname;

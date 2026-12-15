@@ -27,7 +27,14 @@
 #endif
 
 #if !defined(AWM_HAVE_GLIBC_STRLCPY)
-/** @brief Size-bounded string copy. */
+/* @brief Size-bounded string copy. */
+/**
+ * @brief Function strlcpy.
+ * @param dst Parameter dst.
+ * @param src Parameter src.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 size_t strlcpy(char *dst, const char *src, size_t size) {
   size_t srclen;
   if (src == NULL) {
@@ -42,7 +49,14 @@ size_t strlcpy(char *dst, const char *src, size_t size) {
   return srclen;
 }
 
-/** @brief Size-bounded string concatenation. */
+/* @brief Size-bounded string concatenation. */
+/**
+ * @brief Function strlcat.
+ * @param dst Parameter dst.
+ * @param src Parameter src.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 size_t strlcat(char *dst, const char *src, size_t size) {
   size_t dstlen, srclen;
   if (dst == NULL || src == NULL) {
@@ -63,7 +77,14 @@ size_t strlcat(char *dst, const char *src, size_t size) {
 }
 #endif /* !AWM_HAVE_GLIBC_STRLCPY */
 
-/** @brief Locate a substring in a length-bounded string. */
+/* @brief Locate a substring in a length-bounded string. */
+/**
+ * @brief Function strnstr.
+ * @param big Parameter big.
+ * @param little Parameter little.
+ * @param len Parameter len.
+ * @return Resulting status or value.
+ */
 char *strnstr(const char *big, const char *little, size_t len) {
   size_t little_len;
   union {
@@ -89,7 +110,12 @@ char *strnstr(const char *big, const char *little, size_t len) {
   return NULL;
 }
 
-/** @brief Convert inode status mode bits into a symbolic mode string. */
+/* @brief Convert inode status mode bits into a symbolic mode string. */
+/**
+ * @brief Function strmode.
+ * @param mode Parameter mode.
+ * @param p Parameter p.
+ */
 void strmode(int mode, char *p) {
   if (p == NULL) {
     return;
@@ -194,7 +220,12 @@ void strmode(int mode, char *p) {
 #endif
 #endif
 #if !defined(AWM_HAVE_GLIBC_EXPLICIT_BZERO)
-/** @brief Zero a byte buffer without compiler dead-store elimination. */
+/* @brief Zero a byte buffer without compiler dead-store elimination. */
+/**
+ * @brief Function explicit_bzero.
+ * @param buf Parameter buf.
+ * @param len Parameter len.
+ */
 void explicit_bzero(void *buf, size_t len) {
   volatile unsigned char *p = (volatile unsigned char *)buf;
   if (buf == NULL) {
@@ -208,7 +239,14 @@ void explicit_bzero(void *buf, size_t len) {
 #endif /* !glibc 2.25 */
 
 #if !defined(__APPLE__)
-/** @brief Constant-time byte comparison returning zero iff equal. */
+/* @brief Constant-time byte comparison returning zero iff equal. */
+/**
+ * @brief Function timingsafe_bcmp.
+ * @param b1 Parameter b1.
+ * @param b2 Parameter b2.
+ * @param n Parameter n.
+ * @return Resulting status or value.
+ */
 int timingsafe_bcmp(const void *b1, const void *b2, size_t n) {
   const unsigned char *p1 = (const unsigned char *)b1;
   const unsigned char *p2 = (const unsigned char *)b2;
@@ -221,7 +259,14 @@ int timingsafe_bcmp(const void *b1, const void *b2, size_t n) {
 
 #endif /* !__APPLE__ */
 
-/** @brief Constant-time lexicographical byte comparison. */
+/* @brief Constant-time lexicographical byte comparison. */
+/**
+ * @brief Function timingsafe_memcmp.
+ * @param b1 Parameter b1.
+ * @param b2 Parameter b2.
+ * @param n Parameter n.
+ * @return Resulting status or value.
+ */
 int timingsafe_memcmp(const void *b1, const void *b2, size_t n) {
   const unsigned char *p1 = (const unsigned char *)b1;
   const unsigned char *p2 = (const unsigned char *)b2;
@@ -249,6 +294,7 @@ struct awm_fflag_entry {
   unsigned long flag;
 };
 
+/** @brief Variable g_fflag_table. */
 static const struct awm_fflag_entry g_fflag_table[] = {
     {"nodump", 0x00000001UL},     {"uchg", 0x00000002UL},
     {"uimmutable", 0x00000002UL}, {"uappnd", 0x00000004UL},
@@ -260,6 +306,11 @@ static const struct awm_fflag_entry g_fflag_table[] = {
     {"sunlnk", 0x00100000UL},     {"sunlink", 0x00100000UL},
     {"snapshot", 0x00200000UL}};
 
+/**
+ * @brief Function default_bsd_string_malloc.
+ * @param sz Parameter sz.
+ * @return Resulting status or value.
+ */
 static void *default_bsd_string_malloc(size_t sz) { return malloc(sz); }
 
 /** @brief Overrideable malloc hook for OOM testing in bsd-string. */
@@ -271,7 +322,12 @@ void bsd_string_reset_malloc_hook(void) {
   g_bsd_string_malloc = default_bsd_string_malloc;
 }
 
-/** @brief Format BSD file flags bitmask as comma-separated string. */
+/* @brief Format BSD file flags bitmask as comma-separated string. */
+/**
+ * @brief Function fflagstostr.
+ * @param flags Parameter flags.
+ * @return Resulting status or value.
+ */
 char *fflagstostr(unsigned long flags) {
   char *buf;
   size_t i;
@@ -293,7 +349,14 @@ char *fflagstostr(unsigned long flags) {
   return buf;
 }
 
-/** @brief Parse comma-separated BSD file flags into set/clear masks. */
+/* @brief Parse comma-separated BSD file flags into set/clear masks. */
+/**
+ * @brief Function strtofflags.
+ * @param stringp Parameter stringp.
+ * @param setp Parameter setp.
+ * @param clrp Parameter clrp.
+ * @return Resulting status or value.
+ */
 int strtofflags(char **stringp, unsigned long *setp, unsigned long *clrp) {
   char *str, *tok;
   unsigned long setf = 0, clrf = 0;

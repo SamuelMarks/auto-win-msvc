@@ -27,6 +27,7 @@
 #include <pwd.h>
 #include <stddef.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 #endif
 /* clang-format on */
@@ -271,6 +272,147 @@ void posix_pwdgrp_set_win32_hooks(const struct posix_pwdgrp_win32_hooks *hooks);
 
 #else /* !_WIN32 */
 
+/**
+ * @struct posix_bsd_passwd
+ * @brief BSD-compatible passwd record extending POSIX struct passwd with
+ * pw_change, pw_class, pw_expire, and pw_fields.
+ */
+struct posix_bsd_passwd {
+  char *pw_name;    /**< User's login name. */
+  char *pw_passwd;  /**< Encrypted password string. */
+  uid_t pw_uid;     /**< Numerical user ID. */
+  gid_t pw_gid;     /**< Numerical group ID. */
+  time_t pw_change; /**< Password change time. */
+  char *pw_class;   /**< User access class. */
+  char *pw_gecos;   /**< User real name or comment. */
+  char *pw_dir;     /**< Initial working directory. */
+  char *pw_shell;   /**< Program to use as shell. */
+  time_t pw_expire; /**< Account expiration time. */
+  int pw_fields;    /**< Bitmask of populated fields. */
+};
+
+#if defined(AUTO_WIN_MSVC_BSD_PASSWD) && !defined(__APPLE__) &&                \
+    !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
+/**
+ * @struct passwd
+ * @brief BSD-compatible struct passwd definition active under
+ * AUTO_WIN_MSVC_BSD_PASSWD on non-BSD POSIX systems.
+ */
+struct passwd {
+  char *pw_name;    /**< User's login name. */
+  char *pw_passwd;  /**< Encrypted password string. */
+  uid_t pw_uid;     /**< Numerical user ID. */
+  gid_t pw_gid;     /**< Numerical group ID. */
+  time_t pw_change; /**< Password change time. */
+  char *pw_class;   /**< User access class. */
+  char *pw_gecos;   /**< User real name or comment. */
+  char *pw_dir;     /**< Initial working directory. */
+  char *pw_shell;   /**< Program to use as shell. */
+  time_t pw_expire; /**< Account expiration time. */
+  int pw_fields;    /**< Bitmask of populated fields. */
+};
+
+/**
+ * @brief Look up BSD-extended passwd entry by user name.
+ * @param[in] name Login name to search for.
+ * @return Pointer to static BSD passwd record, or NULL if not found.
+ */
+struct passwd *posix_bsd_getpwnam(const char *name);
+
+/**
+ * @brief Look up BSD-extended passwd entry by UID.
+ * @param[in] uid Numerical user ID to search for.
+ * @return Pointer to static BSD passwd record, or NULL if not found.
+ */
+struct passwd *posix_bsd_getpwuid(uid_t uid);
+
+/**
+ * @brief Read next BSD-extended passwd entry from password database.
+ * @return Pointer to static BSD passwd record, or NULL on EOF or error.
+ */
+struct passwd *posix_bsd_getpwent(void);
+
+/**
+ * @brief Thread-safe BSD-extended password lookup by user name.
+ * @param[in] name Login name to search for.
+ * @param[out] pwd Destination BSD passwd structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Size of buffer in bytes.
+ * @param[out] result Receives pwd on match or NULL if not found or on error.
+ * @return 0 on success, or errno code on error.
+ */
+int posix_bsd_getpwnam_r(const char *name, struct passwd *pwd, char *buffer,
+                         size_t bufsize, struct passwd **result);
+
+/**
+ * @brief Thread-safe BSD-extended password lookup by UID.
+ * @param[in] uid Numerical user ID to search for.
+ * @param[out] pwd Destination BSD passwd structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Size of buffer in bytes.
+ * @param[out] result Receives pwd on match or NULL if not found or on error.
+ * @return 0 on success, or errno code on error.
+ */
+int posix_bsd_getpwuid_r(uid_t uid, struct passwd *pwd, char *buffer,
+                         size_t bufsize, struct passwd **result);
+
+/** @brief Redirect getpwnam to BSD-extended posix_bsd_getpwnam. */
+#define getpwnam posix_bsd_getpwnam
+/** @brief Redirect getpwuid to BSD-extended posix_bsd_getpwuid. */
+#define getpwuid posix_bsd_getpwuid
+/** @brief Redirect getpwent to BSD-extended posix_bsd_getpwent. */
+#define getpwent posix_bsd_getpwent
+/** @brief Redirect getpwnam_r to BSD-extended posix_bsd_getpwnam_r. */
+#define getpwnam_r posix_bsd_getpwnam_r
+/** @brief Redirect getpwuid_r to BSD-extended posix_bsd_getpwuid_r. */
+#define getpwuid_r posix_bsd_getpwuid_r
+#else
+/**
+ * @brief Look up BSD-extended passwd entry by user name.
+ * @param[in] name Login name to search for.
+ * @return Pointer to static BSD passwd record, or NULL if not found.
+ */
+struct posix_bsd_passwd *posix_bsd_getpwnam(const char *name);
+
+/**
+ * @brief Look up BSD-extended passwd entry by UID.
+ * @param[in] uid Numerical user ID to search for.
+ * @return Pointer to static BSD passwd record, or NULL if not found.
+ */
+struct posix_bsd_passwd *posix_bsd_getpwuid(uid_t uid);
+
+/**
+ * @brief Read next BSD-extended passwd entry from password database.
+ * @return Pointer to static BSD passwd record, or NULL on EOF or error.
+ */
+struct posix_bsd_passwd *posix_bsd_getpwent(void);
+
+/**
+ * @brief Thread-safe BSD-extended password lookup by user name.
+ * @param[in] name Login name to search for.
+ * @param[out] pwd Destination BSD passwd structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Size of buffer in bytes.
+ * @param[out] result Receives pwd on match or NULL if not found or on error.
+ * @return 0 on success, or errno code on error.
+ */
+int posix_bsd_getpwnam_r(const char *name, struct posix_bsd_passwd *pwd,
+                         char *buffer, size_t bufsize,
+                         struct posix_bsd_passwd **result);
+
+/**
+ * @brief Thread-safe BSD-extended password lookup by UID.
+ * @param[in] uid Numerical user ID to search for.
+ * @param[out] pwd Destination BSD passwd structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Size of buffer in bytes.
+ * @param[out] result Receives pwd on match or NULL if not found or on error.
+ * @return 0 on success, or errno code on error.
+ */
+int posix_bsd_getpwuid_r(uid_t uid, struct posix_bsd_passwd *pwd, char *buffer,
+                         size_t bufsize, struct posix_bsd_passwd **result);
+#endif
+
 #if defined(__EMSCRIPTEN__)
 /**
  * @brief Calculate supplementary group access list on Emscripten.
@@ -285,21 +427,77 @@ int getgrouplist(const char *user, gid_t group, gid_t *groups, int *ngroups);
 #endif
 
 #if !defined(__USE_MISC) && !defined(__USE_XOPEN)
+/**
+ * @brief Function setgrent.
+ */
 extern void setgrent(void);
+/**
+ * @brief Function getgrent.
+ * @return Resulting status or value.
+ */
 extern struct group *getgrent(void);
+/**
+ * @brief Function endgrent.
+ */
 extern void endgrent(void);
+/**
+ * @brief Function setpwent.
+ */
 extern void setpwent(void);
+/**
+ * @brief Function getpwent.
+ * @return Resulting status or value.
+ */
 extern struct passwd *getpwent(void);
+/**
+ * @brief Function endpwent.
+ */
 extern void endpwent(void);
 #endif
 
 #if !defined(__USE_POSIX)
+/**
+ * @brief Function getgrgid_r.
+ * @param gid Parameter gid.
+ * @param grp Parameter grp.
+ * @param buf Parameter buf.
+ * @param buflen Parameter buflen.
+ * @param result Parameter result.
+ * @return Resulting status or value.
+ */
 extern int getgrgid_r(gid_t gid, struct group *grp, char *buf, size_t buflen,
                       struct group **result);
+/**
+ * @brief Function getgrnam_r.
+ * @param name Parameter name.
+ * @param grp Parameter grp.
+ * @param buf Parameter buf.
+ * @param buflen Parameter buflen.
+ * @param result Parameter result.
+ * @return Resulting status or value.
+ */
 extern int getgrnam_r(const char *name, struct group *grp, char *buf,
                       size_t buflen, struct group **result);
+/**
+ * @brief Function getpwuid_r.
+ * @param uid Parameter uid.
+ * @param pwd Parameter pwd.
+ * @param buf Parameter buf.
+ * @param buflen Parameter buflen.
+ * @param result Parameter result.
+ * @return Resulting status or value.
+ */
 extern int getpwuid_r(uid_t uid, struct passwd *pwd, char *buf, size_t buflen,
                       struct passwd **result);
+/**
+ * @brief Function getpwnam_r.
+ * @param name Parameter name.
+ * @param pwd Parameter pwd.
+ * @param buf Parameter buf.
+ * @param buflen Parameter buflen.
+ * @param result Parameter result.
+ * @return Resulting status or value.
+ */
 extern int getpwnam_r(const char *name, struct passwd *pwd, char *buf,
                       size_t buflen, struct passwd **result);
 #endif
@@ -361,6 +559,10 @@ int gid_from_group(const char *name, gid_t *gid);
 /**
  * @brief Register custom user database lookup callbacks.
  * @return Always 0.
+ * @param a_setpassent Parameter a_setpassent.
+ * @param a_endpwent Parameter a_endpwent.
+ * @param a_getpwnam Parameter a_getpwnam.
+ * @param a_getpwuid Parameter a_getpwuid.
  */
 int pwcache_userdb(int (*a_setpassent)(int), void (*a_endpwent)(void),
                    struct passwd *(*a_getpwnam)(const char *),
@@ -369,6 +571,10 @@ int pwcache_userdb(int (*a_setpassent)(int), void (*a_endpwent)(void),
 /**
  * @brief Register custom group database lookup callbacks.
  * @return Always 0.
+ * @param a_setgroupent Parameter a_setgroupent.
+ * @param a_endgrent Parameter a_endgrent.
+ * @param a_getgrnam Parameter a_getgrnam.
+ * @param a_getgrgid Parameter a_getgrgid.
  */
 int pwcache_groupdb(int (*a_setgroupent)(int), void (*a_endgrent)(void),
                     struct group *(*a_getgrnam)(const char *),

@@ -20,12 +20,15 @@
 #if !defined(_WIN32) && !defined(__MSDOS__) && !defined(__DOS__) &&             \
     !defined(__WATCOMC__)
 #ifndef _POSIX_C_SOURCE
+/** @brief Macro _POSIX_C_SOURCE. */
 #define _POSIX_C_SOURCE 200809L
 #endif
 #ifndef _DEFAULT_SOURCE
+/** @brief Macro _DEFAULT_SOURCE. */
 #define _DEFAULT_SOURCE 1
 #endif
 #ifndef _DARWIN_C_SOURCE
+/** @brief Macro _DARWIN_C_SOURCE. */
 #define _DARWIN_C_SOURCE 1
 #endif
 #include <signal.h>
@@ -296,10 +299,12 @@ pid_t posix_wait4(pid_t pid, int *stat_loc, int options, struct rusage *rusage);
 intptr_t posix_cwait(int *termstat, intptr_t pid, int action);
 #if !defined(_WIN32) && !defined(_MSC_VER)
 #ifndef _cwait
+/** @brief Macro _cwait. */
 #define _cwait posix_cwait
 #endif
 #endif
 #ifndef cwait
+/** @brief Macro cwait. */
 #define cwait posix_cwait
 #endif
 

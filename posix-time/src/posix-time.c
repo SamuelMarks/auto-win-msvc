@@ -5,19 +5,24 @@
  */
 
 /* clang-format off */
+/** @brief Macro AUTO_WIN_MSVC_NO_TM_MACRO. */
 #define AUTO_WIN_MSVC_NO_TM_MACRO 1
 #if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&             \
     !defined(__WATCOMC__)
 #ifndef _GNU_SOURCE
+/** @brief Macro _GNU_SOURCE. */
 #define _GNU_SOURCE 1
 #endif
 #ifndef _DEFAULT_SOURCE
+/** @brief Macro _DEFAULT_SOURCE. */
 #define _DEFAULT_SOURCE 1
 #endif
 #ifndef _BSD_SOURCE
+/** @brief Macro _BSD_SOURCE. */
 #define _BSD_SOURCE 1
 #endif
 #ifndef _DARWIN_C_SOURCE
+/** @brief Macro _DARWIN_C_SOURCE. */
 #define _DARWIN_C_SOURCE 1
 #endif
 #endif

@@ -3,6 +3,9 @@
  * @brief Strict C89 POSIX I/O stream and descriptor polyfills.
  */
 
+/** @brief Macro POSIX_CORE_SRC_BUILD. */
+#define POSIX_CORE_SRC_BUILD 1
+
 /* clang-format off */
 #include "posix-core.h"
 #include <errno.h>
@@ -456,11 +459,20 @@ static int g_binary_stdio_init = 0;
 /**
  * @brief Ensures standard streams and default CRT file mode use binary LF mode.
  */
+#if defined(_MSC_VER) || defined(__MINGW32__)
+extern IMAGE_DOS_HEADER __ImageBase;
+#define POSIX_RW_THIS_IMAGE ((void *)&__ImageBase)
+#else
+#define POSIX_RW_THIS_IMAGE ((void *)0)
+#endif
+
 static void __cdecl ensure_binary_stdio(void) {
   if (!g_binary_stdio_init) {
     int saved_err = errno;
-    WSADATA wsa_data;
-    (void)g_rw_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsa_data);
+    if (g_rw_hooks.get_module_handle_fn(NULL) == POSIX_RW_THIS_IMAGE) {
+      WSADATA wsa_data;
+      (void)g_rw_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsa_data);
+    }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
     (void)_set_invalid_parameter_handler(my_invalid_parameter_handler);
 #if defined(_DEBUG)
@@ -1945,13 +1957,19 @@ static unsigned char vrandom_next_byte(struct posix_vrandom_fd_entry *ent) {
   return (unsigned char)(((x >> 8) ^ x) & 0xffUL);
 }
 
+/**
+ * @brief Function default_rw_posix_tmpfile.
+ * @return Resulting status or value.
+ */
 #if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__) &&       \
     !defined(__linux__) && !defined(__CYGWIN__)
 static FILE *default_rw_posix_tmpfile(void) { return tmpfile(); }
 
+/** @brief Variable k_default_rw_posix_hooks. */
 static const struct posix_rw_posix_hooks k_default_rw_posix_hooks = {
     default_rw_posix_tmpfile};
 
+/** @brief Variable g_rw_posix_hooks. */
 static struct posix_rw_posix_hooks g_rw_posix_hooks = {
     default_rw_posix_tmpfile};
 
@@ -2151,6 +2169,30 @@ FILE *posix_fdopen(intptr_t fd, const char *mode) {
     errno = EINVAL;
     return NULL;
   }
+#if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
+  {
+    FILE *claimed = posix_claim_dos125_mkstemp_fp((int)fd, mode);
+    if (claimed != NULL) {
+      return claimed;
+    }
+    if ((int)fd == stdin->_handle && (stdin->_flag & _READ) != 0 &&
+        strchr(mode, 'w') == NULL && strchr(mode, 'a') == NULL &&
+        strchr(mode, '+') == NULL) {
+      int is_bin = (strchr(mode, 'b') != NULL);
+      if (_osmajor >= 2 || stdin->_handle >= 5) {
+        (void)setmode(stdin->_handle, O_BINARY);
+      }
+      stdin->_cnt = 0;
+      stdin->_ungotten = 0;
+      stdin->_flag &= ~(_EOF | _SFERR | _ISTTY | _UNGET | _BINARY);
+      stdin->_flag |= _READ | (is_bin ? _BINARY : 0);
+      return stdin;
+    }
+    if (fd > 0 && (_osmajor >= 2 || fd >= 5)) {
+      (void)setmode((int)fd, strchr(mode, 'b') != NULL ? O_BINARY : O_TEXT);
+    }
+  }
+#endif
   return fdopen((int)fd, mode);
 }
 
@@ -2162,7 +2204,14 @@ char *posix_fgets(char *s, int size, FILE *stream) {
   return fgets(s, size, stream);
 }
 
-/** @brief Write formatted output to stream or socket-backed stream. */
+/* @brief Write formatted output to stream or socket-backed stream. */
+/**
+ * @brief Function posix_fprintf.
+ * @param stream Parameter stream.
+ * @param format Parameter format.
+ * @param ... Parameter ....
+ * @return Resulting status or value.
+ */
 int posix_fprintf(FILE *stream, const char *format, ...) {
   va_list ap;
   int ret;
@@ -2369,7 +2418,12 @@ ssize_t posix_write(intptr_t fd, const void *buf, size_t count) {
   return (ssize_t)write((int)fd, buf, count);
 }
 
-/** @brief Close file descriptor with POSIX semantics. */
+/* @brief Close file descriptor with POSIX semantics. */
+/**
+ * @brief Function posix_close.
+ * @param fd Parameter fd.
+ * @return Resulting status or value.
+ */
 int posix_close(intptr_t fd) {
   if (fd < 0) {
     errno = EBADF;
@@ -2438,17 +2492,32 @@ int posix_dup2(int oldfd, int newfd) {
 
 #endif
 
+/** @brief Type posix_memstream_entry. */
 struct posix_memstream_entry {
+  /** @brief Field stream. */
   FILE *stream;
+  /** @brief Field bufp. */
   char **bufp;
+  /** @brief Field sizep. */
   size_t *sizep;
+  /** @brief Field owned_buf. */
   char *owned_buf;
 };
 
+/** @brief Variable g_memstreams. */
 static struct posix_memstream_entry g_memstreams[16];
 
+/**
+ * @brief Function default_memstream_malloc.
+ * @param sz Parameter sz.
+ * @return Resulting status or value.
+ */
 static void *default_memstream_malloc(size_t sz) { return malloc(sz); }
 
+/**
+ * @brief Function default_memstream_tmpfile.
+ * @return Resulting status or value.
+ */
 static FILE *default_memstream_tmpfile(void) {
 #if defined(_WIN32) && !defined(__CYGWIN__)
   return safe_tmpfile();
@@ -2457,6 +2526,7 @@ static FILE *default_memstream_tmpfile(void) {
 #endif
 }
 
+/** @brief Variable g_memstream_malloc_fn. */
 static void *(*g_memstream_malloc_fn)(size_t) = default_memstream_malloc;
 static FILE *(*g_memstream_tmpfile_fn)(void) = default_memstream_tmpfile;
 
@@ -2484,6 +2554,11 @@ void posix_rw_reset_memstreams(void) {
   memset(g_memstreams, 0, sizeof(g_memstreams));
 }
 
+/**
+ * @brief Function find_memstream_entry.
+ * @param stream Parameter stream.
+ * @return Resulting status or value.
+ */
 static struct posix_memstream_entry *find_memstream_entry(FILE *stream) {
   int i;
   for (i = 0; i < 16; i++) {
@@ -2494,6 +2569,11 @@ static struct posix_memstream_entry *find_memstream_entry(FILE *stream) {
   return NULL;
 }
 
+/**
+ * @brief Function sync_memstream_entry.
+ * @param ent Parameter ent.
+ * @return Resulting status or value.
+ */
 static int sync_memstream_entry(struct posix_memstream_entry *ent) {
   long cur_pos;
   size_t sz;
@@ -2521,6 +2601,11 @@ static int sync_memstream_entry(struct posix_memstream_entry *ent) {
   return 0;
 }
 
+/**
+ * @brief Function finalize_memstream_on_close.
+ * @param stream Parameter stream.
+ * @return Resulting status or value.
+ */
 static int finalize_memstream_on_close(FILE *stream) {
   struct posix_memstream_entry *ent = find_memstream_entry(stream);
   int rc = 0;
@@ -2592,4 +2677,5 @@ FILE *posix_open_memstream(char **bufp, size_t *sizep) {
   return fp;
 }
 
+/** @brief Typedef make_iso_compilers_happy_posix_read_write. */
 typedef int make_iso_compilers_happy_posix_read_write;

@@ -50,6 +50,7 @@ typedef unsigned short mode_t;
 #if defined(_MSC_VER)
 #define AWM_BSD_LL __int64
 #else
+/** @brief Macro AWM_BSD_LL. */
 #define AWM_BSD_LL int64_t
 #endif
 

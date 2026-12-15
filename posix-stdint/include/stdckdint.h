@@ -35,12 +35,18 @@ typedef __int64 posix_ckd_i64_t;
 typedef uintmax_t posix_ckd_u64_t;
 typedef intmax_t posix_ckd_i64_t;
 #else
+/** @brief Macro POSIX_CKD_INL. */
 #define POSIX_CKD_INL static
+/** @brief Typedef posix_ckd_u64_t. */
 typedef unsigned long posix_ckd_u64_t;
+/** @brief Typedef posix_ckd_i64_t. */
 typedef long posix_ckd_i64_t;
 #endif
 
-/** @brief Helper returning 1 to avoid constant-conditional warnings. */
+/**
+ * @brief Helper returning 1 to avoid constant-conditional warnings.
+ * @return Resulting status or value.
+ */
 POSIX_CKD_INL int posix_ckd_one(void) { return 1; }
 
 /**

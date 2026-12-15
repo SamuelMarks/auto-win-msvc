@@ -19,11 +19,13 @@ extern "C" {
     defined(_M_X64) || defined(_M_ARM64)
 #define __ELF_WORD_SIZE 64
 #else
+/** @brief Macro __ELF_WORD_SIZE. */
 #define __ELF_WORD_SIZE 32
 #endif
 #endif
 
 #ifndef EM_ARCH
+/** @brief Macro EM_ARCH. */
 #define EM_ARCH EM_X86_64
 #endif
 

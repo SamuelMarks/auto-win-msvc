@@ -1,3 +1,11 @@
+#[=======================================================================[.rst:
+test_cmake
+----------
+
+Standalone FetchContent smoke test verifying ``greatest.h`` retrieval for
+``posix-termios``.
+#]=======================================================================]
+
 include(FetchContent)
 FetchContent_Declare(
     greatest

@@ -9,15 +9,19 @@
 
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
 #ifndef _GNU_SOURCE
+/** @brief Macro _GNU_SOURCE. */
 #define _GNU_SOURCE 1
 #endif
 #ifndef _DEFAULT_SOURCE
+/** @brief Macro _DEFAULT_SOURCE. */
 #define _DEFAULT_SOURCE 1
 #endif
 #ifndef _XOPEN_SOURCE
+/** @brief Macro _XOPEN_SOURCE. */
 #define _XOPEN_SOURCE 700
 #endif
 #ifndef _POSIX_C_SOURCE
+/** @brief Macro _POSIX_C_SOURCE. */
 #define _POSIX_C_SOURCE 200809L
 #endif
 #endif
@@ -37,6 +41,7 @@ extern "C" {
 #endif
 
 #ifndef _ERROR_TYPE_T_DEFINED
+/** @brief Macro _ERROR_TYPE_T_DEFINED. */
 #define _ERROR_TYPE_T_DEFINED
 /** @brief Error type representation for non-standard functions. */
 typedef int error_type_t;
@@ -368,6 +373,7 @@ int shm_unlink(const char *name);
 int posix_memfd_create(const char *name, unsigned int flags);
 
 #ifndef memfd_create
+/** @brief Macro memfd_create. */
 #define memfd_create posix_memfd_create
 #endif
 

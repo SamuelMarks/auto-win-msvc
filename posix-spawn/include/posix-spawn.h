@@ -10,9 +10,11 @@
 /* clang-format off */
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
 #ifndef _POSIX_C_SOURCE
+/** @brief Macro _POSIX_C_SOURCE. */
 #define _POSIX_C_SOURCE 200809L
 #endif
 #ifndef _DEFAULT_SOURCE
+/** @brief Macro _DEFAULT_SOURCE. */
 #define _DEFAULT_SOURCE 1
 #endif
 #endif
@@ -99,10 +101,15 @@ struct sched_param {
     !defined(_SIGSET_T) && !defined(_DEFINED_sigset_t) &&                      \
     !defined(__DEFINED_sigset_t) && !defined(__linux__) &&                     \
     !defined(__CYGWIN__) && !defined(__EMSCRIPTEN__)
+/** @brief Macro _SIGSET_T_DEFINED. */
 #define _SIGSET_T_DEFINED
+/** @brief Macro _SIGSET_T. */
 #define _SIGSET_T 1
+/** @brief Macro __sigset_t_defined. */
 #define __sigset_t_defined 1
+/** @brief Macro _DEFINED_sigset_t. */
 #define _DEFINED_sigset_t
+/** @brief Typedef sigset_t. */
 typedef unsigned long sigset_t;
 #endif
 

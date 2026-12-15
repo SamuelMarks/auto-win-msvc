@@ -15,6 +15,11 @@
 #include <string.h>
 /* clang-format on */
 
+/**
+ * @brief Function default_vis_malloc.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_vis_malloc(size_t size) { return malloc(size); }
 
 /** @brief Overrideable malloc hook for OOM testing in bsd-vis. */

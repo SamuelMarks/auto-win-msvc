@@ -351,7 +351,9 @@ auto_win_msvc_error_t posix_ucontext_get_info(int *out_available) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_ucontext. */
 typedef int make_iso_compilers_happy_tu_posix_ucontext;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_25. */
 typedef int make_iso_compilers_happy_mega_batch3_25;

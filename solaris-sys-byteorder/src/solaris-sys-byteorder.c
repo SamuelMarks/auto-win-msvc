@@ -1,3 +1,8 @@
+/**
+ * @file solaris-sys-byteorder.c
+ * @brief Portability implementation for solaris-sys-byteorder.c
+ * (solaris-sys-byteorder).
+ */
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
 /* clang-format off */
 #include "solaris-sys-byteorder.h"
@@ -24,7 +29,9 @@ solaris_sys_byteorder_get_byte_order(int *out_byte_order) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_solaris_sys_byteorder. */
 typedef int make_iso_compilers_happy_tu_solaris_sys_byteorder;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_26. */
 typedef int make_iso_compilers_happy_mega_batch2_26;

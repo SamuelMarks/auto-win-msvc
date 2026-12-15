@@ -172,6 +172,11 @@ extern "C" {
 #define CLD_CONTINUED 6
 #endif
 
+/** \brief Signal sent by kill, sigsend, or raise (siginfo_t si_code). */
+#ifndef SI_USER
+#define SI_USER 0
+#endif
+
 #endif /* defined(POSIX_SIGNAL_MSVC) || defined(_WIN32) || defined(_MSC_VER)   \
         */
 

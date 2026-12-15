@@ -40,15 +40,32 @@ struct ttyent {
   char *ty_group;
 };
 
-/** @brief Read next entry from /etc/ttys. */
+/**
+ * @brief Read next entry from /etc/ttys.
+ * @return Resulting status or value.
+ */
 struct ttyent *getttyent(void);
-/** @brief Look up /etc/ttys entry by terminal name. */
+/**
+ * @brief Look up /etc/ttys entry by terminal name.
+ * @param tty Parameter tty.
+ * @return Resulting status or value.
+ */
 struct ttyent *getttynam(const char *tty);
-/** @brief Rewind /etc/ttys database. */
+/**
+ * @brief Rewind /etc/ttys database.
+ * @return Resulting status or value.
+ */
 int setttyent(void);
-/** @brief Close /etc/ttys database. */
+/**
+ * @brief Close /etc/ttys database.
+ * @return Resulting status or value.
+ */
 int endttyent(void);
-/** @brief Check whether a terminal status bit is set. */
+/**
+ * @brief Check whether a terminal status bit is set.
+ * @param tty Parameter tty.
+ * @return Resulting status or value.
+ */
 int isnettty(const char *tty);
 
 #ifdef __cplusplus

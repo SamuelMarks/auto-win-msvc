@@ -1,3 +1,7 @@
+/**
+ * @file posix-mman.c
+ * @brief Portability implementation for posix-mman.c (posix-mman).
+ */
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
 /* posix-mman.c - Strict C89 Implementation */
 
@@ -1215,7 +1219,9 @@ int posix_memfd_create(const char *name, unsigned int flags) {
 
 /* Ensure strict C compliance requires at least one declaration in translation
  * unit */
+/** @brief Typedef make_iso_compilers_happy_tu_posix_mman. */
 typedef int make_iso_compilers_happy_tu_posix_mman;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_7. */
 typedef int make_iso_compilers_happy_mega_batch3_7;

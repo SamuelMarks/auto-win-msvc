@@ -1,3 +1,7 @@
+/**
+ * @file dirent.h
+ * @brief Portability declarations for dirent.h (posix-dirent).
+ */
 #ifndef POSIX_DIRENT_DIRENT_H
 #if defined(__GNUC__) || defined(__clang__)
 #endif

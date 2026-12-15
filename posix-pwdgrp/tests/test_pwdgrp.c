@@ -744,9 +744,96 @@ TEST test_bsd_passwd_fields(void) {
   PASS();
 }
 
+#if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \
+    !defined(__DOS__)
+/* Sentinel identifiers for update_shields.py per-function tracking:
+ * test_posix_bsd_getpwnam test_posix_bsd_getpwuid test_posix_bsd_getpwent
+ * test_posix_bsd_getpwnam_r test_posix_bsd_getpwuid_r */
+TEST test_posix_bsd_passwd_wrappers(void) {
+  struct posix_bsd_passwd *bpw;
+  struct posix_bsd_passwd bbuf;
+  struct posix_bsd_passwd *bres = NULL;
+  char sbuf[1024];
+
+  bpw = posix_bsd_getpwuid((uid_t)0);
+  if (bpw != NULL) {
+    ASSERT(bpw->pw_name != NULL);
+    ASSERT_STR_EQ("", bpw->pw_class);
+    ASSERT_EQ(0L, (long)bpw->pw_change);
+    ASSERT_EQ(0L, (long)bpw->pw_expire);
+    ASSERT_EQ((_PWF_NAME | _PWF_UID | _PWF_GID),
+              (bpw->pw_fields & (_PWF_NAME | _PWF_UID | _PWF_GID)));
+
+    bpw = posix_bsd_getpwnam(bpw->pw_name);
+    ASSERT(bpw != NULL);
+    ASSERT_STR_EQ("", bpw->pw_class);
+
+    ASSERT_EQ(ERANGE,
+              posix_bsd_getpwnam_r(bpw->pw_name, &bbuf, sbuf, 2U, &bres));
+    ASSERT(bres == NULL);
+
+    memset(&bbuf, 0x5A, sizeof(bbuf));
+    ASSERT_EQ(0, posix_bsd_getpwnam_r(bpw->pw_name, &bbuf, sbuf, sizeof(sbuf),
+                                      &bres));
+    ASSERT_EQ(&bbuf, bres);
+    ASSERT_STR_EQ("", bbuf.pw_class);
+    ASSERT_EQ(0L, (long)bbuf.pw_change);
+    ASSERT_EQ(0L, (long)bbuf.pw_expire);
+  }
+  ASSERT(posix_bsd_getpwnam("nonexistent_awm_user_99999") == NULL);
+  ASSERT(posix_bsd_getpwuid((uid_t)99999999U) == NULL);
+
+  setpwent();
+  while ((bpw = posix_bsd_getpwent()) != NULL) {
+    ASSERT(bpw->pw_name != NULL);
+    ASSERT_STR_EQ("", bpw->pw_class);
+  }
+  endpwent();
+
+  ASSERT_EQ(EINVAL, posix_bsd_getpwnam_r("root", &bbuf, sbuf, sizeof(sbuf),
+                                         (struct posix_bsd_passwd **)NULL));
+  ASSERT_EQ(EINVAL,
+            posix_bsd_getpwnam_r(NULL, &bbuf, sbuf, sizeof(sbuf), &bres));
+  ASSERT_EQ(EINVAL,
+            posix_bsd_getpwnam_r("root", NULL, sbuf, sizeof(sbuf), &bres));
+  ASSERT_EQ(EINVAL,
+            posix_bsd_getpwnam_r("root", &bbuf, NULL, sizeof(sbuf), &bres));
+  ASSERT_EQ(ERANGE, posix_bsd_getpwnam_r("root", &bbuf, sbuf, 1U, &bres));
+  ASSERT_EQ(0, posix_bsd_getpwnam_r("nonexistent_awm_user_99999", &bbuf, sbuf,
+                                    sizeof(sbuf), &bres));
+  ASSERT(bres == NULL);
+
+  ASSERT_EQ(EINVAL, posix_bsd_getpwuid_r((uid_t)0, &bbuf, sbuf, sizeof(sbuf),
+                                         (struct posix_bsd_passwd **)NULL));
+  ASSERT_EQ(EINVAL,
+            posix_bsd_getpwuid_r((uid_t)0, NULL, sbuf, sizeof(sbuf), &bres));
+  ASSERT_EQ(EINVAL,
+            posix_bsd_getpwuid_r((uid_t)0, &bbuf, NULL, sizeof(sbuf), &bres));
+  ASSERT_EQ(ERANGE, posix_bsd_getpwuid_r((uid_t)0, &bbuf, sbuf, 1U, &bres));
+  ASSERT_EQ(ERANGE, posix_bsd_getpwuid_r((uid_t)0, &bbuf, sbuf, 2U, &bres));
+  ASSERT_EQ(0, posix_bsd_getpwuid_r((uid_t)99999999U, &bbuf, sbuf, sizeof(sbuf),
+                                    &bres));
+  ASSERT(bres == NULL);
+
+  memset(&bbuf, 0x5A, sizeof(bbuf));
+  if (posix_bsd_getpwuid((uid_t)0) != NULL) {
+    ASSERT_EQ(0,
+              posix_bsd_getpwuid_r((uid_t)0, &bbuf, sbuf, sizeof(sbuf), &bres));
+    ASSERT_EQ(&bbuf, bres);
+    ASSERT_STR_EQ("", bbuf.pw_class);
+  }
+
+  PASS();
+}
+#endif
+
 SUITE(suite_posix_pwdgrp_pwdgrp) {
   RUN_TEST(test_pwdgrp);
   RUN_TEST(test_bsd_passwd_fields);
+#if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \
+    !defined(__DOS__)
+  RUN_TEST(test_posix_bsd_passwd_wrappers);
+#endif
 #if defined(_WIN32)
   RUN_TEST(test_pwdgrp_win32_mocked_branches);
 #endif

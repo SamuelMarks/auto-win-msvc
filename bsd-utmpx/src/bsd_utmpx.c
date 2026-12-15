@@ -15,6 +15,7 @@
 /* clang-format on */
 
 #ifndef BSD_UTMPX_MOCK_getenv
+/** @brief Macro BSD_UTMPX_MOCK_getenv. */
 #define BSD_UTMPX_MOCK_getenv getenv
 #endif
 
@@ -24,9 +25,14 @@
 #endif
 #endif
 
+/** @brief Variable g_utx_idx. */
 static int g_utx_idx = 0;
+/** @brief Variable g_utx_entry. */
 static struct utmpx g_utx_entry;
 
+/**
+ * @brief Function init_utx_entry.
+ */
 static void init_utx_entry(void) {
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   char u_buf[64];
@@ -136,11 +142,17 @@ struct utmpx *getutxuser(const char *user) {
   return NULL;
 }
 
+/** @brief Variable g_tty_idx. */
 static int g_tty_idx = 0;
+/** @brief Variable g_tty_name. */
 static char g_tty_name[] = "console";
+/** @brief Variable g_tty_getty. */
 static char g_tty_getty[] = "none";
+/** @brief Variable g_tty_type. */
 static char g_tty_type[] = "vt100";
+/** @brief Variable g_tty_comment. */
 static char g_tty_comment[] = "System Console";
+/** @brief Variable g_tty_entry. */
 static struct ttyent g_tty_entry = {
     g_tty_name, g_tty_getty,   g_tty_type, TTY_ON | TTY_SECURE,
     NULL,       g_tty_comment, g_tty_getty};
@@ -179,7 +191,9 @@ int isnettty(const char *tty) {
   return 0;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_bsd_utmpx. */
 typedef int make_iso_compilers_happy_tu_bsd_utmpx;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_bsd_utmpx. */
 typedef int make_iso_compilers_happy_mega_bsd_utmpx;

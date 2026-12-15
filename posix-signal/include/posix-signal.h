@@ -9,6 +9,7 @@
 
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
 #ifndef _POSIX_C_SOURCE
+/** @brief Macro _POSIX_C_SOURCE. */
 #define _POSIX_C_SOURCE 200809L
 #endif
 #endif
@@ -49,6 +50,7 @@ auto_win_msvc_error_t posix_signal_init(int *out_status);
 #endif
 
 #ifndef POSIX_SIG_ATOMIC_T_DEFINED
+/** @brief Macro POSIX_SIG_ATOMIC_T_DEFINED. */
 #define POSIX_SIG_ATOMIC_T_DEFINED 1
 #if defined(_WIN64)
 /** @brief Width-safe atomic signal integer type (>= sizeof(pid_t) on 64-bit

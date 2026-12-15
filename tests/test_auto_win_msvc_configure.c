@@ -1,4 +1,5 @@
 #define AUTO_WIN_MSVC_NO_EVENT2 1
+#define AUTO_WIN_MSVC_CONFIGURE_STANDALONE 1
 /* clang-format off */
 #include <stddef.h>
 #if !defined(_MSC_VER) || _MSC_VER >= 1600
@@ -684,6 +685,66 @@ TEST test_cfg_dos_color_and_getenv(void) {
   ASSERT_EQ(1234, __ORDER_LITTLE_ENDIAN__);
   ASSERT_EQ(4321, __ORDER_BIG_ENDIAN__);
   ASSERT_EQ(__ORDER_LITTLE_ENDIAN__, __BYTE_ORDER__);
+  ASSERT_EQ(1234, __LITTLE_ENDIAN);
+  ASSERT_EQ(4321, __BIG_ENDIAN);
+  ASSERT_EQ(__LITTLE_ENDIAN, __BYTE_ORDER);
+  ASSERT_EQ(1234, LITTLE_ENDIAN);
+  ASSERT_EQ(4321, BIG_ENDIAN);
+  ASSERT_EQ(3412, PDP_ENDIAN);
+  ASSERT_EQ(LITTLE_ENDIAN, BYTE_ORDER);
+  ASSERT_EQ(7, __builtin_expect(7, 1));
+#endif
+#if defined(_MSC_VER) || defined(_WIN32)
+  ASSERT_EQ(1, FD_CLOEXEC);
+  ASSERT_EQ(0, SI_USER);
+  ASSERT(AF_LOCAL > 0);
+  ASSERT_EQ(AF_LOCAL, PF_LOCAL);
+  ASSERT(ESOCKTNOSUPPORT > 0);
+  ASSERT(EPFNOSUPPORT > 0);
+  ASSERT(M_PI > 3.14 && M_PI < 3.15);
+#endif
+#if defined(_MSC_VER) && !defined(__clang__)
+  {
+    int prefetch_target = 42;
+    char bbuf[4] = {'a', 'b', 'c', '\0'};
+    char bdst[4] = {'\0', '\0', '\0', '\0'};
+    bcopy(bbuf, bdst, 3);
+    ASSERT_EQ(0, bcmp(bbuf, bdst, 3));
+    bzero(bdst, sizeof(bdst));
+    ASSERT_EQ('\0', bdst[0]);
+    ASSERT_EQ(0, strcasecmp("AbC", "abc"));
+    ASSERT_EQ(0, strncasecmp("AbCd", "abce", 3));
+    __builtin_prefetch(&prefetch_target);
+    __builtin_prefetch(&prefetch_target, 0, 3);
+    __builtin_cpu_init();
+    ASSERT_EQ(0, __builtin_cpu_supports("avx2"));
+    ASSERT_EQ(32, __builtin_clz(0U));
+    ASSERT_EQ(31, __builtin_clz(1U));
+    ASSERT_EQ(0, __builtin_clz(0x80000000U));
+    ASSERT_EQ(32, __builtin_clzl(0UL));
+    ASSERT_EQ(31, __builtin_clzl(1UL));
+    ASSERT_EQ(64, __builtin_clzll((unsigned __int64)0));
+    ASSERT_EQ(63, __builtin_clzll((unsigned __int64)1));
+    ASSERT_EQ(0, __builtin_clzll(((unsigned __int64)1) << 63));
+    ASSERT_EQ(32, __builtin_ctz(0U));
+    ASSERT_EQ(0, __builtin_ctz(1U));
+    ASSERT_EQ(4, __builtin_ctz(16U));
+    ASSERT_EQ(32, __builtin_ctzl(0UL));
+    ASSERT_EQ(3, __builtin_ctzl(8UL));
+    ASSERT_EQ(64, __builtin_ctzll((unsigned __int64)0));
+    ASSERT_EQ(0, __builtin_ctzll((unsigned __int64)1));
+    ASSERT_EQ(40, __builtin_ctzll(((unsigned __int64)1) << 40));
+    ASSERT_EQ(0, __builtin_popcount(0U));
+    ASSERT_EQ(4, __builtin_popcount(0xF0U));
+    ASSERT_EQ(32, __builtin_popcount(0xFFFFFFFFU));
+    ASSERT_EQ(4, __builtin_popcountl(0x0FUL));
+    ASSERT_EQ(8, __builtin_popcountll((unsigned __int64)0xFF00000000ui64));
+    ASSERT_EQ(0x3412U,
+              (unsigned int)__builtin_bswap16((unsigned short)0x1234U));
+    ASSERT_EQ(0x78563412U, __builtin_bswap32(0x12345678U));
+    ASSERT_EQ((unsigned __int64)0xEFCDAB8967452301ui64,
+              __builtin_bswap64((unsigned __int64)0x0123456789ABCDEFui64));
+  }
 #endif
 #if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
     defined(__WATCOMC__)
@@ -770,6 +831,170 @@ TEST test_cfg_mega_library_unix_paths(void) {
 }
 #endif
 
+static int g_mock_optind = 1;
+static char *g_mock_optarg = NULL;
+static int g_mock_ret = -1;
+static int g_mock_next_optind = 1;
+
+static int mock_getopt_fn(int argc, char *const *argv, const char *optstring) {
+  (void)argc;
+  (void)argv;
+  (void)optstring;
+  g_mock_optind = g_mock_next_optind;
+  return g_mock_ret;
+}
+
+TEST test_cfg_getopt_return_in_order(void) {
+  int after_dd = 1;
+  char arg0[] = "unzip";
+  char arg1[] = "-l";
+  char arg2[] = "--";
+  char arg3[] = "-dash.zip";
+  char arg4[] = "extra.txt";
+  char *argv_ok[6];
+  char *argv_null_tail[5];
+  char *argv_null_prev[4];
+  char *argv_not_dd[4];
+
+  argv_ok[0] = arg0;
+  argv_ok[1] = arg1;
+  argv_ok[2] = arg2;
+  argv_ok[3] = arg3;
+  argv_ok[4] = arg4;
+  argv_ok[5] = NULL;
+
+  /* optind <= 1 resets after_dd, normal option return c != -1 */
+  g_mock_optind = 1;
+  g_mock_optarg = NULL;
+  g_mock_ret = 'l';
+  g_mock_next_optind = 2;
+  ASSERT_EQ('l', auto_win_msvc_getopt_return_in_order(
+                     5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                     &g_mock_optarg, &after_dd));
+  ASSERT_EQ(0, after_dd);
+
+  /* Hits "--" at index 2 with trailing operands -> yields 1 & sets after_dd */
+  g_mock_ret = -1;
+  g_mock_next_optind = 3;
+  ASSERT_EQ(1, auto_win_msvc_getopt_return_in_order(
+                   5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                   &g_mock_optarg, &after_dd));
+  ASSERT_EQ(1, after_dd);
+  ASSERT_EQ(4, g_mock_optind);
+  ASSERT_STR_EQ("-dash.zip", g_mock_optarg);
+
+  /* Subsequent call in after_dd mode yields next non-NULL positional arg */
+  ASSERT_EQ(1, auto_win_msvc_getopt_return_in_order(
+                   5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                   &g_mock_optarg, &after_dd));
+  ASSERT_EQ(1, after_dd);
+  ASSERT_EQ(5, g_mock_optind);
+  ASSERT_STR_EQ("extra.txt", g_mock_optarg);
+
+  /* Exhausted argc in after_dd mode resets after_dd and returns -1 */
+  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
+                    5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                    &g_mock_optarg, &after_dd));
+  ASSERT_EQ(0, after_dd);
+
+  /* NULL argv slot inside argc while in after_dd mode returns -1 */
+  argv_null_tail[0] = arg0;
+  argv_null_tail[1] = arg2;
+  argv_null_tail[2] = arg3;
+  argv_null_tail[3] = NULL;
+  argv_null_tail[4] = arg4;
+  after_dd = 1;
+  g_mock_optind = 3;
+  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
+                    4, argv_null_tail, "-d:l", mock_getopt_fn, &g_mock_optind,
+                    &g_mock_optarg, &after_dd));
+  ASSERT_EQ(0, after_dd);
+
+  /* Non-RETURN_IN_ORDER or NULL optstring or boundary guard branches */
+  g_mock_optind = 2;
+  g_mock_ret = -1;
+  g_mock_next_optind = 3;
+  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
+                    5, argv_ok, NULL, mock_getopt_fn, &g_mock_optind,
+                    &g_mock_optarg, &after_dd));
+  g_mock_optind = 2;
+  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
+                    5, argv_ok, "d:l", mock_getopt_fn, &g_mock_optind,
+                    &g_mock_optarg, &after_dd));
+
+  /* optind < 2 when c == -1 */
+  g_mock_optind = 1;
+  g_mock_next_optind = 1;
+  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
+                    1, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                    &g_mock_optarg, &after_dd));
+
+  /* optind >= argc when "--" has no trailing arguments */
+  g_mock_optind = 2;
+  g_mock_next_optind = 3;
+  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
+                    3, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                    &g_mock_optarg, &after_dd));
+
+  /* argv[optind - 1] == NULL */
+  argv_null_prev[0] = arg0;
+  argv_null_prev[1] = NULL;
+  argv_null_prev[2] = arg3;
+  argv_null_prev[3] = NULL;
+  g_mock_optind = 2;
+  g_mock_next_optind = 2;
+  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
+                    3, argv_null_prev, "-d:l", mock_getopt_fn, &g_mock_optind,
+                    &g_mock_optarg, &after_dd));
+
+  /* argv[optind - 1] != "--" */
+  argv_not_dd[0] = arg0;
+  argv_not_dd[1] = arg1;
+  argv_not_dd[2] = arg3;
+  argv_not_dd[3] = NULL;
+  g_mock_optind = 2;
+  g_mock_next_optind = 2;
+  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
+                    3, argv_not_dd, "-d:l", mock_getopt_fn, &g_mock_optind,
+                    &g_mock_optarg, &after_dd));
+
+  PASS();
+}
+
+TEST test_cfg_bb_win_basename(void) {
+  /* NULL and empty string */
+  ASSERT(auto_win_msvc_bb_win_basename(NULL) == NULL);
+  ASSERT_STR_EQ("", auto_win_msvc_bb_win_basename(""));
+
+  /* Forward slashes, backslashes, and mixed uppercase/lowercase/non-alpha .EXE
+   */
+  ASSERT_STR_EQ("busybox",
+                auto_win_msvc_bb_win_basename("C:\\Tools/bin\\BusyBox.EXE"));
+  ASSERT_STR_EQ("bb-1", auto_win_msvc_bb_win_basename("BB-1.exe"));
+  ASSERT_STR_EQ("z{", auto_win_msvc_bb_win_basename("Z{.ExE"));
+
+  /* Bare drive-letter prefixes (uppercase, lowercase, non-alpha, non-colon) */
+  ASSERT_STR_EQ("ash", auto_win_msvc_bb_win_basename("C:ASH.EXE"));
+  ASSERT_STR_EQ("ash", auto_win_msvc_bb_win_basename("c:ash"));
+  ASSERT_STR_EQ("1:ash", auto_win_msvc_bb_win_basename("1:ash"));
+  ASSERT_STR_EQ("[:ash", auto_win_msvc_bb_win_basename("[:ash"));
+  ASSERT_STR_EQ("{:ash", auto_win_msvc_bb_win_basename("{:ash"));
+  ASSERT_STR_EQ("ash", auto_win_msvc_bb_win_basename("ash"));
+
+  /* Suffix boundary and non-.exe branches */
+  ASSERT_STR_EQ(".exe", auto_win_msvc_bb_win_basename(".exe"));
+  ASSERT_STR_EQ(
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.exe",
+      auto_win_msvc_bb_win_basename("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                                    "aaaaaaaaaaaaaaaaaaaaaa.exe"));
+  ASSERT_STR_EQ("busybox", auto_win_msvc_bb_win_basename("busybox"));
+  ASSERT_STR_EQ("foo.bat", auto_win_msvc_bb_win_basename("foo.bat"));
+  ASSERT_STR_EQ("foo.elf", auto_win_msvc_bb_win_basename("foo.elf"));
+  ASSERT_STR_EQ("foo.ext", auto_win_msvc_bb_win_basename("foo.ext"));
+
+  PASS();
+}
+
 SUITE(suite_auto_win_msvc_configure) {
 #if defined(_MSC_VER) || defined(_WIN32)
   RUN_TEST(test_cfg_wsastartup_and_pipe);
@@ -783,6 +1008,8 @@ SUITE(suite_auto_win_msvc_configure) {
 #endif
   RUN_TEST(test_cfg_strrchr_slash);
   RUN_TEST(test_cfg_dos_color_and_getenv);
+  RUN_TEST(test_cfg_getopt_return_in_order);
+  RUN_TEST(test_cfg_bb_win_basename);
 }
 
 GREATEST_MAIN_DEFS();

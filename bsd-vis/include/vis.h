@@ -16,31 +16,55 @@ extern "C" {
 #endif
 
 /* vis encoding flags */
+/** @brief Macro VIS_OCTAL. */
 #define VIS_OCTAL 0x0001
+/** @brief Macro VIS_CSTYLE. */
 #define VIS_CSTYLE 0x0002
+/** @brief Macro VIS_SP. */
 #define VIS_SP 0x0004
+/** @brief Macro VIS_TAB. */
 #define VIS_TAB 0x0008
+/** @brief Macro VIS_NL. */
 #define VIS_NL 0x0010
+/** @brief Macro VIS_WHITE. */
 #define VIS_WHITE (VIS_SP | VIS_TAB | VIS_NL)
+/** @brief Macro VIS_SAFE. */
 #define VIS_SAFE 0x0020
+/** @brief Macro VIS_NOSLASH. */
 #define VIS_NOSLASH 0x0040
+/** @brief Macro VIS_HTTP1808. */
 #define VIS_HTTP1808 0x0080
+/** @brief Macro VIS_HTTPSTYLE. */
 #define VIS_HTTPSTYLE 0x0080
+/** @brief Macro VIS_MIMESTYLE. */
 #define VIS_MIMESTYLE 0x0100
+/** @brief Macro VIS_HTTP1866. */
 #define VIS_HTTP1866 0x0200
+/** @brief Macro VIS_NOESCAPE. */
 #define VIS_NOESCAPE 0x0400
+/** @brief Macro _VIS_END. */
 #define _VIS_END 0x0800
+/** @brief Macro VIS_GLOB. */
 #define VIS_GLOB 0x1000
+/** @brief Macro VIS_SHELL. */
 #define VIS_SHELL 0x2000
+/** @brief Macro VIS_META. */
 #define VIS_META (VIS_WHITE | VIS_GLOB | VIS_SHELL)
+/** @brief Macro VIS_NOLOCALE. */
 #define VIS_NOLOCALE 0x4000
 
 /* unvis return codes and flags */
+/** @brief Macro UNVIS_VALID. */
 #define UNVIS_VALID 1
+/** @brief Macro UNVIS_VALIDPUSH. */
 #define UNVIS_VALIDPUSH 2
+/** @brief Macro UNVIS_NOCHAR. */
 #define UNVIS_NOCHAR 3
+/** @brief Macro UNVIS_SYNBAD. */
 #define UNVIS_SYNBAD -1
+/** @brief Macro UNVIS_ERROR. */
 #define UNVIS_ERROR -2
+/** @brief Macro UNVIS_END. */
 #define UNVIS_END 1
 
 /** @brief Encode a single character visually. */

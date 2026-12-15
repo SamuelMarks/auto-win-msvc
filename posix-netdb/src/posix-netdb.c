@@ -150,7 +150,7 @@ int posix_getaddrinfo(const char *nodename, const char *servname,
 #endif
 }
 
-/** @brief Frees address information list allocated by posix_getaddrinfo. */
+/* @brief Frees address information list allocated by posix_getaddrinfo. */
 void posix_freeaddrinfo(struct addrinfo *ai) {
   if (ai == NULL) {
     return;

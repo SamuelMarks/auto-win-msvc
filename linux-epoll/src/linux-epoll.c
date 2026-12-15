@@ -69,25 +69,32 @@
 /* clang-format on */
 
 #ifndef LINUX_EPOLL_MOCK_get_osfhandle
+/** @brief Macro LINUX_EPOLL_MOCK_get_osfhandle. */
 #define LINUX_EPOLL_MOCK_get_osfhandle _get_osfhandle
 #endif
 #ifndef LINUX_EPOLL_MOCK_wepoll_create
+/** @brief Macro LINUX_EPOLL_MOCK_wepoll_create. */
 #define LINUX_EPOLL_MOCK_wepoll_create epoll_create
 #endif
 #ifndef LINUX_EPOLL_MOCK_wepoll_create1
+/** @brief Macro LINUX_EPOLL_MOCK_wepoll_create1. */
 #define LINUX_EPOLL_MOCK_wepoll_create1 epoll_create1
 #endif
 #ifndef LINUX_EPOLL_MOCK_wepoll_ctl
+/** @brief Macro LINUX_EPOLL_MOCK_wepoll_ctl. */
 #define LINUX_EPOLL_MOCK_wepoll_ctl epoll_ctl
 #endif
 #ifndef LINUX_EPOLL_MOCK_wepoll_wait
+/** @brief Macro LINUX_EPOLL_MOCK_wepoll_wait. */
 #define LINUX_EPOLL_MOCK_wepoll_wait epoll_wait
 #endif
 #ifndef LINUX_EPOLL_MOCK_wepoll_close
+/** @brief Macro LINUX_EPOLL_MOCK_wepoll_close. */
 #define LINUX_EPOLL_MOCK_wepoll_close epoll_close
 #endif
 
 #ifndef SAFE_GET_OSFHANDLE
+/** @brief Macro SAFE_GET_OSFHANDLE. */
 #define SAFE_GET_OSFHANDLE
 #if defined(_WIN32)
 #if defined(_MSC_VER) && _MSC_VER >= 1400
@@ -127,6 +134,10 @@ static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
   return h;
 }
 #else
+/**
+ * @brief Macro safe_get_osfhandle.
+ * @param fd Macro parameter fd.
+ */
 #define safe_get_osfhandle(fd) ((fd) < 0 ? (ptrdiff_t)-1 : (ptrdiff_t)(fd))
 #endif
 #endif
@@ -333,7 +344,9 @@ auto_win_msvc_error_t linux_epoll_init(int *out_status) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_linux_epoll. */
 typedef int make_iso_compilers_happy_tu_linux_epoll;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_15. */
 typedef int make_iso_compilers_happy_mega_batch2_15;

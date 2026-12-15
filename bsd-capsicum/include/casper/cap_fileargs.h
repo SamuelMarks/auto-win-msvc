@@ -27,10 +27,14 @@ extern "C" {
 
 /** @brief Passthrough state for Casper fileargs service. */
 struct fileargs {
+  /** @brief Field flags. */
   int flags;
+  /** @brief Field mode. */
   mode_t mode;
+  /** @brief Field operations. */
   int operations;
 };
+/** @brief Typedef fileargs_t. */
 typedef struct fileargs fileargs_t;
 
 /**

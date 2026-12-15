@@ -69,7 +69,10 @@ posix_cygwin_sem_timedwait(sem_t *sem, const struct timespec *abs_timeout) {
 #define sem_timedwait posix_cygwin_sem_timedwait
 #endif
 
-/** @brief Dummy function to prevent empty translation units. */
+/**
+ * @brief Dummy function to prevent empty translation units.
+ * @return Resulting status or value.
+ */
 int dummy_posix_pthread(void);
 
 #if defined(__EMSCRIPTEN__) && !defined(_GNU_SOURCE)
@@ -502,23 +505,39 @@ int pthread_spin_unlock(pthread_spinlock_t *lock);
 /** @brief Create a cancellation point in the calling thread. */
 void pthread_testcancel(void);
 
-#if !defined(_SCHED_H_)
+#if !defined(_SCHED_H_) && !defined(WINPTHREADS_SCHED_H)
+#ifndef sched_get_priority_max
 /** @brief Get maximum priority value for a scheduling policy. */
 int sched_get_priority_max(int policy);
+#endif
+#ifndef sched_get_priority_min
 /** @brief Get minimum priority value for a scheduling policy. */
 int sched_get_priority_min(int policy);
+#endif
+#ifndef sched_getparam
 /** @brief Retrieve scheduling parameters of a process. */
 int sched_getparam(pid_t pid, struct sched_param *param);
+#endif
+#ifndef sched_getscheduler
 /** @brief Retrieve scheduling policy of a process. */
 int sched_getscheduler(pid_t pid);
+#endif
+#ifndef sched_rr_get_interval
 /** @brief Retrieve round-robin execution time quantum for a process. */
 int sched_rr_get_interval(pid_t pid, struct timespec *interval);
+#endif
+#ifndef sched_setparam
 /** @brief Set scheduling parameters of a process. */
 int sched_setparam(pid_t pid, const struct sched_param *param);
+#endif
+#ifndef sched_setscheduler
 /** @brief Set scheduling policy and parameters of a process. */
 int sched_setscheduler(pid_t pid, int policy, const struct sched_param *param);
+#endif
+#ifndef sched_yield
 /** @brief Yield processor execution to another ready thread. */
 int sched_yield(void);
+#endif
 #endif
 
 #if defined(_WIN32)

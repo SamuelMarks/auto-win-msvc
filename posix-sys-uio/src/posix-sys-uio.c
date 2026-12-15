@@ -585,7 +585,9 @@ auto_win_msvc_error_t posix_sys_uio_get_info(int *out_available) {
 int dummy_posix_sys_uio(void);
 int dummy_posix_sys_uio(void) { return 0; }
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_sys_uio. */
 typedef int make_iso_compilers_happy_tu_posix_sys_uio;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_21. */
 typedef int make_iso_compilers_happy_mega_batch3_21;

@@ -95,7 +95,9 @@ auto_win_msvc_error_t bsd_sys_endian_get_byte_order(int *out_byte_order) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_bsd_sys_endian. */
 typedef int make_iso_compilers_happy_tu_bsd_sys_endian;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_6. */
 typedef int make_iso_compilers_happy_mega_batch2_6;

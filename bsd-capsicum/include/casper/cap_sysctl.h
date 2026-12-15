@@ -27,7 +27,17 @@ extern "C" {
 /** @brief Opaque Casper sysctl limit handle. */
 typedef void cap_sysctl_limit_t;
 
-/** @brief Query or set sysctl MIB variable via Casper channel. */
+/**
+ * @brief Query or set sysctl MIB variable via Casper channel.
+ * @param chan Parameter chan.
+ * @param name Parameter name.
+ * @param namelen Parameter namelen.
+ * @param oldp Parameter oldp.
+ * @param oldlenp Parameter oldlenp.
+ * @param newp Parameter newp.
+ * @param newlen Parameter newlen.
+ * @return Resulting status or value.
+ */
 static __inline int cap_sysctl(cap_channel_t *chan, const int *name,
                                unsigned int namelen, void *oldp,
                                size_t *oldlenp, const void *newp,
@@ -52,7 +62,16 @@ static __inline int cap_sysctl(cap_channel_t *chan, const int *name,
 #endif
 }
 
-/** @brief Query or set sysctl variable by name via Casper channel. */
+/**
+ * @brief Query or set sysctl variable by name via Casper channel.
+ * @param chan Parameter chan.
+ * @param name Parameter name.
+ * @param oldp Parameter oldp.
+ * @param oldlenp Parameter oldlenp.
+ * @param newp Parameter newp.
+ * @param newlen Parameter newlen.
+ * @return Resulting status or value.
+ */
 static __inline int cap_sysctlbyname(cap_channel_t *chan, const char *name,
                                      void *oldp, size_t *oldlenp,
                                      const void *newp, size_t newlen) {
@@ -71,19 +90,36 @@ static __inline int cap_sysctlbyname(cap_channel_t *chan, const char *name,
 #endif
 }
 
-/** @brief Translate sysctl variable name to MIB array via Casper channel. */
+/**
+ * @brief Translate sysctl variable name to MIB array via Casper channel.
+ * @param chan Parameter chan.
+ * @param name Parameter name.
+ * @param mibp Parameter mibp.
+ * @param sizep Parameter sizep.
+ * @return Resulting status or value.
+ */
 static __inline int cap_sysctlnametomib(cap_channel_t *chan, const char *name,
                                         int *mibp, size_t *sizep) {
   (void)chan;
   return sysctlnametomib(name, mibp, sizep);
 }
 
-/** @brief Initialize Casper sysctl limit builder. */
+/**
+ * @brief Initialize Casper sysctl limit builder.
+ * @param chan Parameter chan.
+ * @return Resulting status or value.
+ */
 static __inline cap_sysctl_limit_t *cap_sysctl_limit_init(cap_channel_t *chan) {
   return (cap_sysctl_limit_t *)chan;
 }
 
-/** @brief Add named sysctl variable constraint to limit builder. */
+/**
+ * @brief Add named sysctl variable constraint to limit builder.
+ * @param limit Parameter limit.
+ * @param name Parameter name.
+ * @param flags Parameter flags.
+ * @return Resulting status or value.
+ */
 static __inline cap_sysctl_limit_t *
 cap_sysctl_limit_name(cap_sysctl_limit_t *limit, const char *name, int flags) {
   (void)name;
@@ -91,7 +127,14 @@ cap_sysctl_limit_name(cap_sysctl_limit_t *limit, const char *name, int flags) {
   return limit;
 }
 
-/** @brief Add MIB sysctl variable constraint to limit builder. */
+/**
+ * @brief Add MIB sysctl variable constraint to limit builder.
+ * @param limit Parameter limit.
+ * @param mibp Parameter mibp.
+ * @param miblen Parameter miblen.
+ * @param flags Parameter flags.
+ * @return Resulting status or value.
+ */
 static __inline cap_sysctl_limit_t *
 cap_sysctl_limit_mib(cap_sysctl_limit_t *limit, const int *mibp,
                      unsigned int miblen, int flags) {
@@ -101,7 +144,11 @@ cap_sysctl_limit_mib(cap_sysctl_limit_t *limit, const int *mibp,
   return limit;
 }
 
-/** @brief Apply accumulated sysctl limits to Casper channel. */
+/**
+ * @brief Apply accumulated sysctl limits to Casper channel.
+ * @param limit Parameter limit.
+ * @return Resulting status or value.
+ */
 static __inline int cap_sysctl_limit(cap_sysctl_limit_t *limit) {
   (void)limit;
   return 0;

@@ -16,16 +16,27 @@ extern "C" {
 
 /** @brief Basic ioctl commands for STREAMS. */
 #define I_PUSH 1
+/** @brief Macro I_POP. */
 #define I_POP 2
+/** @brief Macro I_LOOK. */
 #define I_LOOK 3
+/** @brief Macro I_FLUSH. */
 #define I_FLUSH 4
+/** @brief Macro I_SRDOPT. */
 #define I_SRDOPT 5
+/** @brief Macro I_GRDOPT. */
 #define I_GRDOPT 6
+/** @brief Macro I_STR. */
 #define I_STR 7
+/** @brief Macro I_SETSIG. */
 #define I_SETSIG 8
+/** @brief Macro I_GETSIG. */
 #define I_GETSIG 9
+/** @brief Macro I_FIND. */
 #define I_FIND 10
+/** @brief Macro I_LINK. */
 #define I_LINK 11
+/** @brief Macro I_UNLINK. */
 #define I_UNLINK 12
 
 /**
@@ -41,6 +52,7 @@ struct strbuf {
   char *buf;
 };
 
+/** @brief Macro isastream. */
 #define isastream posix_isastream
 
 /**

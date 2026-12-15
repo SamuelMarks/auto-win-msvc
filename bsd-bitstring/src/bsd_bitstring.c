@@ -13,4 +13,5 @@
  */
 int bsd_bitstring_dummy_for_coverage(void) { return 0; }
 
+/** @brief Typedef make_iso_compilers_happy_tu_bsd_bitstring. */
 typedef int make_iso_compilers_happy_tu_bsd_bitstring;

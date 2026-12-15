@@ -1,3 +1,7 @@
+/**
+ * @file ifaddrs.h
+ * @brief Portability declarations for ifaddrs.h (posix-sockets).
+ */
 #ifndef IFADDRS_H
 #define IFADDRS_H
 

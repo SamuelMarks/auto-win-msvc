@@ -29,6 +29,7 @@ extern "C" {
 #elif defined(__BYTE_ORDER)
 #define _BYTE_ORDER __BYTE_ORDER
 #else
+/** @brief Macro _BYTE_ORDER. */
 #define _BYTE_ORDER 1234
 #endif
 #endif
@@ -39,6 +40,7 @@ extern "C" {
 #elif defined(__LITTLE_ENDIAN)
 #define _LITTLE_ENDIAN __LITTLE_ENDIAN
 #else
+/** @brief Macro _LITTLE_ENDIAN. */
 #define _LITTLE_ENDIAN 1234
 #endif
 #endif
@@ -49,6 +51,7 @@ extern "C" {
 #elif defined(__BIG_ENDIAN)
 #define _BIG_ENDIAN __BIG_ENDIAN
 #else
+/** @brief Macro _BIG_ENDIAN. */
 #define _BIG_ENDIAN 4321
 #endif
 #endif
@@ -59,20 +62,25 @@ extern "C" {
 #elif defined(__PDP_ENDIAN)
 #define _PDP_ENDIAN __PDP_ENDIAN
 #else
+/** @brief Macro _PDP_ENDIAN. */
 #define _PDP_ENDIAN 3412
 #endif
 #endif
 
 #ifndef LITTLE_ENDIAN
+/** @brief Macro LITTLE_ENDIAN. */
 #define LITTLE_ENDIAN _LITTLE_ENDIAN
 #endif
 #ifndef BIG_ENDIAN
+/** @brief Macro BIG_ENDIAN. */
 #define BIG_ENDIAN _BIG_ENDIAN
 #endif
 #ifndef PDP_ENDIAN
+/** @brief Macro PDP_ENDIAN. */
 #define PDP_ENDIAN _PDP_ENDIAN
 #endif
 #ifndef BYTE_ORDER
+/** @brief Macro BYTE_ORDER. */
 #define BYTE_ORDER _BYTE_ORDER
 #endif
 

@@ -16,21 +16,34 @@ extern "C" {
 #endif
 
 #ifndef IP_IPSEC_POLICY
+/** @brief Macro IP_IPSEC_POLICY. */
 #define IP_IPSEC_POLICY 21
 #endif
 #ifndef IPV6_IPSEC_POLICY
+/** @brief Macro IPV6_IPSEC_POLICY. */
 #define IPV6_IPSEC_POLICY 28
 #endif
 #ifndef IPSEC_POLICY_IPSEC
+/** @brief Macro IPSEC_POLICY_IPSEC. */
 #define IPSEC_POLICY_IPSEC 2
 #endif
 
 /** @brief Parse textual IPsec policy specification into binary policy buffer.
+ * @param policy Parameter policy.
+ * @param policylen Parameter policylen.
+ * @return Resulting status or value.
  */
 char *ipsec_set_policy(const char *policy, int policylen);
-/** @brief Return byte length of compiled IPsec policy buffer. */
+/**
+ * @brief Return byte length of compiled IPsec policy buffer.
+ * @param buf Parameter buf.
+ * @return Resulting status or value.
+ */
 int ipsec_get_policylen(const char *buf);
-/** @brief Return human-readable error message for last libipsec failure. */
+/**
+ * @brief Return human-readable error message for last libipsec failure.
+ * @return Resulting status or value.
+ */
 const char *ipsec_strerror(void);
 
 #ifdef __cplusplus

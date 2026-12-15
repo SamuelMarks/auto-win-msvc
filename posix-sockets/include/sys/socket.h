@@ -1,3 +1,7 @@
+/**
+ * @file socket.h
+ * @brief Portability declarations for socket.h (posix-sockets).
+ */
 #if defined(__GNUC__)
 #endif
 #if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \

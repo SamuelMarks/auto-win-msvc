@@ -32,14 +32,26 @@ static __inline void cap_syslog(cap_channel_t *chan, int priority,
                                 const char *message, ...)
     CAP_SYSLOG_PRINTF(3, 4);
 
-/** @brief Log formatted message via va_list over Casper syslog channel. */
+/**
+ * @brief Log formatted message via va_list over Casper syslog channel.
+ * @param chan Parameter chan.
+ * @param priority Parameter priority.
+ * @param message Parameter message.
+ * @param args Parameter args.
+ */
 static __inline void cap_vsyslog(cap_channel_t *chan, int priority,
                                  const char *message, va_list args) {
   (void)chan;
   vsyslog(priority, message, args);
 }
 
-/** @brief Log formatted message over Casper syslog channel. */
+/**
+ * @brief Log formatted message over Casper syslog channel.
+ * @param chan Parameter chan.
+ * @param priority Parameter priority.
+ * @param message Parameter message.
+ * @param ... Parameter ....
+ */
 static __inline void cap_syslog(cap_channel_t *chan, int priority,
                                 const char *message, ...) {
   va_list ap;
@@ -48,20 +60,34 @@ static __inline void cap_syslog(cap_channel_t *chan, int priority,
   va_end(ap);
 }
 
-/** @brief Open system log connection via Casper syslog channel. */
+/**
+ * @brief Open system log connection via Casper syslog channel.
+ * @param chan Parameter chan.
+ * @param ident Parameter ident.
+ * @param logopt Parameter logopt.
+ * @param facility Parameter facility.
+ */
 static __inline void cap_openlog(cap_channel_t *chan, const char *ident,
                                  int logopt, int facility) {
   (void)chan;
   openlog(ident, logopt, facility);
 }
 
-/** @brief Close system log connection via Casper syslog channel. */
+/**
+ * @brief Close system log connection via Casper syslog channel.
+ * @param chan Parameter chan.
+ */
 static __inline void cap_closelog(cap_channel_t *chan) {
   (void)chan;
   closelog();
 }
 
-/** @brief Set syslog priority mask via Casper syslog channel. */
+/**
+ * @brief Set syslog priority mask via Casper syslog channel.
+ * @param chan Parameter chan.
+ * @param maskpri Parameter maskpri.
+ * @return Resulting status or value.
+ */
 static __inline int cap_setlogmask(cap_channel_t *chan, int maskpri) {
   (void)chan;
   return setlogmask(maskpri);

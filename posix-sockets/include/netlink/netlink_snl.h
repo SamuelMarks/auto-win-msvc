@@ -96,7 +96,12 @@ struct snl_hdr_parser {
   const struct snl_attr_parser *ap;
 };
 
-/** @brief Initializes a Simple Netlink state structure (stub). */
+/**
+ * @brief Initializes a Simple Netlink state structure (stub).
+ * @param ss Parameter ss.
+ * @param netlink_family Parameter netlink_family.
+ * @return Resulting status or value.
+ */
 static __inline bool snl_init(struct snl_state *ss, int netlink_family) {
   (void)netlink_family;
   if (ss != NULL) {
@@ -107,12 +112,22 @@ static __inline bool snl_init(struct snl_state *ss, int netlink_family) {
   return false;
 }
 
-/** @brief Releases resources held by a Simple Netlink state structure. */
+/**
+ * @brief Releases resources held by a Simple Netlink state structure.
+ * @param ss Parameter ss.
+ */
 static __inline void snl_free(struct snl_state *ss) { (void)ss; }
-/** @brief Resets scratch linear buffer in a Simple Netlink state structure. */
+/**
+ * @brief Resets scratch linear buffer in a Simple Netlink state structure.
+ * @param ss Parameter ss.
+ */
 static __inline void snl_clear_lb(struct snl_state *ss) { (void)ss; }
 
-/** @brief Initializes a Simple Netlink message writer. */
+/**
+ * @brief Initializes a Simple Netlink message writer.
+ * @param ss Parameter ss.
+ * @param nw Parameter nw.
+ */
 static __inline void snl_init_writer(struct snl_state *ss,
                                      struct snl_writer *nw) {
   if (nw != NULL) {
@@ -121,7 +136,12 @@ static __inline void snl_init_writer(struct snl_state *ss,
   }
 }
 
-/** @brief Begins constructing a Netlink request message. */
+/**
+ * @brief Begins constructing a Netlink request message.
+ * @param nw Parameter nw.
+ * @param nlmsg_type Parameter nlmsg_type.
+ * @return Resulting status or value.
+ */
 static __inline struct nlmsghdr *snl_create_msg_request(struct snl_writer *nw,
                                                         int nlmsg_type) {
   (void)nw;
@@ -129,13 +149,22 @@ static __inline struct nlmsghdr *snl_create_msg_request(struct snl_writer *nw,
   return NULL;
 }
 
-/** @brief Finalizes a Netlink message in the writer buffer. */
+/**
+ * @brief Finalizes a Netlink message in the writer buffer.
+ * @param nw Parameter nw.
+ * @return Resulting status or value.
+ */
 static __inline bool snl_finalize_msg(struct snl_writer *nw) {
   (void)nw;
   return false;
 }
 
-/** @brief Sends a finalized Netlink message over the session socket. */
+/**
+ * @brief Sends a finalized Netlink message over the session socket.
+ * @param ss Parameter ss.
+ * @param hdr Parameter hdr.
+ * @return Resulting status or value.
+ */
 static __inline bool snl_send_message(struct snl_state *ss,
                                       struct nlmsghdr *hdr) {
   (void)ss;
@@ -143,7 +172,13 @@ static __inline bool snl_send_message(struct snl_state *ss,
   return false;
 }
 
-/** @brief Reads next message from a multipart Netlink reply sequence. */
+/**
+ * @brief Reads next message from a multipart Netlink reply sequence.
+ * @param ss Parameter ss.
+ * @param nlmsg_seq Parameter nlmsg_seq.
+ * @param e Parameter e.
+ * @return Resulting status or value.
+ */
 static __inline struct nlmsghdr *
 snl_read_reply_multi(struct snl_state *ss, uint32_t nlmsg_seq,
                      struct snl_errmsg_data *e) {
@@ -154,6 +189,11 @@ snl_read_reply_multi(struct snl_state *ss, uint32_t nlmsg_seq,
 }
 
 /** @brief Parses a Netlink message into target structure using parser tables.
+ * @param ss Parameter ss.
+ * @param hdr Parameter hdr.
+ * @param ps Parameter ps.
+ * @param target Parameter target.
+ * @return Resulting status or value.
  */
 static __inline bool snl_parse_nlmsg(struct snl_state *ss, struct nlmsghdr *hdr,
                                      const struct snl_hdr_parser *ps,

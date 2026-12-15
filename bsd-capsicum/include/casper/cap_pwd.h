@@ -15,26 +15,49 @@
 extern "C" {
 #endif
 
-/** @brief Read next password database entry via Casper pwd channel. */
+/**
+ * @brief Read next password database entry via Casper pwd channel.
+ * @param chan Parameter chan.
+ * @return Resulting status or value.
+ */
 static __inline struct passwd *cap_getpwent(cap_channel_t *chan) {
   (void)chan;
   return getpwent();
 }
 
-/** @brief Look up password entry by login name via Casper pwd channel. */
+/**
+ * @brief Look up password entry by login name via Casper pwd channel.
+ * @param chan Parameter chan.
+ * @param login Parameter login.
+ * @return Resulting status or value.
+ */
 static __inline struct passwd *cap_getpwnam(cap_channel_t *chan,
                                             const char *login) {
   (void)chan;
   return getpwnam(login);
 }
 
-/** @brief Look up password entry by UID via Casper pwd channel. */
+/**
+ * @brief Look up password entry by UID via Casper pwd channel.
+ * @param chan Parameter chan.
+ * @param uid Parameter uid.
+ * @return Resulting status or value.
+ */
 static __inline struct passwd *cap_getpwuid(cap_channel_t *chan, uid_t uid) {
   (void)chan;
   return getpwuid(uid);
 }
 
-/** @brief Reentrant password lookup by login name via Casper pwd channel. */
+/**
+ * @brief Reentrant password lookup by login name via Casper pwd channel.
+ * @param chan Parameter chan.
+ * @param name Parameter name.
+ * @param pwd Parameter pwd.
+ * @param buffer Parameter buffer.
+ * @param bufsize Parameter bufsize.
+ * @param result Parameter result.
+ * @return Resulting status or value.
+ */
 static __inline int cap_getpwnam_r(cap_channel_t *chan, const char *name,
                                    struct passwd *pwd, char *buffer,
                                    size_t bufsize, struct passwd **result) {
@@ -42,7 +65,16 @@ static __inline int cap_getpwnam_r(cap_channel_t *chan, const char *name,
   return getpwnam_r(name, pwd, buffer, bufsize, result);
 }
 
-/** @brief Reentrant password lookup by UID via Casper pwd channel. */
+/**
+ * @brief Reentrant password lookup by UID via Casper pwd channel.
+ * @param chan Parameter chan.
+ * @param uid Parameter uid.
+ * @param pwd Parameter pwd.
+ * @param buffer Parameter buffer.
+ * @param bufsize Parameter bufsize.
+ * @param result Parameter result.
+ * @return Resulting status or value.
+ */
 static __inline int cap_getpwuid_r(cap_channel_t *chan, uid_t uid,
                                    struct passwd *pwd, char *buffer,
                                    size_t bufsize, struct passwd **result) {
@@ -51,6 +83,9 @@ static __inline int cap_getpwuid_r(cap_channel_t *chan, uid_t uid,
 }
 
 /** @brief Rewind password database with stayopen option via Casper pwd channel.
+ * @param chan Parameter chan.
+ * @param stayopen Parameter stayopen.
+ * @return Resulting status or value.
  */
 static __inline int cap_setpassent(cap_channel_t *chan, int stayopen) {
   (void)chan;
@@ -59,19 +94,31 @@ static __inline int cap_setpassent(cap_channel_t *chan, int stayopen) {
   return 1;
 }
 
-/** @brief Rewind password database via Casper pwd channel. */
+/**
+ * @brief Rewind password database via Casper pwd channel.
+ * @param chan Parameter chan.
+ */
 static __inline void cap_setpwent(cap_channel_t *chan) {
   (void)chan;
   setpwent();
 }
 
-/** @brief Close password database via Casper pwd channel. */
+/**
+ * @brief Close password database via Casper pwd channel.
+ * @param chan Parameter chan.
+ */
 static __inline void cap_endpwent(cap_channel_t *chan) {
   (void)chan;
   endpwent();
 }
 
-/** @brief Restrict allowed password database commands on Casper pwd channel. */
+/**
+ * @brief Restrict allowed password database commands on Casper pwd channel.
+ * @param chan Parameter chan.
+ * @param cmds Parameter cmds.
+ * @param ncmds Parameter ncmds.
+ * @return Resulting status or value.
+ */
 static __inline int cap_pwd_limit_cmds(cap_channel_t *chan,
                                        const char *const *cmds, size_t ncmds) {
   (void)chan;
@@ -80,7 +127,13 @@ static __inline int cap_pwd_limit_cmds(cap_channel_t *chan,
   return 0;
 }
 
-/** @brief Restrict returned struct passwd fields on Casper pwd channel. */
+/**
+ * @brief Restrict returned struct passwd fields on Casper pwd channel.
+ * @param chan Parameter chan.
+ * @param fields Parameter fields.
+ * @param nfields Parameter nfields.
+ * @return Resulting status or value.
+ */
 static __inline int cap_pwd_limit_fields(cap_channel_t *chan,
                                          const char *const *fields,
                                          size_t nfields) {
@@ -91,6 +144,12 @@ static __inline int cap_pwd_limit_fields(cap_channel_t *chan,
 }
 
 /** @brief Restrict accessible users by login name or UID on Casper pwd channel.
+ * @param chan Parameter chan.
+ * @param names Parameter names.
+ * @param nnames Parameter nnames.
+ * @param uids Parameter uids.
+ * @param nuids Parameter nuids.
+ * @return Resulting status or value.
  */
 static __inline int cap_pwd_limit_users(cap_channel_t *chan,
                                         const char *const *names, size_t nnames,

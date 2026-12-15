@@ -1,3 +1,7 @@
+/**
+ * @file uio.h
+ * @brief Portability declarations for uio.h (posix-sys-uio).
+ */
 #if defined(__GNUC__)
 #endif
 #if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \

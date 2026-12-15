@@ -47,4 +47,5 @@ int dprintf(int fd, const char *fmt, ...) {
 }
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_posix_dprintf. */
 typedef int make_iso_compilers_happy_posix_dprintf;

@@ -18,6 +18,7 @@
 /* clang-format on */
 
 #ifndef POSIX_LANGINFO_LANGINFO_H
+/** @brief Macro POSIX_LANGINFO_LANGINFO_H. */
 #define POSIX_LANGINFO_LANGINFO_H
 
 #if !defined(AWM_HAS_HOST_LANGINFO)
@@ -28,7 +29,9 @@
  */
 
 #if !defined(__nl_item_defined) && !defined(_NL_ITEM_DEFINED)
+/** @brief Macro _NL_ITEM_DEFINED. */
 #define _NL_ITEM_DEFINED
+/** @brief Macro __nl_item_defined. */
 #define __nl_item_defined 1
 /**
  * @brief The type used to identify langinfo items.

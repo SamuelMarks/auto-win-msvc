@@ -27,28 +27,46 @@ typedef long awm_sbuf_flags_t;
 #define SBUF_INCLUDENUL 0x00000002L
 #define SBUF_DRAINTOEOR 0x00000004L
 #else
+/** @brief Typedef awm_sbuf_flags_t. */
 typedef int awm_sbuf_flags_t;
+/** @brief Macro SBUF_FIXEDLEN. */
 #define SBUF_FIXEDLEN 0x00000000
+/** @brief Macro SBUF_AUTOEXTEND. */
 #define SBUF_AUTOEXTEND 0x00000001
+/** @brief Macro SBUF_USRFLAGMSK. */
 #define SBUF_USRFLAGMSK 0x0000ffff
+/** @brief Macro SBUF_DYNAMIC. */
 #define SBUF_DYNAMIC 0x00010000
+/** @brief Macro SBUF_FINISHED. */
 #define SBUF_FINISHED 0x00020000
+/** @brief Macro SBUF_DYNSTRUCT. */
 #define SBUF_DYNSTRUCT 0x00080000
+/** @brief Macro SBUF_INCLUDENUL. */
 #define SBUF_INCLUDENUL 0x00000002
+/** @brief Macro SBUF_DRAINTOEOR. */
 #define SBUF_DRAINTOEOR 0x00000004
 #endif
 
+/** @brief Typedef sbuf_drain_func. */
 typedef int(sbuf_drain_func)(void *, const char *, int);
 
 /** @brief Safe string composition buffer structure. */
 struct sbuf {
+  /** @brief Field s_buf. */
   char *s_buf;
+  /** @brief Field s_drain_func. */
   sbuf_drain_func *s_drain_func;
+  /** @brief Field s_drain_arg. */
   void *s_drain_arg;
+  /** @brief Field s_dyn_self. */
   void *s_dyn_self;
+  /** @brief Field s_error. */
   int s_error;
+  /** @brief Field s_size. */
   ssize_t s_size;
+  /** @brief Field s_len. */
   ssize_t s_len;
+  /** @brief Field s_flags. */
   awm_sbuf_flags_t s_flags;
 };
 

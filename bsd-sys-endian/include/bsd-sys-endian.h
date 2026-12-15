@@ -50,6 +50,7 @@ extern "C" {
 #elif defined(__BYTE_ORDER)
 #define _BYTE_ORDER __BYTE_ORDER
 #else
+/** @brief Macro _BYTE_ORDER. */
 #define _BYTE_ORDER 1234
 #endif
 #endif
@@ -60,6 +61,7 @@ extern "C" {
 #elif defined(__LITTLE_ENDIAN)
 #define _LITTLE_ENDIAN __LITTLE_ENDIAN
 #else
+/** @brief Macro _LITTLE_ENDIAN. */
 #define _LITTLE_ENDIAN 1234
 #endif
 #endif
@@ -70,6 +72,7 @@ extern "C" {
 #elif defined(__BIG_ENDIAN)
 #define _BIG_ENDIAN __BIG_ENDIAN
 #else
+/** @brief Macro _BIG_ENDIAN. */
 #define _BIG_ENDIAN 4321
 #endif
 #endif
@@ -80,20 +83,25 @@ extern "C" {
 #elif defined(__PDP_ENDIAN)
 #define _PDP_ENDIAN __PDP_ENDIAN
 #else
+/** @brief Macro _PDP_ENDIAN. */
 #define _PDP_ENDIAN 3412
 #endif
 #endif
 
 #ifndef BYTE_ORDER
+/** @brief Macro BYTE_ORDER. */
 #define BYTE_ORDER _BYTE_ORDER
 #endif
 #ifndef LITTLE_ENDIAN
+/** @brief Macro LITTLE_ENDIAN. */
 #define LITTLE_ENDIAN _LITTLE_ENDIAN
 #endif
 #ifndef BIG_ENDIAN
+/** @brief Macro BIG_ENDIAN. */
 #define BIG_ENDIAN _BIG_ENDIAN
 #endif
 #ifndef PDP_ENDIAN
+/** @brief Macro PDP_ENDIAN. */
 #define PDP_ENDIAN _PDP_ENDIAN
 #endif
 
@@ -124,39 +132,87 @@ extern "C" {
 
 #if _BYTE_ORDER == _LITTLE_ENDIAN
 #ifndef htobe16
+/**
+ * @brief Macro htobe16.
+ * @param x Macro parameter x.
+ */
 #define htobe16(x) bswap16(x)
 #endif
 #ifndef htobe32
+/**
+ * @brief Macro htobe32.
+ * @param x Macro parameter x.
+ */
 #define htobe32(x) bswap32(x)
 #endif
 #ifndef htobe64
+/**
+ * @brief Macro htobe64.
+ * @param x Macro parameter x.
+ */
 #define htobe64(x) bswap64(x)
 #endif
 #ifndef htole16
+/**
+ * @brief Macro htole16.
+ * @param x Macro parameter x.
+ */
 #define htole16(x) ((uint16_t)(x))
 #endif
 #ifndef htole32
+/**
+ * @brief Macro htole32.
+ * @param x Macro parameter x.
+ */
 #define htole32(x) ((uint32_t)(x))
 #endif
 #ifndef htole64
+/**
+ * @brief Macro htole64.
+ * @param x Macro parameter x.
+ */
 #define htole64(x) ((uint64_t)(x))
 #endif
 #ifndef be16toh
+/**
+ * @brief Macro be16toh.
+ * @param x Macro parameter x.
+ */
 #define be16toh(x) bswap16(x)
 #endif
 #ifndef be32toh
+/**
+ * @brief Macro be32toh.
+ * @param x Macro parameter x.
+ */
 #define be32toh(x) bswap32(x)
 #endif
 #ifndef be64toh
+/**
+ * @brief Macro be64toh.
+ * @param x Macro parameter x.
+ */
 #define be64toh(x) bswap64(x)
 #endif
 #ifndef le16toh
+/**
+ * @brief Macro le16toh.
+ * @param x Macro parameter x.
+ */
 #define le16toh(x) ((uint16_t)(x))
 #endif
 #ifndef le32toh
+/**
+ * @brief Macro le32toh.
+ * @param x Macro parameter x.
+ */
 #define le32toh(x) ((uint32_t)(x))
 #endif
 #ifndef le64toh
+/**
+ * @brief Macro le64toh.
+ * @param x Macro parameter x.
+ */
 #define le64toh(x) ((uint64_t)(x))
 #endif
 #else
@@ -199,48 +255,120 @@ extern "C" {
 #endif
 
 #ifndef betoh16
+/**
+ * @brief Macro betoh16.
+ * @param x Macro parameter x.
+ */
 #define betoh16(x) be16toh(x)
 #endif
 #ifndef betoh32
+/**
+ * @brief Macro betoh32.
+ * @param x Macro parameter x.
+ */
 #define betoh32(x) be32toh(x)
 #endif
 #ifndef betoh64
+/**
+ * @brief Macro betoh64.
+ * @param x Macro parameter x.
+ */
 #define betoh64(x) be64toh(x)
 #endif
 #ifndef letoh16
+/**
+ * @brief Macro letoh16.
+ * @param x Macro parameter x.
+ */
 #define letoh16(x) le16toh(x)
 #endif
 #ifndef letoh32
+/**
+ * @brief Macro letoh32.
+ * @param x Macro parameter x.
+ */
 #define letoh32(x) le32toh(x)
 #endif
 #ifndef letoh64
+/**
+ * @brief Macro letoh64.
+ * @param x Macro parameter x.
+ */
 #define letoh64(x) le64toh(x)
 #endif
 
 #if !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
-/** @brief Decode 16-bit big-endian integer from byte buffer. */
+/**
+ * @brief Decode 16-bit big-endian integer from byte buffer.
+ * @param pp Parameter pp.
+ * @return Resulting status or value.
+ */
 uint16_t be16dec(const void *pp);
-/** @brief Decode 32-bit big-endian integer from byte buffer. */
+/**
+ * @brief Decode 32-bit big-endian integer from byte buffer.
+ * @param pp Parameter pp.
+ * @return Resulting status or value.
+ */
 uint32_t be32dec(const void *pp);
-/** @brief Decode 64-bit big-endian integer from byte buffer. */
+/**
+ * @brief Decode 64-bit big-endian integer from byte buffer.
+ * @param pp Parameter pp.
+ * @return Resulting status or value.
+ */
 uint64_t be64dec(const void *pp);
-/** @brief Decode 16-bit little-endian integer from byte buffer. */
+/**
+ * @brief Decode 16-bit little-endian integer from byte buffer.
+ * @param pp Parameter pp.
+ * @return Resulting status or value.
+ */
 uint16_t le16dec(const void *pp);
-/** @brief Decode 32-bit little-endian integer from byte buffer. */
+/**
+ * @brief Decode 32-bit little-endian integer from byte buffer.
+ * @param pp Parameter pp.
+ * @return Resulting status or value.
+ */
 uint32_t le32dec(const void *pp);
-/** @brief Decode 64-bit little-endian integer from byte buffer. */
+/**
+ * @brief Decode 64-bit little-endian integer from byte buffer.
+ * @param pp Parameter pp.
+ * @return Resulting status or value.
+ */
 uint64_t le64dec(const void *pp);
-/** @brief Encode 16-bit integer as big-endian into byte buffer. */
+/**
+ * @brief Encode 16-bit integer as big-endian into byte buffer.
+ * @param pp Parameter pp.
+ * @param u Parameter u.
+ */
 void be16enc(void *pp, uint16_t u);
-/** @brief Encode 32-bit integer as big-endian into byte buffer. */
+/**
+ * @brief Encode 32-bit integer as big-endian into byte buffer.
+ * @param pp Parameter pp.
+ * @param u Parameter u.
+ */
 void be32enc(void *pp, uint32_t u);
-/** @brief Encode 64-bit integer as big-endian into byte buffer. */
+/**
+ * @brief Encode 64-bit integer as big-endian into byte buffer.
+ * @param pp Parameter pp.
+ * @param u Parameter u.
+ */
 void be64enc(void *pp, uint64_t u);
-/** @brief Encode 16-bit integer as little-endian into byte buffer. */
+/**
+ * @brief Encode 16-bit integer as little-endian into byte buffer.
+ * @param pp Parameter pp.
+ * @param u Parameter u.
+ */
 void le16enc(void *pp, uint16_t u);
-/** @brief Encode 32-bit integer as little-endian into byte buffer. */
+/**
+ * @brief Encode 32-bit integer as little-endian into byte buffer.
+ * @param pp Parameter pp.
+ * @param u Parameter u.
+ */
 void le32enc(void *pp, uint32_t u);
-/** @brief Encode 64-bit integer as little-endian into byte buffer. */
+/**
+ * @brief Encode 64-bit integer as little-endian into byte buffer.
+ * @param pp Parameter pp.
+ * @param u Parameter u.
+ */
 void le64enc(void *pp, uint64_t u);
 #endif
 

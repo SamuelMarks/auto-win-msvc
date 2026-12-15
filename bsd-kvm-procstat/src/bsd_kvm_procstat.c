@@ -78,14 +78,30 @@ struct memory_type_list {
   int error;               /**< Last recorded error code. */
 };
 
+/**
+ * @brief Function default_kvm_malloc.
+ * @param sz Parameter sz.
+ * @return Resulting status or value.
+ */
 static void *default_kvm_malloc(size_t sz) { return malloc(sz); }
 
+/**
+ * @brief Function default_kvm_calloc.
+ * @param n Parameter n.
+ * @param sz Parameter sz.
+ * @return Resulting status or value.
+ */
 static void *default_kvm_calloc(size_t n, size_t sz) { return calloc(n, sz); }
 
 #if defined(_WIN32)
 static void *default_kvm_realloc(void *p, size_t sz) { return realloc(p, sz); }
 #endif
 
+/**
+ * @brief Function default_kvm_strdup.
+ * @param s Parameter s.
+ * @return Resulting status or value.
+ */
 static char *default_kvm_strdup(const char *s) {
 #if defined(_MSC_VER)
   return _strdup(s);
@@ -94,6 +110,7 @@ static char *default_kvm_strdup(const char *s) {
 #endif
 }
 
+/** @brief Variable g_kvm_malloc. */
 static void *(*g_kvm_malloc)(size_t) = default_kvm_malloc;
 static void *(*g_kvm_calloc)(size_t, size_t) = default_kvm_calloc;
 #if defined(_WIN32)
@@ -211,6 +228,12 @@ void bsd_kvm_procstat_set_win32_hooks(
 
 static uint64_t awm_query_phys_avail_bytes(void);
 
+/**
+ * @brief Function fill_single_kinfo_proc.
+ * @param kp Parameter kp.
+ * @param pid Parameter pid.
+ * @param comm Parameter comm.
+ */
 static void fill_single_kinfo_proc(struct kinfo_proc *kp, pid_t pid,
                                    const char *comm) {
   memset(kp, 0, sizeof(*kp));
@@ -962,6 +985,7 @@ uint64_t memstat_get_failures(const struct memory_type *mtp) {
 }
 
 #if !defined(__APPLE__)
+/** @brief Variable g_mnt_statfs. */
 static struct statfs g_mnt_statfs;
 
 int getmntinfo(struct statfs **mntbufp, int flags) {
@@ -1019,6 +1043,7 @@ int quotactl(const char *path, int cmd, int id, void *addr) {
 }
 #endif
 
+/** @brief Variable jail_errmsg. */
 char jail_errmsg[1024] = "jails not supported";
 
 int jail_getid(const char *name) {
@@ -1249,6 +1274,10 @@ int extattr_string_to_namespace(const char *string, int *attrnamespace) {
   return 0;
 }
 
+/**
+ * @brief Function awm_query_phys_avail_bytes.
+ * @return Resulting status or value.
+ */
 static uint64_t awm_query_phys_avail_bytes(void) {
 #if defined(_WIN32)
   MEMORYSTATUSEX ms;
@@ -1384,6 +1413,7 @@ void procstat_freeadvlock(struct procstat *procstat, struct advlock_list *lst) {
   (void)lst;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_bsd_kvm_procstat. */
 typedef int make_iso_compilers_happy_tu_bsd_kvm_procstat;
 
 #if !defined(__FreeBSD__) && !defined(__APPLE__)
@@ -1395,4 +1425,5 @@ int getvfsbyname(const char *filesystemname, struct xvfsconf *vfcp) {
 }
 #endif
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_bsd_kvm_procstat. */
 typedef int make_iso_compilers_happy_mega_bsd_kvm_procstat;

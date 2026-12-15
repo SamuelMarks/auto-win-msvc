@@ -1,6 +1,7 @@
 #ifndef POSIX_SYS_SELECT_SYS_SELECT_H
 #if defined(__GNUC__)
 #endif
+/** @brief Macro POSIX_SYS_SELECT_SYS_SELECT_H. */
 #define POSIX_SYS_SELECT_SYS_SELECT_H
 
 /**
@@ -19,12 +20,15 @@
 #else
 #if !defined(__APPLE__)
 #ifndef _DEFAULT_SOURCE
+/** @brief Macro _DEFAULT_SOURCE. */
 #define _DEFAULT_SOURCE 1
 #endif
 #ifndef _XOPEN_SOURCE
+/** @brief Macro _XOPEN_SOURCE. */
 #define _XOPEN_SOURCE 700
 #endif
 #ifndef _POSIX_C_SOURCE
+/** @brief Macro _POSIX_C_SOURCE. */
 #define _POSIX_C_SOURCE 200809L
 #endif
 #endif

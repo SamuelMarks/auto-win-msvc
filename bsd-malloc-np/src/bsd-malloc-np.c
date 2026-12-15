@@ -225,7 +225,9 @@ auto_win_msvc_error_t bsd_malloc_np_init(int *out_status) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_bsd_malloc_np. */
 typedef int make_iso_compilers_happy_tu_bsd_malloc_np;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_1. */
 typedef int make_iso_compilers_happy_mega_batch2_1;

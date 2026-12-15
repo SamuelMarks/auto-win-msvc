@@ -26,6 +26,7 @@ extern "C" {
 #define POSIX_REGEX_EXPORT
 #endif
 #else
+/** @brief Macro POSIX_REGEX_EXPORT. */
 #define POSIX_REGEX_EXPORT
 #endif
 

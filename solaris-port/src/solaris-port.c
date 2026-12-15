@@ -65,7 +65,9 @@ auto_win_msvc_error_t solaris_port_get_info(int *out_available) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_solaris_port. */
 typedef int make_iso_compilers_happy_tu_solaris_port;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_25. */
 typedef int make_iso_compilers_happy_mega_batch2_25;

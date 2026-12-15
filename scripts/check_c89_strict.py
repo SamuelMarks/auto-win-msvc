@@ -13,7 +13,7 @@ def discover_c_files(repo_root: str) -> list[str]:
             d
             for d in dirs
             if not d.startswith("build")
-            and d not in ("downstream_test", "_deps")
+            and d not in ("downstream_test", "_deps", "rewritten_src", "valkey_src")
             and not d.startswith(".")
         ]
         for fname in sorted(files):
@@ -37,7 +37,7 @@ def check_file(filepath: str) -> bool:
             d
             for d in dirs
             if not d.startswith("build")
-            and d not in ("downstream_test", "_deps")
+            and d not in ("downstream_test", "_deps", "rewritten_src", "valkey_src")
             and not d.startswith(".")
         ]
         if (

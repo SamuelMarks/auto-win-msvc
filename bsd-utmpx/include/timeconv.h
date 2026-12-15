@@ -30,29 +30,61 @@ typedef int64_t bsd_tc_int64_t;
 extern "C" {
 #endif
 
-/** @brief Converts time_t to 32-bit signed integer. */
+/**
+ * @brief Converts time_t to 32-bit signed integer.
+ * @param t Parameter t.
+ * @return Resulting status or value.
+ */
 static __inline bsd_tc_int32_t _time_to_time32(time_t t) {
   return (bsd_tc_int32_t)t;
 }
-/** @brief Converts 32-bit signed integer to time_t. */
+/**
+ * @brief Converts 32-bit signed integer to time_t.
+ * @param t32 Parameter t32.
+ * @return Resulting status or value.
+ */
 static __inline time_t _time32_to_time(bsd_tc_int32_t t32) {
   return (time_t)t32;
 }
-/** @brief Converts time_t to 64-bit signed integer. */
+/**
+ * @brief Converts time_t to 64-bit signed integer.
+ * @param t Parameter t.
+ * @return Resulting status or value.
+ */
 static __inline bsd_tc_int64_t _time_to_time64(time_t t) {
   return (bsd_tc_int64_t)t;
 }
-/** @brief Converts 64-bit signed integer to time_t. */
+/**
+ * @brief Converts 64-bit signed integer to time_t.
+ * @param t64 Parameter t64.
+ * @return Resulting status or value.
+ */
 static __inline time_t _time64_to_time(bsd_tc_int64_t t64) {
   return (time_t)t64;
 }
-/** @brief Converts time_t to long. */
+/**
+ * @brief Converts time_t to long.
+ * @param t Parameter t.
+ * @return Resulting status or value.
+ */
 static __inline long _time_to_long(time_t t) { return (long)t; }
-/** @brief Converts long to time_t. */
+/**
+ * @brief Converts long to time_t.
+ * @param tl Parameter tl.
+ * @return Resulting status or value.
+ */
 static __inline time_t _long_to_time(long tl) { return (time_t)tl; }
-/** @brief Converts time_t to int. */
+/**
+ * @brief Converts time_t to int.
+ * @param t Parameter t.
+ * @return Resulting status or value.
+ */
 static __inline int _time_to_int(time_t t) { return (int)t; }
-/** @brief Converts int to time_t. */
+/**
+ * @brief Converts int to time_t.
+ * @param ti Parameter ti.
+ * @return Resulting status or value.
+ */
 static __inline time_t _int_to_time(int ti) { return (time_t)ti; }
 
 #ifdef __cplusplus

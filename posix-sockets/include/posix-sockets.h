@@ -1,15 +1,22 @@
+/**
+ * @file posix-sockets.h
+ * @brief Portability declarations for posix-sockets.h (posix-sockets).
+ */
 /* posix-sockets.h - Strict C89 Header */
 #ifndef POSIX_SOCKETS_H
 #define POSIX_SOCKETS_H
 
 #ifndef NAMESPACE_WIN_SHIM_H
+/** @brief Macro NAMESPACE_WIN_SHIM_H. */
 #define NAMESPACE_WIN_SHIM_H
 #endif
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
 #ifndef _POSIX_C_SOURCE
+/** @brief Macro _POSIX_C_SOURCE. */
 #define _POSIX_C_SOURCE 200809L
 #endif
 #ifndef _DEFAULT_SOURCE
+/** @brief Macro _DEFAULT_SOURCE. */
 #define _DEFAULT_SOURCE 1
 #endif
 #endif
@@ -121,6 +128,34 @@
 #ifndef ENOTEMPTY
 #define ENOTEMPTY WSAENOTEMPTY
 #endif
+#ifndef ESOCKTNOSUPPORT
+/** @brief Socket type not supported. */
+#ifdef WSAESOCKTNOSUPPORT
+#define ESOCKTNOSUPPORT WSAESOCKTNOSUPPORT
+#else
+#define ESOCKTNOSUPPORT 10044
+#endif
+#endif
+#ifndef EPFNOSUPPORT
+/** @brief Protocol family not supported. */
+#ifdef WSAEPFNOSUPPORT
+#define EPFNOSUPPORT WSAEPFNOSUPPORT
+#else
+#define EPFNOSUPPORT 10046
+#endif
+#endif
+#ifndef AF_LOCAL
+/** @brief Local to host (pipes and file-domain) address family alias. */
+#ifdef AF_UNIX
+#define AF_LOCAL AF_UNIX
+#else
+#define AF_LOCAL 1
+#endif
+#endif
+#ifndef PF_LOCAL
+/** @brief Local to host protocol family alias. */
+#define PF_LOCAL AF_LOCAL
+#endif
 
 #ifndef SHUT_RD
 #define SHUT_RD 0
@@ -191,6 +226,22 @@
 #endif
 #ifndef EAFNOSUPPORT
 #define EAFNOSUPPORT 97
+#endif
+#ifndef ESOCKTNOSUPPORT
+/** @brief Socket type not supported. */
+#define ESOCKTNOSUPPORT 94
+#endif
+#ifndef EPFNOSUPPORT
+/** @brief Protocol family not supported. */
+#define EPFNOSUPPORT 96
+#endif
+#ifndef AF_LOCAL
+/** @brief Local to host (pipes and file-domain) address family alias. */
+#define AF_LOCAL 1
+#endif
+#ifndef PF_LOCAL
+/** @brief Local to host protocol family alias. */
+#define PF_LOCAL AF_LOCAL
 #endif
 #ifndef EADDRINUSE
 #define EADDRINUSE 98
@@ -379,12 +430,16 @@ typedef unsigned __int32 uint32_t;
 #ifdef _WIN64
 typedef __int64 posix_ssize_t;
 #else
+/** @brief Typedef posix_ssize_t. */
 typedef int posix_ssize_t;
 #endif
+/** @brief Macro _POSIX_SSIZE_T_DEFINED. */
 #define _POSIX_SSIZE_T_DEFINED
 #endif
 
+/** @brief Typedef posix_socklen_t. */
 typedef int posix_socklen_t;
+/** @brief Typedef posix_nfds_t. */
 typedef unsigned int posix_nfds_t;
 
 #if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
@@ -501,6 +556,7 @@ struct pollfd {
 struct pollfd;
 
 #if !defined(_SYS_SELECT_H) && !defined(_SYS_SELECT_H_) && !defined(FD_SET)
+/** @brief Typedef fd_set. */
 typedef struct fd_set fd_set;
 #endif
 struct timeval;
@@ -524,11 +580,9 @@ void posix_endprotoent(void);
  * @brief POSIX endservent stub
  */
 void posix_endservent(void);
-/**
- * @brief POSIX freeaddrinfo stub
- * @param ai Pointer to addrinfo structure
- */
+/** @cond INTERNAL */
 void posix_freeaddrinfo(struct addrinfo *ai);
+/** @endcond */
 /**
  * @brief POSIX gai_strerror stub
  * @return mapped value or -1 with errno EINVAL
@@ -543,12 +597,16 @@ int posix_getaddrinfo(const char *nodename, const char *servname,
 /**
  * @brief POSIX gethostbyaddr stub
  * @return mapped value or -1 with errno EINVAL
+ * @param addr Parameter addr.
+ * @param len Parameter len.
+ * @param type Parameter type.
  */
 struct hostent *posix_gethostbyaddr(const void *addr, posix_socklen_t len,
                                     int type);
 /**
  * @brief POSIX gethostbyname stub
  * @return mapped value or -1 with errno EINVAL
+ * @param name Parameter name.
  */
 struct hostent *posix_gethostbyname(const char *name);
 /**
@@ -559,6 +617,13 @@ struct hostent *posix_gethostent(void);
 /**
  * @brief POSIX getnameinfo stub
  * @return mapped value or -1 with errno EINVAL
+ * @param sa Parameter sa.
+ * @param salen Parameter salen.
+ * @param node Parameter node.
+ * @param nodelen Parameter nodelen.
+ * @param service Parameter service.
+ * @param servicelen Parameter servicelen.
+ * @param flags Parameter flags.
  */
 int posix_getnameinfo(const struct sockaddr *sa, posix_socklen_t salen,
                       char *node, posix_socklen_t nodelen, char *service,
@@ -566,11 +631,14 @@ int posix_getnameinfo(const struct sockaddr *sa, posix_socklen_t salen,
 /**
  * @brief POSIX getnetbyaddr stub
  * @return mapped value or -1 with errno EINVAL
+ * @param net Parameter net.
+ * @param type Parameter type.
  */
 struct netent *posix_getnetbyaddr(uint32_t net, int type);
 /**
  * @brief POSIX getnetbyname stub
  * @return mapped value or -1 with errno EINVAL
+ * @param name Parameter name.
  */
 struct netent *posix_getnetbyname(const char *name);
 /**
@@ -581,11 +649,13 @@ struct netent *posix_getnetent(void);
 /**
  * @brief POSIX getprotobyname stub
  * @return mapped value or -1 with errno EINVAL
+ * @param name Parameter name.
  */
 struct protoent *posix_getprotobyname(const char *name);
 /**
  * @brief POSIX getprotobynumber stub
  * @return mapped value or -1 with errno EINVAL
+ * @param proto Parameter proto.
  */
 struct protoent *posix_getprotobynumber(int proto);
 /**
@@ -630,9 +700,6 @@ void posix_setprotoent(int stayopen);
 void posix_setservent(int stayopen);
 /**
  * @brief POSIX poll implementation
- * @param fds Array of pollfd structures
- * @param nfds Number of file descriptors in the array
- * @param timeout Timeout in milliseconds
  * @return Number of ready file descriptors, or -1 on error
  */
 int posix_poll(struct pollfd *fds, unsigned long nfds, int timeout);
@@ -704,6 +771,12 @@ posix_ssize_t posix_recv(intptr_t socket, void *buffer, size_t length,
 /**
  * @brief POSIX recvfrom stub
  * @return mapped value or -1 with errno EINVAL
+ * @param socket Parameter socket.
+ * @param buffer Parameter buffer.
+ * @param length Parameter length.
+ * @param flags Parameter flags.
+ * @param address Parameter address.
+ * @param address_len Parameter address_len.
  */
 posix_ssize_t posix_recvfrom(intptr_t socket, void *buffer, size_t length,
                              int flags, struct sockaddr *address,
@@ -728,6 +801,12 @@ posix_ssize_t posix_sendmsg(intptr_t socket, const struct msghdr *message,
 /**
  * @brief POSIX sendto stub
  * @return mapped value or -1 with errno EINVAL
+ * @param socket Parameter socket.
+ * @param message Parameter message.
+ * @param length Parameter length.
+ * @param flags Parameter flags.
+ * @param dest_addr Parameter dest_addr.
+ * @param dest_len Parameter dest_len.
  */
 posix_ssize_t posix_sendto(intptr_t socket, const void *message, size_t length,
                            int flags, const struct sockaddr *dest_addr,
@@ -797,6 +876,11 @@ int posix_connect_retry(intptr_t socket, const struct sockaddr *address,
 #undef posix_close
 #define posix_close awm_posix_close
 #endif
+/**
+ * @brief Function posix_close.
+ * @param fd Parameter fd.
+ * @return Resulting status or value.
+ */
 int posix_close(intptr_t fd);
 
 /**
@@ -910,9 +994,21 @@ void posix_sockets_get_default_win32_hooks(
  */
 void posix_sockets_set_win32_hooks(
     const struct posix_sockets_win32_hooks *hooks);
+
+/**
+ * @brief Performs automatic Winsock2 CRT startup initialization only when
+ * executing inside the main executable image (skipping DLL DllMain Loader
+ * Lock).
+ * @param[in] exe_module Base address returned by GetModuleHandleA(NULL).
+ * @param[in] this_image Base address of the current PE image (&__ImageBase).
+ */
+void posix_sockets_auto_init_image(const void *exe_module,
+                                   const void *this_image);
 #endif
 
+/** @brief Macro win_compat_sendmsg. */
 #define win_compat_sendmsg posix_sendmsg_native
+/** @brief Macro win_compat_recvmsg. */
 #define win_compat_recvmsg posix_recvmsg_native
 
 #if defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)

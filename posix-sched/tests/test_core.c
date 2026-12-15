@@ -6,6 +6,7 @@
 #include <winsock2.h>
 #endif
 #include "greatest.h"
+#include <sched.h>
 #include "posix-sched.h"
 #include <errno.h>
 #include <stdio.h>

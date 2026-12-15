@@ -48,6 +48,11 @@
 #endif
 
 #ifndef __CONCAT1
+/**
+ * @brief Macro __CONCAT1.
+ * @param x Macro parameter x.
+ * @param y Macro parameter y.
+ */
 #define __CONCAT1(x, y) x##y
 #endif
 #ifndef __CONCAT
@@ -117,6 +122,7 @@
 #endif
 
 #ifndef __constfunc
+/** @brief Macro __constfunc. */
 #define __constfunc __pure2
 #endif
 
@@ -208,6 +214,11 @@
 #endif
 
 #ifndef __printf0like
+/**
+ * @brief Macro __printf0like.
+ * @param fmtarg Macro parameter fmtarg.
+ * @param firstvararg Macro parameter firstvararg.
+ */
 #define __printf0like(fmtarg, firstvararg) __printflike(fmtarg, firstvararg)
 #endif
 
@@ -293,6 +304,7 @@
 #if defined(__I86__)
 #define __awm_dequal_uintptr_t unsigned long
 #else
+/** @brief Macro __awm_dequal_uintptr_t. */
 #define __awm_dequal_uintptr_t size_t
 #endif
 
@@ -360,6 +372,11 @@
 
 #ifndef _Static_assert
 #if !defined(__STDC_VERSION__) || __STDC_VERSION__ < 201112L
+/**
+ * @brief Macro _Static_assert.
+ * @param x Macro parameter x.
+ * @param y Macro parameter y.
+ */
 #define _Static_assert(x, y) __Static_assert(x, y)
 #endif
 #endif
@@ -377,18 +394,30 @@
 
 #ifndef _Alignof
 #if !defined(__STDC_VERSION__) || __STDC_VERSION__ < 201112L
+/**
+ * @brief Macro _Alignof.
+ * @param x Macro parameter x.
+ */
 #define _Alignof(x) __alignof(x)
 #endif
 #endif
 
 #ifndef _Alignas
 #if !defined(__STDC_VERSION__) || __STDC_VERSION__ < 201112L
+/**
+ * @brief Macro _Alignas.
+ * @param x Macro parameter x.
+ */
 #define _Alignas(x) __aligned(x)
 #endif
 #endif
 
 #ifndef __bitcount16
-/** @brief Count set bits in a 16-bit integer. */
+/**
+ * @brief Count set bits in a 16-bit integer.
+ * @param _x Parameter _x.
+ * @return Resulting status or value.
+ */
 static __inline int __awm_bitcount16(unsigned short _x) {
   _x = (unsigned short)((_x & 0x5555U) + ((_x & 0xaaaaU) >> 1));
   _x = (unsigned short)((_x & 0x3333U) + ((_x & 0xccccU) >> 2));
@@ -396,11 +425,19 @@ static __inline int __awm_bitcount16(unsigned short _x) {
   _x = (unsigned short)((_x + (_x >> 8)) & 0x00ffU);
   return (int)_x;
 }
+/**
+ * @brief Macro __bitcount16.
+ * @param x Macro parameter x.
+ */
 #define __bitcount16(x) __awm_bitcount16((unsigned short)(x))
 #endif
 
 #ifndef __bitcount32
-/** @brief Count set bits in a 32-bit integer. */
+/**
+ * @brief Count set bits in a 32-bit integer.
+ * @param _x Parameter _x.
+ * @return Resulting status or value.
+ */
 static __inline int __awm_bitcount32(unsigned long _x) {
   _x = (_x & 0x55555555UL) + ((_x & 0xaaaaaaaaUL) >> 1);
   _x = (_x & 0x33333333UL) + ((_x & 0xccccccccUL) >> 2);
@@ -409,6 +446,10 @@ static __inline int __awm_bitcount32(unsigned long _x) {
   _x = (_x + (_x >> 16)) & 0x000000ffUL;
   return (int)_x;
 }
+/**
+ * @brief Macro __bitcount32.
+ * @param x Macro parameter x.
+ */
 #define __bitcount32(x) __awm_bitcount32((unsigned long)(x))
 #endif
 
@@ -420,6 +461,10 @@ static __inline int __awm_bitcount32(unsigned long _x) {
 #endif
 
 #ifndef __bitcount
+/**
+ * @brief Macro __bitcount.
+ * @param x Macro parameter x.
+ */
 #define __bitcount(x) __bitcount32(x)
 #endif
 
@@ -432,6 +477,7 @@ static __inline int __awm_bitcount32(unsigned long _x) {
 #if defined(_MSC_VER) && _MSC_VER >= 1400
 #define __restrict __restrict
 #else
+/** @brief Macro __restrict. */
 #define __restrict
 #endif
 #endif
@@ -462,32 +508,57 @@ static __inline int __awm_bitcount32(unsigned long _x) {
 #elif defined(_MSC_VER)
 #define __BIT(__n) (((__n) >= 64) ? 0Ui64 : (1Ui64 << (__n)))
 #else
+/**
+ * @brief Macro __BIT.
+ * @param __n Macro parameter __n.
+ */
 #define __BIT(__n) (((__n) >= 32) ? 0UL : (1UL << (__n)))
 #endif
 #endif
 
 #ifndef __BITS
+/**
+ * @brief Macro __BITS.
+ * @param __m Macro parameter __m.
+ * @param __n Macro parameter __n.
+ */
 #define __BITS(__m, __n) \
   ((__BIT(((__m) > (__n) ? (__m) : (__n)) + 1) - 1) ^ \
    (__BIT(((__m) < (__n) ? (__m) : (__n))) - 1))
 #endif
 
 #ifndef __LOWEST_SET_BIT
+/**
+ * @brief Macro __LOWEST_SET_BIT.
+ * @param __mask Macro parameter __mask.
+ */
 #define __LOWEST_SET_BIT(__mask) ((((__mask) - 1) & (__mask)) ^ (__mask))
 #endif
 
 #ifndef __SHIFTOUT
+/**
+ * @brief Macro __SHIFTOUT.
+ * @param __x Macro parameter __x.
+ * @param __mask Macro parameter __mask.
+ */
 #define __SHIFTOUT(__x, __mask) (((__x) & (__mask)) / __LOWEST_SET_BIT(__mask))
 #endif
 
 #ifndef __SHIFTIN
+/**
+ * @brief Macro __SHIFTIN.
+ * @param __x Macro parameter __x.
+ * @param __mask Macro parameter __mask.
+ */
 #define __SHIFTIN(__x, __mask) ((__x) * __LOWEST_SET_BIT(__mask))
 #endif
 
 #ifndef __nonstring
+/** @brief Macro __nonstring. */
 #define __nonstring
 #endif
 #ifndef __dead
+/** @brief Macro __dead. */
 #define __dead __dead2
 #endif
 
@@ -507,9 +578,17 @@ int sys_cdefs_dummy_for_coverage(void);
 
 
 #ifndef __arraycount
+/**
+ * @brief Macro __arraycount.
+ * @param __x Macro parameter __x.
+ */
 #define __arraycount(__x) (sizeof(__x) / sizeof((__x)[0]))
 #endif
 #ifndef __UNCONST
+/**
+ * @brief Macro __UNCONST.
+ * @param a Macro parameter a.
+ */
 #define __UNCONST(a) ((void *)(size_t)(const void *)(a))
 #endif
 #ifndef __dead

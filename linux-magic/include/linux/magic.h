@@ -1,3 +1,7 @@
+/**
+ * @file magic.h
+ * @brief Portability declarations for magic.h (linux-magic).
+ */
 /* clang-format off */
 #ifndef LINUX_MAGIC_H_
 #define LINUX_MAGIC_H_

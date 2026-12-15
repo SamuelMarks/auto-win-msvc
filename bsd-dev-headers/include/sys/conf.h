@@ -14,9 +14,13 @@
 extern "C" {
 #endif
 
+/** @brief Macro D_TAPE. */
 #define D_TAPE 0x0001
+/** @brief Macro D_DISK. */
 #define D_DISK 0x0002
+/** @brief Macro D_TTY. */
 #define D_TTY 0x0004
+/** @brief Macro D_MEM. */
 #define D_MEM 0x0008
 
 #ifdef __cplusplus

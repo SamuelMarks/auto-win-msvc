@@ -19,7 +19,12 @@ int posix_isastream(int fildes) {
 }
 
 int dummy_posix_stropts(void);
+/**
+ * @brief Function dummy_posix_stropts.
+ * @return Resulting status or value.
+ */
 int dummy_posix_stropts(void) { return 0; }
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_19. */
 typedef int make_iso_compilers_happy_mega_batch3_19;

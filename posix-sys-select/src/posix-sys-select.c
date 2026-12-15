@@ -69,4 +69,5 @@ int select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds,
 
 #endif /* defined(_WIN32) || defined(_MSC_VER) */
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_sys_select. */
 typedef int make_iso_compilers_happy_tu_posix_sys_select;

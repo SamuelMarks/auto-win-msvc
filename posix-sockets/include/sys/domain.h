@@ -10,8 +10,11 @@
 extern "C" {
 #endif
 
+/** @brief Type domain. */
 struct domain {
+  /** @brief Field dom_family. */
   int dom_family;
+  /** @brief Field dom_name. */
   const char *dom_name;
 };
 

@@ -24,22 +24,40 @@ extern "C" {
 
 #if !defined(AWM_HAS_HOST_NL_TYPES)
 
+/** @brief Macro NL_SETD. */
 #define NL_SETD 1
+/** @brief Macro NL_CAT_LOCALE. */
 #define NL_CAT_LOCALE 1
 
 #ifndef _NL_ITEM_DECLARED
+/** @brief Macro _NL_ITEM_DECLARED. */
 #define _NL_ITEM_DECLARED
 typedef int nl_item;
 #endif
 
+/** @brief Typedef nl_catd. */
 typedef void *nl_catd;
 
-/** @brief Open a message catalog. */
+/**
+ * @brief Open a message catalog.
+ * @param name Parameter name.
+ * @param oflag Parameter oflag.
+ * @return Resulting status or value.
+ */
 nl_catd catopen(const char *name, int oflag);
 /** @brief Read a program message from a message catalog (returns s fallback).
+ * @param catd Parameter catd.
+ * @param set_id Parameter set_id.
+ * @param msg_id Parameter msg_id.
+ * @param s Parameter s.
+ * @return Resulting status or value.
  */
 char *catgets(nl_catd catd, int set_id, int msg_id, const char *s);
-/** @brief Close a message catalog. */
+/**
+ * @brief Close a message catalog.
+ * @param catd Parameter catd.
+ * @return Resulting status or value.
+ */
 int catclose(nl_catd catd);
 
 #elif defined(__linux__) && !defined(__GLIBC__) &&                             \

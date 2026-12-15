@@ -1,3 +1,7 @@
+/**
+ * @file sys_sendfile.c
+ * @brief Portability implementation for sys_sendfile.c (linux-sys-sendfile).
+ */
 /* clang-format off */
 #include "sys/sendfile.h"
 #include <errno.h>
@@ -109,4 +113,5 @@ ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count) {
 #endif /* _MSC_VER || _WIN32 */
 
 /* Prevent empty translation unit */
+/** @brief Typedef make_iso_compilers_happy_sys_sendfile_c. */
 typedef int make_iso_compilers_happy_sys_sendfile_c;

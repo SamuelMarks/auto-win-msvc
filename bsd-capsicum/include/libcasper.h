@@ -19,18 +19,23 @@ extern "C" {
 #define CASPER_SUPPORT 0
 
 #ifndef _NVLIST_T_DECLARED
+/** @brief Macro _NVLIST_T_DECLARED. */
 #define _NVLIST_T_DECLARED
 /** @brief Opaque name-value list structure. */
 struct nvlist;
+/** @brief Typedef nvlist_t. */
 typedef struct nvlist nvlist_t;
 #endif
 
 #ifndef _CAP_CHANNEL_T_DECLARED
+/** @brief Macro _CAP_CHANNEL_T_DECLARED. */
 #define _CAP_CHANNEL_T_DECLARED
 /** @brief Opaque Casper communication channel. */
 struct cap_channel {
+  /** @brief Field fd. */
   int fd;
 };
+/** @brief Typedef cap_channel_t. */
 typedef struct cap_channel cap_channel_t;
 #endif
 

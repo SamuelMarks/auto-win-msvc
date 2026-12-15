@@ -17,11 +17,32 @@
 extern "C" {
 #endif
 
+/** @brief Typedef tcp_seq. */
 typedef uint32_t tcp_seq;
 
+/**
+ * @brief Macro SEQ_LT.
+ * @param a Macro parameter a.
+ * @param b Macro parameter b.
+ */
 #define SEQ_LT(a, b) ((int)((a) - (b)) < 0)
+/**
+ * @brief Macro SEQ_LEQ.
+ * @param a Macro parameter a.
+ * @param b Macro parameter b.
+ */
 #define SEQ_LEQ(a, b) ((int)((a) - (b)) <= 0)
+/**
+ * @brief Macro SEQ_GT.
+ * @param a Macro parameter a.
+ * @param b Macro parameter b.
+ */
 #define SEQ_GT(a, b) ((int)((a) - (b)) > 0)
+/**
+ * @brief Macro SEQ_GEQ.
+ * @param a Macro parameter a.
+ * @param b Macro parameter b.
+ */
 #define SEQ_GEQ(a, b) ((int)((a) - (b)) >= 0)
 
 #ifdef __cplusplus

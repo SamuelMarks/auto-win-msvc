@@ -15,14 +15,23 @@
 extern "C" {
 #endif
 
+/** @brief Type udpstat. */
 struct udpstat {
+  /** @brief Field udps_ipackets. */
   uint64_t udps_ipackets;
+  /** @brief Field udps_hdrops. */
   uint64_t udps_hdrops;
+  /** @brief Field udps_badsum. */
   uint64_t udps_badsum;
+  /** @brief Field udps_badlen. */
   uint64_t udps_badlen;
+  /** @brief Field udps_noport. */
   uint64_t udps_noport;
+  /** @brief Field udps_noportbcast. */
   uint64_t udps_noportbcast;
+  /** @brief Field udps_fullsock. */
   uint64_t udps_fullsock;
+  /** @brief Field udps_opackets. */
   uint64_t udps_opackets;
 };
 

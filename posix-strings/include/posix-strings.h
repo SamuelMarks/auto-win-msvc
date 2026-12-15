@@ -9,9 +9,11 @@
 /* clang-format off */
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
 #ifndef _POSIX_C_SOURCE
+/** @brief Macro _POSIX_C_SOURCE. */
 #define _POSIX_C_SOURCE 200809L
 #endif
 #ifndef _DEFAULT_SOURCE
+/** @brief Macro _DEFAULT_SOURCE. */
 #define _DEFAULT_SOURCE 1
 #endif
 #endif
@@ -114,11 +116,28 @@ int ffsll(posix_strings_llong i);
 #else /* !_MSC_VER && !_WIN32 */
 
 #if !defined(__USE_POSIX) && !defined(strtok_r)
+/**
+ * @brief Function strtok_r.
+ * @param str Parameter str.
+ * @param delim Parameter delim.
+ * @param saveptr Parameter saveptr.
+ * @return Resulting status or value.
+ */
 extern char *strtok_r(char *str, const char *delim, char **saveptr);
 #endif
 
 #if !defined(__USE_GNU)
+/**
+ * @brief Function ffsl.
+ * @param i Parameter i.
+ * @return Resulting status or value.
+ */
 extern int ffsl(long i);
+/**
+ * @brief Function ffsll.
+ * @param i Parameter i.
+ * @return Resulting status or value.
+ */
 extern int ffsll(posix_strings_llong i);
 #endif
 

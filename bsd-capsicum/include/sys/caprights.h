@@ -28,11 +28,14 @@ extern "C" {
 #endif
 
 #ifndef _CAP_RIGHTS_T_DEFINED
+/** @brief Macro _CAP_RIGHTS_T_DEFINED. */
 #define _CAP_RIGHTS_T_DEFINED
 /** @brief Capsicum capability rights container. */
 struct cap_rights {
+  /** @brief Field cr_rights. */
   uint64_t cr_rights[CAP_RIGHTS_VERSION + 2];
 };
+/** @brief Typedef cap_rights_t. */
 typedef struct cap_rights cap_rights_t;
 #endif
 

@@ -1,3 +1,7 @@
+/**
+ * @file posix-regex.c
+ * @brief Portability implementation for posix-regex.c (posix-regex).
+ */
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
 /* posix-regex.c - Strict C89 Implementation */
 
@@ -636,7 +640,9 @@ void regfree(regex_t *preg) {
 /* Prevent empty translation unit */
 typedef int make_iso_compilers_happy_tu;
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_regex. */
 typedef int make_iso_compilers_happy_tu_posix_regex;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_12. */
 typedef int make_iso_compilers_happy_mega_batch3_12;

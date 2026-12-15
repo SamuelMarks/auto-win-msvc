@@ -16,6 +16,7 @@
 #if defined(_MSC_VER)
 #define NUM_FORMAT_CAST __int64
 #else
+/** @brief Macro NUM_FORMAT_CAST. */
 #define NUM_FORMAT_CAST long
 #endif
 #endif
@@ -24,6 +25,7 @@
 #if defined(_MSC_VER)
 #define NUM_FORMAT "%I64d"
 #else
+/** @brief Macro NUM_FORMAT. */
 #define NUM_FORMAT "%ld"
 #endif
 #endif
@@ -396,8 +398,11 @@ int dladdr(const void *addr, Dl_info *info) {
     !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__) &&  \
     !defined(__sun) && !defined(__QNX__)
 
+/** @brief Variable g_fallback_dl_err. */
 static int g_fallback_dl_err = 0;
+/** @brief Variable g_fallback_main_handle. */
 static int g_fallback_main_handle = 1;
+/** @brief Variable g_fallback_dl_msg. */
 static char g_fallback_dl_msg[] =
     "Dynamic linking not supported on this platform";
 
@@ -474,7 +479,9 @@ auto_win_msvc_error_t posix_dlfcn_get_info(int *out_available) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_dlfcn. */
 typedef int make_iso_compilers_happy_tu_posix_dlfcn;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_2. */
 typedef int make_iso_compilers_happy_mega_batch3_2;

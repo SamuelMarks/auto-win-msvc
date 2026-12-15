@@ -334,4 +334,5 @@ int posix_ioctl(intptr_t fd, unsigned long request, ...) {
 
 #endif
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_sys_ioctl. */
 typedef int make_iso_compilers_happy_tu_posix_sys_ioctl;

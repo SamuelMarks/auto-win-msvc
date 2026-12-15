@@ -242,4 +242,5 @@ char *hasmntopt(const struct mntent *mnt, const char *opt) {
 
 #endif
 
+/** @brief Typedef make_iso_compilers_happy_tu_mntent. */
 typedef int make_iso_compilers_happy_tu_mntent;

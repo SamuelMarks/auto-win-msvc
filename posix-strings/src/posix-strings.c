@@ -356,4 +356,5 @@ void *memmem(const void *haystack, size_t haystacklen, const void *needle,
 }
 #endif
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_strings. */
 typedef int make_iso_compilers_happy_tu_posix_strings;

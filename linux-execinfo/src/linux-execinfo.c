@@ -334,7 +334,9 @@ auto_win_msvc_error_t linux_execinfo_init(int *out_status) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_linux_execinfo. */
 typedef int make_iso_compilers_happy_tu_linux_execinfo;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_17. */
 typedef int make_iso_compilers_happy_mega_batch2_17;

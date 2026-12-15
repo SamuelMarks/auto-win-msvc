@@ -28,10 +28,12 @@
 #endif
 
 #ifndef NAMESPACE_MINIMAL_WINDOWS_INCLUDES
+/** @brief Macro NAMESPACE_MINIMAL_WINDOWS_INCLUDES. */
 #define NAMESPACE_MINIMAL_WINDOWS_INCLUDES 1
 #endif
 
 #ifndef AUTO_WIN_MSVC_SKIP_IOVEC
+/** @brief Macro AUTO_WIN_MSVC_SKIP_IOVEC. */
 #define AUTO_WIN_MSVC_SKIP_IOVEC 1
 #endif
 
@@ -195,17 +197,23 @@
 #if !defined(__GNUC__) && !defined(__clang__)
 #if !defined(__GNUC__) && !defined(__clang__)
 #ifndef __attribute__
+/**
+ * @brief Macro __attribute__.
+ * @param x Macro parameter x.
+ */
 #define __attribute__(x)
 #endif
 #endif
 #endif
 #ifndef __typeof
+/** @brief Macro __typeof. */
 #define __typeof typeof
 #endif
 #ifndef __thread
 #if defined(_MSC_VER)
 #define __thread __declspec(thread)
 #else
+/** @brief Macro __thread. */
 #define __thread
 #endif
 #endif
@@ -290,15 +298,19 @@ static
 #endif /* _MSC_VER */
 
 #ifndef SIGPIPE
+/** @brief Macro SIGPIPE. */
 #define SIGPIPE 13
 #endif
 #ifndef _MODE_T_
+/** @brief Macro _MODE_T_. */
 #define _MODE_T_
 #endif
 #ifndef SSIZE_MAX
+/** @brief Macro SSIZE_MAX. */
 #define SSIZE_MAX LONG_MAX
 #endif
 #ifndef SIGCHLD
+/** @brief Macro SIGCHLD. */
 #define SIGCHLD 20
 #endif
 
@@ -314,51 +326,70 @@ static
 #endif
 
 #ifndef sysconf
+/**
+ * @brief Macro sysconf.
+ * @param x Macro parameter x.
+ */
 #define sysconf(x) (x)
 #endif
 #ifndef SIGUSR1
+/** @brief Macro SIGUSR1. */
 #define SIGUSR1 10
 #endif
 #ifndef _SC_OPEN_MAX
+/** @brief Macro _SC_OPEN_MAX. */
 #define _SC_OPEN_MAX 4
 #endif
 #ifndef SIGUSR2
+/** @brief Macro SIGUSR2. */
 #define SIGUSR2 12
 #endif
 #ifndef SIGHUP
+/** @brief Macro SIGHUP. */
 #define SIGHUP 1
 #endif
 #ifndef SIGALRM
+/** @brief Macro SIGALRM. */
 #define SIGALRM 14
 #endif
 #ifndef WNOHANG
+/** @brief Macro WNOHANG. */
 #define WNOHANG 1
 #endif
 #ifndef O_NOFOLLOW
+/** @brief Macro O_NOFOLLOW. */
 #define O_NOFOLLOW 0
 #endif
 #ifndef O_DIRECTORY
+/** @brief Macro O_DIRECTORY. */
 #define O_DIRECTORY 0
 #endif
 #ifndef AT_REMOVEDIR
+/** @brief Macro AT_REMOVEDIR. */
 #define AT_REMOVEDIR 0x200
 #endif
 #ifndef RSYNC_RSH
+/** @brief Macro RSYNC_RSH. */
 #define RSYNC_RSH "ssh"
 #endif
 #ifndef NOBODY_USER
+/** @brief Macro NOBODY_USER. */
 #define NOBODY_USER "nobody"
 #endif
 #ifndef NOBODY_GROUP
+/** @brief Macro NOBODY_GROUP. */
 #define NOBODY_GROUP "nobody"
 #endif
 #ifndef RSYNCD_SYSCONF
+/** @brief Macro RSYNCD_SYSCONF. */
 #define RSYNCD_SYSCONF "/etc/rsyncd.conf"
 #endif
 #ifndef RSYNC_PATH
+/** @brief Macro RSYNC_PATH. */
 #define RSYNC_PATH "rsync"
 #endif
 #ifndef DEFAULT_CVSIGNORE
+/** @brief Macro DEFAULT_CVSIGNORE. */
 #define DEFAULT_CVSIGNORE ".svn .git .hg .bzr .cvs"
 #endif
 
@@ -389,7 +420,9 @@ typedef int pid_t;
 #endif
 
 #ifndef _UCHAR_T_DEFINED
+/** @brief Typedef uchar. */
 typedef unsigned char uchar;
+/** @brief Macro _UCHAR_T_DEFINED. */
 #define _UCHAR_T_DEFINED
 #endif
 

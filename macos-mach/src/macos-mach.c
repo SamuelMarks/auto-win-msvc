@@ -1,3 +1,7 @@
+/**
+ * @file macos-mach.c
+ * @brief Portability implementation for macos-mach.c (macos-mach).
+ */
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
 /* clang-format off */
 #include "mach/mach.h"
@@ -5,6 +9,7 @@
 #include <stddef.h>
 
 #ifndef ENOSYS
+/** @brief Macro ENOSYS. */
 #define ENOSYS 38
 #endif
 
@@ -177,7 +182,9 @@ kern_return_t task_for_pid(mach_port_t target_tport, int pid, mach_port_t *t) {
 }
 
 #endif /* !__APPLE__ */
+/** @brief Typedef make_iso_compilers_happy_tu_macos_mach. */
 typedef int make_iso_compilers_happy_tu_macos_mach;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_24. */
 typedef int make_iso_compilers_happy_mega_batch2_24;

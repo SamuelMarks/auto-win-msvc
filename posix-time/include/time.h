@@ -13,6 +13,7 @@
 #endif
 #else
 #ifndef POSIX_TIME_STD_TIME_H
+/** @brief Macro POSIX_TIME_STD_TIME_H. */
 #define POSIX_TIME_STD_TIME_H
 
 /**
@@ -25,12 +26,15 @@
     !defined(__DOS__)
 #if !defined(_SYS_CDEFS_H_) && !defined(_FEATURES_H)
 #ifndef _DEFAULT_SOURCE
+/** @brief Macro _DEFAULT_SOURCE. */
 #define _DEFAULT_SOURCE 1
 #endif
 #ifndef _BSD_SOURCE
+/** @brief Macro _BSD_SOURCE. */
 #define _BSD_SOURCE 1
 #endif
 #ifndef _DARWIN_C_SOURCE
+/** @brief Macro _DARWIN_C_SOURCE. */
 #define _DARWIN_C_SOURCE 1
 #endif
 #endif
@@ -407,6 +411,7 @@ void posix_time_set_crt_tm_hooks(posix_crt_tm_t *(*lt_fn)(const time_t *),
 #else /* !_WIN32 && !DOS && !__WATCOMC__ */
 
 #ifndef POSIX_TM_STRUCT_DEFINED
+/** @brief Macro POSIX_TM_STRUCT_DEFINED. */
 #define POSIX_TM_STRUCT_DEFINED 1
 /** @brief Cross-platform broken-down time typedef mapping to native struct tm.
  */

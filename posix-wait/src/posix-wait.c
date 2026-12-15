@@ -4,9 +4,11 @@
  * @brief POSIX sys/wait.h implementation and compatibility layer.
  */
 #if !defined(_XOPEN_SOURCE)
+/** @brief Macro _XOPEN_SOURCE. */
 #define _XOPEN_SOURCE 700
 #endif
 #if !defined(_POSIX_C_SOURCE)
+/** @brief Macro _POSIX_C_SOURCE. */
 #define _POSIX_C_SOURCE 200809L
 #endif
 
@@ -513,7 +515,9 @@ auto_win_msvc_error_t posix_wait_get_info(int *out_available) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_wait. */
 typedef int make_iso_compilers_happy_tu_posix_wait;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_26. */
 typedef int make_iso_compilers_happy_mega_batch3_26;

@@ -1,3 +1,11 @@
+#[=======================================================================[.rst:
+test_cmake
+----------
+
+Standalone FetchContent smoke test verifying ``greatest.h`` retrieval for
+``posix-time``.
+#]=======================================================================]
+
 cmake_minimum_required(VERSION 3.14)
 project(test)
 include(FetchContent)

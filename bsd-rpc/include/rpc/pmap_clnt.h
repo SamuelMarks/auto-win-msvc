@@ -17,14 +17,55 @@
 extern "C" {
 #endif
 
+/** @brief Typedef resultproc_t. */
 typedef bool_t (*resultproc_t)(caddr_t, struct sockaddr_in *);
+/** @brief Typedef clnt_broadcast_resultproc_t. */
 typedef resultproc_t clnt_broadcast_resultproc_t;
 
+/**
+ * @brief Function pmap_set.
+ * @param program Parameter program.
+ * @param version Parameter version.
+ * @param protocol Parameter protocol.
+ * @param port Parameter port.
+ * @return Resulting status or value.
+ */
 bool_t pmap_set(u_long program, u_long version, int protocol, u_short port);
+/**
+ * @brief Function pmap_unset.
+ * @param program Parameter program.
+ * @param version Parameter version.
+ * @return Resulting status or value.
+ */
 bool_t pmap_unset(u_long program, u_long version);
+/**
+ * @brief Function pmap_getmaps.
+ * @param address Parameter address.
+ * @return Resulting status or value.
+ */
 struct pmaplist *pmap_getmaps(struct sockaddr_in *address);
+/**
+ * @brief Function pmap_getport.
+ * @param address Parameter address.
+ * @param program Parameter program.
+ * @param version Parameter version.
+ * @param protocol Parameter protocol.
+ * @return Resulting status or value.
+ */
 u_short pmap_getport(struct sockaddr_in *address, u_long program,
                      u_long version, u_int protocol);
+/**
+ * @brief Function clnt_broadcast.
+ * @param prog Parameter prog.
+ * @param vers Parameter vers.
+ * @param proc Parameter proc.
+ * @param xargs Parameter xargs.
+ * @param argsp Parameter argsp.
+ * @param xresults Parameter xresults.
+ * @param resultsp Parameter resultsp.
+ * @param eachresult Parameter eachresult.
+ * @return Resulting status or value.
+ */
 enum clnt_stat clnt_broadcast(u_long prog, u_long vers, u_long proc,
                               xdrproc_t xargs, void *argsp, xdrproc_t xresults,
                               void *resultsp, resultproc_t eachresult);

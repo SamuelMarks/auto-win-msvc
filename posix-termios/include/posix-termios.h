@@ -44,7 +44,9 @@ typedef unsigned char cc_t;
 typedef unsigned int speed_t;
 
 #if !defined(_PID_T_DEFINED) && !defined(_PID_T_) && !defined(__MINGW32__)
+/** @brief Macro _PID_T_DEFINED. */
 #define _PID_T_DEFINED
+/** @brief Macro _PID_T_. */
 #define _PID_T_
 /**
  * @brief Process ID type.
@@ -97,7 +99,9 @@ struct termios {
 #define TABDLY OXTABS /**< Tab delay mask */
 #endif
 #ifndef TAB0
+/** @brief Macro TAB0. */
 #define TAB0 0
+/** @brief Macro TAB3. */
 #define TAB3 OXTABS
 #endif
 #define ONOEOT 0000010 /**< Discard EOT (^D) on output */

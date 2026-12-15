@@ -68,7 +68,9 @@ int catclose(nl_catd catd) {
 int posix_nl_types_dummy_for_coverage(void);
 int posix_nl_types_dummy_for_coverage(void) { return 0; }
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_nl_types. */
 typedef int make_iso_compilers_happy_tu_posix_nl_types;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_posix_nl_types. */
 typedef int make_iso_compilers_happy_mega_posix_nl_types;

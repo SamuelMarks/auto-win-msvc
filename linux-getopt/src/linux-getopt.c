@@ -21,6 +21,7 @@ int linux_opterr = 1;
 /** @brief Set to an option character which was unrecognized. */
 int linux_optopt = 0;
 
+/** @brief Variable nextchar. */
 static char *nextchar = NULL;
 
 #if (defined(_WIN32) || defined(_MSC_VER) || defined(__DOS__) ||               \
@@ -101,6 +102,16 @@ int linux_getopt(int argc, char *const argv[], const char *optstring) {
   return c;
 }
 
+/**
+ * @brief Function linux_getopt_long_internal.
+ * @param argc Parameter argc.
+ * @param argv Parameter argv.
+ * @param optstring Parameter optstring.
+ * @param longopts Parameter longopts.
+ * @param longindex Parameter longindex.
+ * @param long_only Parameter long_only.
+ * @return Resulting status or value.
+ */
 static int linux_getopt_long_internal(int argc, char *const argv[],
                                       const char *optstring,
                                       const struct option *longopts,
@@ -283,7 +294,9 @@ auto_win_msvc_error_t linux_getopt_init(int *out_status) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_linux_getopt. */
 typedef int make_iso_compilers_happy_tu_linux_getopt;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_19. */
 typedef int make_iso_compilers_happy_mega_batch2_19;

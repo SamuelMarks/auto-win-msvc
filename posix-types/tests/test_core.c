@@ -3,6 +3,7 @@
 /* clang-format off */
 #include "greatest.h"
 #include "posix-types.h"
+#include "sys/_types.h"
 #include <stdio.h>
 /* clang-format on */
 
@@ -75,6 +76,9 @@ TEST test_types_definitions(void) {
 
   ASSERT_EQ(100, (int)p);
   ASSERT_EQ(200, (int)s);
+#if defined(_WIN32) || defined(_MSC_VER) || defined(SSIZE_MAX)
+  ASSERT(SSIZE_MAX > (ssize_t)200);
+#endif
   ASSERT_EQ(0755, (int)m);
   ASSERT_EQ(300, (int)o);
   ASSERT_EQ(10, (int)u);
@@ -118,7 +122,38 @@ TEST test_types_definitions(void) {
   PASS();
 }
 
+TEST test_sys_bsd_underscore_types(void) {
+  __off_t bo = 64;
+  __size_t bsz = 128U;
+  __ssize_t bssz = -16;
+  __pid_t bpid = 42;
+  __uid_t buid = 1000;
+  __gid_t bgid = 1000;
+  __mode_t bmode = 0644;
+  __time_t bt = 1700000000;
+  __suseconds_t bsus = 500;
+  __socklen_t bslen = 16;
+  __wchar_t bwc = (wchar_t)'A';
+  __wint_t bwi = (wint_t)'Z';
+
+  ASSERT_EQ(64, (int)bo);
+  ASSERT_EQ(128U, (unsigned int)bsz);
+  ASSERT_EQ(-16, (int)bssz);
+  ASSERT_EQ(42, (int)bpid);
+  ASSERT_EQ(1000, (int)buid);
+  ASSERT_EQ(1000, (int)bgid);
+  ASSERT_EQ(0644, (int)bmode);
+  ASSERT(bt > 0);
+  ASSERT_EQ(500L, (long)bsus);
+  ASSERT_EQ(16, (int)bslen);
+  ASSERT_EQ((int)'A', (int)bwc);
+  ASSERT_EQ((int)'Z', (int)bwi);
+  ASSERT(sizeof(__va_list) >= sizeof(void *) || sizeof(__va_list) > 0U);
+  PASS();
+}
+
 SUITE(suite_posix_types_core) {
   RUN_TEST(test_posix_types_get_info);
   RUN_TEST(test_types_definitions);
+  RUN_TEST(test_sys_bsd_underscore_types);
 }

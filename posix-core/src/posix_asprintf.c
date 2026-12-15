@@ -14,6 +14,11 @@
 #ifdef __va_copy
 #define va_copy(dest, src) __va_copy((dest), (src))
 #else
+/**
+ * @brief Macro va_copy.
+ * @param dest Macro parameter dest.
+ * @param src Macro parameter src.
+ */
 #define va_copy(dest, src) ((dest) = (src))
 #endif
 #endif
@@ -22,6 +27,12 @@
     !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__)
 
 #ifndef POSIX_ASPRINTF_MOCK_vsclen
+/**
+ * @brief Function default_asprintf_vsclen.
+ * @param fmt Parameter fmt.
+ * @param ap Parameter ap.
+ * @return Resulting status or value.
+ */
 static int default_asprintf_vsclen(const char *fmt, va_list ap)
     POSIX_CORE_PRINTF_FORMAT(1, 0);
 static int default_asprintf_vsclen(const char *fmt, va_list ap) {
@@ -31,14 +42,28 @@ static int default_asprintf_vsclen(const char *fmt, va_list ap) {
   return vsnprintf(NULL, 0, fmt, ap);
 #endif
 }
+/** @brief Macro POSIX_ASPRINTF_MOCK_vsclen. */
 #define POSIX_ASPRINTF_MOCK_vsclen default_asprintf_vsclen
 #endif
 
 #ifndef POSIX_ASPRINTF_MOCK_malloc
+/**
+ * @brief Function default_asprintf_malloc.
+ * @param sz Parameter sz.
+ * @return Resulting status or value.
+ */
 static void *default_asprintf_malloc(size_t sz) { return malloc(sz); }
+/** @brief Macro POSIX_ASPRINTF_MOCK_malloc. */
 #define POSIX_ASPRINTF_MOCK_malloc default_asprintf_malloc
 #endif
 
+/**
+ * @brief Function posix_vasprintf_impl.
+ * @param strp Parameter strp.
+ * @param fmt Parameter fmt.
+ * @param ap Parameter ap.
+ * @return Resulting status or value.
+ */
 static int posix_vasprintf_impl(char **strp, const char *fmt, va_list ap)
     POSIX_CORE_PRINTF_FORMAT(2, 0);
 
@@ -101,4 +126,5 @@ int asprintf(char **strp, const char *fmt, ...) {
 }
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_posix_asprintf. */
 typedef int make_iso_compilers_happy_posix_asprintf;

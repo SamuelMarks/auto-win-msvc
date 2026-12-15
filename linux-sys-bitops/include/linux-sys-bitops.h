@@ -1,3 +1,7 @@
+/**
+ * @file linux-sys-bitops.h
+ * @brief Portability declarations for linux-sys-bitops.h (linux-sys-bitops).
+ */
 /* linux-sys-bitops/include/linux-sys-bitops.h - Strict C89 Implementation */
 #ifndef LINUX_SYS_BITOPS_H
 #define LINUX_SYS_BITOPS_H
@@ -15,8 +19,10 @@
 /* clang-format on */
 
 #ifndef _ERROR_TYPE_T_DEFINED
+/** @brief Macro _ERROR_TYPE_T_DEFINED. */
 #define _ERROR_TYPE_T_DEFINED
 typedef int error_type_t;
+/** @brief Macro ERR_NONE. */
 #define ERR_NONE 0
 #endif
 
@@ -215,9 +221,15 @@ LINUX_SYS_BITOPS_INLINE int posix_test_bit(int nr,
 #elif defined(__WATCOMC__)
 #define LINUX_SYS_BITOPS_INLINE static __inline
 #else
+/** @brief Macro LINUX_SYS_BITOPS_INLINE. */
 #define LINUX_SYS_BITOPS_INLINE static
 #endif
 
+/**
+ * @brief Function posix_ffs.
+ * @param x Parameter x.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE int posix_ffs(int x) {
 #if defined(__GNUC__) || defined(__clang__)
   /** \brief __builtin_ffs function. */
@@ -234,6 +246,11 @@ LINUX_SYS_BITOPS_INLINE int posix_ffs(int x) {
 #endif
 }
 
+/**
+ * @brief Function posix_fls.
+ * @param x Parameter x.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE int posix_fls(int x) {
 #if defined(__GNUC__) || defined(__clang__)
   if (!x)
@@ -254,9 +271,15 @@ LINUX_SYS_BITOPS_INLINE int posix_fls(int x) {
 #if defined(__GNUC__) || defined(__clang__)
 #define LINUX_SYS_BITOPS_EXTENSION __extension__
 #else
+/** @brief Macro LINUX_SYS_BITOPS_EXTENSION. */
 #define LINUX_SYS_BITOPS_EXTENSION
 #endif
 
+/**
+ * @brief Function posix_fls64.
+ * @param x Parameter x.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_EXTENSION LINUX_SYS_BITOPS_INLINE int
 posix_fls64(unsigned long long x) {
 #if defined(__GNUC__) || defined(__clang__)
@@ -275,6 +298,12 @@ posix_fls64(unsigned long long x) {
 #endif
 }
 
+/**
+ * @brief Function posix___ffs.
+ * @param word Parameter word.
+ * @param out_index Parameter out_index.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE error_type_t posix___ffs(unsigned long word,
                                                  unsigned long *out_index) {
 #if defined(__GNUC__) || defined(__clang__)
@@ -296,11 +325,23 @@ LINUX_SYS_BITOPS_INLINE error_type_t posix___ffs(unsigned long word,
 #endif
 }
 
+/**
+ * @brief Function posix_ffz.
+ * @param word Parameter word.
+ * @param out_index Parameter out_index.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE error_type_t posix_ffz(unsigned long word,
                                                unsigned long *out_index) {
   return posix___ffs(~word, out_index);
 }
 
+/**
+ * @brief Function posix_set_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE error_type_t
 posix_set_bit(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -315,6 +356,12 @@ posix_set_bit(int nr, volatile unsigned long *addr) {
   return ERR_NONE;
 }
 
+/**
+ * @brief Function posix_clear_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE error_type_t
 posix_clear_bit(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -329,6 +376,12 @@ posix_clear_bit(int nr, volatile unsigned long *addr) {
   return ERR_NONE;
 }
 
+/**
+ * @brief Function posix_change_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE error_type_t
 posix_change_bit(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -343,6 +396,12 @@ posix_change_bit(int nr, volatile unsigned long *addr) {
   return ERR_NONE;
 }
 
+/**
+ * @brief Function posix_test_and_set_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE int
 posix_test_and_set_bit(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -358,6 +417,12 @@ posix_test_and_set_bit(int nr, volatile unsigned long *addr) {
 #endif
 }
 
+/**
+ * @brief Function posix_test_and_clear_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE int
 posix_test_and_clear_bit(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -373,6 +438,12 @@ posix_test_and_clear_bit(int nr, volatile unsigned long *addr) {
 #endif
 }
 
+/**
+ * @brief Function posix_test_and_change_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE int
 posix_test_and_change_bit(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -388,6 +459,12 @@ posix_test_and_change_bit(int nr, volatile unsigned long *addr) {
 #endif
 }
 
+/**
+ * @brief Function posix___set_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE error_type_t
 posix___set_bit(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -397,6 +474,12 @@ posix___set_bit(int nr, volatile unsigned long *addr) {
   return ERR_NONE;
 }
 
+/**
+ * @brief Function posix___clear_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE error_type_t
 posix___clear_bit(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -406,6 +489,12 @@ posix___clear_bit(int nr, volatile unsigned long *addr) {
   return ERR_NONE;
 }
 
+/**
+ * @brief Function posix___change_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE error_type_t
 posix___change_bit(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -415,6 +504,12 @@ posix___change_bit(int nr, volatile unsigned long *addr) {
   return ERR_NONE;
 }
 
+/**
+ * @brief Function posix___test_and_set_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE int
 posix___test_and_set_bit(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -425,6 +520,12 @@ posix___test_and_set_bit(int nr, volatile unsigned long *addr) {
   return (old & mask) != 0;
 }
 
+/**
+ * @brief Function posix___test_and_clear_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE int
 posix___test_and_clear_bit(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -435,6 +536,12 @@ posix___test_and_clear_bit(int nr, volatile unsigned long *addr) {
   return (old & mask) != 0;
 }
 
+/**
+ * @brief Function posix___test_and_change_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE int
 posix___test_and_change_bit(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -445,6 +552,12 @@ posix___test_and_change_bit(int nr, volatile unsigned long *addr) {
   return (old & mask) != 0;
 }
 
+/**
+ * @brief Function posix_test_bit.
+ * @param nr Parameter nr.
+ * @param addr Parameter addr.
+ * @return Resulting status or value.
+ */
 LINUX_SYS_BITOPS_INLINE int posix_test_bit(int nr,
                                            const volatile unsigned long *addr) {
   unsigned long bit_idx = (unsigned long)nr;
@@ -458,57 +571,75 @@ LINUX_SYS_BITOPS_INLINE int posix_test_bit(int nr,
 
 /* Map POSIX names to our posix_* implementations */
 #ifndef ffs
+/** @brief Macro ffs. */
 #define ffs posix_ffs
 #endif
 #ifndef fls
+/** @brief Macro fls. */
 #define fls posix_fls
 #endif
 #ifndef fls64
+/** @brief Macro fls64. */
 #define fls64 posix_fls64
 #endif
 #ifndef __ffs
+/** @brief Macro __ffs. */
 #define __ffs posix___ffs
 #endif
 #ifndef ffz
+/** @brief Macro ffz. */
 #define ffz posix_ffz
 #endif
 #ifndef set_bit
+/** @brief Macro set_bit. */
 #define set_bit posix_set_bit
 #endif
 #ifndef clear_bit
+/** @brief Macro clear_bit. */
 #define clear_bit posix_clear_bit
 #endif
 #ifndef change_bit
+/** @brief Macro change_bit. */
 #define change_bit posix_change_bit
 #endif
 #ifndef test_and_set_bit
+/** @brief Macro test_and_set_bit. */
 #define test_and_set_bit posix_test_and_set_bit
 #endif
 #ifndef test_and_clear_bit
+/** @brief Macro test_and_clear_bit. */
 #define test_and_clear_bit posix_test_and_clear_bit
 #endif
 #ifndef test_and_change_bit
+/** @brief Macro test_and_change_bit. */
 #define test_and_change_bit posix_test_and_change_bit
 #endif
 #ifndef test_bit
+/** @brief Macro test_bit. */
 #define test_bit posix_test_bit
 #endif
 #ifndef __set_bit
+/** @brief Macro __set_bit. */
 #define __set_bit posix___set_bit
 #endif
 #ifndef __clear_bit
+/** @brief Macro __clear_bit. */
 #define __clear_bit posix___clear_bit
 #endif
 #ifndef __change_bit
+/** @brief Macro __change_bit. */
 #define __change_bit posix___change_bit
 #endif
 #ifndef __test_and_set_bit
+/** @brief Macro __test_and_set_bit. */
 #define __test_and_set_bit posix___test_and_set_bit
 #endif
 #ifndef __test_and_clear_bit
+/** @brief Macro __test_and_clear_bit. */
 #define __test_and_clear_bit posix___test_and_clear_bit
 #endif
 #ifndef __test_and_change_bit
+/** @brief Macro __test_and_change_bit. */
 #define __test_and_change_bit posix___test_and_change_bit
 #endif
 

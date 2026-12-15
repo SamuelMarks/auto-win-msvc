@@ -18,15 +18,22 @@ extern "C" {
 #endif
 
 #ifndef IPPROTO_SCTP
+/** @brief Macro IPPROTO_SCTP. */
 #define IPPROTO_SCTP 132
 #endif
 
+/** @brief Typedef sctp_assoc_t. */
 typedef uint32_t sctp_assoc_t;
 
+/** @brief Type sctphdr. */
 struct sctphdr {
+  /** @brief Field src_port. */
   uint16_t src_port;
+  /** @brief Field dest_port. */
   uint16_t dest_port;
+  /** @brief Field v_tag. */
   uint32_t v_tag;
+  /** @brief Field checksum. */
   uint32_t checksum;
 };
 

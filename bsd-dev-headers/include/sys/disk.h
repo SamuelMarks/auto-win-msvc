@@ -15,13 +15,21 @@
 extern "C" {
 #endif
 
+/** @brief Macro DIOCGSECTORSIZE. */
 #define DIOCGSECTORSIZE _IOR('d', 128, unsigned int)
+/** @brief Macro DIOCGMEDIASIZE. */
 #define DIOCGMEDIASIZE _IOR('d', 129, off_t)
+/** @brief Macro DIOCGFWSECTORS. */
 #define DIOCGFWSECTORS _IOR('d', 130, unsigned int)
+/** @brief Macro DIOCGFWHEADS. */
 #define DIOCGFWHEADS _IOR('d', 131, unsigned int)
+/** @brief Macro DIOCGFLUSH. */
 #define DIOCGFLUSH _IO('d', 135)
+/** @brief Macro DIOCGIDENT. */
 #define DIOCGIDENT _IOR('d', 137, char[256])
+/** @brief Macro DIOCGSTRIPESIZE. */
 #define DIOCGSTRIPESIZE _IOR('d', 139, off_t)
+/** @brief Macro DIOCGSTRIPEOFFSET. */
 #define DIOCGSTRIPEOFFSET _IOR('d', 140, off_t)
 
 #ifdef __cplusplus

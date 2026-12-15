@@ -33,13 +33,16 @@ extern "C" {
 #endif
 
 #ifndef _STDINT
+/** @brief Macro _STDINT. */
 #define _STDINT
 #endif
 
 #if !defined(_STDINT_H_INCLUDED) && !defined(__EMSCRIPTEN__)
 #if !defined(__int8_t_defined) && !defined(_INT8_T_DEFINED) &&                 \
     !defined(_EXACT_WIDTH_INTS)
+/** @brief Macro _INT8_T_DEFINED. */
 #define _INT8_T_DEFINED
+/** @brief Macro __int8_t_defined. */
 #define __int8_t_defined
 /** @brief Signed 8-bit integer type. */
 typedef signed char int8_t;
@@ -47,7 +50,9 @@ typedef signed char int8_t;
 
 #if !defined(__uint8_t_defined) && !defined(_UINT8_T_DEFINED) &&               \
     !defined(_EXACT_WIDTH_INTS)
+/** @brief Macro _UINT8_T_DEFINED. */
 #define _UINT8_T_DEFINED
+/** @brief Macro __uint8_t_defined. */
 #define __uint8_t_defined
 /** @brief Unsigned 8-bit integer type. */
 typedef unsigned char uint8_t;
@@ -55,7 +60,9 @@ typedef unsigned char uint8_t;
 
 #if !defined(__int16_t_defined) && !defined(_INT16_T_DEFINED) &&               \
     !defined(_EXACT_WIDTH_INTS)
+/** @brief Macro _INT16_T_DEFINED. */
 #define _INT16_T_DEFINED
+/** @brief Macro __int16_t_defined. */
 #define __int16_t_defined
 /** @brief Signed 16-bit integer type. */
 typedef short int16_t;
@@ -63,7 +70,9 @@ typedef short int16_t;
 
 #if !defined(__uint16_t_defined) && !defined(_UINT16_T_DEFINED) &&             \
     !defined(_EXACT_WIDTH_INTS)
+/** @brief Macro _UINT16_T_DEFINED. */
 #define _UINT16_T_DEFINED
+/** @brief Macro __uint16_t_defined. */
 #define __uint16_t_defined
 /** @brief Unsigned 16-bit integer type. */
 typedef unsigned short uint16_t;
@@ -71,7 +80,9 @@ typedef unsigned short uint16_t;
 
 #if !defined(__int32_t_defined) && !defined(_INT32_T_DEFINED) &&               \
     !defined(_EXACT_WIDTH_INTS)
+/** @brief Macro _INT32_T_DEFINED. */
 #define _INT32_T_DEFINED
+/** @brief Macro __int32_t_defined. */
 #define __int32_t_defined
 /** @brief Signed 32-bit integer type. */
 typedef int int32_t;
@@ -79,7 +90,9 @@ typedef int int32_t;
 
 #if !defined(__uint32_t_defined) && !defined(_UINT32_T_DEFINED) &&             \
     !defined(_EXACT_WIDTH_INTS)
+/** @brief Macro _UINT32_T_DEFINED. */
 #define _UINT32_T_DEFINED
+/** @brief Macro __uint32_t_defined. */
 #define __uint32_t_defined
 /** @brief Unsigned 32-bit integer type. */
 typedef unsigned int uint32_t;
@@ -87,8 +100,11 @@ typedef unsigned int uint32_t;
 
 #if !defined(__int64_t_defined) && !defined(_INT64_T) &&                       \
     !defined(_INT64_T_DEFINED) && !defined(_EXACT_WIDTH_INTS)
+/** @brief Macro _INT64_T_DEFINED. */
 #define _INT64_T_DEFINED
+/** @brief Macro _INT64_T. */
 #define _INT64_T
+/** @brief Macro __int64_t_defined. */
 #define __int64_t_defined
 #if defined(_MSC_VER) || defined(__WATCOMC__)
 /** @brief Signed 64-bit integer type. */
@@ -107,8 +123,11 @@ __extension__ typedef long long int64_t;
 
 #if !defined(__uint64_t_defined) && !defined(_UINT64_T) &&                     \
     !defined(_UINT64_T_DEFINED) && !defined(_EXACT_WIDTH_INTS)
+/** @brief Macro _UINT64_T_DEFINED. */
 #define _UINT64_T_DEFINED
+/** @brief Macro _UINT64_T. */
 #define _UINT64_T
+/** @brief Macro __uint64_t_defined. */
 #define __uint64_t_defined
 #if defined(_MSC_VER) || defined(__WATCOMC__)
 /** @brief Unsigned 64-bit integer type. */
@@ -160,7 +179,9 @@ typedef int64_t int_fast64_t;
 typedef uint64_t uint_fast64_t;
 #endif /* !_STDINT_H_INCLUDED */
 
-#ifndef _INTPTR_T_DEFINED
+#if !defined(_INTPTR_T_DEFINED) && !defined(_STDINT_H_INCLUDED) &&             \
+    !defined(__EMSCRIPTEN__) && !(defined(__WATCOMC__) && defined(INTPTR_MAX))
+/** @brief Macro _INTPTR_T_DEFINED. */
 #define _INTPTR_T_DEFINED
 #if defined(__INTPTR_TYPE__)
 /** @brief Pointer-sized signed integer type. */
@@ -183,7 +204,10 @@ typedef int intptr_t;
 #endif
 #endif
 
-#ifndef _UINTPTR_T_DEFINED
+#if !defined(_UINTPTR_T_DEFINED) && !defined(_STDINT_H_INCLUDED) &&            \
+    !defined(__EMSCRIPTEN__) &&                                                \
+    !(defined(__WATCOMC__) && defined(UINTPTR_MAX))
+/** @brief Macro _UINTPTR_T_DEFINED. */
 #define _UINTPTR_T_DEFINED
 #if defined(__UINTPTR_TYPE__)
 /** @brief Pointer-sized unsigned integer type. */
@@ -206,7 +230,9 @@ typedef unsigned int uintptr_t;
 #endif
 #endif
 
-#ifndef _INTMAX_T_DEFINED
+#if !defined(_INTMAX_T_DEFINED) && !defined(_STDINT_H_INCLUDED) &&             \
+    !defined(INTMAX_MAX) && !defined(__EMSCRIPTEN__)
+/** @brief Macro _INTMAX_T_DEFINED. */
 #define _INTMAX_T_DEFINED
 /** @brief Greatest-width signed integer type. */
 #if defined(__APPLE__) && (defined(__LP64__) || defined(_LP64))
@@ -216,7 +242,9 @@ typedef int64_t intmax_t;
 #endif
 #endif
 
-#ifndef _UINTMAX_T_DEFINED
+#if !defined(_UINTMAX_T_DEFINED) && !defined(_STDINT_H_INCLUDED) &&            \
+    !defined(UINTMAX_MAX) && !defined(__EMSCRIPTEN__)
+/** @brief Macro _UINTMAX_T_DEFINED. */
 #define _UINTMAX_T_DEFINED
 /** @brief Greatest-width unsigned integer type. */
 #if defined(__APPLE__) && (defined(__LP64__) || defined(_LP64))

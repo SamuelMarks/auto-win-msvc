@@ -415,4 +415,5 @@ int posix_ppoll(struct pollfd *fds, unsigned long nfds,
   return res;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_poll. */
 typedef int make_iso_compilers_happy_tu_posix_poll;

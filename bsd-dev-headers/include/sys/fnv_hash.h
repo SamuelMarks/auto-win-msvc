@@ -33,7 +33,13 @@ typedef uint64_t Fnv64_t;
 /** @brief 64-bit FNV prime multiplier. */
 #define FNV_64_PRIME ((((Fnv64_t)0x00000100UL) << 32) | (Fnv64_t)0x000001b3UL)
 
-/** @brief Compute 32-bit FNV-1 hash over a byte buffer. */
+/**
+ * @brief Compute 32-bit FNV-1 hash over a byte buffer.
+ * @param buf Parameter buf.
+ * @param len Parameter len.
+ * @param hval Parameter hval.
+ * @return Resulting status or value.
+ */
 static __inline Fnv32_t fnv_32_buf(const void *buf, size_t len, Fnv32_t hval) {
   const uint8_t *s = (const uint8_t *)buf;
   while (len-- != 0) {
@@ -43,7 +49,12 @@ static __inline Fnv32_t fnv_32_buf(const void *buf, size_t len, Fnv32_t hval) {
   return hval;
 }
 
-/** @brief Compute 32-bit FNV-1 hash over a NUL-terminated string. */
+/**
+ * @brief Compute 32-bit FNV-1 hash over a NUL-terminated string.
+ * @param str Parameter str.
+ * @param hval Parameter hval.
+ * @return Resulting status or value.
+ */
 static __inline Fnv32_t fnv_32_str(const char *str, Fnv32_t hval) {
   const uint8_t *s = (const uint8_t *)str;
   Fnv32_t c;
@@ -54,7 +65,13 @@ static __inline Fnv32_t fnv_32_str(const char *str, Fnv32_t hval) {
   return hval;
 }
 
-/** @brief Compute 64-bit FNV-1 hash over a byte buffer. */
+/**
+ * @brief Compute 64-bit FNV-1 hash over a byte buffer.
+ * @param buf Parameter buf.
+ * @param len Parameter len.
+ * @param hval Parameter hval.
+ * @return Resulting status or value.
+ */
 static __inline Fnv64_t fnv_64_buf(const void *buf, size_t len, Fnv64_t hval) {
   const uint8_t *s = (const uint8_t *)buf;
   while (len-- != 0) {
@@ -64,7 +81,12 @@ static __inline Fnv64_t fnv_64_buf(const void *buf, size_t len, Fnv64_t hval) {
   return hval;
 }
 
-/** @brief Compute 64-bit FNV-1 hash over a NUL-terminated string. */
+/**
+ * @brief Compute 64-bit FNV-1 hash over a NUL-terminated string.
+ * @param str Parameter str.
+ * @param hval Parameter hval.
+ * @return Resulting status or value.
+ */
 static __inline Fnv64_t fnv_64_str(const char *str, Fnv64_t hval) {
   const uint8_t *s = (const uint8_t *)str;
   Fnv64_t c;

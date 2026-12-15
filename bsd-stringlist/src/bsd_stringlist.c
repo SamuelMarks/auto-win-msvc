@@ -12,10 +12,22 @@
 #include <string.h>
 /* clang-format on */
 
+/**
+ * @brief Function default_sl_calloc.
+ * @param nmemb Parameter nmemb.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_sl_calloc(size_t nmemb, size_t size) {
   return calloc(nmemb, size);
 }
 
+/**
+ * @brief Function default_sl_realloc.
+ * @param ptr Parameter ptr.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_sl_realloc(void *ptr, size_t size) {
   return realloc(ptr, size);
 }
@@ -33,12 +45,26 @@ void bsd_sl_reset_hooks(void) {
 }
 
 #ifndef BSD_STRINGLIST_CALLOC
+/**
+ * @brief Macro BSD_STRINGLIST_CALLOC.
+ * @param nmemb Macro parameter nmemb.
+ * @param size Macro parameter size.
+ */
 #define BSD_STRINGLIST_CALLOC(nmemb, size) g_bsd_sl_calloc((nmemb), (size))
 #endif
 #ifndef BSD_STRINGLIST_REALLOC
+/**
+ * @brief Macro BSD_STRINGLIST_REALLOC.
+ * @param ptr Macro parameter ptr.
+ * @param size Macro parameter size.
+ */
 #define BSD_STRINGLIST_REALLOC(ptr, size) g_bsd_sl_realloc((ptr), (size))
 #endif
 #ifndef BSD_STRINGLIST_FREE
+/**
+ * @brief Macro BSD_STRINGLIST_FREE.
+ * @param ptr Macro parameter ptr.
+ */
 #define BSD_STRINGLIST_FREE(ptr) free((ptr))
 #endif
 
@@ -150,7 +176,9 @@ int sl_delete(StringList *sl, const char *name, int all) {
   return -1;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_bsd_stringlist. */
 typedef int make_iso_compilers_happy_tu_bsd_stringlist;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_bsd_stringlist. */
 typedef int make_iso_compilers_happy_mega_bsd_stringlist;

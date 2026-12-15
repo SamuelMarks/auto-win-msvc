@@ -13,7 +13,7 @@
 #include "auto-win-msvc-error.h"
 #include <stddef.h>
 #include <string.h>
-#if !defined(_MSC_VER) && !defined(_WIN32) && !defined(__MSDOS__) && !defined(__WATCOMC__)
+#if !defined(_MSC_VER) && !defined(_WIN32) && !defined(__MSDOS__) && !defined(__WATCOMC__) && !defined(POSIX_SCHED_SCHED_H)
 #include <sched.h>
 #endif
 /* clang-format on */

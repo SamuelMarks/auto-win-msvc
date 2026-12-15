@@ -1,3 +1,7 @@
+/**
+ * @file posix-signal.c
+ * @brief Portability implementation for posix-signal.c (posix-signal).
+ */
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
     defined(__EMSCRIPTEN__)
 /* posix-signal.c - Strict C89 Implementation */
@@ -11,9 +15,11 @@
 #endif
 #include "posix-signal.h"
 #ifndef ENOSYS
+/** @brief Macro ENOSYS. */
 #define ENOSYS 38
 #endif
 #ifndef ESRCH
+/** @brief Macro ESRCH. */
 #define ESRCH 3
 #endif
 /* clang-format on */
@@ -879,9 +885,11 @@ int sigsuspend(const sigset_t *mask) {
 
 #else
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_signal. */
 typedef int make_iso_compilers_happy_tu_posix_signal;
 
 #endif
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_14. */
 typedef int make_iso_compilers_happy_mega_batch3_14;

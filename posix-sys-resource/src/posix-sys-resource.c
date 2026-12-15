@@ -34,6 +34,7 @@
 #undef getpriority
 #undef setpriority
 
+/** @brief Variable g_posix_sim_priority. */
 static int g_posix_sim_priority = 0;
 
 #if defined(_MSC_VER) || defined(_WIN32)
@@ -259,7 +260,9 @@ int posix_setpriority(int which, int who, int prio) {
   return 0;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_sys_resource. */
 typedef int make_iso_compilers_happy_tu_posix_sys_resource;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_20. */
 typedef int make_iso_compilers_happy_mega_batch3_20;

@@ -18,27 +18,40 @@
 extern "C" {
 #endif
 
+/** @brief Macro BACKLIGHT_MAX_INFO. */
 #define BACKLIGHT_MAX_INFO 128
+/** @brief Macro BACKLIGHTMAXLEVELS. */
 #define BACKLIGHTMAXLEVELS 100
 
+/** @brief Enumeration backlight_info_type. */
 enum backlight_info_type {
-  BACKLIGHT_TYPE_PANEL = 0,
-  BACKLIGHT_TYPE_KEYBOARD = 1
+  /** @brief Enumerator BACKLIGHT_TYPE_PANEL. */ BACKLIGHT_TYPE_PANEL = 0,
+  /** @brief Enumerator BACKLIGHT_TYPE_KEYBOARD. */ BACKLIGHT_TYPE_KEYBOARD = 1
 };
 
+/** @brief Type backlight_props. */
 struct backlight_props {
+  /** @brief Field brightness. */
   uint32_t brightness;
+  /** @brief Field nlevels. */
   uint32_t nlevels;
+  /** @brief Field levels. */
   uint32_t levels[BACKLIGHTMAXLEVELS];
 };
 
+/** @brief Type backlight_info. */
 struct backlight_info {
+  /** @brief Field type. */
   enum backlight_info_type type;
+  /** @brief Field name. */
   char name[BACKLIGHT_MAX_INFO];
 };
 
+/** @brief Macro BACKLIGHTGETSTATUS. */
 #define BACKLIGHTGETSTATUS _IOWR('B', 0, struct backlight_props)
+/** @brief Macro BACKLIGHTUPDATESTATUS. */
 #define BACKLIGHTUPDATESTATUS _IOWR('B', 1, struct backlight_props)
+/** @brief Macro BACKLIGHTGETINFO. */
 #define BACKLIGHTGETINFO _IOWR('B', 2, struct backlight_info)
 
 #ifdef __cplusplus

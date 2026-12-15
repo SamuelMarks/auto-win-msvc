@@ -182,7 +182,11 @@ typedef struct {
 #endif /* defined(_MSC_VER) || defined(__WATCOMC__) || defined(__DOS__) ||     \
           defined(__MSDOS__) */
 
-/** @brief Computes absolute value of an intmax_t value. */
+/**
+ * @brief Computes absolute value of an intmax_t value.
+ * @param j Parameter j.
+ * @return Resulting status or value.
+ */
 static __inline intmax_t posix_imaxabs(intmax_t j) { return j < 0 ? -j : j; }
 
 /**

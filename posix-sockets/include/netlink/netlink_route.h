@@ -14,6 +14,7 @@
 extern "C" {
 #endif
 
+/** @brief Macro RTM_BASE. */
 #define RTM_BASE 16
 
 #ifdef __cplusplus

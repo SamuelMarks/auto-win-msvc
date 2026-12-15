@@ -18,6 +18,11 @@ extern "C" {
  * SPLAY Tree macros.
  */
 #ifndef SPLAY_HEAD
+/**
+ * @brief Macro SPLAY_HEAD.
+ * @param name Macro parameter name.
+ * @param type Macro parameter type.
+ */
 #define SPLAY_HEAD(name, type) \
   struct name { \
     struct type *sph_root; \
@@ -25,10 +30,18 @@ extern "C" {
 #endif
 
 #ifndef SPLAY_INITIALIZER
+/**
+ * @brief Macro SPLAY_INITIALIZER.
+ * @param root Macro parameter root.
+ */
 #define SPLAY_INITIALIZER(root) {NULL}
 #endif
 
 #ifndef SPLAY_INIT
+/**
+ * @brief Macro SPLAY_INIT.
+ * @param root Macro parameter root.
+ */
 #define SPLAY_INIT(root) \
   do { \
     (root)->sph_root = NULL; \
@@ -36,6 +49,10 @@ extern "C" {
 #endif
 
 #ifndef SPLAY_ENTRY
+/**
+ * @brief Macro SPLAY_ENTRY.
+ * @param type Macro parameter type.
+ */
 #define SPLAY_ENTRY(type) \
   struct { \
     struct type *spe_left; \
@@ -44,21 +61,45 @@ extern "C" {
 #endif
 
 #ifndef SPLAY_LEFT
+/**
+ * @brief Macro SPLAY_LEFT.
+ * @param elm Macro parameter elm.
+ * @param field Macro parameter field.
+ */
 #define SPLAY_LEFT(elm, field) (elm)->field.spe_left
 #endif
 
 #ifndef SPLAY_RIGHT
+/**
+ * @brief Macro SPLAY_RIGHT.
+ * @param elm Macro parameter elm.
+ * @param field Macro parameter field.
+ */
 #define SPLAY_RIGHT(elm, field) (elm)->field.spe_right
 #endif
 
 #ifndef SPLAY_ROOT
+/**
+ * @brief Macro SPLAY_ROOT.
+ * @param head Macro parameter head.
+ */
 #define SPLAY_ROOT(head) (head)->sph_root
 #endif
 
 #ifndef SPLAY_EMPTY
+/**
+ * @brief Macro SPLAY_EMPTY.
+ * @param head Macro parameter head.
+ */
 #define SPLAY_EMPTY(head) (SPLAY_ROOT(head) == NULL)
 #endif
 
+/**
+ * @brief Macro SPLAY_ROTATE_RIGHT.
+ * @param head Macro parameter head.
+ * @param tmp Macro parameter tmp.
+ * @param field Macro parameter field.
+ */
 #define SPLAY_ROTATE_RIGHT(head, tmp, field) \
   do { \
     SPLAY_LEFT((head)->sph_root, field) = SPLAY_RIGHT(tmp, field); \
@@ -66,6 +107,12 @@ extern "C" {
     (head)->sph_root = tmp; \
   } while ((void)0, 0)
 
+/**
+ * @brief Macro SPLAY_ROTATE_LEFT.
+ * @param head Macro parameter head.
+ * @param tmp Macro parameter tmp.
+ * @param field Macro parameter field.
+ */
 #define SPLAY_ROTATE_LEFT(head, tmp, field) \
   do { \
     SPLAY_RIGHT((head)->sph_root, field) = SPLAY_LEFT(tmp, field); \
@@ -73,6 +120,12 @@ extern "C" {
     (head)->sph_root = tmp; \
   } while ((void)0, 0)
 
+/**
+ * @brief Macro SPLAY_LINKLEFT.
+ * @param head Macro parameter head.
+ * @param tmp Macro parameter tmp.
+ * @param field Macro parameter field.
+ */
 #define SPLAY_LINKLEFT(head, tmp, field) \
   do { \
     SPLAY_LEFT(tmp, field) = (head)->sph_root; \
@@ -80,6 +133,12 @@ extern "C" {
     (head)->sph_root = SPLAY_LEFT((head)->sph_root, field); \
   } while ((void)0, 0)
 
+/**
+ * @brief Macro SPLAY_LINKRIGHT.
+ * @param head Macro parameter head.
+ * @param tmp Macro parameter tmp.
+ * @param field Macro parameter field.
+ */
 #define SPLAY_LINKRIGHT(head, tmp, field) \
   do { \
     SPLAY_RIGHT(tmp, field) = (head)->sph_root; \
@@ -87,6 +146,14 @@ extern "C" {
     (head)->sph_root = SPLAY_RIGHT((head)->sph_root, field); \
   } while ((void)0, 0)
 
+/**
+ * @brief Macro SPLAY_ASSEMBLE.
+ * @param head Macro parameter head.
+ * @param node Macro parameter node.
+ * @param left Macro parameter left.
+ * @param right Macro parameter right.
+ * @param field Macro parameter field.
+ */
 #define SPLAY_ASSEMBLE(head, node, left, right, field) \
   do { \
     SPLAY_RIGHT(left, field) = SPLAY_LEFT((head)->sph_root, field); \
@@ -95,6 +162,13 @@ extern "C" {
     SPLAY_RIGHT((head)->sph_root, field) = SPLAY_LEFT(node, field); \
   } while ((void)0, 0)
 
+/**
+ * @brief Macro SPLAY_PROTOTYPE.
+ * @param name Macro parameter name.
+ * @param type Macro parameter type.
+ * @param field Macro parameter field.
+ * @param cmp Macro parameter cmp.
+ */
 #define SPLAY_PROTOTYPE(name, type, field, cmp) \
   void name##_SPLAY(struct name *, struct type *); \
   void name##_SPLAY_MINMAX(struct name *, int); \
@@ -128,6 +202,13 @@ extern "C" {
     return (SPLAY_ROOT(head)); \
   }
 
+/**
+ * @brief Macro SPLAY_GENERATE.
+ * @param name Macro parameter name.
+ * @param type Macro parameter type.
+ * @param field Macro parameter field.
+ * @param cmp Macro parameter cmp.
+ */
 #define SPLAY_GENERATE(name, type, field, cmp) \
   struct type *name##_SPLAY_INSERT(struct name *head, struct type *elm) { \
     if (SPLAY_EMPTY(head)) { \
@@ -229,18 +310,60 @@ extern "C" {
     SPLAY_ASSEMBLE(head, &__node, __left, __right, field); \
   }
 
+/** @brief Macro SPLAY_NEGINF. */
 #define SPLAY_NEGINF -1
+/** @brief Macro SPLAY_INF. */
 #define SPLAY_INF 1
 
+/**
+ * @brief Macro SPLAY_INSERT.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ * @param y Macro parameter y.
+ */
 #define SPLAY_INSERT(name, x, y) name##_SPLAY_INSERT(x, y)
+/**
+ * @brief Macro SPLAY_REMOVE.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ * @param y Macro parameter y.
+ */
 #define SPLAY_REMOVE(name, x, y) name##_SPLAY_REMOVE(x, y)
+/**
+ * @brief Macro SPLAY_FIND.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ * @param y Macro parameter y.
+ */
 #define SPLAY_FIND(name, x, y) name##_SPLAY_FIND(x, y)
+/**
+ * @brief Macro SPLAY_NEXT.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ * @param y Macro parameter y.
+ */
 #define SPLAY_NEXT(name, x, y) name##_SPLAY_NEXT(x, y)
+/**
+ * @brief Macro SPLAY_MIN.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ */
 #define SPLAY_MIN(name, x) \
   (SPLAY_EMPTY(x) ? NULL : name##_SPLAY_MIN_MAX(x, SPLAY_NEGINF))
+/**
+ * @brief Macro SPLAY_MAX.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ */
 #define SPLAY_MAX(name, x) \
   (SPLAY_EMPTY(x) ? NULL : name##_SPLAY_MIN_MAX(x, SPLAY_INF))
 
+/**
+ * @brief Macro SPLAY_FOREACH.
+ * @param x Macro parameter x.
+ * @param name Macro parameter name.
+ * @param head Macro parameter head.
+ */
 #define SPLAY_FOREACH(x, name, head) \
   for ((x) = SPLAY_MIN(name, head); (x) != NULL; (x) = SPLAY_NEXT(name, head, x))
 
@@ -250,6 +373,11 @@ extern "C" {
  * compatibility.
  */
 #ifndef RB_HEAD
+/**
+ * @brief Macro RB_HEAD.
+ * @param name Macro parameter name.
+ * @param type Macro parameter type.
+ */
 #define RB_HEAD(name, type) \
   struct name { \
     struct type *rbh_root; \
@@ -257,10 +385,18 @@ extern "C" {
 #endif
 
 #ifndef RB_INITIALIZER
+/**
+ * @brief Macro RB_INITIALIZER.
+ * @param root Macro parameter root.
+ */
 #define RB_INITIALIZER(root) {NULL}
 #endif
 
 #ifndef RB_INIT
+/**
+ * @brief Macro RB_INIT.
+ * @param root Macro parameter root.
+ */
 #define RB_INIT(root) \
   do { \
     (root)->rbh_root = NULL; \
@@ -268,6 +404,10 @@ extern "C" {
 #endif
 
 #ifndef RB_ENTRY
+/**
+ * @brief Macro RB_ENTRY.
+ * @param type Macro parameter type.
+ */
 #define RB_ENTRY(type) \
   struct { \
     struct type *rbe_left; \
@@ -278,37 +418,89 @@ extern "C" {
 #endif
 
 #ifndef RB_LEFT
+/**
+ * @brief Macro RB_LEFT.
+ * @param elm Macro parameter elm.
+ * @param field Macro parameter field.
+ */
 #define RB_LEFT(elm, field) (elm)->field.rbe_left
 #endif
 
 #ifndef RB_RIGHT
+/**
+ * @brief Macro RB_RIGHT.
+ * @param elm Macro parameter elm.
+ * @param field Macro parameter field.
+ */
 #define RB_RIGHT(elm, field) (elm)->field.rbe_right
 #endif
 
 #ifndef RB_PARENT
+/**
+ * @brief Macro RB_PARENT.
+ * @param elm Macro parameter elm.
+ * @param field Macro parameter field.
+ */
 #define RB_PARENT(elm, field) (elm)->field.rbe_parent
 #endif
 
 #ifndef RB_COLOR
+/**
+ * @brief Macro RB_COLOR.
+ * @param elm Macro parameter elm.
+ * @param field Macro parameter field.
+ */
 #define RB_COLOR(elm, field) (elm)->field.rbe_color
 #endif
 
 #ifndef RB_ROOT
+/**
+ * @brief Macro RB_ROOT.
+ * @param head Macro parameter head.
+ */
 #define RB_ROOT(head) (head)->rbh_root
 #endif
 
 #ifndef RB_EMPTY
+/**
+ * @brief Macro RB_EMPTY.
+ * @param head Macro parameter head.
+ */
 #define RB_EMPTY(head) (RB_ROOT(head) == NULL)
 #endif
 
+/** @brief Macro RB_NEGINF. */
 #define RB_NEGINF -1
+/** @brief Macro RB_INF. */
 #define RB_INF 1
 
+/**
+ * @brief Macro RB_PROTOTYPE.
+ * @param name Macro parameter name.
+ * @param type Macro parameter type.
+ * @param field Macro parameter field.
+ * @param cmp Macro parameter cmp.
+ */
 #define RB_PROTOTYPE(name, type, field, cmp) \
   RB_PROTOTYPE_INTERNAL(name, type, field, cmp, extern)
+/**
+ * @brief Macro RB_PROTOTYPE_STATIC.
+ * @param name Macro parameter name.
+ * @param type Macro parameter type.
+ * @param field Macro parameter field.
+ * @param cmp Macro parameter cmp.
+ */
 #define RB_PROTOTYPE_STATIC(name, type, field, cmp) \
   RB_PROTOTYPE_INTERNAL(name, type, field, cmp, static __unused)
 
+/**
+ * @brief Macro RB_PROTOTYPE_INTERNAL.
+ * @param name Macro parameter name.
+ * @param type Macro parameter type.
+ * @param field Macro parameter field.
+ * @param cmp Macro parameter cmp.
+ * @param attr Macro parameter attr.
+ */
 #define RB_PROTOTYPE_INTERNAL(name, type, field, cmp, attr) \
   attr struct type *name##_RB_INSERT(struct name *, struct type *); \
   attr struct type *name##_RB_REMOVE(struct name *, struct type *); \
@@ -318,11 +510,33 @@ extern "C" {
   attr struct type *name##_RB_PREV(struct type *); \
   attr struct type *name##_RB_MINMAX(struct name *, int);
 
+/**
+ * @brief Macro RB_GENERATE.
+ * @param name Macro parameter name.
+ * @param type Macro parameter type.
+ * @param field Macro parameter field.
+ * @param cmp Macro parameter cmp.
+ */
 #define RB_GENERATE(name, type, field, cmp) \
   RB_GENERATE_INTERNAL(name, type, field, cmp, __used)
+/**
+ * @brief Macro RB_GENERATE_STATIC.
+ * @param name Macro parameter name.
+ * @param type Macro parameter type.
+ * @param field Macro parameter field.
+ * @param cmp Macro parameter cmp.
+ */
 #define RB_GENERATE_STATIC(name, type, field, cmp) \
   RB_GENERATE_INTERNAL(name, type, field, cmp, static __unused)
 
+/**
+ * @brief Macro RB_GENERATE_INTERNAL.
+ * @param name Macro parameter name.
+ * @param type Macro parameter type.
+ * @param field Macro parameter field.
+ * @param cmp Macro parameter cmp.
+ * @param attr Macro parameter attr.
+ */
 #define RB_GENERATE_INTERNAL(name, type, field, cmp, attr) \
   attr struct type *name##_RB_INSERT(struct name *head, struct type *elm) { \
     struct type *tmp; \
@@ -478,33 +692,117 @@ extern "C" {
     return (parent); \
   }
 
+/**
+ * @brief Macro RB_INSERT.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ * @param y Macro parameter y.
+ */
 #define RB_INSERT(name, x, y) name##_RB_INSERT(x, y)
+/**
+ * @brief Macro RB_REMOVE.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ * @param y Macro parameter y.
+ */
 #define RB_REMOVE(name, x, y) name##_RB_REMOVE(x, y)
+/**
+ * @brief Macro RB_FIND.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ * @param y Macro parameter y.
+ */
 #define RB_FIND(name, x, y) name##_RB_FIND(x, y)
+/**
+ * @brief Macro RB_NFIND.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ * @param y Macro parameter y.
+ */
 #define RB_NFIND(name, x, y) name##_RB_NFIND(x, y)
+/**
+ * @brief Macro RB_NEXT.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ * @param y Macro parameter y.
+ */
 #define RB_NEXT(name, x, y) name##_RB_NEXT(y)
+/**
+ * @brief Macro RB_PREV.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ * @param y Macro parameter y.
+ */
 #define RB_PREV(name, x, y) name##_RB_PREV(y)
+/**
+ * @brief Macro RB_MIN.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ */
 #define RB_MIN(name, x) name##_RB_MINMAX(x, RB_NEGINF)
+/**
+ * @brief Macro RB_MAX.
+ * @param name Macro parameter name.
+ * @param x Macro parameter x.
+ */
 #define RB_MAX(name, x) name##_RB_MINMAX(x, RB_INF)
 
+/**
+ * @brief Macro RB_FOREACH.
+ * @param x Macro parameter x.
+ * @param name Macro parameter name.
+ * @param head Macro parameter head.
+ */
 #define RB_FOREACH(x, name, head) \
   for ((x) = RB_MIN(name, head); (x) != NULL; (x) = name##_RB_NEXT(x))
 
+/**
+ * @brief Macro RB_FOREACH_FROM.
+ * @param x Macro parameter x.
+ * @param name Macro parameter name.
+ * @param y Macro parameter y.
+ */
 #define RB_FOREACH_FROM(x, name, y) \
   for ((x) = (y); ((x) != NULL) && ((y) = name##_RB_NEXT(x), (x) != NULL); \
        (x) = (y))
 
+/**
+ * @brief Macro RB_FOREACH_SAFE.
+ * @param x Macro parameter x.
+ * @param name Macro parameter name.
+ * @param head Macro parameter head.
+ * @param y Macro parameter y.
+ */
 #define RB_FOREACH_SAFE(x, name, head, y) \
   for ((x) = RB_MIN(name, head); \
        ((x) != NULL) && ((y) = name##_RB_NEXT(x), (x) != NULL); (x) = (y))
 
+/**
+ * @brief Macro RB_FOREACH_REVERSE.
+ * @param x Macro parameter x.
+ * @param name Macro parameter name.
+ * @param head Macro parameter head.
+ */
 #define RB_FOREACH_REVERSE(x, name, head) \
   for ((x) = RB_MAX(name, head); (x) != NULL; (x) = name##_RB_PREV(x))
 
+/**
+ * @brief Macro RB_FOREACH_REVERSE_FROM.
+ * @param x Macro parameter x.
+ * @param name Macro parameter name.
+ * @param y Macro parameter y.
+ */
 #define RB_FOREACH_REVERSE_FROM(x, name, y) \
   for ((x) = (y); ((x) != NULL) && ((y) = name##_RB_PREV(x), (x) != NULL); \
        (x) = (y))
 
+/**
+ * @brief Macro RB_FOREACH_REVERSE_SAFE.
+ * @param x Macro parameter x.
+ * @param name Macro parameter name.
+ * @param head Macro parameter head.
+ * @param y Macro parameter y.
+ */
 #define RB_FOREACH_REVERSE_SAFE(x, name, head, y) \
   for ((x) = RB_MAX(name, head); \
        ((x) != NULL) && ((y) = name##_RB_PREV(x), (x) != NULL); (x) = (y))

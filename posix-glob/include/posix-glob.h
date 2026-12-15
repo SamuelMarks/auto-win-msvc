@@ -1,3 +1,7 @@
+/**
+ * @file posix-glob.h
+ * @brief Portability declarations for posix-glob.h (posix-glob).
+ */
 /* posix-glob.h - Strict C89 Header */
 #ifndef POSIX_GLOB_H
 #define POSIX_GLOB_H
@@ -54,6 +58,7 @@ auto_win_msvc_error_t posix_glob_get_info(int *out_available);
 #define FNM_CASEFOLD 0x10 /**< Case-insensitive matching. */
 #endif
 #ifndef FNM_IGNORECASE
+/** @brief Macro FNM_IGNORECASE. */
 #define FNM_IGNORECASE FNM_CASEFOLD
 #endif
 #ifndef FNM_NOMATCH

@@ -37,6 +37,13 @@ BSD_SYSCTL_EXPORT int g_mock_sysconf_fail = 0;
 #if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
     !defined(__NetBSD__)
 
+/**
+ * @brief Function sysctl_write_int.
+ * @param val Parameter val.
+ * @param oldp Parameter oldp.
+ * @param oldlenp Parameter oldlenp.
+ * @return Resulting status or value.
+ */
 static int sysctl_write_int(int val, void *oldp, size_t *oldlenp) {
   if (oldp == NULL) {
     if (oldlenp != NULL) {
@@ -53,6 +60,13 @@ static int sysctl_write_int(int val, void *oldp, size_t *oldlenp) {
   return 0;
 }
 
+/**
+ * @brief Function sysctl_write_str.
+ * @param str Parameter str.
+ * @param oldp Parameter oldp.
+ * @param oldlenp Parameter oldlenp.
+ * @return Resulting status or value.
+ */
 static int sysctl_write_str(const char *str, void *oldp, size_t *oldlenp) {
   size_t slen = strlen(str) + 1;
   if (oldp == NULL) {

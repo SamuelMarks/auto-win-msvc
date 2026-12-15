@@ -27,4 +27,5 @@ int main(int argc, char **argv) {
 }
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_uname_main. */
 typedef int make_iso_compilers_happy_uname_main;

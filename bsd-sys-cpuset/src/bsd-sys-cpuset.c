@@ -342,7 +342,9 @@ auto_win_msvc_error_t bsd_sys_cpuset_init(int *out_status) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_bsd_sys_cpuset. */
 typedef error_type_t make_iso_compilers_happy_tu_bsd_sys_cpuset;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_5. */
 typedef int make_iso_compilers_happy_mega_batch2_5;

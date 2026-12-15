@@ -16,7 +16,12 @@
 extern "C" {
 #endif
 
-/** @brief Resolves Generic Netlink family ID by name (stub). */
+/**
+ * @brief Resolves Generic Netlink family ID by name (stub).
+ * @param ss Parameter ss.
+ * @param family_name Parameter family_name.
+ * @return Resulting status or value.
+ */
 static __inline uint16_t snl_get_genl_family(struct snl_state *ss,
                                              const char *family_name) {
   (void)ss;

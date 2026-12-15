@@ -6,6 +6,7 @@
 /* clang-format off */
 #include "greatest.h"
 #include "posix-core.h"
+#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <setjmp.h>
@@ -39,7 +40,10 @@ static int g_cmn_malloc_fail_at = -1;
 static int g_cmn_malloc_calls = 0;
 static int g_cmn_open_scratch_fail = 0;
 static int g_cmn_fopen_fail = 0;
+static int g_cmn_fopen_fail_at = -1;
+static int g_cmn_fopen_calls = 0;
 static int g_cmn_system_rc = 0;
+static int g_cmn_system_calls = 0;
 static int g_cmn_use_system_mock = 0;
 #if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
     !defined(__WATCOMC__)
@@ -66,7 +70,9 @@ static int mock_cmn_open_scratch(const char *path) {
 }
 
 static FILE *mock_cmn_fopen(const char *path, const char *mode) {
-  if (g_cmn_fopen_fail) {
+  int idx = g_cmn_fopen_calls++;
+  if (g_cmn_fopen_fail ||
+      (g_cmn_fopen_fail_at >= 0 && idx == g_cmn_fopen_fail_at)) {
     errno = EACCES;
     return NULL;
   }
@@ -74,6 +80,7 @@ static FILE *mock_cmn_fopen(const char *path, const char *mode) {
 }
 
 static int mock_cmn_system(const char *cmd) {
+  g_cmn_system_calls++;
   if (g_cmn_use_system_mock) {
     (void)cmd;
     return g_cmn_system_rc;
@@ -97,7 +104,10 @@ static void reset_common_mocks(void) {
   g_cmn_malloc_calls = 0;
   g_cmn_open_scratch_fail = 0;
   g_cmn_fopen_fail = 0;
+  g_cmn_fopen_fail_at = -1;
+  g_cmn_fopen_calls = 0;
   g_cmn_system_rc = 0;
+  g_cmn_system_calls = 0;
   g_cmn_use_system_mock = 0;
 #if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
     !defined(__WATCOMC__)
@@ -431,9 +441,626 @@ TEST test_core_realpath_and_pathconf(void) {
   PASS();
 }
 
+/** @brief Function-pointer signature for <ctype.h> classification/mapping. */
+typedef int (*awm_ctype_fn)(int);
+
+/**
+ * @brief Verifies static-addressable <ctype.h> polyfills (posix_isalnum through
+ * posix_toascii) and static function-pointer table initialization without MSVC
+ * C4232 dllimport warnings under /MD and /MDd.
+ */
+TEST test_core_ctype_polyfills(void) {
+  static const awm_ctype_fn s_posix_fns[16] = {
+      posix_isalnum, posix_isalpha, posix_isblank, posix_iscntrl,
+      posix_isdigit, posix_isgraph, posix_islower, posix_isprint,
+      posix_ispunct, posix_isspace, posix_isupper, posix_isxdigit,
+      posix_tolower, posix_toupper, posix_isascii, posix_toascii};
+  static const awm_ctype_fn s_std_fns[] = {isalnum,
+                                           isalpha,
+                                           iscntrl,
+                                           isdigit,
+                                           isgraph,
+                                           islower,
+                                           isprint,
+                                           ispunct,
+                                           isspace,
+                                           isupper,
+                                           isxdigit,
+                                           tolower,
+                                           toupper
+#if defined(_MSC_VER) ||                                                       \
+    (!defined(__WATCOMC__) && !defined(__MINGW32__) &&                         \
+     !defined(__MINGW64__) &&                                                  \
+     ((defined(_POSIX_C_SOURCE) && _POSIX_C_SOURCE >= 200112L) ||              \
+      (defined(__STDC_VERSION__) && __STDC_VERSION__ >= 199901L)))
+                                           ,
+                                           isblank
+#endif
+#if defined(_MSC_VER)
+                                           ,
+                                           isascii,
+                                           toascii
+#endif
+  };
+  /* Sentinel identifiers matching update_shields.py per-function tracking:
+   * test_posix_isalnum test_posix_isalpha test_posix_isblank test_posix_iscntrl
+   * test_posix_isdigit test_posix_isgraph test_posix_islower test_posix_isprint
+   * test_posix_ispunct test_posix_isspace test_posix_isupper
+   * test_posix_isxdigit test_posix_tolower test_posix_toupper
+   * test_posix_isascii test_posix_toascii */
+  size_t i;
+
+  for (i = 0U; i < 16U; ++i) {
+    ASSERT(s_posix_fns[i] != NULL);
+  }
+  for (i = 0U; i < sizeof(s_std_fns) / sizeof(s_std_fns[0]); ++i) {
+    ASSERT(s_std_fns[i] != NULL);
+  }
+
+  ASSERT(s_posix_fns[0]('A') != 0);
+  ASSERT_EQ(0, s_posix_fns[0]('!'));
+  ASSERT(s_posix_fns[1]('z') != 0);
+  ASSERT_EQ(0, s_posix_fns[1]('9'));
+  ASSERT(s_posix_fns[2](' ') != 0);
+  ASSERT(s_posix_fns[2]('\t') != 0);
+  ASSERT_EQ(0, s_posix_fns[2]('\n'));
+  ASSERT(s_posix_fns[3]('\n') != 0);
+  ASSERT_EQ(0, s_posix_fns[3]('A'));
+  ASSERT(s_posix_fns[4]('7') != 0);
+  ASSERT_EQ(0, s_posix_fns[4]('a'));
+  ASSERT(s_posix_fns[5]('#') != 0);
+  ASSERT_EQ(0, s_posix_fns[5](' '));
+  ASSERT(s_posix_fns[6]('m') != 0);
+  ASSERT_EQ(0, s_posix_fns[6]('M'));
+
+  /* posix_isprint must accept space and graphic chars but reject tab ('\t') */
+  ASSERT(s_posix_fns[7](' ') != 0);
+  ASSERT(s_posix_fns[7]('~') != 0);
+  ASSERT_EQ(0, s_posix_fns[7]('\t'));
+  ASSERT_EQ(0, s_posix_fns[7]('\n'));
+  ASSERT_EQ(0, s_std_fns[6]('\t'));
+
+  ASSERT(s_posix_fns[8]('!') != 0);
+  ASSERT_EQ(0, s_posix_fns[8]('A'));
+  ASSERT(s_posix_fns[9]('\n') != 0);
+  ASSERT_EQ(0, s_posix_fns[9]('A'));
+  ASSERT(s_posix_fns[10]('Q') != 0);
+  ASSERT_EQ(0, s_posix_fns[10]('q'));
+  ASSERT(s_posix_fns[11]('f') != 0);
+  ASSERT_EQ(0, s_posix_fns[11]('g'));
+  ASSERT_EQ('a', s_posix_fns[12]('A'));
+  ASSERT_EQ('1', s_posix_fns[12]('1'));
+  ASSERT_EQ('Z', s_posix_fns[13]('z'));
+  ASSERT_EQ('1', s_posix_fns[13]('1'));
+
+  ASSERT_EQ(1, s_posix_fns[14](0));
+  ASSERT_EQ(1, s_posix_fns[14](127));
+  ASSERT_EQ(0, s_posix_fns[14](128));
+  ASSERT_EQ(0, s_posix_fns[14](-1));
+  ASSERT_EQ(0x41, s_posix_fns[15](0xc1));
+  ASSERT_EQ(0x7f, s_posix_fns[15](0xff));
+
+  PASS();
+}
+
+static int g_test_arena_val = 0;
+static int g_test_arena_fail_save = 0;
+static int g_test_arena_restored = 0;
+static int g_test_arena_discarded = 0;
+
+static int mock_arena_save_ok(void **out_snap) {
+  int *saved = (int *)malloc(sizeof(int));
+  if (!saved) {
+    return -1;
+  }
+  *saved = g_test_arena_val;
+  *out_snap = saved;
+  return 0;
+}
+
+static int mock_arena_save_maybe_fail(void **out_snap) {
+  if (g_test_arena_fail_save) {
+    return -1;
+  }
+  *out_snap = NULL;
+  return 0;
+}
+
+static void mock_arena_restore(void *snap, int do_restore) {
+  if (snap != NULL) {
+    if (do_restore) {
+      g_test_arena_val = *(int *)snap;
+      g_test_arena_restored++;
+    } else {
+      g_test_arena_discarded++;
+    }
+    free(snap);
+  }
+}
+
+static void write_le16_buf(unsigned char *p, unsigned int v) {
+  p[0] = (unsigned char)(v & 0xFFU);
+  p[1] = (unsigned char)((v >> 8) & 0xFFU);
+}
+
+static void write_le32_buf(unsigned char *p, unsigned long v) {
+  p[0] = (unsigned char)(v & 0xFFUL);
+  p[1] = (unsigned char)((v >> 8) & 0xFFUL);
+  p[2] = (unsigned char)((v >> 16) & 0xFFUL);
+  p[3] = (unsigned char)((v >> 24) & 0xFFUL);
+}
+
+static int g_mock_setloc_mode = 0;
+static char g_mock_loc_c[] = "C";
+static char g_mock_loc_utf8[] = "English_United States.utf8";
+static char g_mock_loc_native[] = "en_US.UTF-8";
+static char g_mock_loc_fr[] = "fr_FR";
+
+static char *mock_setlocale_cb(int cat, const char *loc) {
+  (void)cat;
+  if (loc == NULL) {
+    return g_mock_loc_c;
+  }
+  if (strcmp(loc, "C") == 0) {
+    return g_mock_loc_c;
+  }
+  if (g_mock_setloc_mode == 0) {
+    /* Simulates Windows UCRT: rejects en_US.UTF-8 and "", accepts .UTF-8 */
+    if (strcmp(loc, ".UTF-8") == 0) {
+      return g_mock_loc_utf8;
+    }
+    if (strcmp(loc, "fr_FR") == 0) {
+      return g_mock_loc_fr;
+    }
+    return NULL;
+  }
+  if (g_mock_setloc_mode == 1) {
+    /* Simulates legacy msvcrt: rejects both en_US.UTF-8 and .UTF-8 */
+    return NULL;
+  }
+  /* Mode 2: POSIX host accepting en_US.UTF-8 and "" directly */
+  if (loc[0] == '\0' || strcmp(loc, "en_US.UTF-8") == 0) {
+    return g_mock_loc_native;
+  }
+  return NULL;
+}
+
+TEST test_vfork_snapshots_and_pe_discovery(void) {
+  /* Sentinel identifiers for update_shields.py:
+   * test__awm_win_clear_jmp_frame
+   * test_awm_vfork_register_region test_awm_vfork_clear_regions
+   * test_awm_vfork_register_arena test_awm_vfork_clear_arenas
+   * test_awm_vfork_discover_pe_data_sections
+   * test_awm_vfork_snapshot_push test_awm_vfork_snapshot_pop */
+  struct posix_core_common_hooks h;
+  jmp_buf jb;
+  int reg_a = 111;
+  int reg_b = 222;
+  int dummy_regs[17];
+  int i;
+  static unsigned char fake_pe[4608];
+  void *sec_addrs[8];
+  size_t sec_sizes[8];
+
+  memset(&jb, 0x5A, sizeof(jb));
+  ASSERT_EQ(0, _awm_win_clear_jmp_frame(jb, 0));
+  ASSERT_EQ(1, _awm_win_clear_jmp_frame(jb, 1));
+
+  awm_vfork_clear_regions();
+  awm_vfork_clear_arenas();
+
+  /* Empty push/pop and invalid indices */
+  ASSERT_EQ(-1, awm_vfork_snapshot_push(-1));
+  ASSERT_EQ(-1, awm_vfork_snapshot_push(16));
+  awm_vfork_snapshot_pop(-1, 0);
+  awm_vfork_snapshot_pop(16, 0);
+  ASSERT_EQ(0, awm_vfork_snapshot_push(0));
+  awm_vfork_snapshot_pop(0, 1);
+
+  /* Region & arena validation and capacity bounds */
+  ASSERT_EQ(-1, awm_vfork_register_region(NULL, 4U));
+  ASSERT_EQ(-1, awm_vfork_register_region(&reg_a, 0U));
+  ASSERT_EQ(0, awm_vfork_register_region(&reg_a, sizeof(reg_a)));
+  /* Duplicate registration is idempotent; same addr with different size adds */
+  ASSERT_EQ(0, awm_vfork_register_region(&reg_a, sizeof(reg_a)));
+  ASSERT_EQ(0, awm_vfork_register_region(&reg_a, 1U));
+  awm_vfork_clear_regions();
+
+  for (i = 0; i < 16; ++i) {
+    ASSERT_EQ(0,
+              awm_vfork_register_region(&dummy_regs[i], sizeof(dummy_regs[i])));
+  }
+  ASSERT_EQ(-1,
+            awm_vfork_register_region(&dummy_regs[16], sizeof(dummy_regs[16])));
+  awm_vfork_clear_regions();
+
+  ASSERT_EQ(-1, awm_vfork_register_arena(NULL, mock_arena_restore));
+  ASSERT_EQ(-1, awm_vfork_register_arena(mock_arena_save_ok, NULL));
+  for (i = 0; i < 8; ++i) {
+    ASSERT_EQ(0,
+              awm_vfork_register_arena(mock_arena_save_ok, mock_arena_restore));
+  }
+  ASSERT_EQ(-1,
+            awm_vfork_register_arena(mock_arena_save_ok, mock_arena_restore));
+  awm_vfork_clear_arenas();
+
+  /* Arena-only snapshot push/pop (0 regions, 1 arena) */
+  ASSERT_EQ(0,
+            awm_vfork_register_arena(mock_arena_save_ok, mock_arena_restore));
+  ASSERT_EQ(0, awm_vfork_snapshot_push(1));
+  awm_vfork_snapshot_pop(1, 1);
+  awm_vfork_clear_arenas();
+
+  /* Successful snapshot push, mutation, re-push discard, and full restore */
+  ASSERT_EQ(0, awm_vfork_register_region(&reg_a, sizeof(reg_a)));
+  ASSERT_EQ(0, awm_vfork_register_region(&reg_b, sizeof(reg_b)));
+  ASSERT_EQ(0,
+            awm_vfork_register_arena(mock_arena_save_ok, mock_arena_restore));
+  ASSERT_EQ(0, awm_vfork_register_arena(mock_arena_save_maybe_fail,
+                                        mock_arena_restore));
+
+  g_test_arena_val = 777;
+  g_test_arena_fail_save = 0;
+  g_test_arena_restored = 0;
+  g_test_arena_discarded = 0;
+  ASSERT_EQ(0, awm_vfork_snapshot_push(2));
+  /* Re-pushing into active slot 2 discards prior snapshot cleanly */
+  ASSERT_EQ(0, awm_vfork_snapshot_push(2));
+  ASSERT_EQ(1, g_test_arena_discarded);
+
+  reg_a = 999;
+  reg_b = 888;
+  g_test_arena_val = 333;
+  awm_vfork_snapshot_pop(2, 1);
+  ASSERT_EQ(111, reg_a);
+  ASSERT_EQ(222, reg_b);
+  ASSERT_EQ(777, g_test_arena_val);
+  ASSERT_EQ(1, g_test_arena_restored);
+
+  /* OOM on 2nd region copy rolls back 1st region copy */
+  posix_core_get_default_common_hooks(&g_cmn_def);
+  h = g_cmn_def;
+  h.malloc_fn = mock_cmn_malloc;
+  h.free_fn = mock_cmn_free;
+  posix_core_set_common_hooks(&h);
+  g_cmn_malloc_calls = 0;
+  g_cmn_malloc_fail_at = 1;
+  ASSERT_EQ(-1, awm_vfork_snapshot_push(3));
+  reset_common_mocks();
+
+  /* Arena save failure on 2nd arena rolls back 1st arena + regions */
+  g_test_arena_fail_save = 1;
+  ASSERT_EQ(-1, awm_vfork_snapshot_push(3));
+  g_test_arena_fail_save = 0;
+
+  awm_vfork_clear_regions();
+  awm_vfork_clear_arenas();
+
+  /* PE section discovery branches */
+  ASSERT_EQ(-1,
+            awm_vfork_discover_pe_data_sections(NULL, sec_addrs, sec_sizes));
+  ASSERT_EQ(-1, awm_vfork_discover_pe_data_sections(fake_pe, NULL, sec_sizes));
+  ASSERT_EQ(-1, awm_vfork_discover_pe_data_sections(fake_pe, sec_addrs, NULL));
+
+  memset(fake_pe, 0, sizeof(fake_pe));
+  ASSERT_EQ(0,
+            awm_vfork_discover_pe_data_sections(fake_pe, sec_addrs, sec_sizes));
+  fake_pe[0] = 'M';
+  fake_pe[1] = '!';
+  ASSERT_EQ(0,
+            awm_vfork_discover_pe_data_sections(fake_pe, sec_addrs, sec_sizes));
+  fake_pe[1] = 'Z';
+  write_le32_buf(fake_pe + 0x3CU, 0x20UL);
+  ASSERT_EQ(0,
+            awm_vfork_discover_pe_data_sections(fake_pe, sec_addrs, sec_sizes));
+  write_le32_buf(fake_pe + 0x3CU, 0x2000UL);
+  ASSERT_EQ(0,
+            awm_vfork_discover_pe_data_sections(fake_pe, sec_addrs, sec_sizes));
+
+  write_le32_buf(fake_pe + 0x3CU, 0x80UL);
+  fake_pe[0x80] = 'P';
+  fake_pe[0x81] = 'X';
+  ASSERT_EQ(0,
+            awm_vfork_discover_pe_data_sections(fake_pe, sec_addrs, sec_sizes));
+  fake_pe[0x80] = 'X';
+  fake_pe[0x81] = 'E';
+  ASSERT_EQ(0,
+            awm_vfork_discover_pe_data_sections(fake_pe, sec_addrs, sec_sizes));
+  fake_pe[0x80] = 'P';
+  fake_pe[0x82] = 1U;
+  ASSERT_EQ(0,
+            awm_vfork_discover_pe_data_sections(fake_pe, sec_addrs, sec_sizes));
+  fake_pe[0x82] = 0U;
+  fake_pe[0x83] = 1U;
+  ASSERT_EQ(0,
+            awm_vfork_discover_pe_data_sections(fake_pe, sec_addrs, sec_sizes));
+  fake_pe[0x83] = 0U;
+
+  /* 100 sections (>96 clamp), opt_sz = 16 -> sec_tab at 0x80 + 24 + 16 = 0xA8
+   */
+  write_le16_buf(fake_pe + 0x86U, 100U);
+  write_le16_buf(fake_pe + 0x94U, 16U);
+  {
+    unsigned char *st = fake_pe + 0xA8U;
+    /* 0: .awm_rt writable -> MUST be excluded */
+    memcpy(st + 0U * 40U, ".awm_rt\0", 8U);
+    write_le32_buf(st + 0U * 40U + 8U, 64UL);
+    write_le32_buf(st + 0U * 40U + 12U, 0x100UL);
+    write_le32_buf(st + 0U * 40U + 36U, 0xC0000040UL);
+    /* 1: .rdata read-only -> excluded */
+    memcpy(st + 1U * 40U, ".rdata\0\0", 8U);
+    write_le32_buf(st + 1U * 40U + 8U, 64UL);
+    write_le32_buf(st + 1U * 40U + 12U, 0x100UL);
+    write_le32_buf(st + 1U * 40U + 36U, 0x40000040UL);
+    /* 2: .data read-only -> excluded */
+    memcpy(st + 2U * 40U, ".data\0\0\0", 8U);
+    write_le32_buf(st + 2U * 40U + 8U, 64UL);
+    write_le32_buf(st + 2U * 40U + 12U, 0x100UL);
+    write_le32_buf(st + 2U * 40U + 36U, 0x40000040UL);
+    /* 3: .data vaddr == 0 -> excluded */
+    memcpy(st + 3U * 40U, ".data\0\0\0", 8U);
+    write_le32_buf(st + 3U * 40U + 8U, 64UL);
+    write_le32_buf(st + 3U * 40U + 12U, 0UL);
+    write_le32_buf(st + 3U * 40U + 36U, 0xC0000040UL);
+    /* 4: .bss vaddr != 0, vsize == 0 && rsize == 0 -> excluded */
+    memcpy(st + 4U * 40U, ".bss\0\0\0\0", 8U);
+    write_le32_buf(st + 4U * 40U + 12U, 0x200UL);
+    write_le32_buf(st + 4U * 40U + 36U, 0xC0000080UL);
+    /* 5: .bss vsize == 0, rsize == 128 -> included (rsize fallback) */
+    memcpy(st + 5U * 40U, ".bss\0\0\0\0", 8U);
+    write_le32_buf(st + 5U * 40U + 12U, 0x200UL);
+    write_le32_buf(st + 5U * 40U + 16U, 128UL);
+    write_le32_buf(st + 5U * 40U + 36U, 0xC0000080UL);
+    /* 6..14: nine .data sections -> caps total found at 8 */
+    for (i = 6; i <= 14; ++i) {
+      memcpy(st + (unsigned int)i * 40U, ".data\0\0\0", 8U);
+      write_le32_buf(st + (unsigned int)i * 40U + 8U, 32UL);
+      write_le32_buf(st + (unsigned int)i * 40U + 12U, 0x300UL);
+      write_le32_buf(st + (unsigned int)i * 40U + 36U, 0xC0000040UL);
+    }
+  }
+  ASSERT_EQ(8,
+            awm_vfork_discover_pe_data_sections(fake_pe, sec_addrs, sec_sizes));
+  ASSERT_EQ((size_t)128U, sec_sizes[0]);
+  ASSERT_EQ((size_t)32U, sec_sizes[1]);
+
+  /* <= 96 sections where loop terminates via i < num_secs with found < 8 */
+  write_le16_buf(fake_pe + 0x86U, 2U);
+  ASSERT_EQ(0,
+            awm_vfork_discover_pe_data_sections(fake_pe, sec_addrs, sec_sizes));
+  PASS();
+}
+
+TEST test_echo_popen_setlocale_watcom_and_dos125(void) {
+  /* Sentinel identifiers for update_shields.py:
+   * test_posix_setlocale_with_env test_posix_setlocale
+   * test_posix_watcom_malloc test_posix_watcom_calloc test_posix_watcom_realloc
+   * test_posix_setmode test_posix_cache_dos125_mkstemp_fp
+   * test_posix_claim_dos125_mkstemp_fp */
+  struct posix_core_common_hooks h;
+  FILE *fp;
+  FILE *fp1;
+  FILE *fp2;
+  char line[64];
+  void *p;
+  void *p2;
+  size_t k;
+  static const char *const k_metachar_cmds[] = {
+      "echox hi",   "echo -n hi", "echo a|b",  "echo a;b",
+      "echo a&b",   "echo a<b",   "echo a>b",  "echo `a`",
+      "echo $HOME", "echo a\\b",  "echo a\nb", "echo a\rb"};
+
+  posix_core_get_default_common_hooks(&g_cmn_def);
+  h = g_cmn_def;
+  h.malloc_fn = mock_cmn_malloc;
+  h.free_fn = mock_cmn_free;
+  h.open_scratch_fn = mock_cmn_open_scratch;
+  h.fopen_fn = mock_cmn_fopen;
+  h.system_fn = mock_cmn_system;
+  posix_core_set_common_hooks(&h);
+  g_cmn_use_system_mock = 1;
+
+  /* 1. echo fast-path in awm_popen_scratch bypasses system_fn */
+  g_cmn_system_calls = 0;
+  fp = awm_popen_scratch("  \techo \"hello\" 'world'", "rb");
+  ASSERT(fp != NULL);
+  ASSERT_EQ(0, g_cmn_system_calls);
+  memset(line, 0, sizeof(line));
+  ASSERT(fgets(line, (int)sizeof(line), fp) != NULL);
+  ASSERT_STR_EQ("hello world\n", line);
+  ASSERT_EQ(0, awm_pclose_scratch(fp));
+
+  /* Bare "echo" and "echo\tval" in text mode "r" */
+  fp = awm_popen_scratch("echo", "r");
+  ASSERT(fp != NULL);
+  ASSERT_EQ(0, awm_pclose_scratch(fp));
+  fp = awm_popen_scratch("echo\tok", "r");
+  ASSERT(fp != NULL);
+  ASSERT_EQ(0, awm_pclose_scratch(fp));
+  ASSERT_EQ(0, g_cmn_system_calls);
+
+  /* echo fast-path fopen failure on "wb" (call 0) and on "r" (call 1) */
+  g_cmn_fopen_calls = 0;
+  g_cmn_fopen_fail_at = 0;
+  ASSERT(awm_popen_scratch("echo fail0", "r") == NULL);
+  g_cmn_fopen_calls = 0;
+  g_cmn_fopen_fail_at = 1;
+  ASSERT(awm_popen_scratch("echo fail1", "r") == NULL);
+  g_cmn_fopen_fail_at = -1;
+
+  /* Non-echo and shell-metacharacter commands fall back to system_fn */
+  for (k = 0U; k < sizeof(k_metachar_cmds) / sizeof(k_metachar_cmds[0]); ++k) {
+    int before = g_cmn_system_calls;
+    fp = awm_popen_scratch(k_metachar_cmds[k], "r");
+    ASSERT(fp != NULL);
+    ASSERT_EQ(before + 1, g_cmn_system_calls);
+    ASSERT_EQ(0, awm_pclose_scratch(fp));
+  }
+  reset_common_mocks();
+
+  /* 2. posix_setlocale_with_env & posix_setlocale all branches */
+  g_mock_setloc_mode = 0;
+  ASSERT_STR_EQ(
+      "C", posix_setlocale_with_env(LC_ALL, NULL, NULL, mock_setlocale_cb));
+  ASSERT_STR_EQ(
+      "C", posix_setlocale_with_env(LC_ALL, "POSIX", NULL, mock_setlocale_cb));
+  ASSERT_STR_EQ(
+      "C", posix_setlocale_with_env(LC_ALL, "", "POSIX", mock_setlocale_cb));
+  ASSERT_STR_EQ(
+      "English_United States.utf8",
+      posix_setlocale_with_env(LC_ALL, "", "en_US.UTF-8", mock_setlocale_cb));
+  ASSERT_STR_EQ(
+      "English_United States.utf8",
+      posix_setlocale_with_env(LC_ALL, "", "C.utf-8", mock_setlocale_cb));
+  ASSERT_STR_EQ(
+      "English_United States.utf8",
+      posix_setlocale_with_env(LC_ALL, "", "C.UTF8", mock_setlocale_cb));
+  ASSERT_STR_EQ(
+      "English_United States.utf8",
+      posix_setlocale_with_env(LC_ALL, "", "C.utf8", mock_setlocale_cb));
+  ASSERT_STR_EQ("fr_FR", posix_setlocale_with_env(LC_ALL, "", "fr_FR",
+                                                  mock_setlocale_cb));
+  ASSERT(posix_setlocale_with_env(LC_ALL, "", "unknown_loc",
+                                  mock_setlocale_cb) == NULL);
+  ASSERT(posix_setlocale_with_env(LC_ALL, "", "", mock_setlocale_cb) == NULL);
+  ASSERT(posix_setlocale_with_env(LC_ALL, "", NULL, mock_setlocale_cb) == NULL);
+  ASSERT_STR_EQ(
+      "English_United States.utf8",
+      posix_setlocale_with_env(LC_ALL, "en_US.UTF-8", NULL, mock_setlocale_cb));
+  ASSERT(posix_setlocale_with_env(LC_ALL, "unknown_loc", NULL,
+                                  mock_setlocale_cb) == NULL);
+
+  g_mock_setloc_mode = 1;
+  ASSERT_STR_EQ("C", posix_setlocale_with_env(LC_ALL, "", "en_US.UTF-8",
+                                              mock_setlocale_cb));
+  ASSERT_STR_EQ("C", posix_setlocale_with_env(LC_ALL, "en_US.UTF-8", NULL,
+                                              mock_setlocale_cb));
+
+  g_mock_setloc_mode = 2;
+  ASSERT_STR_EQ(
+      "en_US.UTF-8",
+      posix_setlocale_with_env(LC_ALL, "", "en_US.UTF-8", mock_setlocale_cb));
+
+  ASSERT(posix_setlocale(LC_CTYPE, NULL) != NULL);
+  ASSERT(posix_setlocale(LC_CTYPE, "C") != NULL);
+  ASSERT(posix_setlocale(LC_CTYPE, "POSIX") != NULL);
+  {
+#if defined(_MSC_VER)
+    _putenv_s("LC_ALL", "C");
+    ASSERT(posix_setlocale(LC_CTYPE, "") != NULL);
+    _putenv_s("LC_ALL", "");
+    _putenv_s("LANG", "C");
+    ASSERT(posix_setlocale(LC_CTYPE, "") != NULL);
+    _putenv_s("LANG", "");
+    ASSERT(posix_setlocale(LC_CTYPE, "") != NULL);
+#else
+    char saved_lc_all[128];
+    char saved_lang[128];
+    int had_lc_all = 0;
+    int had_lang = 0;
+    const char *orig_lc = getenv("LC_ALL");
+    const char *orig_lg = getenv("LANG");
+    if (orig_lc != NULL) {
+      had_lc_all = 1;
+      strncpy(saved_lc_all, orig_lc, sizeof(saved_lc_all) - 1U);
+      saved_lc_all[sizeof(saved_lc_all) - 1U] = '\0';
+    }
+    if (orig_lg != NULL) {
+      had_lang = 1;
+      strncpy(saved_lang, orig_lg, sizeof(saved_lang) - 1U);
+      saved_lang[sizeof(saved_lang) - 1U] = '\0';
+    }
+    setenv("LC_ALL", "C", 1);
+    ASSERT(posix_setlocale(LC_CTYPE, "") != NULL);
+    setenv("LC_ALL", "", 1);
+    setenv("LANG", "C", 1);
+    ASSERT(posix_setlocale(LC_CTYPE, "") != NULL);
+    setenv("LANG", "", 1);
+    ASSERT(posix_setlocale(LC_CTYPE, "") != NULL);
+    unsetenv("LC_ALL");
+    unsetenv("LANG");
+    ASSERT(posix_setlocale(LC_CTYPE, "") != NULL);
+    if (had_lc_all) {
+      setenv("LC_ALL", saved_lc_all, 1);
+    }
+    if (had_lang) {
+      setenv("LANG", saved_lang, 1);
+    }
+#endif
+  }
+
+  /* 3. Zero-size-safe Watcom allocation wrappers */
+  p = posix_watcom_malloc(0U);
+  ASSERT(p != NULL);
+  free(p);
+  p = posix_watcom_malloc(16U);
+  ASSERT(p != NULL);
+  p2 = posix_watcom_realloc(p, 0U);
+  ASSERT(p2 != NULL);
+  p2 = posix_watcom_realloc(p2, 32U);
+  ASSERT(p2 != NULL);
+  free(p2);
+  p = posix_watcom_realloc(NULL, 0U);
+  ASSERT(p != NULL);
+  free(p);
+
+  p = posix_watcom_calloc(0U, 8U);
+  ASSERT(p != NULL);
+  free(p);
+  p = posix_watcom_calloc(8U, 0U);
+  ASSERT(p != NULL);
+  free(p);
+  p = posix_watcom_calloc(4U, 4U);
+  ASSERT(p != NULL);
+  ASSERT_EQ(0, ((unsigned char *)p)[0]);
+  free(p);
+
+  posix_core_set_common_hooks(&h);
+  g_cmn_malloc_calls = 0;
+  g_cmn_malloc_fail_at = 0;
+  ASSERT(posix_watcom_calloc(2U, 2U) == NULL);
+  reset_common_mocks();
+
+  /* 4. posix_setmode and DOS 1.25 FCB mkostemp stream cache/claim */
+  ASSERT_EQ(-1, posix_setmode(-1, 0));
+  ASSERT(posix_claim_dos125_mkstemp_fp(-1, "wb") == NULL);
+  ASSERT(posix_claim_dos125_mkstemp_fp(5, "wb") == NULL);
+  ASSERT_EQ(-1, posix_cache_dos125_mkstemp_fp(NULL, -1));
+
+#if defined(_MSC_VER)
+  fp1 = NULL;
+  ASSERT_EQ(0, tmpfile_s(&fp1));
+  fp2 = NULL;
+  ASSERT_EQ(0, tmpfile_s(&fp2));
+#else
+  fp1 = tmpfile();
+  fp2 = tmpfile();
+#endif
+  ASSERT(fp1 != NULL && fp2 != NULL);
+#if defined(_MSC_VER)
+  ASSERT(posix_setmode(_fileno(fp1), _O_BINARY) >= 0);
+  ASSERT(posix_setmode(_fileno(fp1), 0) >= 0);
+#else
+  ASSERT(posix_setmode(fileno(fp1), 0) >= 0);
+#endif
+  ASSERT_EQ(77, posix_cache_dos125_mkstemp_fp(fp1, 77));
+  /* Caching same fp again does not close it; caching fp2 closes fp1 */
+  ASSERT_EQ(77, posix_cache_dos125_mkstemp_fp(fp1, 77));
+  ASSERT_EQ(88, posix_cache_dos125_mkstemp_fp(fp2, 88));
+  ASSERT(posix_claim_dos125_mkstemp_fp(77, "wb") == NULL);
+  ASSERT(posix_claim_dos125_mkstemp_fp(88, "w") == fp2);
+  ASSERT(posix_claim_dos125_mkstemp_fp(88, "wb") == NULL);
+  ASSERT_EQ(-1, posix_cache_dos125_mkstemp_fp(fp2, -1));
+  fclose(fp2);
+  PASS();
+}
+
 SUITE(suite_posix_core_coverage) {
   RUN_TEST(test_core_common_hooks_and_scratch);
   RUN_TEST(test_core_realpath_and_pathconf);
+  RUN_TEST(test_core_ctype_polyfills);
+  RUN_TEST(test_vfork_snapshots_and_pe_discovery);
+  RUN_TEST(test_echo_popen_setlocale_watcom_and_dos125);
 #if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
     !defined(__WATCOMC__)
   RUN_TEST(test_core_posix_branches);

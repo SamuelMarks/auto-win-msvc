@@ -15,10 +15,13 @@ extern "C" {
 #endif
 
 #ifndef _PATH_FILEMON
+/** @brief Macro _PATH_FILEMON. */
 #define _PATH_FILEMON "/dev/filemon"
 #endif
 
+/** @brief Macro FILEMON_SET_FD. */
 #define FILEMON_SET_FD _IOWR('S', 1, int)
+/** @brief Macro FILEMON_SET_PID. */
 #define FILEMON_SET_PID _IOWR('S', 2, pid_t)
 
 #ifdef __cplusplus

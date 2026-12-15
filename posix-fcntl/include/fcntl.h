@@ -1,3 +1,7 @@
+/**
+ * @file fcntl.h
+ * @brief Portability declarations for fcntl.h (posix-fcntl).
+ */
 #ifndef FCNTL_H
 #define FCNTL_H
 
@@ -32,6 +36,7 @@ extern "C" {
 #endif
 
 #ifndef _OFF_T_POSIX_DEFINED
+/** @brief Macro _OFF_T_POSIX_DEFINED. */
 #define _OFF_T_POSIX_DEFINED
 #if defined(_MSC_VER) && !defined(off_t)
 typedef long off_t;
@@ -144,32 +149,42 @@ int posix_posix_fallocate(intptr_t fd, off_t offset, off_t len);
 #endif
 
 #ifndef O_PATH
+/** @brief Macro O_PATH. */
 #define O_PATH 0
 #endif
 #ifndef O_EXEC
+/** @brief Macro O_EXEC. */
 #define O_EXEC 0
 #endif
 #ifndef O_SEARCH
+/** @brief Macro O_SEARCH. */
 #define O_SEARCH 0
 #endif
 #ifndef O_VERIFY
+/** @brief Macro O_VERIFY. */
 #define O_VERIFY 0
 #endif
 #ifndef O_RESOLVE_BENEATH
+/** @brief Macro O_RESOLVE_BENEATH. */
 #define O_RESOLVE_BENEATH 0
 #endif
 #ifndef O_EXLOCK
+/** @brief Macro O_EXLOCK. */
 #define O_EXLOCK 0
 #endif
 #ifndef O_SHLOCK
+/** @brief Macro O_SHLOCK. */
 #define O_SHLOCK 0
 #endif
 #ifndef O_DIRECT
+/** @brief Macro O_DIRECT. */
 #define O_DIRECT 0
 #endif
 
+/** @brief Macro __dependencies__. */
 #define __dependencies__ posix - core
 
+/** @brief Macro __include_next__. */
 #define __include_next__
 
 #ifdef __cplusplus

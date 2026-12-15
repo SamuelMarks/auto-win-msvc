@@ -1,3 +1,7 @@
+/**
+ * @file termios.h
+ * @brief Portability declarations for termios.h (posix-termios).
+ */
 #if defined(__GNUC__)
 #endif
 #if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \

@@ -1,3 +1,7 @@
+/**
+ * @file bsd-sys-file.c
+ * @brief Portability implementation for bsd-sys-file.c (bsd-sys-file).
+ */
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
 /* clang-format off */
 #include "bsd-sys-file.h"
@@ -26,6 +30,12 @@
 #define _BSD_SOURCE
 #endif
 #include <sys/file.h>
+/**
+ * @brief Function flock.
+ * @param fd Parameter fd.
+ * @param operation Parameter operation.
+ * @return Resulting status or value.
+ */
 extern int flock(int fd, int operation);
 #endif
 /* clang-format on */
@@ -58,7 +68,9 @@ auto_win_msvc_error_t bsd_sys_file_init(int *out_status) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Typedef make_iso_compilers_happy_tu_bsd_sys_file. */
 typedef int make_iso_compilers_happy_tu_bsd_sys_file;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch2_8. */
 typedef int make_iso_compilers_happy_mega_batch2_8;

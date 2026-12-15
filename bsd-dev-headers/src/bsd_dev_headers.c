@@ -38,10 +38,21 @@
 #include <string.h>
 /* clang-format on */
 
+/**
+ * @brief Function default_bsd_dev_calloc.
+ * @param nmemb Parameter nmemb.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_bsd_dev_calloc(size_t nmemb, size_t size) {
   return calloc(nmemb, size);
 }
 
+/**
+ * @brief Function default_bsd_dev_malloc.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *default_bsd_dev_malloc(size_t size) { return malloc(size); }
 
 /** @brief Overrideable calloc hook for OOM testing in bsd-dev-headers. */
@@ -70,11 +81,20 @@ struct hid_data {
   unsigned int offset; /**< Current byte offset in descriptor. */
 };
 
-/** @brief Coverage probe helper returning 0. */
+/**
+ * @brief Coverage probe helper returning 0.
+ * @return Resulting status or value.
+ */
 int bsd_dev_headers_dummy_for_coverage(void);
 int bsd_dev_headers_dummy_for_coverage(void) { return 0; }
 
-/** @brief Open a CAM SCSI pass-through device by path. */
+/* @brief Open a CAM SCSI pass-through device by path. */
+/**
+ * @brief Function cam_open_device.
+ * @param path Parameter path.
+ * @param flags Parameter flags.
+ * @return Resulting status or value.
+ */
 struct cam_device *cam_open_device(const char *path, int flags) {
   (void)path;
   (void)flags;
@@ -82,7 +102,15 @@ struct cam_device *cam_open_device(const char *path, int flags) {
   return NULL;
 }
 
-/** @brief Open a CAM SCSI device by driver name and unit number. */
+/* @brief Open a CAM SCSI device by driver name and unit number. */
+/**
+ * @brief Function cam_open_spec_device.
+ * @param dev_name Parameter dev_name.
+ * @param unit Parameter unit.
+ * @param flags Parameter flags.
+ * @param device Parameter device.
+ * @return Resulting status or value.
+ */
 struct cam_device *cam_open_spec_device(const char *dev_name, int unit,
                                         int flags, struct cam_device *device) {
   (void)dev_name;
@@ -93,7 +121,11 @@ struct cam_device *cam_open_spec_device(const char *dev_name, int unit,
   return NULL;
 }
 
-/** @brief Close and release a CAM device handle. */
+/* @brief Close and release a CAM device handle. */
+/**
+ * @brief Function cam_close_device.
+ * @param dev Parameter dev.
+ */
 void cam_close_device(struct cam_device *dev) {
   if (dev != NULL) {
     free(dev);
@@ -342,25 +374,47 @@ int sysdecode_mmap_flags(FILE *fp, int flags, int *rem) {
   return sysdecode_open_flags(fp, flags, rem);
 }
 
-/** @brief Prepare Mandatory Access Control process label storage. */
+/* @brief Prepare Mandatory Access Control process label storage. */
+/**
+ * @brief Function mac_prepare_process_label.
+ * @param label Parameter label.
+ * @return Resulting status or value.
+ */
 int mac_prepare_process_label(mac_t *label) {
   if (label) {
     *label = NULL;
   }
   return -1;
 }
-/** @brief Retrieve MAC label of current process. */
+/* @brief Retrieve MAC label of current process. */
+/**
+ * @brief Function mac_get_proc.
+ * @param label Parameter label.
+ * @return Resulting status or value.
+ */
 int mac_get_proc(mac_t label) {
   (void)label;
   return -1;
 }
-/** @brief Retrieve MAC label of target process by PID. */
+/* @brief Retrieve MAC label of target process by PID. */
+/**
+ * @brief Function mac_get_pid.
+ * @param pid Parameter pid.
+ * @param label Parameter label.
+ * @return Resulting status or value.
+ */
 int mac_get_pid(pid_t pid, mac_t label) {
   (void)pid;
   (void)label;
   return -1;
 }
-/** @brief Convert MAC label to NUL-terminated text string. */
+/* @brief Convert MAC label to NUL-terminated text string. */
+/**
+ * @brief Function mac_to_text.
+ * @param label Parameter label.
+ * @param text Parameter text.
+ * @return Resulting status or value.
+ */
 int mac_to_text(mac_t label, char **text) {
   (void)label;
   if (text) {
@@ -368,7 +422,12 @@ int mac_to_text(mac_t label, char **text) {
   }
   return -1;
 }
-/** @brief Free MAC label handle. */
+/* @brief Free MAC label handle. */
+/**
+ * @brief Function mac_free.
+ * @param label Parameter label.
+ * @return Resulting status or value.
+ */
 int mac_free(mac_t label) {
   (void)label;
   return 0;
@@ -406,7 +465,7 @@ int hesiod_init(void **context) {
 }
 /** @brief Destroy Hesiod naming service context. */
 void hesiod_end(void *context) { (void)context; }
-/** @brief Format Hesiod name and type into DNS query domain string. */
+/* @brief Format Hesiod name and type into DNS query domain string. */
 char *hesiod_to_bind(void *context, const char *name, const char *type) {
   char *buf;
   size_t len;
@@ -425,7 +484,7 @@ char *hesiod_to_bind(void *context, const char *name, const char *type) {
   }
   return buf;
 }
-/** @brief Resolve Hesiod record into NULL-terminated string vector. */
+/* @brief Resolve Hesiod record into NULL-terminated string vector. */
 char **hesiod_resolve(void *context, const char *name, const char *type) {
   (void)context;
   (void)name;
@@ -440,11 +499,11 @@ void hesiod_free_list(void *context, char **list) {
 }
 /** @brief Initialize legacy Hesiod global state. */
 int hes_init(void) { return 0; }
-/** @brief Format legacy Hesiod DNS query domain string. */
+/* @brief Format legacy Hesiod DNS query domain string. */
 char *hes_to_bind(const char *name, const char *type) {
   return hesiod_to_bind(NULL, name, type);
 }
-/** @brief Resolve legacy Hesiod record. */
+/* @brief Resolve legacy Hesiod record. */
 char **hes_resolve(const char *name, const char *type) {
   return hesiod_resolve(NULL, name, type);
 }
@@ -540,7 +599,7 @@ static struct {
   char msg[256];       /**< Single buffered message payload. */
   size_t msg_len;      /**< Byte length of buffered message. */
   unsigned int prio;   /**< Priority of buffered message. */
-} s_awm_mq_slots[16];
+} s_awm_mq_slots[16];  /**< Variable s_awm_mq_slots. */
 
 /** @brief Open or create an in-memory POSIX message queue. */
 mqd_t mq_open(const char *name, int oflag, ...) {
@@ -745,8 +804,11 @@ struct hostent *bt_gethostbyaddr(const char *addr, int len, int type) {
   return NULL;
 }
 
+/** @brief Variable s_bt_proto. */
 static struct protoent s_bt_proto;
+/** @brief Variable s_bt_proto_name. */
 static char s_bt_proto_name[16];
+/** @brief Variable s_bt_proto_aliases. */
 static char *s_bt_proto_aliases[1] = {NULL};
 
 /** @brief Static lookup table mapping Bluetooth PSM names to protocol numbers.
@@ -754,9 +816,10 @@ static char *s_bt_proto_aliases[1] = {NULL};
 static const struct {
   const char *name; /**< Canonical Bluetooth protocol name. */
   int num;          /**< Assigned Bluetooth PSM number. */
-} s_bt_psm_table[] = {{"sdp", 1},    {"rfcomm", 3},       {"tcs", 5},
-                      {"bnep", 15},  {"hid-control", 17}, {"hid-interrupt", 19},
-                      {"avctp", 23}, {"avdtp", 25},       {"att", 31}};
+} s_bt_psm_table[] = {
+    {"sdp", 1},          {"rfcomm", 3},         {"tcs", 5},    {"bnep", 15},
+    {"hid-control", 17}, {"hid-interrupt", 19}, {"avctp", 23}, {"avdtp", 25},
+    {"att", 31}}; /**< Variable s_bt_psm_table. */
 
 /** @brief Look up Bluetooth PSM protocol entry by name. */
 struct protoent *bt_getprotobyname(const char *name) {
@@ -891,7 +954,7 @@ int kldnext(int fileid) {
   (void)fileid;
   return 0;
 }
-/** @brief Query status metadata of loaded FreeBSD kernel linker module. */
+/* @brief Query status metadata of loaded FreeBSD kernel linker module. */
 int kldstat(int fileid, struct kld_file_stat *st) {
   (void)fileid;
   (void)st;

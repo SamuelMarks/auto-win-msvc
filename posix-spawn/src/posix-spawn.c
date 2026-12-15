@@ -32,6 +32,11 @@ __declspec(dllexport)
 #endif
 void *(*posix_spawn_mock_malloc_ptr)(size_t) = NULL;
 
+/**
+ * @brief Function spawn_malloc.
+ * @param size Parameter size.
+ * @return Resulting status or value.
+ */
 static void *spawn_malloc(size_t size) {
   return posix_spawn_mock_malloc_ptr ? posix_spawn_mock_malloc_ptr(size)
                                      : malloc(size);
@@ -230,19 +235,28 @@ int posix_spawn_set_child_count(int new_count) {
 #endif
 
 /* File Action Types */
+/** @brief Enumeration posix_spawn_action_type_t. */
 typedef enum {
-  POSIX_SPAWN_ACTION_CLOSE,
-  POSIX_SPAWN_ACTION_DUP2,
-  POSIX_SPAWN_ACTION_OPEN
+  /** @brief Enumerator POSIX_SPAWN_ACTION_CLOSE. */ POSIX_SPAWN_ACTION_CLOSE,
+  /** @brief Enumerator POSIX_SPAWN_ACTION_DUP2. */ POSIX_SPAWN_ACTION_DUP2,
+  /** @brief Enumerator POSIX_SPAWN_ACTION_OPEN. */ POSIX_SPAWN_ACTION_OPEN
 } posix_spawn_action_type_t;
 
+/** @brief Type posix_spawn_action. */
 typedef struct posix_spawn_action {
+  /** @brief Field type. */
   posix_spawn_action_type_t type;
+  /** @brief Field fd. */
   int fd;
+  /** @brief Field new_fd. */
   int new_fd;
+  /** @brief Field path. */
   char *path;
+  /** @brief Field oflag. */
   int oflag;
+  /** @brief Field mode. */
   mode_t mode;
+  /** @brief Field next. */
   struct posix_spawn_action *next;
 } posix_spawn_action_t;
 
@@ -280,6 +294,12 @@ int posix_spawn_file_actions_destroy(posix_spawn_file_actions_t *file_actions) {
   return 0;
 }
 
+/**
+ * @brief Function add_action.
+ * @param file_actions Parameter file_actions.
+ * @param out_action Parameter out_action.
+ * @return Resulting status or value.
+ */
 static auto_win_msvc_error_t
 add_action(posix_spawn_file_actions_t *file_actions,
            posix_spawn_action_t **out_action) {
@@ -997,7 +1017,9 @@ int posix_spawnp(pid_t *pid, const char *file,
 /* Prevent empty translation unit */
 typedef int make_iso_compilers_happy_tu;
 
+/** @brief Typedef make_iso_compilers_happy_tu_posix_spawn. */
 typedef int make_iso_compilers_happy_tu_posix_spawn;
 
 #endif
+/** @brief Typedef make_iso_compilers_happy_mega_batch3_16. */
 typedef int make_iso_compilers_happy_mega_batch3_16;

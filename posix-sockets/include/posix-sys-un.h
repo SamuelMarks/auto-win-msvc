@@ -1,3 +1,7 @@
+/**
+ * @file posix-sys-un.h
+ * @brief Portability declarations for posix-sys-un.h (posix-sockets).
+ */
 #if defined(__GNUC__)
 #endif
 /* posix-sys-un.h - Strict C89 Header */

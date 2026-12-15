@@ -12,6 +12,7 @@
 #include "greatest.h"
 #include "posix-sockets.h"
 #include "ifaddrs.h"
+#include <errno.h>
 
 #ifndef _WIN32
 #if !defined(_MSC_VER)
@@ -51,7 +52,12 @@ TEST test_posix_sockets_get_info(void) {
 }
 
 TEST test_sockets(void) {
-  int s = posix_socket(AF_INET, SOCK_STREAM, 0);
+  int s;
+  ASSERT(ESOCKTNOSUPPORT > 0);
+  ASSERT(EPFNOSUPPORT > 0);
+  ASSERT(AF_LOCAL > 0);
+  ASSERT_EQ(AF_LOCAL, PF_LOCAL);
+  s = posix_socket(AF_INET, SOCK_STREAM, 0);
   if (s == -1) {
     PASS();
   }

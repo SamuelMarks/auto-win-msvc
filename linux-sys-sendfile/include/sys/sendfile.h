@@ -1,3 +1,7 @@
+/**
+ * @file sendfile.h
+ * @brief Portability declarations for sendfile.h (linux-sys-sendfile).
+ */
 /* clang-format off */
 #ifndef SYS_SENDFILE_H_
 #define SYS_SENDFILE_H_
@@ -33,6 +37,11 @@ extern "C" {
 
 /**
  * @brief sendfile() copies data between one file descriptor and another.  Because this copying is done within the kernel, sendfile() is more  efficient than the combination of read(2) and write(2), which  would require transferring data to and from user space.
+ * @param out_fd Parameter out_fd.
+ * @param in_fd Parameter in_fd.
+ * @param offset Parameter offset.
+ * @param count Parameter count.
+ * @return Resulting status or value.
  */
 ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count);
 

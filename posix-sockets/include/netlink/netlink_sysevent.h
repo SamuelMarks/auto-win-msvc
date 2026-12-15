@@ -15,11 +15,11 @@ extern "C" {
 #endif
 
 enum {
-  NLSE_ATTR_UNSPEC,
-  NLSE_ATTR_SYSTEM,
-  NLSE_ATTR_SUBSYSTEM,
-  NLSE_ATTR_TYPE,
-  NLSE_ATTR_DATA
+  /** @brief Enumerator NLSE_ATTR_UNSPEC. */ NLSE_ATTR_UNSPEC,
+  /** @brief Enumerator NLSE_ATTR_SYSTEM. */ NLSE_ATTR_SYSTEM,
+  /** @brief Enumerator NLSE_ATTR_SUBSYSTEM. */ NLSE_ATTR_SUBSYSTEM,
+  /** @brief Enumerator NLSE_ATTR_TYPE. */ NLSE_ATTR_TYPE,
+  /** @brief Enumerator NLSE_ATTR_DATA. */ NLSE_ATTR_DATA
 };
 
 #ifdef __cplusplus

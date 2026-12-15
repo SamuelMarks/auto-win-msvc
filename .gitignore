@@ -142,6 +142,7 @@ restore*
 add*
 diff*
 rewrite*
+rewrit*
 scaffold*
 analyze*
 refactor*
@@ -182,6 +183,7 @@ results_*
 
 # External/Generated
 valkey_src/
+rewritten_src/
 docs/
 html/
 latex/

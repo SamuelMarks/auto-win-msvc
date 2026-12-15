@@ -8,8 +8,10 @@
  */
 
 #ifndef _ERROR_TYPE_T_DEFINED
+/** @brief Macro _ERROR_TYPE_T_DEFINED. */
 #define _ERROR_TYPE_T_DEFINED
 typedef int error_type_t;
+/** @brief Macro ERR_NONE. */
 #define ERR_NONE 0
 #endif
 
@@ -25,12 +27,15 @@ typedef int error_type_t;
 
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
 #ifndef _POSIX_C_SOURCE
+/** @brief Macro _POSIX_C_SOURCE. */
 #define _POSIX_C_SOURCE 200809L
 #endif
 #ifndef _XOPEN_SOURCE
+/** @brief Macro _XOPEN_SOURCE. */
 #define _XOPEN_SOURCE 700
 #endif
 #ifndef _DEFAULT_SOURCE
+/** @brief Macro _DEFAULT_SOURCE. */
 #define _DEFAULT_SOURCE 1
 #endif
 #endif
@@ -41,23 +46,30 @@ typedef int error_type_t;
 #include <stdlib.h>
 #include <errno.h>
 #ifndef EOPNOTSUPP
+/** @brief Macro EOPNOTSUPP. */
 #define EOPNOTSUPP 95
 #endif
 #ifndef ENOTSUP
+/** @brief Macro ENOTSUP. */
 #define ENOTSUP EOPNOTSUPP
 #endif
 #ifndef ELOOP
+/** @brief Macro ELOOP. */
 #define ELOOP 40
 #endif
 #ifndef EOVERFLOW
+/** @brief Macro EOVERFLOW. */
 #define EOVERFLOW 75
 #endif
 #ifndef ETXTBSY
+/** @brief Macro ETXTBSY. */
 #define ETXTBSY 26
 #endif
 #include <stdio.h>
 #include <string.h>
 #include <wchar.h>
+#include <locale.h>
+#include <setjmp.h>
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #if defined(_MSC_VER) && _MSC_VER >= 1900
@@ -122,6 +134,7 @@ auto_win_msvc_error_t posix_core_init(int *out_status);
 #if defined(_MSC_VER)
 #define NUM_FORMAT_CAST __int64
 #else
+/** @brief Macro NUM_FORMAT_CAST. */
 #define NUM_FORMAT_CAST long
 #endif
 #endif
@@ -130,6 +143,7 @@ auto_win_msvc_error_t posix_core_init(int *out_status);
 #if defined(_MSC_VER)
 #define NUM_FORMAT "%I64d"
 #else
+/** @brief Macro NUM_FORMAT. */
 #define NUM_FORMAT "%ld"
 #endif
 #endif
@@ -237,6 +251,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef STDIN_FILENO
+/** @brief Macro STDIN_FILENO. */
 #define STDIN_FILENO STDIN_FILENO
 #endif
 #endif
@@ -247,6 +262,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef STDOUT_FILENO
+/** @brief Macro STDOUT_FILENO. */
 #define STDOUT_FILENO STDOUT_FILENO
 #endif
 #endif
@@ -257,6 +273,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef STDERR_FILENO
+/** @brief Macro STDERR_FILENO. */
 #define STDERR_FILENO STDERR_FILENO
 #endif
 #endif
@@ -266,6 +283,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef O_RDONLY
+/** @brief Macro O_RDONLY. */
 #define O_RDONLY O_RDONLY
 #endif
 #endif
@@ -275,6 +293,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef O_WRONLY
+/** @brief Macro O_WRONLY. */
 #define O_WRONLY O_WRONLY
 #endif
 #endif
@@ -284,6 +303,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef O_RDWR
+/** @brief Macro O_RDWR. */
 #define O_RDWR O_RDWR
 #endif
 #endif
@@ -293,6 +313,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef O_APPEND
+/** @brief Macro O_APPEND. */
 #define O_APPEND O_APPEND
 #endif
 #endif
@@ -302,6 +323,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef O_CREAT
+/** @brief Macro O_CREAT. */
 #define O_CREAT O_CREAT
 #endif
 #endif
@@ -311,6 +333,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef O_TRUNC
+/** @brief Macro O_TRUNC. */
 #define O_TRUNC O_TRUNC
 #endif
 #endif
@@ -320,6 +343,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef O_EXCL
+/** @brief Macro O_EXCL. */
 #define O_EXCL O_EXCL
 #endif
 #endif
@@ -329,6 +353,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef O_TEXT
+/** @brief Macro O_TEXT. */
 #define O_TEXT 0
 #endif
 #endif
@@ -338,6 +363,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef O_BINARY
+/** @brief Macro O_BINARY. */
 #define O_BINARY 0
 #endif
 #endif
@@ -351,6 +377,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #endif
 #else
 #ifndef O_CLOEXEC
+/** @brief Macro O_CLOEXEC. */
 #define O_CLOEXEC O_CLOEXEC
 #endif
 #endif
@@ -437,15 +464,19 @@ struct flock {
 #endif
 #else
 #ifndef F_OK
+/** @brief Macro F_OK. */
 #define F_OK 0
 #endif
 #ifndef X_OK
+/** @brief Macro X_OK. */
 #define X_OK 1
 #endif
 #ifndef W_OK
+/** @brief Macro W_OK. */
 #define W_OK 2
 #endif
 #ifndef R_OK
+/** @brief Macro R_OK. */
 #define R_OK 4
 #endif
 #endif
@@ -505,6 +536,11 @@ static __inline int posix_core_open(const char *filename, int oflag, ...) {
 #undef posix_close
 #define posix_close awm_posix_close
 #endif
+/**
+ * @brief Function posix_close.
+ * @param fd Parameter fd.
+ * @return Resulting status or value.
+ */
 int posix_close(intptr_t fd);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
@@ -525,7 +561,13 @@ int posix_close(intptr_t fd);
 #endif
 #endif
 
-/** @brief read */
+/**
+ * @brief read
+ * @param fd Parameter fd.
+ * @param buf Parameter buf.
+ * @param count Parameter count.
+ * @return Resulting status or value.
+ */
 ssize_t posix_read(intptr_t fd, void *buf, size_t count);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
@@ -546,7 +588,13 @@ ssize_t posix_read(intptr_t fd, void *buf, size_t count);
 #endif
 #endif
 
-/** @brief write */
+/**
+ * @brief write
+ * @param fd Parameter fd.
+ * @param buf Parameter buf.
+ * @param count Parameter count.
+ * @return Resulting status or value.
+ */
 ssize_t posix_write(intptr_t fd, const void *buf, size_t count);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
@@ -587,7 +635,13 @@ int posix_creat(const char *pathname, mode_t mode);
 #endif
 #endif
 
-/** @brief lseek */
+/**
+ * @brief lseek
+ * @param fd Parameter fd.
+ * @param offset Parameter offset.
+ * @param whence Parameter whence.
+ * @return Resulting status or value.
+ */
 #if defined(_MSC_VER)
 __int64 posix_lseek(int fd, __int64 offset, int whence);
 #else
@@ -615,7 +669,11 @@ off_t posix_lseek(int fd, off_t offset, int whence);
 #else
 /* lseek */
 #endif
-/** @brief dup */
+/**
+ * @brief dup
+ * @param oldfd Parameter oldfd.
+ * @return Resulting status or value.
+ */
 int posix_dup(int oldfd);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
@@ -630,7 +688,12 @@ int posix_dup(int oldfd);
 #else
 /* dup */
 #endif
-/** @brief dup2 */
+/**
+ * @brief dup2
+ * @param oldfd Parameter oldfd.
+ * @param newfd Parameter newfd.
+ * @return Resulting status or value.
+ */
 int posix_dup2(int oldfd, int newfd);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
@@ -904,6 +967,11 @@ char *strndup(const char *s, size_t n);
 #define POSIX_CORE_PRINTF_FORMAT(fmt_idx, arg_idx)                             \
   __attribute__((format(printf, fmt_idx, arg_idx)))
 #else
+/**
+ * @brief Macro POSIX_CORE_PRINTF_FORMAT.
+ * @param fmt_idx Macro parameter fmt_idx.
+ * @param arg_idx Macro parameter arg_idx.
+ */
 #define POSIX_CORE_PRINTF_FORMAT(fmt_idx, arg_idx)
 #endif
 
@@ -980,6 +1048,14 @@ int renameat(int olddirfd, const char *oldpath, int newdirfd,
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief posix_fadvise */
 int posix_fadvise(intptr_t fd, off_t offset, off_t len, int advice);
+/**
+ * @brief Function posix_fadvise.
+ * @param fd Parameter fd.
+ * @param offset Parameter offset.
+ * @param len Parameter len.
+ * @param advice Parameter advice.
+ * @return Resulting status or value.
+ */
 #elif (defined(__APPLE__) || !defined(__linux__)) && !defined(__CYGWIN__) &&   \
     !defined(__EMSCRIPTEN__)
 int posix_fadvise(intptr_t fd, off_t offset, off_t len, int advice);
@@ -990,6 +1066,13 @@ int posix_fadvise(intptr_t fd, off_t offset, off_t len, int advice);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief posix_fallocate */
 int posix_fallocate(intptr_t fd, off_t offset, off_t len);
+/**
+ * @brief Function posix_fallocate.
+ * @param fd Parameter fd.
+ * @param offset Parameter offset.
+ * @param len Parameter len.
+ * @return Resulting status or value.
+ */
 #elif (defined(__APPLE__) || !defined(__linux__)) && !defined(__CYGWIN__) &&   \
     !defined(__EMSCRIPTEN__)
 int posix_fallocate(intptr_t fd, off_t offset, off_t len);
@@ -1001,9 +1084,11 @@ int posix_fallocate(intptr_t fd, off_t offset, off_t len);
 #define SYNC_FILE_RANGE_WAIT_BEFORE 1
 #endif
 #ifndef SYNC_FILE_RANGE_WRITE
+/** @brief Macro SYNC_FILE_RANGE_WRITE. */
 #define SYNC_FILE_RANGE_WRITE 2
 #endif
 #ifndef SYNC_FILE_RANGE_WAIT_AFTER
+/** @brief Macro SYNC_FILE_RANGE_WAIT_AFTER. */
 #define SYNC_FILE_RANGE_WAIT_AFTER 4
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -1039,6 +1124,7 @@ int chown(const char *pathname, uid_t owner, gid_t group);
 /* chown */
 #endif
 #ifndef _CS_PATH
+/** @brief Macro _CS_PATH. */
 #define _CS_PATH 1
 #endif
 
@@ -1091,6 +1177,13 @@ int fdatasync(int fd);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief fexecve */
 int fexecve(intptr_t fd, char *const argv[], char *const envp[]);
+/**
+ * @brief Function fexecve.
+ * @param fd Parameter fd.
+ * @param argv Parameter argv.
+ * @param envp Parameter envp.
+ * @return Resulting status or value.
+ */
 #elif (defined(__APPLE__) || !defined(__linux__)) && !defined(__CYGWIN__) &&   \
     !defined(__EMSCRIPTEN__)
 int fexecve(intptr_t fd, char *const argv[], char *const envp[]);
@@ -1104,14 +1197,23 @@ int fork(void);
 /* fork */
 #endif
 #ifndef _PC_LINK_MAX
+/** @brief Macro _PC_LINK_MAX. */
 #define _PC_LINK_MAX 1
+/** @brief Macro _PC_MAX_CANON. */
 #define _PC_MAX_CANON 2
+/** @brief Macro _PC_MAX_INPUT. */
 #define _PC_MAX_INPUT 3
+/** @brief Macro _PC_NAME_MAX. */
 #define _PC_NAME_MAX 4
+/** @brief Macro _PC_PATH_MAX. */
 #define _PC_PATH_MAX 5
+/** @brief Macro _PC_PIPE_BUF. */
 #define _PC_PIPE_BUF 6
+/** @brief Macro _PC_CHOWN_RESTRICTED. */
 #define _PC_CHOWN_RESTRICTED 7
+/** @brief Macro _PC_NO_TRUNC. */
 #define _PC_NO_TRUNC 8
+/** @brief Macro _PC_VDISABLE. */
 #define _PC_VDISABLE 9
 #endif
 
@@ -1157,7 +1259,10 @@ long gethostid(void);
 #else
 /* gethostid */
 #endif
-/** @brief gethostname */
+/**
+ * @brief gethostname
+ * @return Resulting status or value.
+ */
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /* int gethostname(char *name, int len); */
 #else
@@ -1286,7 +1391,11 @@ int pipe(int pipefd[2]);
 #else
 /* pipe */
 #endif
-/** @brief pipe2 */
+/**
+ * @brief pipe2
+ * @param pipefd Parameter pipefd.
+ * @param flags Parameter flags.
+ */
 int pipe2(int pipefd[2], int flags);
 /* pipe2 */
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -1395,30 +1504,39 @@ void sync(void);
 /* sync */
 #endif
 #ifndef _SC_PAGESIZE
+/** @brief Macro _SC_PAGESIZE. */
 #define _SC_PAGESIZE 1
 #endif
 #ifndef _SC_PAGE_SIZE
+/** @brief Macro _SC_PAGE_SIZE. */
 #define _SC_PAGE_SIZE _SC_PAGESIZE
 #endif
 #ifndef _SC_NPROCESSORS_ONLN
+/** @brief Macro _SC_NPROCESSORS_ONLN. */
 #define _SC_NPROCESSORS_ONLN 2
 #endif
 #ifndef _SC_NPROCESSORS_CONF
+/** @brief Macro _SC_NPROCESSORS_CONF. */
 #define _SC_NPROCESSORS_CONF 3
 #endif
 #ifndef _SC_CLK_TCK
+/** @brief Macro _SC_CLK_TCK. */
 #define _SC_CLK_TCK 4
 #endif
 #ifndef _SC_PHYS_PAGES
+/** @brief Macro _SC_PHYS_PAGES. */
 #define _SC_PHYS_PAGES 5
 #endif
 #ifndef _SC_AVPHYS_PAGES
+/** @brief Macro _SC_AVPHYS_PAGES. */
 #define _SC_AVPHYS_PAGES 6
 #endif
 #ifndef _SC_OPEN_MAX
+/** @brief Macro _SC_OPEN_MAX. */
 #define _SC_OPEN_MAX 7
 #endif
 #ifndef _SC_ARG_MAX
+/** @brief Macro _SC_ARG_MAX. */
 #define _SC_ARG_MAX 8
 #endif
 
@@ -1471,7 +1589,10 @@ pid_t vfork(void);
 /* vfork */
 #endif
 
-/** @brief fileno */
+/**
+ * @brief fileno
+ * @return Resulting status or value.
+ */
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef fileno
 #define fileno _fileno
@@ -1516,7 +1637,11 @@ pid_t vfork(void);
 /* strdup */
 #endif
 
-/** @brief rename (POSIX semantics) */
+/**
+ * @brief rename (POSIX semantics)
+ * @param oldpath Parameter oldpath.
+ * @param newpath Parameter newpath.
+ */
 int posix_rename(const char *oldpath, const char *newpath);
 #ifdef POSIX_CORE_HAS_RUNTIME
 #if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
@@ -1540,7 +1665,11 @@ int posix_rename(const char *oldpath, const char *newpath);
 int awm_dos_mkstemp_format_83(char *out_buf, size_t out_cap, const char *tmpl,
                               unsigned int attempt);
 
-/** @brief mkstemp (POSIX semantics with SHARE_DELETE) */
+/**
+ * @brief mkstemp (POSIX semantics with SHARE_DELETE)
+ * @param tmpl Parameter tmpl.
+ * @return Resulting status or value.
+ */
 int posix_mkstemp(char *tmpl);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef mkstemp
@@ -1626,7 +1755,12 @@ FILE *posix_fopen(const char *pathname, const char *mode);
 #endif
 #endif
 
-/** @brief Associate stream with file descriptor or socket. */
+/**
+ * @brief Associate stream with file descriptor or socket.
+ * @param fd Parameter fd.
+ * @param mode Parameter mode.
+ * @return Resulting status or value.
+ */
 FILE *posix_fdopen(intptr_t fd, const char *mode);
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
@@ -1637,9 +1771,20 @@ FILE *posix_fdopen(intptr_t fd, const char *mode);
 #define fdopen _fdopen
 #endif
 #endif
+#elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
+    defined(POSIX_CORE_HAS_RUNTIME) && !defined(POSIX_CORE_SRC_BUILD) &&       \
+    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS)
+#undef fdopen
+#define fdopen(fd, mode) posix_fdopen((intptr_t)(fd), (mode))
 #endif
 
-/** @brief Read a line from stream or socket-backed stream. */
+/**
+ * @brief Read a line from stream or socket-backed stream.
+ * @param s Parameter s.
+ * @param size Parameter size.
+ * @param stream Parameter stream.
+ * @return Resulting status or value.
+ */
 char *posix_fgets(char *s, int size, FILE *stream);
 #ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -1652,7 +1797,13 @@ char *posix_fgets(char *s, int size, FILE *stream);
 #endif
 #endif
 
-/** @brief Write formatted output to stream or socket-backed stream. */
+/**
+ * @brief Write formatted output to stream or socket-backed stream.
+ * @param stream Parameter stream.
+ * @param format Parameter format.
+ * @param ... Parameter ....
+ * @return Resulting status or value.
+ */
 int posix_fprintf(FILE *stream, const char *format, ...)
     POSIX_CORE_PRINTF_FORMAT(2, 3);
 #ifdef POSIX_CORE_HAS_RUNTIME
@@ -1664,7 +1815,14 @@ int posix_fprintf(FILE *stream, const char *format, ...)
 #endif
 #endif
 
-/** @brief Read binary data from stream or socket-backed stream. */
+/**
+ * @brief Read binary data from stream or socket-backed stream.
+ * @param ptr Parameter ptr.
+ * @param size Parameter size.
+ * @param nmemb Parameter nmemb.
+ * @param stream Parameter stream.
+ * @return Resulting status or value.
+ */
 size_t posix_fread(void *ptr, size_t size, size_t nmemb, FILE *stream);
 #ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -1675,7 +1833,14 @@ size_t posix_fread(void *ptr, size_t size, size_t nmemb, FILE *stream);
 #endif
 #endif
 
-/** @brief Write binary data to stream or socket-backed stream. */
+/**
+ * @brief Write binary data to stream or socket-backed stream.
+ * @param ptr Parameter ptr.
+ * @param size Parameter size.
+ * @param nmemb Parameter nmemb.
+ * @param stream Parameter stream.
+ * @return Resulting status or value.
+ */
 size_t posix_fwrite(const void *ptr, size_t size, size_t nmemb, FILE *stream);
 #ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -1686,7 +1851,11 @@ size_t posix_fwrite(const void *ptr, size_t size, size_t nmemb, FILE *stream);
 #endif
 #endif
 
-/** @brief Read a character from stream or socket-backed stream. */
+/**
+ * @brief Read a character from stream or socket-backed stream.
+ * @param stream Parameter stream.
+ * @return Resulting status or value.
+ */
 int posix_fgetc(FILE *stream);
 #ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -1701,7 +1870,11 @@ int posix_fgetc(FILE *stream);
 #endif
 #endif
 
-/** @brief Close stream or socket-backed stream. */
+/**
+ * @brief Close stream or socket-backed stream.
+ * @param stream Parameter stream.
+ * @return Resulting status or value.
+ */
 int posix_fclose(FILE *stream);
 #ifdef POSIX_CORE_HAS_RUNTIME
 #if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
@@ -1766,7 +1939,11 @@ void posix_rw_reset_memstreams(void);
 void posix_rw_reset_virtual_random_fds(void);
 #endif
 
-/** @brief Test end-of-file indicator on stream or socket-backed stream. */
+/**
+ * @brief Test end-of-file indicator on stream or socket-backed stream.
+ * @param stream Parameter stream.
+ * @return Resulting status or value.
+ */
 int posix_feof(FILE *stream);
 #ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -1779,7 +1956,11 @@ int posix_feof(FILE *stream);
 #endif
 #endif
 
-/** @brief Test error indicator on stream or socket-backed stream. */
+/**
+ * @brief Test error indicator on stream or socket-backed stream.
+ * @param stream Parameter stream.
+ * @return Resulting status or value.
+ */
 int posix_ferror(FILE *stream);
 #ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -1792,7 +1973,11 @@ int posix_ferror(FILE *stream);
 #endif
 #endif
 
-/** @brief Return integer file descriptor or socket for stream. */
+/**
+ * @brief Return integer file descriptor or socket for stream.
+ * @param stream Parameter stream.
+ * @return Resulting status or value.
+ */
 int posix_fileno(FILE *stream);
 #ifdef POSIX_CORE_HAS_RUNTIME
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -2145,9 +2330,15 @@ struct posix_rw_posix_hooks {
   FILE *(*tmpfile_fn)(void); /**< Temporary file stream creation callback. */
 };
 
-/** @brief Copies default POSIX hooks for posix_read_write into out_hooks. */
+/**
+ * @brief Copies default POSIX hooks for posix_read_write into out_hooks.
+ * @param out_hooks Parameter out_hooks.
+ */
 void posix_rw_get_default_posix_hooks(struct posix_rw_posix_hooks *out_hooks);
-/** @brief Installs custom POSIX hooks for posix_read_write (NULL resets). */
+/**
+ * @brief Installs custom POSIX hooks for posix_read_write (NULL resets).
+ * @param hooks Parameter hooks.
+ */
 void posix_rw_set_posix_hooks(const struct posix_rw_posix_hooks *hooks);
 #endif
 
@@ -2167,10 +2358,16 @@ struct posix_core_common_hooks {
 #endif
 };
 
-/** @brief Copies default cross-platform hooks for posix-core into out_hooks. */
+/**
+ * @brief Copies default cross-platform hooks for posix-core into out_hooks.
+ * @param out_hooks Parameter out_hooks.
+ */
 void posix_core_get_default_common_hooks(
     struct posix_core_common_hooks *out_hooks);
-/** @brief Installs custom cross-platform hooks for posix-core (NULL resets). */
+/**
+ * @brief Installs custom cross-platform hooks for posix-core (NULL resets).
+ * @param hooks Parameter hooks.
+ */
 void posix_core_set_common_hooks(const struct posix_core_common_hooks *hooks);
 
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
@@ -2181,9 +2378,17 @@ int posix_isatty(intptr_t fd);
 
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
     defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
-/** @brief Assigns a pointer value through a const-qualified pointer slot. */
+/**
+ * @brief Assigns a pointer value through a const-qualified pointer slot.
+ * @param pptr Parameter pptr.
+ * @param v Parameter v.
+ */
 void ASSIGN_CONST_PTR(const void *pptr, void *v);
-/** @brief Zero-allocates memory into a const-qualified pointer slot. */
+/**
+ * @brief Zero-allocates memory into a const-qualified pointer slot.
+ * @param pptr Parameter pptr.
+ * @param size Parameter size.
+ */
 void XZALLOC_CONST_PTR(const void *pptr, size_t size);
 /**
  * @brief Arms or disarms the caller-frame vfork bridge for the next fork()
@@ -2245,11 +2450,15 @@ int posix_nice(int inc);
 #if (defined(_WIN32) && !defined(__CYGWIN__)) ||                               \
     ((defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&       \
      !defined(_WIN32))
+#ifndef random
 /** @brief Generates a 31-bit non-negative pseudo-random integer in [0,
  * 0x7fffffff]. */
 long random(void);
+#endif
+#ifndef srandom
 /** @brief Seeds the 31-bit POSIX pseudo-random number generator. */
 void srandom(unsigned int seed);
+#endif
 /** @brief Determines the display column width of wide character wc. */
 int wcwidth(wchar_t wc);
 /** @brief Sets the host name of the current machine. */
@@ -2257,6 +2466,197 @@ int sethostname(const char *name, size_t len);
 /** @brief Increments the process scheduling nice value by inc. */
 int nice(int inc);
 #endif
+
+#if defined(_MSC_VER) && (defined(_M_X64) || defined(_M_AMD64)) &&             \
+    _MSC_VER >= 1900
+extern int __cdecl _guard_icall_checks_enforced(void);
+#endif
+
+/**
+ * @brief Clears the x64 MSVC jmp_buf unwind frame slot when Control Flow Guard
+ * is not enforced, enabling caller-frame vfork longjmp unwinds safely.
+ * @param[in,out] env Active jmp_buf storage.
+ * @param[in] rc Return value from _setjmp / setjmp.
+ * @return Unchanged rc value.
+ */
+static
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+    __inline
+#elif defined(__GNUC__) || defined(__clang__)
+    __inline__
+#endif
+    int _awm_win_clear_jmp_frame(jmp_buf env, int rc) {
+#if defined(_MSC_VER) && (defined(_M_X64) || defined(_M_AMD64))
+  if (rc == 0
+#if _MSC_VER >= 1900
+      && !_guard_icall_checks_enforced()
+#endif
+  ) {
+    ((unsigned __int64 *)(void *)env)[0] = 0;
+  }
+#else
+  (void)env;
+#endif
+  return rc;
+}
+
+/** @brief Arena save callback signature invoked during awm_vfork_push. */
+typedef int (*awm_vfork_arena_save_fn)(void **out_snapshot);
+
+/** @brief Arena restore/release callback invoked during awm_vfork_exit. */
+typedef void (*awm_vfork_arena_restore_fn)(void *snapshot, int do_restore);
+
+/**
+ * @brief Registers a mutable .data/.bss or custom memory region to snapshot and
+ * restore across in-process awm_vfork subshells.
+ * @param[in] addr Base address of mutable memory region.
+ * @param[in] size Size of region in bytes.
+ * @return 0 on success, or -1 if arguments are invalid or table is full.
+ */
+int awm_vfork_register_region(void *addr, size_t size);
+
+/**
+ * @brief Clears all registered awm_vfork memory snapshot regions.
+ */
+void awm_vfork_clear_regions(void);
+
+/**
+ * @brief Registers custom bump-arena save/restore callbacks for awm_vfork.
+ * @param[in] save_fn Callback capturing arena state on subshell entry.
+ * @param[in] restore_fn Callback restoring/freeing arena state on subshell
+ * exit.
+ * @return 0 on success, or -1 if arguments are invalid or table is full.
+ */
+int awm_vfork_register_arena(awm_vfork_arena_save_fn save_fn,
+                             awm_vfork_arena_restore_fn restore_fn);
+
+/**
+ * @brief Clears all registered awm_vfork custom arena callbacks.
+ */
+void awm_vfork_clear_arenas(void);
+
+/**
+ * @brief Discovers writable PE/COFF .data and .bss sections in module_base,
+ * strictly excluding .awm_rt and CRT metadata sections.
+ * @param[in] module_base Pointer to PE/COFF image base in memory.
+ * @param[out] out_addrs Array of up to 8 section virtual addresses.
+ * @param[out] out_sizes Array of up to 8 section byte sizes.
+ * @return Number of discovered sections (0..8), or -1 on invalid arguments.
+ */
+int awm_vfork_discover_pe_data_sections(const void *module_base,
+                                        void *out_addrs[8],
+                                        size_t out_sizes[8]);
+
+/**
+ * @brief Captures registered memory regions and custom arenas into vfork slot
+ * frame_idx.
+ * @param[in] frame_idx Active vfork frame slot index (0..15).
+ * @return 0 on success, or -1 on invalid index or snapshot failure.
+ */
+int awm_vfork_snapshot_push(int frame_idx);
+
+/**
+ * @brief Restores or discards captured memory regions and custom arenas for
+ * vfork slot frame_idx.
+ * @param[in] frame_idx Active vfork frame slot index (0..15).
+ * @param[in] do_restore Non-zero to restore memory contents, 0 to free only.
+ */
+void awm_vfork_snapshot_pop(int frame_idx, int do_restore);
+
+/**
+ * @brief Configures C locale with UCRT UTF-8 (*.UTF-8 -> .UTF-8) and POSIX -> C
+ * fallback resolution using explicit environment and callback parameters.
+ * @param[in] category Standard <locale.h> LC_* category constant.
+ * @param[in] locale Requested locale string, "" for environment, or NULL.
+ * @param[in] env_override Optional LC_ALL/LANG override string when locale=="".
+ * @param[in] setlocale_cb Underlying setlocale implementation (NULL uses CRT).
+ * @return Active locale name string, or NULL if unresolvable.
+ */
+char *posix_setlocale_with_env(int category, const char *locale,
+                               const char *env_override,
+                               char *(*setlocale_cb)(int, const char *));
+
+/**
+ * @brief Configures C locale with MSVC UCRT UTF-8 (*.UTF-8 -> .UTF-8) and
+ * POSIX -> C fallback resolution.
+ * @param[in] category Standard <locale.h> LC_* category constant.
+ * @param[in] locale Requested locale string, "" for environment, or NULL.
+ * @return Active locale name string, or NULL if unresolvable.
+ */
+char *posix_setlocale(int category, const char *locale);
+#if defined(_MSC_VER) && defined(POSIX_CORE_HAS_RUNTIME) &&                    \
+    !defined(POSIX_CORE_SRC_BUILD) &&                                          \
+    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS)
+#undef setlocale
+#define setlocale(cat, loc) posix_setlocale((cat), (loc))
+#endif
+
+/**
+ * @brief Zero-size-safe malloc wrapper clamping 0-byte requests to 1 byte.
+ * @param[in] size Requested byte count.
+ * @return Allocated memory block, or NULL on allocation failure.
+ */
+void *posix_watcom_malloc(size_t size);
+
+/**
+ * @brief Zero-size-safe calloc wrapper clamping 0-element/size requests to 1.
+ * @param[in] nmemb Requested element count.
+ * @param[in] size Requested element byte size.
+ * @return Zero-initialized memory block, or NULL on allocation failure.
+ */
+void *posix_watcom_calloc(size_t nmemb, size_t size);
+
+/**
+ * @brief Zero-size-safe realloc wrapper clamping 0-byte requests to 1 byte.
+ * @param[in] ptr Existing allocation pointer, or NULL.
+ * @param[in] size Requested new byte count.
+ * @return Reallocated memory block, or NULL on allocation failure.
+ */
+void *posix_watcom_realloc(void *ptr, size_t size);
+#if defined(__WATCOMC__) && defined(POSIX_CORE_HAS_RUNTIME) &&                 \
+    !defined(POSIX_CORE_SRC_BUILD) &&                                          \
+    !defined(AUTO_WIN_MSVC_NO_WATCOM_ALLOC_SHIMS) &&                           \
+    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS)
+#undef malloc
+#define malloc(n) posix_watcom_malloc((n))
+#undef calloc
+#define calloc(n, s) posix_watcom_calloc((n), (s))
+#undef realloc
+#define realloc(p, n) posix_watcom_realloc((p), (n))
+#endif
+
+/**
+ * @brief Sets binary/text translation mode on fd, safely handling MS-DOS < 2.0
+ * standard FCB streams without unsupported DOS 2+ handle syscalls.
+ * @param[in] fd File descriptor.
+ * @param[in] mode Translation mode (e.g. O_BINARY or O_TEXT).
+ * @return Previous translation mode or 0 on success, -1 on invalid fd.
+ */
+int posix_setmode(int fd, int mode);
+#if defined(__WATCOMC__) && defined(POSIX_CORE_HAS_RUNTIME) &&                 \
+    !defined(POSIX_CORE_SRC_BUILD) &&                                          \
+    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS)
+#undef _setmode
+#define _setmode(fd, mode) posix_setmode((fd), (mode))
+#endif
+
+/**
+ * @brief Caches an MS-DOS 1.25 FCB FILE stream and descriptor so a subsequent
+ * fdopen / posix_claim_dos125_mkstemp_fp call can adopt it.
+ * @param[in] fp Open stdio stream pointer (or NULL to clear any cached stream).
+ * @param[in] fd File descriptor associated with fp.
+ * @return Cached descriptor fd on success, or -1 if fp is NULL or fd < 0.
+ */
+int posix_cache_dos125_mkstemp_fp(FILE *fp, int fd);
+
+/**
+ * @brief Claims a pending MS-DOS 1.25 FCB FILE stream opened by posix_mkostemp
+ * when fdopen is subsequently invoked on its descriptor.
+ * @param[in] fd File descriptor returned by posix_mkostemp.
+ * @param[in] mode Requested stdio mode string ("w", "wb", etc.).
+ * @return Claimed FILE stream pointer, or NULL if no matching stream is cached.
+ */
+FILE *posix_claim_dos125_mkstemp_fp(int fd, const char *mode);
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #if defined(__GNUC__) || defined(__clang__)

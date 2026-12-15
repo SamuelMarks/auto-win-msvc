@@ -385,6 +385,10 @@ typedef unsigned short mode_t;
 /** @brief Snapshot inode. */
 #define SF_SNAPSHOT 0x00200000UL
 #endif
+#ifndef SFBSD_MNTPOINT
+/** @brief FreeBSD mount-point directory status flag. */
+#define SFBSD_MNTPOINT 0x00000001U
+#endif
 
 #if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
     !defined(__NetBSD__)
@@ -472,6 +476,10 @@ struct posix_stat {
 #ifndef st_birthtime
 #define st_birthtime st_birthtim.tv_sec
 #endif
+#ifndef st_bsdflags
+/** @brief FreeBSD 16 BSD status flags alias mapped to st_flags. */
+#define st_bsdflags st_flags
+#endif
 
 /**
  * @brief Obtains file status, supporting virtual /proc paths and Windows drive
@@ -480,11 +488,15 @@ struct posix_stat {
  * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
-#if defined(BB_VER) || defined(AUTO_WIN_MSVC_HAS_AUTOCONF_H)
 int posix_stat(const char *pathname, struct posix_stat *statbuf);
-#else
-int posix_stat(const char *pathname, void *statbuf);
-#endif
+
+/**
+ * @brief Addressable function-pointer target for POSIX stat(pathname, statbuf).
+ * @param[in] pathname Path to file or directory.
+ * @param[out] statbuf Structure receiving file status.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_stat_func(const char *pathname, struct posix_stat *statbuf);
 
 /**
  * @brief Obtains file status by file descriptor.
@@ -492,7 +504,7 @@ int posix_stat(const char *pathname, void *statbuf);
  * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
-int posix_fstat(int fd, void *statbuf);
+int posix_fstat(int fd, struct posix_stat *statbuf);
 
 /**
  * @brief Obtains file status without following symbolic links.
@@ -500,11 +512,7 @@ int posix_fstat(int fd, void *statbuf);
  * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
-#if defined(BB_VER) || defined(AUTO_WIN_MSVC_HAS_AUTOCONF_H)
 int posix_lstat(const char *pathname, struct posix_stat *statbuf);
-#else
-int posix_lstat(const char *pathname, void *statbuf);
-#endif
 
 #undef stat
 /** @brief Shim for standard stat mapping to posix_stat on Windows. */
@@ -759,45 +767,107 @@ struct posix_stat {
 /** @brief BSD alias for creation time seconds. */
 #define st_birthtime st_birthtim.tv_sec
 #endif
+#ifndef st_bsdflags
+/** @brief FreeBSD 16 BSD status flags alias mapped to st_flags. */
+#define st_bsdflags st_flags
+#endif
 #endif
 
 #if !defined(__USE_XOPEN2K8) &&                                                \
         (!defined(_POSIX_C_SOURCE) || _POSIX_C_SOURCE < 200809L) ||            \
     defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
-/** @brief Change permissions of an open file descriptor. */
+/**
+ * @brief Change permissions of an open file descriptor.
+ * @param fd Parameter fd.
+ * @param mode Parameter mode.
+ * @return Resulting status or value.
+ */
 extern int fchmod(int fd, mode_t mode);
-/** @brief Change permissions of a file relative to a directory fd. */
+/**
+ * @brief Change permissions of a file relative to a directory fd.
+ * @param dirfd Parameter dirfd.
+ * @param pathname Parameter pathname.
+ * @param mode Parameter mode.
+ * @param flags Parameter flags.
+ * @return Resulting status or value.
+ */
 extern int fchmodat(int dirfd, const char *pathname, mode_t mode, int flags);
 #if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
 /** @brief Obtain file status relative to a directory fd on DOS. */
 extern int fstatat(int dirfd, const char *pathname, void *statbuf, int flags);
 #else
-/** @brief Obtain file status relative to a directory fd. */
+/**
+ * @brief Obtain file status relative to a directory fd.
+ * @param dirfd Parameter dirfd.
+ * @param pathname Parameter pathname.
+ * @param statbuf Parameter statbuf.
+ * @param flags Parameter flags.
+ * @return Resulting status or value.
+ */
 extern int fstatat(int dirfd, const char *pathname, struct stat *statbuf,
                    int flags);
 #endif
-/** @brief Update file timestamps with nanosecond precision by fd. */
+/**
+ * @brief Update file timestamps with nanosecond precision by fd.
+ * @param fd Parameter fd.
+ * @param times Parameter times.
+ * @return Resulting status or value.
+ */
 extern int futimens(int fd, const struct timespec times[2]);
 #if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__)
-/** @brief Obtain file status without following symbolic links. */
+/**
+ * @brief Obtain file status without following symbolic links.
+ * @param pathname Parameter pathname.
+ * @param statbuf Parameter statbuf.
+ * @return Resulting status or value.
+ */
 extern int lstat(const char *pathname, struct stat *statbuf);
 #endif
-/** @brief Create a special or ordinary file node. */
+/**
+ * @brief Create a special or ordinary file node.
+ * @param pathname Parameter pathname.
+ * @param mode Parameter mode.
+ * @param dev Parameter dev.
+ * @return Resulting status or value.
+ */
 extern int mknod(const char *pathname, mode_t mode, dev_t dev);
-/** @brief Create a special or ordinary file node relative to a directory fd. */
+/**
+ * @brief Create a special or ordinary file node relative to a directory fd.
+ * @param dirfd Parameter dirfd.
+ * @param pathname Parameter pathname.
+ * @param mode Parameter mode.
+ * @param dev Parameter dev.
+ * @return Resulting status or value.
+ */
 extern int mknodat(int dirfd, const char *pathname, mode_t mode, dev_t dev);
-/** @brief Create a directory relative to a directory fd on DOS. */
+/**
+ * @brief Create a directory relative to a directory fd on DOS.
+ * @param dirfd Parameter dirfd.
+ * @param pathname Parameter pathname.
+ * @param mode Parameter mode.
+ * @return Resulting status or value.
+ */
 int mkdirat(int dirfd, const char *pathname, mode_t mode);
-/** @brief Create a FIFO relative to a directory fd on DOS. */
+/**
+ * @brief Create a FIFO relative to a directory fd on DOS.
+ * @param dirfd Parameter dirfd.
+ * @param pathname Parameter pathname.
+ * @param mode Parameter mode.
+ * @return Resulting status or value.
+ */
 int mkfifoat(int dirfd, const char *pathname, mode_t mode);
 /** @brief Update file timestamps with nanosecond precision relative to dirfd.
+ * @param dirfd Parameter dirfd.
+ * @param pathname Parameter pathname.
+ * @param times Parameter times.
+ * @param flags Parameter flags.
+ * @return Resulting status or value.
  */
 extern int utimensat(int dirfd, const char *pathname,
                      const struct timespec times[2], int flags);
 #endif
 
-#if (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&        \
-    (defined(BB_VER) || defined(AUTO_WIN_MSVC_HAS_AUTOCONF_H))
+#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
 /**
  * @brief Obtains file status on DOS.
  * @param[in] pathname Path to file or directory.
@@ -805,6 +875,15 @@ extern int utimensat(int dirfd, const char *pathname,
  * @return 0 on success, -1 on failure with errno set.
  */
 int posix_stat(const char *pathname, struct posix_stat *statbuf);
+
+/**
+ * @brief Addressable function-pointer target for POSIX stat(pathname, statbuf)
+ * on DOS.
+ * @param[in] pathname Path to file or directory.
+ * @param[out] statbuf Structure receiving file status.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_stat_func(const char *pathname, struct posix_stat *statbuf);
 
 /**
  * @brief Obtains file status by file descriptor on DOS.
@@ -829,17 +908,23 @@ int posix_lstat(const char *pathname, struct posix_stat *statbuf);
  * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
-int posix_stat(const char *pathname, void *statbuf);
+int posix_stat(const char *pathname, struct stat *statbuf);
 
-#if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
 /**
- * @brief Obtains file status by file descriptor on DOS.
+ * @brief Addressable function-pointer target for POSIX stat(pathname, statbuf).
+ * @param[in] pathname Path to file or directory.
+ * @param[out] statbuf Structure receiving file status.
+ * @return 0 on success, -1 on failure with errno set.
+ */
+int posix_stat_func(const char *pathname, struct stat *statbuf);
+
+/**
+ * @brief Obtains file status by open file descriptor.
  * @param[in] fd Open file descriptor.
  * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
-int posix_fstat(int fd, void *statbuf);
-#endif
+int posix_fstat(int fd, struct stat *statbuf);
 
 /**
  * @brief Obtains file status without following symbolic links, supporting
@@ -848,7 +933,7 @@ int posix_fstat(int fd, void *statbuf);
  * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
-int posix_lstat(const char *pathname, void *statbuf);
+int posix_lstat(const char *pathname, struct stat *statbuf);
 #endif
 
 #if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)

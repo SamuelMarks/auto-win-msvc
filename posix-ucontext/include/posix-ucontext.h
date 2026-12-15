@@ -11,6 +11,7 @@
 #if (!defined(_WIN32) || defined(__CYGWIN__)) && !defined(__WATCOMC__) &&      \
     !defined(__MSDOS__) && !defined(__DOS__)
 #if !defined(_XOPEN_SOURCE)
+/** @brief Macro _XOPEN_SOURCE. */
 #define _XOPEN_SOURCE 700
 #endif
 #include <ucontext.h>

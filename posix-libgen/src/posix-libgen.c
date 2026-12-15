@@ -1,3 +1,7 @@
+/**
+ * @file posix-libgen.c
+ * @brief Portability implementation for posix-libgen.c (posix-libgen).
+ */
 /* posix-libgen.c - Strict C89 Implementation */
 #undef _GNU_SOURCE
 /* clang-format off */
@@ -19,12 +23,18 @@
  */
 
 #ifndef _MAX_PATH
+/** @brief Macro _MAX_PATH. */
 #define _MAX_PATH 260
 #endif
 
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
     defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
 /* Helper function returning void */
+/**
+ * @brief Function get_path_len.
+ * @param path Parameter path.
+ * @param out_len Parameter out_len.
+ */
 static void get_path_len(const char *path, size_t *out_len) {
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   *out_len = strnlen_s(path, _MAX_PATH);

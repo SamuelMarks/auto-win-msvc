@@ -17,10 +17,15 @@
 extern "C" {
 #endif
 
+/** @brief Type udphdr. */
 struct udphdr {
+  /** @brief Field uh_sport. */
   uint16_t uh_sport;
+  /** @brief Field uh_dport. */
   uint16_t uh_dport;
+  /** @brief Field uh_ulen. */
   uint16_t uh_ulen;
+  /** @brief Field uh_sum. */
   uint16_t uh_sum;
 };
 
