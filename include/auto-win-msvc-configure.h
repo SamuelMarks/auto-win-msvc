@@ -102,10 +102,6 @@
 #define __builtin_unreachable()
 #endif
 #endif
-#ifndef __builtin_expect
-/** @brief Branch-prediction hint compatibility macro. */
-#define __builtin_expect(exp, c) (exp)
-#endif
 #if !defined(__clang__)
 #ifndef FAST_FUNC
 #define FAST_FUNC
@@ -584,6 +580,47 @@ typedef uint32_t uintptr_t;
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+
+#if !defined(__clang__) && !defined(__GNUC__) && !defined(__builtin_expect) && \
+    !defined(AUTO_WIN_MSVC_BUILTIN_EXPECT_DEFINED)
+/** @brief Guard preventing duplicate `__builtin_expect` inline definitions. */
+#define AUTO_WIN_MSVC_BUILTIN_EXPECT_DEFINED 1
+/**
+ * @brief Branch-prediction hint compatibility inline function for non-GNU
+ * compilers (avoids C4005 macro redefinition collisions with upstream
+ * `#define __builtin_expect(x, expected_value) (x)` headers).
+ * @param[in] exp Integral expression being evaluated.
+ * @param[in] c Expected value hint (ignored).
+ * @return Unmodified value of exp.
+ */
+static
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+    __inline
+#endif
+    long __builtin_expect(long exp, long c) {
+  (void)c;
+  return exp;
+}
+#endif
+
+#ifndef __CDD_UNUSED_PARAM_DEFINED
+/** @brief Guard preventing duplicate `__cdd_unused_param` definitions. */
+#define __CDD_UNUSED_PARAM_DEFINED 1
+/**
+ * @brief Marks an unreferenced formal parameter as intentionally unused in
+ * transformed C89/MSVC translation units without discarding return values.
+ * @param[in] p Address of the unreferenced formal parameter (may be NULL).
+ */
+static
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+    __inline
+#elif defined(__GNUC__) || defined(__clang__)
+    __inline__
+#endif
+    void __cdd_unused_param(const volatile void *p) {
+  (void)p;
+}
 #endif
 
 /**

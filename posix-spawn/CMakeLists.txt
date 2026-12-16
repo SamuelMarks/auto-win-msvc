@@ -76,7 +76,7 @@ if(MSVC)
     if(CMAKE_C_FLAGS MATCHES "/W[0-4]")
       string(REGEX REPLACE "/W[0-4]" "" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
     endif()
-    add_compile_options(/W4 )
+    add_compile_options(/W4 /WX)
     # Enable AddressSanitizer if supported (VS 2019 16.9+)
     # add_compile_options(/fsanitize=address /Zi)
             # add_link_options(/DEBUG) # Uncomment if using modern MSVC

@@ -6,6 +6,14 @@
 /** @brief Macro POSIX_CORE_SRC_BUILD. */
 #define POSIX_CORE_SRC_BUILD 1
 
+#if defined(_MSC_VER)
+/** @brief Unsigned 64-bit printf format specifier for MSVC Safe CRT. */
+#define POSIX_RW_U64_FMT "%I64u"
+#else
+/** @brief Unsigned 64-bit/long printf format specifier for standard C89 CRT. */
+#define POSIX_RW_U64_FMT "%lu"
+#endif
+
 /* clang-format off */
 #include "posix-core.h"
 #include <errno.h>
@@ -693,14 +701,16 @@ static FILE *open_virtual_proc_stream(const char *pathname) {
     }
 #if defined(_MSC_VER)
     sprintf_s(buf, sizeof(buf),
-              "MemTotal: %I64u kB\nMemFree: %I64u kB\nMemAvailable: %I64u "
-              "kB\nBuffers: 0 kB\nCached: 0 kB\nSwapCached: 0 kB\nSwapTotal: "
+              "MemTotal: " POSIX_RW_U64_FMT " kB\nMemFree: " POSIX_RW_U64_FMT
+              " kB\nMemAvailable: " POSIX_RW_U64_FMT
+              " kB\nBuffers: 0 kB\nCached: 0 kB\nSwapCached: 0 kB\nSwapTotal: "
               "0 kB\nSwapFree: 0 kB\nShmem: 0 kB\nSReclaimable: 0 kB\n",
               total_kb, avail_kb, avail_kb);
 #else
     sprintf(buf,
-            "MemTotal: %lu kB\nMemFree: %lu kB\nMemAvailable: %lu "
-            "kB\nBuffers: 0 kB\nCached: 0 kB\nSwapCached: 0 kB\nSwapTotal: 0 "
+            "MemTotal: " POSIX_RW_U64_FMT " kB\nMemFree: " POSIX_RW_U64_FMT
+            " kB\nMemAvailable: " POSIX_RW_U64_FMT
+            " kB\nBuffers: 0 kB\nCached: 0 kB\nSwapCached: 0 kB\nSwapTotal: 0 "
             "kB\nSwapFree: 0 kB\nShmem: 0 kB\nSReclaimable: 0 kB\n",
             (unsigned long)total_kb, (unsigned long)avail_kb,
             (unsigned long)avail_kb);
@@ -1023,8 +1033,160 @@ struct posix_socket_stream_entry {
 
 static struct posix_socket_stream_entry g_socket_streams[64];
 
+/** @brief Maximum number of half-closed TCP sockets awaiting peer FIN. */
+#define POSIX_LINGER_RING_CAP 16
+
+/**
+ * @brief Entry tracking a half-closed Winsock stream socket awaiting peer FIN
+ * or timeout before final closesocket().
+ */
+struct posix_linger_socket_entry {
+  SOCKET sock;               /**< Half-closed Winsock handle. */
+  unsigned long deadline_ms; /**< Tick count expiration deadline. */
+};
+
+/** @brief Fixed-capacity table of half-closed sockets preventing AFD RSTs. */
+static struct posix_linger_socket_entry g_linger_sockets[POSIX_LINGER_RING_CAP];
+/** @brief Number of active entries in g_linger_sockets. */
+static int g_linger_socket_count = 0;
+/** @brief Non-zero once atexit cleanup for g_linger_sockets is registered. */
+static int g_linger_atexit_registered = 0;
+
+/**
+ * @brief Drains queued unread bytes from a non-blocking Winsock stream socket.
+ * @param[in] s Winsock SOCKET handle to drain.
+ * @return 1 if peer closed or socket errored (ready for closesocket), or 0 if
+ * peer send half is still open (WSAEWOULDBLOCK).
+ */
+static int posix_drain_socket_nonblocking(SOCKET s) {
+  char drain_buf[2048];
+  u_long nb_mode = 1UL;
+  (void)ioctlsocket(s, (long)FIONBIO, &nb_mode);
+  for (;;) {
+    int n = recv(s, drain_buf, (int)sizeof(drain_buf), 0);
+    if (n > 0) {
+      continue;
+    }
+    if (n == 0 || WSAGetLastError() != WSAEWOULDBLOCK) {
+      return 1;
+    }
+    return 0;
+  }
+}
+
+/**
+ * @brief Reaps half-closed TCP sockets whose peer closed or whose linger
+ * window expired.
+ * @param[in] force_all Non-zero to drain and close all queued sockets
+ * immediately.
+ */
+static void posix_reap_linger_sockets(int force_all) {
+  unsigned long now_ms;
+  int i = 0;
+  if (g_linger_socket_count <= 0) {
+    return;
+  }
+  now_ms = g_rw_hooks.get_tick_count_fn();
+  while (i < g_linger_socket_count) {
+    SOCKET ls = g_linger_sockets[i].sock;
+    int expired =
+        force_all || ((long)(now_ms - g_linger_sockets[i].deadline_ms) >= 0L);
+    int peer_done = posix_drain_socket_nonblocking(ls);
+    if (peer_done || expired) {
+      int j;
+      (void)closesocket(ls);
+      for (j = i + 1; j < g_linger_socket_count; j++) {
+        g_linger_sockets[j - 1] = g_linger_sockets[j];
+      }
+      g_linger_socket_count--;
+    } else {
+      i++;
+    }
+  }
+}
+
+/**
+ * @brief Process-exit callback flushing any remaining half-closed TCP sockets.
+ */
+static void posix_atexit_flush_linger_sockets(void) {
+  posix_reap_linger_sockets(1);
+}
+
+/**
+ * @brief Closes a Winsock descriptor gracefully, sending TCP FIN via SD_SEND
+ * and deferring final closesocket() briefly when the peer has not yet closed
+ * so Windows AFD does not emit an abortive RST discarding unread peer replies.
+ * @param[in] s Candidate Winsock SOCKET handle.
+ * @param[in] send_shutdown_on_mock Non-zero to invoke shutdown_fn under custom
+ * test hooks.
+ * @return 0 on success, or SOCKET_ERROR on failure.
+ */
+static int posix_graceful_closesocket(SOCKET s, int send_shutdown_on_mock) {
+  int sock_type = 0;
+  int optlen = (int)sizeof(sock_type);
+  union {
+    struct sockaddr sa;
+    char storage[128];
+  } peer_buf;
+  int peer_len = (int)sizeof(peer_buf);
+  struct linger lng;
+  int lng_len = (int)sizeof(lng);
+
+  if (g_rw_hooks.closesocket_fn != default_rw_closesocket ||
+      g_rw_hooks.shutdown_fn != default_rw_shutdown) {
+    if (send_shutdown_on_mock) {
+      (void)g_rw_hooks.shutdown_fn((uintptr_t)s, SD_SEND);
+    }
+    return g_rw_hooks.closesocket_fn((uintptr_t)s);
+  }
+
+  posix_reap_linger_sockets(0);
+
+  if (getsockopt(s, SOL_SOCKET, SO_TYPE, (char *)&sock_type, &optlen) != 0 ||
+      sock_type != SOCK_STREAM) {
+    return closesocket(s);
+  }
+  if (getpeername(s, &peer_buf.sa, &peer_len) != 0) {
+    return closesocket(s);
+  }
+  lng.l_onoff = 0;
+  lng.l_linger = 0;
+  if (getsockopt(s, SOL_SOCKET, SO_LINGER, (char *)&lng, &lng_len) == 0 &&
+      lng.l_onoff != 0 && lng.l_linger == 0) {
+    return closesocket(s);
+  }
+
+  (void)shutdown(s, SD_SEND);
+  if (posix_drain_socket_nonblocking(s)) {
+    int rc = closesocket(s);
+    posix_reap_linger_sockets(0);
+    return rc;
+  }
+
+  if (!g_linger_atexit_registered) {
+    g_linger_atexit_registered = 1;
+    (void)atexit(posix_atexit_flush_linger_sockets);
+  }
+  if (g_linger_socket_count >= POSIX_LINGER_RING_CAP) {
+    SOCKET evicted = g_linger_sockets[0].sock;
+    int j;
+    for (j = 1; j < g_linger_socket_count; j++) {
+      g_linger_sockets[j - 1] = g_linger_sockets[j];
+    }
+    g_linger_socket_count--;
+    (void)posix_drain_socket_nonblocking(evicted);
+    (void)closesocket(evicted);
+  }
+  g_linger_sockets[g_linger_socket_count].sock = s;
+  g_linger_sockets[g_linger_socket_count].deadline_ms =
+      g_rw_hooks.get_tick_count_fn() + 500UL;
+  g_linger_socket_count++;
+  return 0;
+}
+
 /** @brief Clears all registered socket stream entries for isolated testing. */
 void posix_rw_reset_socket_streams(void) {
+  posix_reap_linger_sockets(1);
   memset(g_socket_streams, 0, sizeof(g_socket_streams));
 }
 
@@ -1240,7 +1402,7 @@ int posix_fclose(FILE *stream) {
     ent->sock = 0;
     ent->eof_flag = 0;
     ent->err_flag = 0;
-    (void)g_rw_hooks.shutdown_fn(s, SD_BOTH);
+    (void)g_rw_hooks.shutdown_fn(s, SD_SEND);
     (void)g_rw_hooks.closesocket_fn(s);
   }
   close_rc = fclose(stream);
@@ -1679,12 +1841,11 @@ int posix_close(intptr_t fd) {
       shared = 1;
     }
     if (!shared) {
-      (void)g_rw_hooks.shutdown_fn((SOCKET)sock_h, SD_BOTH);
-      (void)g_rw_hooks.closesocket_fn((SOCKET)sock_h);
+      (void)posix_graceful_closesocket((SOCKET)sock_h, 1);
     }
     return 0;
   }
-  ret = g_rw_hooks.closesocket_fn(s);
+  ret = posix_graceful_closesocket(s, 0);
   if (ret == SOCKET_ERROR) {
     int err = g_rw_hooks.wsa_get_last_error_fn();
     if (err == WSAENOTSOCK || err == WSAEOPNOTSUPP ||

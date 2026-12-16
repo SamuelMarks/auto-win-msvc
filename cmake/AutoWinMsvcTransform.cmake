@@ -148,6 +148,13 @@ Internal Helpers
   when supported by the active ``cdd-c-transform`` binary, falling back to
   ``--target-msvc=iso-c99``).
 
+.. command:: _auto_win_msvc_select_default_passes
+
+  Selects the default ``--passes=<list>`` flag for non-Windows POSIX/Emscripten
+  C99/C11 hosts (``--passes=c_lowering``) when the caller has not requested an
+  explicit ``--passes`` list or Windows DLL export rewriting, avoiding Win32/MSVC
+  porting passes on native POSIX toolchains.
+
 .. command:: _auto_win_msvc_write_fallback_cdd_int128
 
   Writes a self-contained C89 ``cdd_int128.h`` companion header when staging
@@ -463,6 +470,24 @@ function(_auto_win_msvc_select_target_flag _explicit_profile _cdd_bin _out_flag)
             set(${_out_flag} "--target-msvc=iso-c11" PARENT_SCOPE)
         else()
             set(${_out_flag} "--target-msvc=iso-c99" PARENT_SCOPE)
+        endif()
+    endif()
+endfunction()
+
+function(_auto_win_msvc_select_default_passes _target_flag _has_dll_opts _extra_args _out_passes_flag)
+    set(${_out_passes_flag} "" PARENT_SCOPE)
+    foreach(_arg IN LISTS _extra_args)
+        string(FIND "${_arg}" "--passes" _passes_pos)
+        if(_passes_pos EQUAL 0)
+            return()
+        endif()
+    endforeach()
+    if(_has_dll_opts OR CMAKE_SCRIPT_MODE_FILE)
+        return()
+    endif()
+    if(NOT WIN32 AND NOT MSVC AND NOT CMAKE_SYSTEM_NAME STREQUAL "DOS" AND NOT CMAKE_C_COMPILER_ID MATCHES "Watcom")
+        if("${_target_flag}" STREQUAL "--target-msvc=iso-c11" OR "${_target_flag}" STREQUAL "--target-msvc=iso-c99")
+            set(${_out_passes_flag} "--passes=c_lowering" PARENT_SCOPE)
         endif()
     endif()
 endfunction()
@@ -822,7 +847,16 @@ function(auto_win_msvc_transform_sources)
         list(APPEND _opt_flags ${TRANSFORM_EXTRA_ARGS})
     endif()
 
+    set(_has_dll_opts FALSE)
+    if(TRANSFORM_DLL_EXPORT_MACRO OR TRANSFORM_DLL_EXPORTS_GUARD OR TRANSFORM_DLL_STATIC_GUARD OR TRANSFORM_DLL_DATA_SYMBOLS)
+        set(_has_dll_opts TRUE)
+    endif()
+    _auto_win_msvc_select_default_passes("${_target_flag}" "${_has_dll_opts}" "${TRANSFORM_EXTRA_ARGS}" _default_passes_flag)
+
     set(_common_args "${_target_flag}" "--with-auto-win-msvc")
+    if(NOT "${_default_passes_flag}" STREQUAL "")
+        list(APPEND _common_args "${_default_passes_flag}")
+    endif()
     foreach(_inc_abs IN LISTS _eff_inc_dirs)
         list(APPEND _common_args "-I" "${_inc_abs}")
     endforeach()
@@ -906,6 +940,9 @@ function(auto_win_msvc_transform_sources)
     endif()
 
     set(_src_common_args "${_target_flag}" "--with-auto-win-msvc")
+    if(NOT "${_default_passes_flag}" STREQUAL "")
+        list(APPEND _src_common_args "${_default_passes_flag}")
+    endif()
     foreach(_inc_dir IN LISTS _src_inc_dirs)
         list(APPEND _src_common_args "-I" "${_inc_dir}")
     endforeach()
@@ -1237,7 +1274,12 @@ function(auto_win_msvc_instantiate_gnulib_headers)
     endif()
 
     _auto_win_msvc_select_target_flag("${GL_TARGET_PROFILE}" "${_cdd_bin}" _target_flag)
-    set(_args "${_target_flag}" "--passes=gnulib,gnu,c_lowering,msvc_port")
+    _auto_win_msvc_select_default_passes("${_target_flag}" FALSE "${GL_EXTRA_ARGS}" _gl_default_passes)
+    if("${_gl_default_passes}" STREQUAL "--passes=c_lowering")
+        set(_args "${_target_flag}" "--passes=gnulib,c_lowering")
+    else()
+        set(_args "${_target_flag}" "--passes=gnulib,gnu,c_lowering,msvc_port")
+    endif()
     if(GL_WITH_AUTO_WIN_MSVC OR NOT DEFINED GL_WITH_AUTO_WIN_MSVC)
         list(APPEND _args "--with-auto-win-msvc")
     endif()

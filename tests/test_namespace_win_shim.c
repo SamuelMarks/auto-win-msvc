@@ -15,6 +15,12 @@ TEST test_namespace_win_intrinsics(void) {
   ASSERT_EQ(0, posix_builtin_ctzll((namespace_win_uint64_t)1U));
   ASSERT_EQ(3, posix_builtin_ctzll((namespace_win_uint64_t)8U));
   ASSERT_EQ(5, posix_builtin_ctzll((namespace_win_uint64_t)96U));
+  ASSERT_EQ(5, (int)(__builtin_expect)(5, 1));
+#if !defined(__GNUC__) && !defined(__clang__)
+#define __builtin_expect(x, expected_value) (x)
+  ASSERT_EQ(7, (int)__builtin_expect(7, 1));
+#undef __builtin_expect
+#endif
   PASS();
 }
 

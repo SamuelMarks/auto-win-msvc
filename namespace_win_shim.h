@@ -276,10 +276,29 @@ static
   return count;
 }
 
-#if defined(_MSC_VER)
-#ifndef __builtin_expect
-#define __builtin_expect(exp, c) (exp)
+#if !defined(__clang__) && !defined(__GNUC__) && !defined(__builtin_expect) && \
+    !defined(AUTO_WIN_MSVC_BUILTIN_EXPECT_DEFINED)
+/** @brief Guard preventing duplicate `__builtin_expect` inline definitions. */
+#define AUTO_WIN_MSVC_BUILTIN_EXPECT_DEFINED 1
+/**
+ * @brief Branch-prediction hint compatibility inline function for non-GNU
+ * compilers (avoids C4005 macro redefinition collisions with upstream
+ * `#define __builtin_expect(x, expected_value) (x)` headers).
+ * @param[in] exp Integral expression being evaluated.
+ * @param[in] c Expected value hint (ignored).
+ * @return Unmodified value of exp.
+ */
+static
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+    __inline
 #endif
+    long __builtin_expect(long exp, long c) {
+  (void)c;
+  return exp;
+}
+#endif
+
+#if defined(_MSC_VER)
 #ifndef __builtin_bswap32
 #define __builtin_bswap32 _byteswap_ulong
 #endif

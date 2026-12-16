@@ -1067,6 +1067,11 @@ int posix_bsd_getpwnam_r(const char *name, struct posix_bsd_passwd *pwd,
     return ERANGE;
   }
   rc = getpwnam_r(name, &nat_pwd, buffer + 1, bufsize - 1U, &nat_res);
+#if defined(__EMSCRIPTEN__)
+  if (rc == ENOENT || rc == ESRCH || rc == ENOSYS) {
+    return 0;
+  }
+#endif
   if (rc != 0) {
     return rc;
   }
@@ -1096,6 +1101,11 @@ int posix_bsd_getpwuid_r(uid_t uid, struct posix_bsd_passwd *pwd, char *buffer,
     return ERANGE;
   }
   rc = getpwuid_r(uid, &nat_pwd, buffer + 1, bufsize - 1U, &nat_res);
+#if defined(__EMSCRIPTEN__)
+  if (rc == ENOENT || rc == ESRCH || rc == ENOSYS) {
+    return 0;
+  }
+#endif
   if (rc != 0) {
     return rc;
   }

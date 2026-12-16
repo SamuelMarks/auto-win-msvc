@@ -692,8 +692,9 @@ TEST test_cfg_dos_color_and_getenv(void) {
   ASSERT_EQ(4321, BIG_ENDIAN);
   ASSERT_EQ(3412, PDP_ENDIAN);
   ASSERT_EQ(LITTLE_ENDIAN, BYTE_ORDER);
-  ASSERT_EQ(7, __builtin_expect(7, 1));
 #endif
+  ASSERT_EQ(7, (int)(__builtin_expect)(7, 1));
+  __cdd_unused_param(NULL);
 #if defined(_MSC_VER) || defined(_WIN32)
   ASSERT_EQ(1, FD_CLOEXEC);
   ASSERT_EQ(0, SI_USER);

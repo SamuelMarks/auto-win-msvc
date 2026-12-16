@@ -9,6 +9,11 @@
  */
 
 /* clang-format off */
+#include <stddef.h>
+#ifdef __size_t
+#undef __size_t
+#endif
+
 #if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) ||       \
     defined(__OpenBSD__) || defined(__DragonFly__) || defined(__CYGWIN__)
 #pragma GCC system_header
@@ -27,7 +32,6 @@
 
 #if !defined(AWM_HAS_NEXT_SYS__TYPES_H)
 #include <stdarg.h>
-#include <stddef.h>
 #include <wchar.h>
 #include "posix-types.h"
 #endif
@@ -35,6 +39,10 @@
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+
+#ifdef __size_t
+#undef __size_t
 #endif
 
 #if defined(__APPLE__)
@@ -115,6 +123,20 @@ typedef __darwin_wchar_t __wchar_t;
 #define AWM_BSD_INTERNAL_WINT_T_DEFINED 1
 /** @brief BSD internal wide integer character type on Darwin. */
 typedef __darwin_wint_t __wint_t;
+#endif
+
+#elif defined(__CYGWIN__)
+
+#ifndef AWM_BSD_INTERNAL_WINT_T_DEFINED
+/** @brief Macro AWM_BSD_INTERNAL_WINT_T_DEFINED. */
+#define AWM_BSD_INTERNAL_WINT_T_DEFINED 1
+#if defined(__WINT_TYPE__)
+/** @brief BSD internal wide integer character type on Cygwin. */
+typedef __WINT_TYPE__ __wint_t;
+#else
+/** @brief BSD internal wide integer character type on Cygwin. */
+typedef unsigned int __wint_t;
+#endif
 #endif
 
 #elif !defined(AWM_HAS_NEXT_SYS__TYPES_H)

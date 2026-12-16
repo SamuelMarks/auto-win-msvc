@@ -754,9 +754,21 @@ TEST test_posix_bsd_passwd_wrappers(void) {
   struct posix_bsd_passwd bbuf;
   struct posix_bsd_passwd *bres = NULL;
   char sbuf[1024];
+  uid_t probe_uid = (uid_t)0;
+  int has_probe_uid = 0;
 
   bpw = posix_bsd_getpwuid((uid_t)0);
+  if (bpw == NULL) {
+    bpw = posix_bsd_getpwuid(getuid());
+  }
+  if (bpw == NULL) {
+    setpwent();
+    bpw = posix_bsd_getpwent();
+    endpwent();
+  }
   if (bpw != NULL) {
+    probe_uid = bpw->pw_uid;
+    has_probe_uid = 1;
     ASSERT(bpw->pw_name != NULL);
     ASSERT_STR_EQ("", bpw->pw_class);
     ASSERT_EQ(0L, (long)bpw->pw_change);
@@ -803,22 +815,25 @@ TEST test_posix_bsd_passwd_wrappers(void) {
                                     sizeof(sbuf), &bres));
   ASSERT(bres == NULL);
 
-  ASSERT_EQ(EINVAL, posix_bsd_getpwuid_r((uid_t)0, &bbuf, sbuf, sizeof(sbuf),
+  ASSERT_EQ(EINVAL, posix_bsd_getpwuid_r(probe_uid, &bbuf, sbuf, sizeof(sbuf),
                                          (struct posix_bsd_passwd **)NULL));
   ASSERT_EQ(EINVAL,
-            posix_bsd_getpwuid_r((uid_t)0, NULL, sbuf, sizeof(sbuf), &bres));
+            posix_bsd_getpwuid_r(probe_uid, NULL, sbuf, sizeof(sbuf), &bres));
   ASSERT_EQ(EINVAL,
-            posix_bsd_getpwuid_r((uid_t)0, &bbuf, NULL, sizeof(sbuf), &bres));
-  ASSERT_EQ(ERANGE, posix_bsd_getpwuid_r((uid_t)0, &bbuf, sbuf, 1U, &bres));
-  ASSERT_EQ(ERANGE, posix_bsd_getpwuid_r((uid_t)0, &bbuf, sbuf, 2U, &bres));
+            posix_bsd_getpwuid_r(probe_uid, &bbuf, NULL, sizeof(sbuf), &bres));
+  ASSERT_EQ(ERANGE, posix_bsd_getpwuid_r(probe_uid, &bbuf, sbuf, 1U, &bres));
+  if (has_probe_uid) {
+    ASSERT_EQ(ERANGE, posix_bsd_getpwuid_r(probe_uid, &bbuf, sbuf, 2U, &bres));
+    ASSERT(bres == NULL);
+  }
   ASSERT_EQ(0, posix_bsd_getpwuid_r((uid_t)99999999U, &bbuf, sbuf, sizeof(sbuf),
                                     &bres));
   ASSERT(bres == NULL);
 
   memset(&bbuf, 0x5A, sizeof(bbuf));
-  if (posix_bsd_getpwuid((uid_t)0) != NULL) {
-    ASSERT_EQ(0,
-              posix_bsd_getpwuid_r((uid_t)0, &bbuf, sbuf, sizeof(sbuf), &bres));
+  if (has_probe_uid) {
+    ASSERT_EQ(
+        0, posix_bsd_getpwuid_r(probe_uid, &bbuf, sbuf, sizeof(sbuf), &bres));
     ASSERT_EQ(&bbuf, bres);
     ASSERT_STR_EQ("", bbuf.pw_class);
   }

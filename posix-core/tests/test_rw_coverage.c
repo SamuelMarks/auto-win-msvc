@@ -496,6 +496,7 @@ extern int posix_socketpair(int domain, int type, int protocol,
 extern error_type_t mark_as_socket(intptr_t fd);
 extern error_type_t clear_as_socket(intptr_t fd);
 extern void posix_set_dup_socket(intptr_t fd, intptr_t s);
+extern intptr_t posix_lookup_crt_socket(intptr_t fd);
 extern void posix_register_crt_socket(intptr_t fd, intptr_t s);
 
 static struct posix_rw_win32_hooks g_orig_rw;
@@ -888,7 +889,15 @@ TEST test_rw_win32_default_wrappers_and_real_sockets(void) {
   ASSERT(sf != NULL);
   ASSERT(posix_fprintf(sf, "hi\n") == 3);
   ASSERT_EQ((size_t)2, posix_fwrite("OK", 1, 2, sf));
-  ASSERT_EQ((ssize_t)5, posix_read(sv[1], buf, 5));
+  {
+    size_t got = 0U;
+    while (got < 5U) {
+      ssize_t r = posix_read(sv[1], buf + got, 5U - got);
+      ASSERT(r > 0);
+      got += (size_t)r;
+    }
+    ASSERT_EQ((size_t)5U, got);
+  }
   ASSERT_EQ((ssize_t)4, posix_write(sv[1], "yo\n!", 4));
   ASSERT(posix_fgets(buf, sizeof(buf), sf) != NULL);
   ASSERT_EQ((int)'!', posix_fgetc(sf));
@@ -1639,6 +1648,100 @@ TEST test_rw_win32_register_existing_and_fd_ops(void) {
   reset_rw_mocks();
   PASS();
 }
+
+static unsigned long g_mock_linger_tick = 1000UL;
+static unsigned long mock_rw_linger_tick_fn(void) { return g_mock_linger_tick; }
+
+TEST test_rw_win32_graceful_socket_close(void) {
+  intptr_t sv[2];
+  intptr_t ring_pairs[18][2];
+  struct posix_rw_win32_hooks h;
+  struct linger abort_linger;
+  SOCKET udp_s;
+  SOCKET unconn_s;
+  char payload[4096];
+  char rbuf[128];
+  ssize_t nread;
+  int k;
+
+  reset_rw_mocks();
+  posix_rw_reset_socket_streams();
+  memset(payload, 'A', sizeof(payload));
+
+  /* 1. Redis protocol.tcl desync regression: unread recv data + post-close send
+   * must NOT emit an AFD TCP RST that discards the server's error reply. */
+  ASSERT_EQ(0, posix_socketpair(AF_INET, SOCK_STREAM, 0, sv));
+  ASSERT_EQ((ssize_t)sizeof(payload),
+            posix_write(sv[1], payload, sizeof(payload)));
+  ASSERT_EQ((ssize_t)64, posix_read(sv[0], rbuf, 64));
+  ASSERT_EQ((ssize_t)45,
+            posix_write(sv[0],
+                        "-ERR Protocol error: too big inline request\r\n", 45));
+  ASSERT_EQ(0, posix_close(sv[0]));
+  /* Peer writes another 1 KiB chunk after server already called posix_close */
+  (void)posix_write(sv[1], payload, 1024);
+  memset(rbuf, 0, sizeof(rbuf));
+  {
+    size_t got = 0U;
+    while (got < 45U) {
+      nread = posix_read(sv[1], rbuf + got, 45U - got);
+      ASSERT(nread > 0);
+      got += (size_t)nread;
+    }
+    ASSERT_EQ((size_t)45U, got);
+  }
+  ASSERT_STR_EQ("-ERR Protocol error: too big inline request\r\n", rbuf);
+  ASSERT_EQ((ssize_t)0, posix_read(sv[1], rbuf, sizeof(rbuf) - 1));
+  ASSERT_EQ(0, posix_close(sv[1]));
+
+  /* 2. Non-stream (UDP) and unconnected stream fast paths */
+  udp_s = WSASocketW(AF_INET, SOCK_DGRAM, IPPROTO_UDP, NULL, 0, 0);
+  ASSERT(udp_s != INVALID_SOCKET);
+  ASSERT_EQ(0, posix_close((intptr_t)udp_s));
+
+  unconn_s = WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, NULL, 0, 0);
+  ASSERT(unconn_s != INVALID_SOCKET);
+  ASSERT_EQ(0, posix_close((intptr_t)unconn_s));
+
+  /* 3. Explicit abortive SO_LINGER {1, 0} fast path + reset peer drain */
+  ASSERT_EQ(0, posix_socketpair(AF_INET, SOCK_STREAM, 0, sv));
+  abort_linger.l_onoff = 1;
+  abort_linger.l_linger = 0;
+  ASSERT_EQ(0, setsockopt((SOCKET)posix_lookup_crt_socket(sv[0]), SOL_SOCKET,
+                          SO_LINGER, (const char *)&abort_linger,
+                          (int)sizeof(abort_linger)));
+  ASSERT_EQ(0, posix_close(sv[0]));
+  ASSERT_EQ(0, posix_close(sv[1]));
+
+  /* 4. Linger ring overflow eviction + simulated deadline expiry + reset */
+  g_mock_linger_tick = 1000UL;
+  h = g_orig_rw;
+  h.get_tick_count_fn = mock_rw_linger_tick_fn;
+  posix_rw_set_win32_hooks(&h);
+
+  for (k = 0; k < 18; k++) {
+    ASSERT_EQ(0, posix_socketpair(AF_INET, SOCK_STREAM, 0, ring_pairs[k]));
+    ASSERT_EQ(0, posix_close(ring_pairs[k][0]));
+  }
+  /* Close one peer mid-ring so peer_done==1 shifts remaining entries */
+  ASSERT_EQ(0, posix_close(ring_pairs[5][1]));
+  ring_pairs[5][1] = -1;
+
+  /* Advance simulated tick past 500ms deadline and trigger expiry reap */
+  g_mock_linger_tick = 2000UL;
+  unconn_s = WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, NULL, 0, 0);
+  ASSERT(unconn_s != INVALID_SOCKET);
+  ASSERT_EQ(0, posix_close((intptr_t)unconn_s));
+
+  for (k = 0; k < 18; k++) {
+    if (ring_pairs[k][1] != -1) {
+      ASSERT_EQ(0, posix_close(ring_pairs[k][1]));
+    }
+  }
+  posix_rw_reset_socket_streams();
+  reset_rw_mocks();
+  PASS();
+}
 #endif
 
 SUITE(suite_posix_rw_coverage) {
@@ -1656,5 +1759,6 @@ SUITE(suite_posix_rw_coverage) {
   RUN_TEST(test_rw_win32_stdio_tmpfile_vproc_fopen);
   RUN_TEST(test_rw_win32_socket_streams_and_oom);
   RUN_TEST(test_rw_win32_register_existing_and_fd_ops);
+  RUN_TEST(test_rw_win32_graceful_socket_close);
 #endif
 }
