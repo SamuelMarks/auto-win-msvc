@@ -7,6 +7,7 @@
 
 /* clang-format off */
 #include "auto-win-msvc-error.h"
+#include <errno.h>
 #include <stddef.h>
 #if defined(_MSC_VER)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -104,49 +105,37 @@ LINUX_SYS_BITOPS_INLINE int posix_fls64(unsigned __int64 x) {
 /**
  * @brief Finds the zero-based index of the first set bit in word.
  * @param[in] word Input word to scan.
- * @param[out] out_index Pointer receiving the 0-based index (0 if word is 0).
- * @return AUTO_WIN_MSVC_SUCCESS on success, or
- * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_index is NULL.
+ * @return 0-based index of first set bit, or 0 if word is 0.
  */
-LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix___ffs(unsigned long word, unsigned long *out_index) {
+LINUX_SYS_BITOPS_INLINE unsigned long posix___ffs(unsigned long word) {
   unsigned long index = 0;
-  if (out_index == NULL) {
-    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
-  }
   if (word == 0UL) {
-    *out_index = 0UL;
-    return AUTO_WIN_MSVC_SUCCESS;
+    return 0UL;
   }
   if (_BitScanForward(&index, word)) {
-    *out_index = index;
-  } else {
-    *out_index = 0UL;
+    return index;
   }
-  return AUTO_WIN_MSVC_SUCCESS;
+  return 0UL;
 }
 
 /**
  * @brief Finds the zero-based index of the first zero bit in word.
  * @param[in] word Input word to scan.
- * @param[out] out_index Pointer receiving the 0-based index.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or
- * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_index is NULL.
+ * @return 0-based index of first zero bit, or 0 if all bits are set.
  */
-LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix_ffz(unsigned long word, unsigned long *out_index) {
-  return posix___ffs(~word, out_index);
+LINUX_SYS_BITOPS_INLINE unsigned long posix_ffz(unsigned long word) {
+  return posix___ffs(~word);
 }
 
 /**
- * @brief Atomically sets bit nr in the bitmap at addr.
+ * @brief Internal error-returning helper to atomically set bit nr at addr.
  * @param[in] nr Zero-based bit index.
  * @param[in,out] addr Target bitmap pointer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
 LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix_set_bit(int nr, volatile unsigned long *addr) {
+posix_set_bit_err(int nr, volatile unsigned long *addr) {
   volatile long *p;
   long mask;
   long old;
@@ -164,14 +153,14 @@ posix_set_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Atomically clears bit nr in the bitmap at addr.
+ * @brief Internal error-returning helper to atomically clear bit nr at addr.
  * @param[in] nr Zero-based bit index.
  * @param[in,out] addr Target bitmap pointer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
 LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix_clear_bit(int nr, volatile unsigned long *addr) {
+posix_clear_bit_err(int nr, volatile unsigned long *addr) {
   volatile long *p;
   long mask;
   long old;
@@ -189,14 +178,14 @@ posix_clear_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Atomically toggles bit nr in the bitmap at addr.
+ * @brief Internal error-returning helper to atomically toggle bit nr at addr.
  * @param[in] nr Zero-based bit index.
  * @param[in,out] addr Target bitmap pointer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
 LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix_change_bit(int nr, volatile unsigned long *addr) {
+posix_change_bit_err(int nr, volatile unsigned long *addr) {
   volatile long *p;
   long mask;
   long old;
@@ -272,14 +261,14 @@ posix_test_and_change_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Non-atomically sets bit nr in the bitmap at addr.
+ * @brief Internal error-returning helper to non-atomically set bit nr at addr.
  * @param[in] nr Zero-based bit index.
  * @param[in,out] addr Target bitmap pointer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
 LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix___set_bit(int nr, volatile unsigned long *addr) {
+posix___set_bit_err(int nr, volatile unsigned long *addr) {
   unsigned char prev;
   if (addr == NULL || nr < 0) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
@@ -290,14 +279,15 @@ posix___set_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Non-atomically clears bit nr in the bitmap at addr.
+ * @brief Internal error-returning helper to non-atomically clear bit nr at
+ * addr.
  * @param[in] nr Zero-based bit index.
  * @param[in,out] addr Target bitmap pointer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
 LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix___clear_bit(int nr, volatile unsigned long *addr) {
+posix___clear_bit_err(int nr, volatile unsigned long *addr) {
   unsigned char prev;
   if (addr == NULL || nr < 0) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
@@ -308,14 +298,15 @@ posix___clear_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Non-atomically toggles bit nr in the bitmap at addr.
+ * @brief Internal error-returning helper to non-atomically toggle bit nr at
+ * addr.
  * @param[in] nr Zero-based bit index.
  * @param[in,out] addr Target bitmap pointer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
 LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix___change_bit(int nr, volatile unsigned long *addr) {
+posix___change_bit_err(int nr, volatile unsigned long *addr) {
   unsigned char prev;
   if (addr == NULL || nr < 0) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
@@ -467,58 +458,45 @@ posix_fls64(unsigned long long x) {
 /**
  * @brief Finds the zero-based index of the first set bit in word.
  * @param[in] word Input word to scan.
- * @param[out] out_index Pointer receiving the 0-based index (0 if word is 0).
- * @return AUTO_WIN_MSVC_SUCCESS on success, or
- * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_index is NULL.
+ * @return 0-based index of first set bit, or 0 if word is 0.
  */
-LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix___ffs(unsigned long word, unsigned long *out_index) {
-  if (out_index == NULL) {
-    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
-  }
+LINUX_SYS_BITOPS_INLINE unsigned long posix___ffs(unsigned long word) {
   if (word == 0UL) {
-    *out_index = 0UL;
-    return AUTO_WIN_MSVC_SUCCESS;
+    return 0UL;
   }
 #if defined(__GNUC__) || defined(__clang__)
-  *out_index = (unsigned long)__builtin_ctzl(word);
-  return AUTO_WIN_MSVC_SUCCESS;
+  return (unsigned long)__builtin_ctzl(word);
 #else
   {
     int i;
     for (i = 0; i < (int)(sizeof(unsigned long) * 8); i++) {
       if (word & (1UL << i)) {
-        *out_index = (unsigned long)i;
-        return AUTO_WIN_MSVC_SUCCESS;
+        return (unsigned long)i;
       }
     }
   }
-  *out_index = 0UL;
-  return AUTO_WIN_MSVC_SUCCESS;
+  return 0UL;
 #endif
 }
 
 /**
  * @brief Finds the zero-based index of the first zero bit in word.
  * @param[in] word Input word to scan.
- * @param[out] out_index Pointer receiving the 0-based index.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or
- * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_index is NULL.
+ * @return 0-based index of first zero bit, or 0 if all bits are set.
  */
-LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix_ffz(unsigned long word, unsigned long *out_index) {
-  return posix___ffs(~word, out_index);
+LINUX_SYS_BITOPS_INLINE unsigned long posix_ffz(unsigned long word) {
+  return posix___ffs(~word);
 }
 
 /**
- * @brief Atomically sets bit nr in the bitmap at addr.
+ * @brief Internal error-returning helper to atomically set bit nr at addr.
  * @param[in] nr Zero-based bit index.
  * @param[in,out] addr Target bitmap pointer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
 LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix_set_bit(int nr, volatile unsigned long *addr) {
+posix_set_bit_err(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx;
   unsigned long mask;
   volatile unsigned long *p;
@@ -540,14 +518,14 @@ posix_set_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Atomically clears bit nr in the bitmap at addr.
+ * @brief Internal error-returning helper to atomically clear bit nr at addr.
  * @param[in] nr Zero-based bit index.
  * @param[in,out] addr Target bitmap pointer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
 LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix_clear_bit(int nr, volatile unsigned long *addr) {
+posix_clear_bit_err(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx;
   unsigned long mask;
   volatile unsigned long *p;
@@ -569,14 +547,14 @@ posix_clear_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Atomically toggles bit nr in the bitmap at addr.
+ * @brief Internal error-returning helper to atomically toggle bit nr at addr.
  * @param[in] nr Zero-based bit index.
  * @param[in,out] addr Target bitmap pointer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
 LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix_change_bit(int nr, volatile unsigned long *addr) {
+posix_change_bit_err(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx;
   unsigned long mask;
   volatile unsigned long *p;
@@ -661,14 +639,14 @@ posix_test_and_change_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Non-atomically sets bit nr in the bitmap at addr.
+ * @brief Internal error-returning helper to non-atomically set bit nr at addr.
  * @param[in] nr Zero-based bit index.
  * @param[in,out] addr Target bitmap pointer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
 LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix___set_bit(int nr, volatile unsigned long *addr) {
+posix___set_bit_err(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx;
   unsigned long mask;
   volatile unsigned long *p;
@@ -683,14 +661,15 @@ posix___set_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Non-atomically clears bit nr in the bitmap at addr.
+ * @brief Internal error-returning helper to non-atomically clear bit nr at
+ * addr.
  * @param[in] nr Zero-based bit index.
  * @param[in,out] addr Target bitmap pointer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
 LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix___clear_bit(int nr, volatile unsigned long *addr) {
+posix___clear_bit_err(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx;
   unsigned long mask;
   volatile unsigned long *p;
@@ -705,14 +684,15 @@ posix___clear_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Non-atomically toggles bit nr in the bitmap at addr.
+ * @brief Internal error-returning helper to non-atomically toggle bit nr at
+ * addr.
  * @param[in] nr Zero-based bit index.
  * @param[in,out] addr Target bitmap pointer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
 LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
-posix___change_bit(int nr, volatile unsigned long *addr) {
+posix___change_bit_err(int nr, volatile unsigned long *addr) {
   unsigned long bit_idx;
   unsigned long mask;
   volatile unsigned long *p;
@@ -790,6 +770,90 @@ LINUX_SYS_BITOPS_INLINE int posix_test_bit(int nr,
 }
 
 #endif /* !_MSC_VER */
+
+/**
+ * @brief Atomically sets bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ */
+LINUX_SYS_BITOPS_INLINE void posix_set_bit(int nr,
+                                           volatile unsigned long *addr) {
+  auto_win_msvc_error_t rc;
+  rc = posix_set_bit_err(nr, addr);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+  }
+}
+
+/**
+ * @brief Atomically clears bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ */
+LINUX_SYS_BITOPS_INLINE void posix_clear_bit(int nr,
+                                             volatile unsigned long *addr) {
+  auto_win_msvc_error_t rc;
+  rc = posix_clear_bit_err(nr, addr);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+  }
+}
+
+/**
+ * @brief Atomically toggles bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ */
+LINUX_SYS_BITOPS_INLINE void posix_change_bit(int nr,
+                                              volatile unsigned long *addr) {
+  auto_win_msvc_error_t rc;
+  rc = posix_change_bit_err(nr, addr);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+  }
+}
+
+/**
+ * @brief Non-atomically sets bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ */
+LINUX_SYS_BITOPS_INLINE void posix___set_bit(int nr,
+                                             volatile unsigned long *addr) {
+  auto_win_msvc_error_t rc;
+  rc = posix___set_bit_err(nr, addr);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+  }
+}
+
+/**
+ * @brief Non-atomically clears bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ */
+LINUX_SYS_BITOPS_INLINE void posix___clear_bit(int nr,
+                                               volatile unsigned long *addr) {
+  auto_win_msvc_error_t rc;
+  rc = posix___clear_bit_err(nr, addr);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+  }
+}
+
+/**
+ * @brief Non-atomically toggles bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ */
+LINUX_SYS_BITOPS_INLINE void posix___change_bit(int nr,
+                                                volatile unsigned long *addr) {
+  auto_win_msvc_error_t rc;
+  rc = posix___change_bit_err(nr, addr);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+  }
+}
 
 /* Map POSIX names to our posix_* implementations */
 #ifndef ffs

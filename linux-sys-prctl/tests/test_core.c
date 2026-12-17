@@ -16,40 +16,47 @@ TEST test_linux_sys_prctl_init(void) {
 
 TEST test_linux_sys_prctl_operations(void) {
 #if defined(_MSC_VER) && !defined(__clang__)
-  auto_win_msvc_error_t err;
+  int rc;
   int sig;
 
-  err = prctl(PR_SET_NAME, NULL);
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, err);
-
-  err = prctl(PR_SET_NAME, "worker_thread");
-  ASSERT(err == AUTO_WIN_MSVC_SUCCESS ||
-         err == AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED);
-
-  err = prctl(PR_SET_PDEATHSIG, 0);
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, err);
-
-  err = prctl(PR_GET_PDEATHSIG, NULL);
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, err);
-
-  sig = -1;
-  err = prctl(PR_GET_PDEATHSIG, &sig);
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, err);
-  ASSERT_EQ(0, sig);
-
-  err = prctl(99999);
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED, err);
-
-#elif defined(_WIN32)
-  auto_win_msvc_error_t err;
-
   errno = 0;
-  err = prctl(-1);
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, err);
+  rc = prctl(PR_SET_NAME, NULL);
+  ASSERT_EQ(-1, rc);
   ASSERT_EQ(EINVAL, errno);
 
-  err = prctl(PR_SET_NAME, "test");
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED, err);
+  rc = prctl(PR_SET_NAME, "worker_thread");
+  ASSERT(rc == 0 || rc == -1);
+
+  rc = prctl(PR_SET_PDEATHSIG, 0);
+  ASSERT_EQ(0, rc);
+
+  errno = 0;
+  rc = prctl(PR_GET_PDEATHSIG, NULL);
+  ASSERT_EQ(-1, rc);
+  ASSERT_EQ(EFAULT, errno);
+
+  sig = -1;
+  rc = prctl(PR_GET_PDEATHSIG, &sig);
+  ASSERT_EQ(0, rc);
+  ASSERT_EQ(0, sig);
+
+  errno = 0;
+  rc = prctl(99999);
+  ASSERT_EQ(-1, rc);
+  ASSERT_EQ(ENOSYS, errno);
+
+#elif defined(_WIN32)
+  int rc;
+
+  errno = 0;
+  rc = prctl(-1);
+  ASSERT_EQ(-1, rc);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  rc = prctl(PR_SET_NAME, "test");
+  ASSERT_EQ(-1, rc);
+  ASSERT_EQ(ENOSYS, errno);
 #endif
   PASS();
 }

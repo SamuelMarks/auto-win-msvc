@@ -10,8 +10,6 @@
 
 /**
  * @brief Initializes and validates the bitops module.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or
- * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_status is NULL.
  */
 NO_DISCARD auto_win_msvc_error_t linux_sys_bitops_init(int *out_status) {
   if (out_status == NULL) {

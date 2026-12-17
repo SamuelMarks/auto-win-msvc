@@ -31,11 +31,10 @@ NO_DISCARD auto_win_msvc_error_t linux_sys_syscall_init(int *out_status);
 /**
  * @brief Invokes a system call by number.
  * @param[in] number System call number.
- * @param[out] out_result Output pointer receiving the result of syscall.
  * @param[in] ... Additional arguments depending on system call.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
+ * @return System call result on success, or -1L on failure with errno set.
  */
-NO_DISCARD auto_win_msvc_error_t syscall(long number, long *out_result, ...);
+long syscall(long number, ...);
 
 #endif /* _MSC_VER && !__clang__ */
 

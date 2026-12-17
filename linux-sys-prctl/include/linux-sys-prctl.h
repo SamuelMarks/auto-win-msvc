@@ -43,9 +43,9 @@ NO_DISCARD auto_win_msvc_error_t linux_sys_prctl_init(int *out_status);
  *
  * @param[in] option The operation to perform.
  * @param[in] ... Variable arguments based on the option.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
+ * @return 0 on success, or -1 on failure with errno set.
  */
-NO_DISCARD auto_win_msvc_error_t prctl(int option, ...);
+int prctl(int option, ...);
 
 #endif /* _WIN32 || _MSC_VER */
 

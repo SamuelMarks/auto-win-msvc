@@ -1,6 +1,7 @@
 /* clang-format off */
 #include "greatest.h"
 #include "linux-sys-bitops.h"
+#include <errno.h>
 #include <stdio.h>
 /* clang-format on */
 
@@ -15,8 +16,6 @@ TEST test_linux_sys_bitops_init(void) {
 }
 
 TEST test_bitops_basic(void) {
-  unsigned long out_idx = 0;
-
   /* ffs */
   ASSERT_EQ(0, posix_ffs(0));
   ASSERT_EQ(1, posix_ffs(1));
@@ -35,16 +34,16 @@ TEST test_bitops_basic(void) {
 #endif
 
   /* __ffs */
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix___ffs(0x10UL, &out_idx));
-  ASSERT_EQ(4UL, out_idx);
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix___ffs(0UL, &out_idx));
-  ASSERT_EQ(0UL, out_idx);
+  ASSERT_EQ(4UL, posix___ffs(0x10UL));
+  ASSERT_EQ(0UL, posix___ffs(0UL));
+  ASSERT_EQ(4UL, __ffs(0x10UL));
+  ASSERT_EQ(0UL, __ffs(0UL));
 
   /* ffz */
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_ffz(~(0x10UL), &out_idx));
-  ASSERT_EQ(4UL, out_idx);
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_ffz(~(0UL), &out_idx));
-  ASSERT_EQ(0UL, out_idx);
+  ASSERT_EQ(4UL, posix_ffz(~(0x10UL)));
+  ASSERT_EQ(0UL, posix_ffz(~(0UL)));
+  ASSERT_EQ(4UL, ffz(~(0x10UL)));
+  ASSERT_EQ(0UL, ffz(~(0UL)));
 
   /* Check fls64 */
   ASSERT_EQ(0, posix_fls64(0));
@@ -76,22 +75,24 @@ TEST test_bitops_modifications(void) {
   unsigned long bits = 0;
   int res;
 
-  /* Atomic-like operations */
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_set_bit(0, &bits));
+  /* Atomic-like operations (standard void facade + macro shims) */
+  errno = 0;
+  set_bit(0, &bits);
+  ASSERT_EQ(0, errno);
   ASSERT_EQ(1UL, bits);
 
   /* Test again when set to hit "old != 0" branches */
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_set_bit(0, &bits));
+  posix_set_bit(0, &bits);
   ASSERT_EQ(1UL, bits);
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_clear_bit(0, &bits));
+  clear_bit(0, &bits);
   ASSERT_EQ(0UL, bits);
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_clear_bit(0, &bits));
+  posix_clear_bit(0, &bits);
   ASSERT_EQ(0UL, bits);
 
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_change_bit(0, &bits));
+  change_bit(0, &bits);
   ASSERT_EQ(1UL, bits);
 
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_change_bit(0, &bits));
+  posix_change_bit(0, &bits);
   ASSERT_EQ(0UL, bits);
 
   /* test and set / clear / change */
@@ -116,11 +117,11 @@ TEST test_bitops_modifications(void) {
   ASSERT_EQ(0UL, bits);
 
   /* Underscore versions */
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix___set_bit(3, &bits));
+  __set_bit(3, &bits);
   ASSERT_EQ(8UL, bits);
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix___clear_bit(3, &bits));
+  __clear_bit(3, &bits);
   ASSERT_EQ(0UL, bits);
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix___change_bit(4, &bits));
+  __change_bit(4, &bits);
   ASSERT_EQ(16UL, bits);
 
   res = posix___test_and_set_bit(5, &bits);
@@ -152,30 +153,74 @@ SUITE(suite_linux_sys_bitops_core) {
   RUN_TEST(test_bitops_modifications);
 }
 
-TEST test_posix___ffs_null_out_index(void) {
+TEST test_bitops_invalid_args(void) {
   unsigned long bits = 0;
 
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix___ffs(0x10UL, NULL));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix_ffz(0x10UL, NULL));
-
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix_set_bit(0, NULL));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix_set_bit(-1, &bits));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix_clear_bit(0, NULL));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix_clear_bit(-1, &bits));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix_change_bit(0, NULL));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix_change_bit(-1, &bits));
-
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix___set_bit(0, NULL));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix___set_bit(-1, &bits));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix___clear_bit(0, NULL));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix___clear_bit(-1, &bits));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix___change_bit(0, NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix_set_bit_err(0, NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix_set_bit_err(-1, &bits));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix_clear_bit_err(0, NULL));
   ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            posix___change_bit(-1, &bits));
+            posix_clear_bit_err(-1, &bits));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix_change_bit_err(0, NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix_change_bit_err(-1, &bits));
+
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix___set_bit_err(0, NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix___set_bit_err(-1, &bits));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix___clear_bit_err(0, NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix___clear_bit_err(-1, &bits));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix___change_bit_err(0, NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix___change_bit_err(-1, &bits));
+
+  errno = 0;
+  set_bit(0, NULL);
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  set_bit(-1, &bits);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  clear_bit(0, NULL);
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  clear_bit(-1, &bits);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  change_bit(0, NULL);
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  change_bit(-1, &bits);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  __set_bit(0, NULL);
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  __set_bit(-1, &bits);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  __clear_bit(0, NULL);
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  __clear_bit(-1, &bits);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  __change_bit(0, NULL);
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  __change_bit(-1, &bits);
+  ASSERT_EQ(EINVAL, errno);
 
   PASS();
 }
 
-SUITE(suite_linux_sys_bitops_extra) {
-  RUN_TEST(test_posix___ffs_null_out_index);
-}
+SUITE(suite_linux_sys_bitops_extra) { RUN_TEST(test_bitops_invalid_args); }

@@ -6,6 +6,7 @@
 
 /* clang-format off */
 #include "bsd-malloc-np.h"
+#include <errno.h>
 #include <stddef.h>
 #include <stdio.h>
 /* clang-format on */
@@ -107,9 +108,14 @@ typedef int(__stdcall *GetProcessMemoryInfo_t)(WIN_HANDLE,
 #endif
 
 /**
- * @brief jemalloc stats print polyfill function.
+ * @brief Internal Windows implementation of je_malloc_stats_print.
+ * @param[in] write_cb Callback function to write output strings, or NULL.
+ * @param[in] cbopaque Opaque context pointer passed to write_cb.
+ * @param[in] opts Formatting options string (optional).
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ *         AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED on formatting failure.
  */
-NO_DISCARD auto_win_msvc_error_t je_malloc_stats_print(
+static NO_DISCARD auto_win_msvc_error_t je_malloc_stats_print_win_impl(
     void (*write_cb)(void *, const char *), void *cbopaque, const char *opts) {
   char buf[1024];
   int fmt_len;
@@ -204,29 +210,39 @@ NO_DISCARD auto_win_msvc_error_t je_malloc_stats_print(
   write_cb(cbopaque, "___ End Windows Native Memory Stats ___\n");
   return AUTO_WIN_MSVC_SUCCESS;
 }
+
+/**
+ * @brief jemalloc stats print polyfill function.
+ */
+void je_malloc_stats_print(void (*write_cb)(void *, const char *),
+                           void *cbopaque, const char *opts) {
+  auto_win_msvc_error_t rc;
+
+  rc = je_malloc_stats_print_win_impl(write_cb, cbopaque, opts);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+  }
+}
 #else
 /**
  * @brief jemalloc stats print fallback function for non-Windows platforms.
  */
-NO_DISCARD auto_win_msvc_error_t je_malloc_stats_print(
-    void (*write_cb)(void *, const char *), void *cbopaque, const char *opts) {
+void je_malloc_stats_print(void (*write_cb)(void *, const char *),
+                           void *cbopaque, const char *opts) {
   (void)opts;
 
   if (!write_cb) {
-    return AUTO_WIN_MSVC_SUCCESS;
+    return;
   }
 
   write_cb(cbopaque, "___ Begin Fallback Memory Stats ___\n");
   write_cb(cbopaque, "Process Memory:\n  WorkingSetSize: 0\n");
   write_cb(cbopaque, "___ End Fallback Memory Stats ___\n");
-  return AUTO_WIN_MSVC_SUCCESS;
 }
 #endif
 
 /**
  * @brief Validates or initializes the bsd-malloc-np module.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or
- *         AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_status is NULL.
  */
 NO_DISCARD auto_win_msvc_error_t bsd_malloc_np_init(int *out_status) {
   if (out_status == NULL) {

@@ -29,11 +29,9 @@ NO_DISCARD auto_win_msvc_error_t bsd_malloc_np_init(int *out_status);
  * @param[in] write_cb Callback function to write output strings, or NULL.
  * @param[in] cbopaque Opaque context pointer passed to write_cb.
  * @param[in] opts Formatting options string (optional).
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code on
- *         formatting failure.
  */
-NO_DISCARD auto_win_msvc_error_t je_malloc_stats_print(
-    void (*write_cb)(void *, const char *), void *cbopaque, const char *opts);
+void je_malloc_stats_print(void (*write_cb)(void *, const char *),
+                           void *cbopaque, const char *opts);
 
 #ifdef __cplusplus
 }

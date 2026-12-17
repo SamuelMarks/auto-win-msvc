@@ -19,13 +19,15 @@ TEST test_syscall_functions(void) {
 #if defined(_MSC_VER) && !defined(__clang__)
   long tid = 0;
 
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, syscall(SYS_gettid, &tid));
-  ASSERT(tid != 0);
+  tid = syscall(SYS_gettid);
+  ASSERT(tid > 0);
 
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, syscall(SYS_gettid, NULL));
+  errno = 0;
+  ASSERT_EQ(-1L, syscall(-1L));
   ASSERT_EQ(EINVAL, errno);
 
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED, syscall(99999, &tid));
+  errno = 0;
+  ASSERT_EQ(-1L, syscall(99999L));
   ASSERT_EQ(ENOSYS, errno);
 #endif
   PASS();

@@ -1,6 +1,7 @@
 /* clang-format off */
 #include "greatest.h"
 #include "linux-execinfo.h"
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -145,11 +146,9 @@ static int mock_execinfo_sprintf_addr(char *dst, size_t cap, const void *addr) {
 #define EXECINFO_MOCK_sprintf_sym mock_execinfo_sprintf_sym
 #define EXECINFO_MOCK_sprintf_addr mock_execinfo_sprintf_addr
 
-NO_DISCARD auto_win_msvc_error_t mocked_backtrace(void **buffer, int size,
-                                                  int *captured);
+int mocked_backtrace(void **buffer, int size);
 char **mocked_backtrace_symbols(void *const *buffer, int size);
-NO_DISCARD auto_win_msvc_error_t
-mocked_backtrace_symbols_fd(void *const *buffer, int size, int fd);
+void mocked_backtrace_symbols_fd(void *const *buffer, int size, int fd);
 NO_DISCARD auto_win_msvc_error_t mocked_linux_execinfo_init(int *out_status);
 #define backtrace mocked_backtrace
 #define backtrace_symbols mocked_backtrace_symbols
@@ -186,25 +185,39 @@ TEST test_backtrace_basic(void) {
   void *buffer[10];
   int captured = 0;
 
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            backtrace(NULL, 10, &captured));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            backtrace(buffer, 0, &captured));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            backtrace(buffer, -1, &captured));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, backtrace(buffer, 10, NULL));
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, backtrace(buffer, 10, &captured));
+  errno = 0;
+  ASSERT_EQ(0, backtrace(NULL, 10));
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  ASSERT_EQ(0, backtrace(buffer, 0));
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  ASSERT_EQ(0, backtrace(buffer, -1));
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  captured = backtrace(buffer, 10);
+  ASSERT(captured >= 0);
+  ASSERT_EQ(0, errno);
 
 #if defined(_MSC_VER) || defined(_WIN32)
   ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            mocked_backtrace(NULL, 10, &captured));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            mocked_backtrace(buffer, 0, &captured));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            mocked_backtrace(buffer, 10, NULL));
-  captured = 0;
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, mocked_backtrace(buffer, 10, &captured));
+            backtrace_win_impl(buffer, 10, NULL));
+
+  errno = 0;
+  ASSERT_EQ(0, mocked_backtrace(NULL, 10));
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  ASSERT_EQ(0, mocked_backtrace(buffer, 0));
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  captured = mocked_backtrace(buffer, 10);
   ASSERT_EQ(1, captured);
+  ASSERT_EQ(0, errno);
 #endif
 
   PASS();
@@ -226,18 +239,30 @@ TEST test_backtrace_symbols_basic(void) {
     free(symbols);
   }
 
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            backtrace_symbols_fd(NULL, 2, 1));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            backtrace_symbols_fd(buffer, 0, 1));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            backtrace_symbols_fd(buffer, -1, 1));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            backtrace_symbols_fd(buffer, 2, -1));
+  errno = 0;
+  backtrace_symbols_fd(NULL, 2, 1);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  backtrace_symbols_fd(buffer, 0, 1);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  backtrace_symbols_fd(buffer, -1, 1);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  backtrace_symbols_fd(buffer, 2, -1);
+  ASSERT_EQ(EINVAL, errno);
 
 #if !defined(_WIN32)
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, backtrace_symbols_fd(buffer, 2, 1));
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, backtrace_symbols_fd(buffer, 2, 2));
+  errno = 0;
+  backtrace_symbols_fd(buffer, 2, 1);
+  ASSERT_EQ(0, errno);
+
+  errno = 0;
+  backtrace_symbols_fd(buffer, 2, 2);
+  ASSERT_EQ(0, errno);
 #endif
 
   PASS();
@@ -256,12 +281,18 @@ TEST test_backtrace_mocked_oom_and_os_branches(void) {
             backtrace_symbols_win_impl(buffer, 1, NULL));
   ASSERT(mocked_backtrace_symbols(NULL, 2) == NULL);
   ASSERT(mocked_backtrace_symbols(buffer, 0) == NULL);
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            mocked_backtrace_symbols_fd(buffer, 2, -1));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            mocked_backtrace_symbols_fd(buffer, 0, 1));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
-            mocked_backtrace_symbols_fd(NULL, 2, 1));
+
+  errno = 0;
+  mocked_backtrace_symbols_fd(buffer, 2, -1);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  mocked_backtrace_symbols_fd(buffer, 0, 1);
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  mocked_backtrace_symbols_fd(NULL, 2, 1);
+  ASSERT_EQ(EINVAL, errno);
 
   /* Before init_sym_done == 1: SymSetOptions and SymInitialize failure paths */
   g_mock_sym_set_options_zero = 1;
@@ -299,35 +330,43 @@ TEST test_backtrace_mocked_oom_and_os_branches(void) {
   /* backtrace_symbols_fd: INVALID_HANDLE_VALUE on stdout (fd=1) & stderr (fd=2)
    */
   g_mock_std_handle_invalid = 1;
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
-            mocked_backtrace_symbols_fd(buffer, 1, 1));
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
-            mocked_backtrace_symbols_fd(buffer, 1, 2));
+  errno = 0;
+  mocked_backtrace_symbols_fd(buffer, 1, 1);
+  ASSERT_EQ(EFAULT, errno);
+  errno = 0;
+  mocked_backtrace_symbols_fd(buffer, 1, 2);
+  ASSERT_EQ(EFAULT, errno);
   g_mock_std_handle_invalid = 0;
 
   /* backtrace_symbols_fd: OOM in backtrace_symbols */
   g_mock_execinfo_oom = 1;
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY,
-            mocked_backtrace_symbols_fd(buffer, 1, 1));
+  errno = 0;
+  mocked_backtrace_symbols_fd(buffer, 1, 1);
+  ASSERT_EQ(ENOMEM, errno);
   g_mock_execinfo_oom = 0;
 
   /* backtrace_symbols_fd: 1st WriteFile (symbol text) fails */
   g_mock_write_calls = 0;
   g_mock_write_fail_at = 1;
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
-            mocked_backtrace_symbols_fd(buffer, 1, 1));
+  errno = 0;
+  mocked_backtrace_symbols_fd(buffer, 1, 1);
+  ASSERT_EQ(EFAULT, errno);
 
   /* backtrace_symbols_fd: 2nd WriteFile (newline) fails */
   g_mock_write_calls = 0;
   g_mock_write_fail_at = 2;
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
-            mocked_backtrace_symbols_fd(buffer, 1, 2));
+  errno = 0;
+  mocked_backtrace_symbols_fd(buffer, 1, 2);
+  ASSERT_EQ(EFAULT, errno);
 
   /* backtrace_symbols_fd: full success for both fd=1 and fd=2 */
   g_mock_write_calls = 0;
   g_mock_write_fail_at = 0;
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, mocked_backtrace_symbols_fd(buffer, 2, 1));
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, mocked_backtrace_symbols_fd(buffer, 1, 2));
+  errno = 0;
+  mocked_backtrace_symbols_fd(buffer, 2, 1);
+  ASSERT_EQ(0, errno);
+  mocked_backtrace_symbols_fd(buffer, 1, 2);
+  ASSERT_EQ(0, errno);
 #endif
   PASS();
 }

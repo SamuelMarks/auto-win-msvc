@@ -166,13 +166,10 @@ typedef int id_t;
  * @param[in] id The target id_t.
  * @param[in] setsize Size of mask in bytes.
  * @param[out] mask Pointer to cpuset_t receiving the affinity mask.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code
- *         with errno set on failure.
+ * @return 0 on success, or -1 on failure with errno set.
  */
-NO_DISCARD auto_win_msvc_error_t cpuset_getaffinity(cpulevel_t level,
-                                                    cpuwhich_t which, id_t id,
-                                                    size_t setsize,
-                                                    cpuset_t *mask);
+int cpuset_getaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
+                       size_t setsize, cpuset_t *mask);
 
 /**
  * @brief Set CPU affinity mask.
@@ -181,13 +178,10 @@ NO_DISCARD auto_win_msvc_error_t cpuset_getaffinity(cpulevel_t level,
  * @param[in] id The target id_t.
  * @param[in] setsize Size of mask in bytes.
  * @param[in] mask Pointer to cpuset_t specifying the new affinity mask.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code
- *         with errno set on failure.
+ * @return 0 on success, or -1 on failure with errno set.
  */
-NO_DISCARD auto_win_msvc_error_t cpuset_setaffinity(cpulevel_t level,
-                                                    cpuwhich_t which, id_t id,
-                                                    size_t setsize,
-                                                    const cpuset_t *mask);
+int cpuset_setaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
+                       size_t setsize, const cpuset_t *mask);
 
 #ifdef __cplusplus
 }

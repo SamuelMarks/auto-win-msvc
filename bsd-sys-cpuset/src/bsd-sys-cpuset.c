@@ -87,10 +87,9 @@ convert_cpuset_to_mask(const cpuset_t *set, DWORD_PTR *out_mask) {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code
  *         with errno set on failure.
  */
-NO_DISCARD auto_win_msvc_error_t cpuset_getaffinity(cpulevel_t level,
-                                                    cpuwhich_t which, id_t id,
-                                                    size_t setsize,
-                                                    cpuset_t *mask) {
+static NO_DISCARD auto_win_msvc_error_t
+cpuset_getaffinity_impl(cpulevel_t level, cpuwhich_t which, id_t id,
+                        size_t setsize, cpuset_t *mask) {
   HANDLE hProcess = NULL;
   HANDLE hThread = NULL;
   DWORD_PTR processAffinityMask = 0;
@@ -194,10 +193,9 @@ NO_DISCARD auto_win_msvc_error_t cpuset_getaffinity(cpulevel_t level,
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code
  *         with errno set on failure.
  */
-NO_DISCARD auto_win_msvc_error_t cpuset_setaffinity(cpulevel_t level,
-                                                    cpuwhich_t which, id_t id,
-                                                    size_t setsize,
-                                                    const cpuset_t *mask) {
+static NO_DISCARD auto_win_msvc_error_t
+cpuset_setaffinity_impl(cpulevel_t level, cpuwhich_t which, id_t id,
+                        size_t setsize, const cpuset_t *mask) {
   HANDLE hProcess = NULL;
   HANDLE hThread = NULL;
   DWORD_PTR newAffinity = 0;
@@ -298,12 +296,18 @@ convert_cpuset_to_mask(const cpuset_t *set, unsigned long *out_mask) {
 }
 
 /**
- * @brief Fallback cpuset_getaffinity for non-Windows platforms.
+ * @brief Fallback cpuset_getaffinity implementation for non-Windows platforms.
+ * @param[in] level The cpulevel_t selector.
+ * @param[in] which The cpuwhich_t target selector.
+ * @param[in] id The target id_t.
+ * @param[in] setsize Size of mask in bytes.
+ * @param[out] mask Pointer to cpuset_t receiving the affinity mask.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code
+ *         with errno set on failure.
  */
-NO_DISCARD auto_win_msvc_error_t cpuset_getaffinity(cpulevel_t level,
-                                                    cpuwhich_t which, id_t id,
-                                                    size_t setsize,
-                                                    cpuset_t *mask) {
+static NO_DISCARD auto_win_msvc_error_t
+cpuset_getaffinity_impl(cpulevel_t level, cpuwhich_t which, id_t id,
+                        size_t setsize, cpuset_t *mask) {
   if (which < 0 || id == (id_t)-2) {
     errno = EINVAL;
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
@@ -323,14 +327,18 @@ NO_DISCARD auto_win_msvc_error_t cpuset_getaffinity(cpulevel_t level,
 }
 
 /**
- * @brief Fallback cpuset_setaffinity for non-Windows platforms.
+ * @brief Fallback cpuset_setaffinity implementation for non-Windows platforms.
+ * @param[in] level The cpulevel_t selector.
+ * @param[in] which The cpuwhich_t target selector.
+ * @param[in] id The target id_t.
+ * @param[in] setsize Size of mask in bytes.
+ * @param[in] mask Pointer to cpuset_t specifying the new affinity mask.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code
  *         with errno set on failure.
  */
-NO_DISCARD auto_win_msvc_error_t cpuset_setaffinity(cpulevel_t level,
-                                                    cpuwhich_t which, id_t id,
-                                                    size_t setsize,
-                                                    const cpuset_t *mask) {
+static NO_DISCARD auto_win_msvc_error_t
+cpuset_setaffinity_impl(cpulevel_t level, cpuwhich_t which, id_t id,
+                        size_t setsize, const cpuset_t *mask) {
   unsigned long mask_val = 0UL;
   auto_win_msvc_error_t mrc;
   if (which < 0 || id == (id_t)-2) {
@@ -360,11 +368,35 @@ NO_DISCARD auto_win_msvc_error_t cpuset_setaffinity(cpulevel_t level,
 #endif
 
 /**
+ * @brief Get CPU affinity mask.
+ */
+int cpuset_getaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
+                       size_t setsize, cpuset_t *mask) {
+  auto_win_msvc_error_t rc;
+
+  rc = cpuset_getaffinity_impl(level, which, id, setsize, mask);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return -1;
+  }
+  return 0;
+}
+
+/**
+ * @brief Set CPU affinity mask.
+ */
+int cpuset_setaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
+                       size_t setsize, const cpuset_t *mask) {
+  auto_win_msvc_error_t rc;
+
+  rc = cpuset_setaffinity_impl(level, which, id, setsize, mask);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return -1;
+  }
+  return 0;
+}
+
+/**
  * @brief Initializes and validates the bsd-sys-cpuset module.
- * @param[out] out_status Pointer to an integer receiving the initialized
- * status.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or
- *         AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_status is NULL.
  */
 NO_DISCARD auto_win_msvc_error_t bsd_sys_cpuset_init(int *out_status) {
   if (out_status == NULL) {

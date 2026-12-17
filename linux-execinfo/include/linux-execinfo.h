@@ -27,11 +27,9 @@ NO_DISCARD auto_win_msvc_error_t linux_execinfo_init(int *out_status);
  * @brief Captures a stack backtrace.
  * @param[out] buffer Array of void pointers to receive addresses.
  * @param[in] size Maximum number of frames to capture.
- * @param[out] captured Pointer to receive the number of captured frames.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
+ * @return Number of addresses returned in buffer, or 0 on error with errno set.
  */
-NO_DISCARD auto_win_msvc_error_t backtrace(void **buffer, int size,
-                                           int *captured);
+int backtrace(void **buffer, int size);
 
 /**
  * @brief Translates backtrace addresses into human-readable strings.
@@ -46,10 +44,8 @@ char **backtrace_symbols(void *const *buffer, int size);
  * @param[in] buffer Array of backtrace addresses.
  * @param[in] size Number of addresses in buffer.
  * @param[in] fd File descriptor to write to.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-NO_DISCARD auto_win_msvc_error_t backtrace_symbols_fd(void *const *buffer,
-                                                      int size, int fd);
+void backtrace_symbols_fd(void *const *buffer, int size, int fd);
 
 #ifdef __cplusplus
 }

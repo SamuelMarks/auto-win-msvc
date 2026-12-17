@@ -20,16 +20,16 @@
 __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId(void);
 
 /**
- * @brief Invokes a system call by number.
+ * @brief Internal error-returning implementation for emulated syscalls.
  * @param[in] number System call number.
  * @param[out] out_result Output pointer receiving the result of syscall.
- * @param[in] ... Additional arguments depending on system call.
  * @return AUTO_WIN_MSVC_SUCCESS on success,
- * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_result is NULL, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if number < 0, or
  * AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED for unsupported syscalls.
  */
-NO_DISCARD auto_win_msvc_error_t syscall(long number, long *out_result, ...) {
-  if (out_result == NULL) {
+static NO_DISCARD auto_win_msvc_error_t syscall_win_impl(long number,
+                                                         long *out_result) {
+  if (number < 0) {
     errno = EINVAL;
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -40,13 +40,24 @@ NO_DISCARD auto_win_msvc_error_t syscall(long number, long *out_result, ...) {
   errno = ENOSYS;
   return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
 }
+
+/**
+ * @brief Invokes a system call by number.
+ */
+long syscall(long number, ...) {
+  long result = -1L;
+  auto_win_msvc_error_t rc;
+
+  rc = syscall_win_impl(number, &result);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return -1L;
+  }
+  return result;
+}
 #endif
 
 /**
  * @brief Initializes and validates the linux-sys-syscall module.
- * @param[out] out_status Pointer to an integer receiving the initialized
- * status.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
 NO_DISCARD auto_win_msvc_error_t linux_sys_syscall_init(int *out_status) {
   if (out_status == NULL) {

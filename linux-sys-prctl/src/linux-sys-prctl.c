@@ -139,20 +139,18 @@ static int g_pdeathsig_assigned = 0;
 static int g_pdeathsig_signum = 0;
 
 /**
- * @brief Implements process control operations on MSVC Windows.
+ * @brief Internal error-returning implementation of prctl on MSVC Windows.
  * @param[in] option The operation to perform.
- * @param[in] ... Variable arguments based on the option.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
+ * @param[in] ap Variable argument list positioned after option.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code with errno set on
+ *         failure.
  */
-NO_DISCARD auto_win_msvc_error_t prctl(int option, ...) {
-  va_list ap;
-
+static NO_DISCARD auto_win_msvc_error_t prctl_win_va_impl(int option,
+                                                          va_list ap) {
   if (option == PR_SET_NAME) {
     char *name;
     HMODULE hKernel32;
-    va_start(ap, option);
     name = va_arg(ap, char *);
-    va_end(ap);
 
     if (name == NULL) {
       errno = EINVAL;
@@ -215,9 +213,7 @@ NO_DISCARD auto_win_msvc_error_t prctl(int option, ...) {
     HANDLE hDup;
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION jeli;
 
-    va_start(ap, option);
     sig = va_arg(ap, int);
-    va_end(ap);
 
     g_pdeathsig_signum = sig;
     if (sig == 0) {
@@ -335,9 +331,7 @@ NO_DISCARD auto_win_msvc_error_t prctl(int option, ...) {
 
   if (option == PR_GET_PDEATHSIG) {
     int *sig;
-    va_start(ap, option);
     sig = va_arg(ap, int *);
-    va_end(ap);
 
     if (!sig) {
       errno = EFAULT;
@@ -352,16 +346,31 @@ NO_DISCARD auto_win_msvc_error_t prctl(int option, ...) {
   return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
 }
 
+/**
+ * @brief Implements process control operations on MSVC Windows.
+ */
+int prctl(int option, ...) {
+  va_list ap;
+  auto_win_msvc_error_t rc;
+
+  va_start(ap, option);
+  rc = prctl_win_va_impl(option, ap);
+  va_end(ap);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return -1;
+  }
+  return 0;
+}
+
 #elif defined(_WIN32)
 
 /**
- * @brief Fallback process control stub on non-MSVC Win32 toolchains.
+ * @brief Internal fallback prctl stub on non-MSVC Win32 toolchains.
  * @param[in] option The operation to perform.
- * @param[in] ... Variable arguments based on the option.
  * @return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if option < 0, otherwise
  * AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED.
  */
-NO_DISCARD auto_win_msvc_error_t prctl(int option, ...) {
+static NO_DISCARD auto_win_msvc_error_t prctl_win_stub_impl(int option) {
   if (option < 0) {
     errno = EINVAL;
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
@@ -370,13 +379,23 @@ NO_DISCARD auto_win_msvc_error_t prctl(int option, ...) {
   return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
 }
 
+/**
+ * @brief Fallback process control stub on non-MSVC Win32 toolchains.
+ */
+int prctl(int option, ...) {
+  auto_win_msvc_error_t rc;
+
+  rc = prctl_win_stub_impl(option);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return -1;
+  }
+  return 0;
+}
+
 #endif
 
 /**
  * @brief Initializes and validates the linux-sys-prctl module.
- * @param[out] out_status Pointer to an integer receiving the initialized
- * status.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
 NO_DISCARD auto_win_msvc_error_t linux_sys_prctl_init(int *out_status) {
   if (out_status == NULL) {

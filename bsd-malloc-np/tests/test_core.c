@@ -86,8 +86,8 @@ static int __stdcall mock_GlobalMemoryStatusEx(void *buf) {
 #define BSD_MALLOC_NP_MOCK_GetProcAddress mock_GetProcAddress
 #define BSD_MALLOC_NP_MOCK_FMT_FAIL g_mock_fmt_fail
 
-NO_DISCARD auto_win_msvc_error_t mocked_je_malloc_stats_print(
-    void (*write_cb)(void *, const char *), void *cbopaque, const char *opts);
+void mocked_je_malloc_stats_print(void (*write_cb)(void *, const char *),
+                                  void *cbopaque, const char *opts);
 NO_DISCARD auto_win_msvc_error_t mocked_bsd_malloc_np_init(int *out_status);
 #define je_malloc_stats_print mocked_je_malloc_stats_print
 #define bsd_malloc_np_init mocked_bsd_malloc_np_init
@@ -119,20 +119,22 @@ TEST test_bsd_malloc_np_init(void) {
 
 TEST test_je_malloc_stats_print(void) {
   char opaque_data[] = "opaque_data";
-  auto_win_msvc_error_t err;
 
-  err = je_malloc_stats_print(NULL, NULL, NULL);
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, err);
+  errno = 0;
+  je_malloc_stats_print(NULL, NULL, NULL);
+  ASSERT_EQ(0, errno);
 
   g_cb_calls = 0;
-  err = je_malloc_stats_print(dummy_cb, (void *)opaque_data, "opts");
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, err);
+  errno = 0;
+  je_malloc_stats_print(dummy_cb, (void *)opaque_data, "opts");
+  ASSERT_EQ(0, errno);
   ASSERT(g_cb_calls >= 2);
 
 #if defined(_WIN32) || defined(_WIN64)
   /* NULL callback on mocked TU */
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
-            mocked_je_malloc_stats_print(NULL, NULL, NULL));
+  errno = 0;
+  mocked_je_malloc_stats_print(NULL, NULL, NULL);
+  ASSERT_EQ(0, errno);
 
   /* 1. Kernel32 present + K32GetProcessMemoryInfo succeeds + GlobalMemory ok */
   g_mock_k32_present = 1;
@@ -140,16 +142,20 @@ TEST test_je_malloc_stats_print(void) {
   g_mock_pmi_ret = 1;
   g_mock_memstatus_ret = 1;
   g_mock_fmt_fail = 0;
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
-            mocked_je_malloc_stats_print(dummy_cb, NULL, NULL));
+  errno = 0;
+  mocked_je_malloc_stats_print(dummy_cb, NULL, NULL);
+  ASSERT_EQ(0, errno);
 
   /* 1b. Formatting failure branches */
   g_mock_fmt_fail = 1;
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
-            mocked_je_malloc_stats_print(dummy_cb, NULL, NULL));
+  errno = 0;
+  mocked_je_malloc_stats_print(dummy_cb, NULL, NULL);
+  ASSERT_EQ(EFAULT, errno);
+
   g_mock_fmt_fail = 2;
-  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
-            mocked_je_malloc_stats_print(dummy_cb, NULL, NULL));
+  errno = 0;
+  mocked_je_malloc_stats_print(dummy_cb, NULL, NULL);
+  ASSERT_EQ(EFAULT, errno);
   g_mock_fmt_fail = 0;
 
   /* 2. Kernel32 present, K32 missing, psapi already loaded, PMI fails,
@@ -160,8 +166,9 @@ TEST test_je_malloc_stats_print(void) {
   g_mock_psapi_proc_present = 1;
   g_mock_pmi_ret = 0;
   g_mock_memstatus_ret = 0;
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
-            mocked_je_malloc_stats_print(dummy_cb, NULL, "g"));
+  errno = 0;
+  mocked_je_malloc_stats_print(dummy_cb, NULL, "g");
+  ASSERT_EQ(0, errno);
 
   /* 3. Kernel32 missing, psapi not loaded -> LoadLibraryA succeeds, proc
    * missing */
@@ -169,15 +176,17 @@ TEST test_je_malloc_stats_print(void) {
   g_mock_psapi_loaded = 0;
   g_mock_psapi_load_ok = 1;
   g_mock_psapi_proc_present = 0;
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
-            mocked_je_malloc_stats_print(dummy_cb, NULL, NULL));
+  errno = 0;
+  mocked_je_malloc_stats_print(dummy_cb, NULL, NULL);
+  ASSERT_EQ(0, errno);
 
   /* 4. Kernel32 missing, psapi not loaded -> LoadLibraryA fails */
   g_mock_k32_present = 0;
   g_mock_psapi_loaded = 0;
   g_mock_psapi_load_ok = 0;
-  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
-            mocked_je_malloc_stats_print(dummy_cb, NULL, NULL));
+  errno = 0;
+  mocked_je_malloc_stats_print(dummy_cb, NULL, NULL);
+  ASSERT_EQ(0, errno);
 #endif
 
   PASS();

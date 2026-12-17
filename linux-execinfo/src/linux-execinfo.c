@@ -345,22 +345,21 @@ backtrace_symbols_fd_win_impl(void *const *buffer, int size, int fd) {
 
 /**
  * @brief Captures a backtrace for the calling program.
- * @param[out] buffer Array of void pointers to receive addresses.
- * @param[in] size Maximum number of frames to capture.
- * @param[out] captured Pointer to receive the number of captured frames.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-NO_DISCARD auto_win_msvc_error_t backtrace(void **buffer, int size,
-                                           int *captured) {
-  return backtrace_win_impl(buffer, size, captured);
+int backtrace(void **buffer, int size) {
+  int captured = 0;
+  auto_win_msvc_error_t rc;
+
+  rc = backtrace_win_impl(buffer, size, &captured);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+    return 0;
+  }
+  return captured;
 }
 
 /**
  * @brief Translates return addresses into an allocated array of symbol strings.
- * @param[in] buffer Array of backtrace addresses.
- * @param[in] size Number of addresses in buffer.
- * @return Newly allocated array of strings (caller frees single block), or NULL
- * on failure.
  */
 char **backtrace_symbols(void *const *buffer, int size) {
   char **strings = NULL;
@@ -377,54 +376,107 @@ char **backtrace_symbols(void *const *buffer, int size) {
 /**
  * @brief Writes translated backtrace symbols directly to a file descriptor.
  */
-NO_DISCARD auto_win_msvc_error_t backtrace_symbols_fd(void *const *buffer,
-                                                      int size, int fd) {
-  return backtrace_symbols_fd_win_impl(buffer, size, fd);
+void backtrace_symbols_fd(void *const *buffer, int size, int fd) {
+  auto_win_msvc_error_t rc;
+
+  rc = backtrace_symbols_fd_win_impl(buffer, size, fd);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+  }
 }
 
 #else
 
 /**
- * @brief Captures a backtrace (non-Windows stub).
+ * @brief Non-Windows internal backtrace stub.
+ * @param[out] buffer Array of void pointers to receive frame addresses.
+ * @param[in] size Maximum number of frames to capture.
+ * @param[out] out_captured Pointer receiving the number of captured frames.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on invalid arguments.
  */
-NO_DISCARD auto_win_msvc_error_t backtrace(void **buffer, int size,
-                                           int *captured) {
-  if (size <= 0 || buffer == NULL || captured == NULL) {
+static NO_DISCARD auto_win_msvc_error_t
+backtrace_posix_impl(void **buffer, int size, int *out_captured) {
+  if (size <= 0 || buffer == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
-  *captured = 0;
+  *out_captured = 0;
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
- * @brief Translates return addresses to symbol strings (non-Windows stub).
+ * @brief Non-Windows internal backtrace_symbols stub.
+ * @param[in] buffer Array of backtrace addresses.
+ * @param[in] size Number of addresses in buffer.
+ * @return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on invalid arguments, otherwise
+ * AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED.
  */
-char **backtrace_symbols(void *const *buffer, int size) {
+static NO_DISCARD auto_win_msvc_error_t
+backtrace_symbols_posix_impl(void *const *buffer, int size) {
   if (size <= 0 || buffer == NULL) {
-    errno = EINVAL;
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
-  errno = ENOSYS;
-  return NULL;
+  return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
 }
 
 /**
- * @brief Writes translated backtrace symbols to fd (non-Windows stub).
+ * @brief Non-Windows internal backtrace_symbols_fd stub.
+ * @param[in] buffer Array of backtrace addresses.
+ * @param[in] size Number of addresses in buffer.
+ * @param[in] fd File descriptor to write to.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on invalid arguments.
  */
-NO_DISCARD auto_win_msvc_error_t backtrace_symbols_fd(void *const *buffer,
-                                                      int size, int fd) {
+static NO_DISCARD auto_win_msvc_error_t
+backtrace_symbols_fd_posix_impl(void *const *buffer, int size, int fd) {
   if (fd < 0 || size <= 0 || buffer == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/**
+ * @brief Captures a backtrace (non-Windows stub).
+ */
+int backtrace(void **buffer, int size) {
+  int captured = 0;
+  auto_win_msvc_error_t rc;
+
+  rc = backtrace_posix_impl(buffer, size, &captured);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+    return 0;
+  }
+  return captured;
+}
+
+/**
+ * @brief Translates return addresses to symbol strings (non-Windows stub).
+ */
+char **backtrace_symbols(void *const *buffer, int size) {
+  auto_win_msvc_error_t rc;
+
+  rc = backtrace_symbols_posix_impl(buffer, size);
+  errno = auto_win_msvc_error_to_errno(rc);
+  return NULL;
+}
+
+/**
+ * @brief Writes translated backtrace symbols to fd (non-Windows stub).
+ */
+void backtrace_symbols_fd(void *const *buffer, int size, int fd) {
+  auto_win_msvc_error_t rc;
+
+  rc = backtrace_symbols_fd_posix_impl(buffer, size, fd);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+  }
+}
+
 #endif
 
 /**
  * @brief Initializes and validates the linux-execinfo module.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or
- * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_status is NULL.
  */
 NO_DISCARD auto_win_msvc_error_t linux_execinfo_init(int *out_status) {
   if (out_status == NULL) {
