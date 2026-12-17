@@ -25,7 +25,7 @@
 extern void posix_set_dup_socket(intptr_t fd, intptr_t sock);
 extern void posix_register_crt_socket(intptr_t crt_fd, intptr_t sock);
 extern void set_nonblock(uintptr_t s, int nb);
-extern int get_nonblock(uintptr_t s);
+extern NO_DISCARD auto_win_msvc_error_t get_nonblock(uintptr_t s, int *out_nb);
 extern struct posix_core_win32_hooks g_w32_def;
 extern int g_w32_malloc_fail_at;
 extern int g_w32_malloc_calls;
@@ -983,14 +983,14 @@ TEST test_core_win32_fork_vfork_exec(void) {
   ASSERT_EQ(0, awm_vfork_push(NULL));
   if (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0) {
     g_w32_spawnve_ret = (intptr_t)0x3030;
-    (void)posix_execve("prog", argv_q, envp_q);
+    ASSERT_EQ(-1, posix_execve("prog", argv_q, envp_q));
   }
   rpid = awm_vfork_parent_pid();
 
   ASSERT_EQ(0, awm_vfork_push(NULL));
   if (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0) {
     g_w32_spawnve_ret = (intptr_t)0x3031;
-    (void)posix_execve("prog", argv_q, NULL);
+    ASSERT_EQ(-1, posix_execve("prog", argv_q, NULL));
   }
 
   ASSERT_EQ(0, awm_vfork_push(NULL));
@@ -1016,23 +1016,23 @@ TEST test_core_win32_fork_vfork_exec(void) {
 
   g_w32_spawnve_ret = 0;
   g_w32_mod_filename_fail = 1;
-  (void)posix_execve("/proc/self/exe", argv_q, NULL);
+  ASSERT_EQ(-1, posix_execve("/proc/self/exe", argv_q, NULL));
   g_w32_mod_filename_fail = 0;
-  (void)posix_execve("/proc/self/exe", argv_q, NULL);
-  (void)posix_execve("\\proc\\self\\exe", argv_q, NULL);
-  (void)posix_execve("busybox.exe", argv_q, NULL);
-  (void)posix_execv("busybox", argv_q);
+  ASSERT_EQ(-1, posix_execve("/proc/self/exe", argv_q, NULL));
+  ASSERT_EQ(-1, posix_execve("\\proc\\self\\exe", argv_q, NULL));
+  ASSERT_EQ(-1, posix_execve("busybox.exe", argv_q, NULL));
+  ASSERT_EQ(-1, posix_execv("busybox", argv_q));
 
   /* build_quoted_argv OOM */
   g_w32_malloc_fail_at = 0;
   g_w32_malloc_calls = 0;
-  (void)posix_execve("p", argv_q, NULL);
+  ASSERT_EQ(-1, posix_execve("p", argv_q, NULL));
   g_w32_malloc_fail_at = 1;
   g_w32_malloc_calls = 0;
-  (void)posix_execve("p", argv_q, NULL);
+  ASSERT_EQ(-1, posix_execve("p", argv_q, NULL));
   g_w32_malloc_fail_at = 2;
   g_w32_malloc_calls = 0;
-  (void)posix_execve("p", argv_q, NULL);
+  ASSERT_EQ(-1, posix_execve("p", argv_q, NULL));
   g_w32_malloc_fail_at = -1;
 
   g_w32_spawnve_ret = -1;
@@ -1070,37 +1070,37 @@ TEST test_core_win32_fork_vfork_exec(void) {
 
   g_w32_spawnvpe_ret = 0;
   g_w32_mod_filename_fail = 1;
-  (void)posix_execvp("/proc/self/exe", argv_q);
+  ASSERT_EQ(-1, posix_execvp("/proc/self/exe", argv_q));
   g_w32_mod_filename_fail = 0;
-  (void)posix_execvp("/proc/self/exe", argv_q);
-  (void)posix_execvp("\\proc\\self\\exe", argv_q);
-  (void)posix_execvp("busybox.exe", argv_q);
-  (void)posix_execvp("busybox", argv_q);
+  ASSERT_EQ(-1, posix_execvp("/proc/self/exe", argv_q));
+  ASSERT_EQ(-1, posix_execvp("\\proc\\self\\exe", argv_q));
+  ASSERT_EQ(-1, posix_execvp("busybox.exe", argv_q));
+  ASSERT_EQ(-1, posix_execvp("busybox", argv_q));
 
   g_w32_malloc_fail_at = 0;
   g_w32_malloc_calls = 0;
-  (void)posix_execvp("p", argv_q);
+  ASSERT_EQ(-1, posix_execvp("p", argv_q));
   g_w32_malloc_fail_at = -1;
 
   g_w32_spawnvpe_ret = -1;
   g_w32_spawnve_ret = 0;
-  (void)posix_execvp("dir/cmd", argv_q);
-  (void)posix_execvp("dir\\cmd", argv_q);
-  (void)posix_execvp("nonexistent_cmd_xyz_987", argv_q);
-  (void)posix_execvp("no_such_cmd", argv_q);
-  (void)posix_execvp("nonexistent_other", argv_q);
+  ASSERT_EQ(-1, posix_execvp("dir/cmd", argv_q));
+  ASSERT_EQ(-1, posix_execvp("dir\\cmd", argv_q));
+  ASSERT_EQ(-1, posix_execvp("nonexistent_cmd_xyz_987", argv_q));
+  ASSERT_EQ(-1, posix_execvp("no_such_cmd", argv_q));
+  ASSERT_EQ(-1, posix_execvp("nonexistent_other", argv_q));
   g_w32_mod_filename_fail = 1;
-  (void)posix_execvp("ls", argv_q);
+  ASSERT_EQ(-1, posix_execvp("ls", argv_q));
   g_w32_mod_filename_fail = 0;
   g_w32_mod_filename = "C:\\bin\\other.exe";
-  (void)posix_execvp("ls", argv_q);
+  ASSERT_EQ(-1, posix_execvp("ls", argv_q));
 
   g_w32_mod_filename = "C:\\bin\\busybox.exe";
-  (void)posix_execvp("ls", argv_q);
+  ASSERT_EQ(-1, posix_execvp("ls", argv_q));
   g_w32_mod_filename = "C:\\bin\\BUSYBOX.EXE";
   g_w32_malloc_fail_at = 4;
   g_w32_malloc_calls = 0;
-  (void)posix_execvp("ls", argv_q);
+  ASSERT_EQ(-1, posix_execvp("ls", argv_q));
   g_w32_malloc_fail_at = -1;
   {
     char *many_argv[66];
@@ -1108,7 +1108,7 @@ TEST test_core_win32_fork_vfork_exec(void) {
       many_argv[i] = s_a;
     }
     many_argv[65] = NULL;
-    (void)posix_execvp("ls", many_argv);
+    ASSERT_EQ(-1, posix_execvp("ls", many_argv));
   }
 
   g_w32_mod_filename = "C:\\bin\\other.exe";
@@ -1124,11 +1124,11 @@ TEST test_core_win32_fork_vfork_exec(void) {
   ASSERT_EQ(-1, posix_execvp("awm_shebang.tmp", argv_q));
 
   g_w32_spawnv_ret = 0;
-  (void)posix_execvp("awm_shebang.tmp", argv_q);
+  ASSERT_EQ(-1, posix_execvp("awm_shebang.tmp", argv_q));
 
   g_w32_malloc_fail_at = 4;
   g_w32_malloc_calls = 0;
-  (void)posix_execvp("awm_shebang.tmp", argv_q);
+  ASSERT_EQ(-1, posix_execvp("awm_shebang.tmp", argv_q));
   g_w32_malloc_fail_at = -1;
 
   {
@@ -1137,7 +1137,7 @@ TEST test_core_win32_fork_vfork_exec(void) {
       many_argv[i] = s_a;
     }
     many_argv[63] = NULL;
-    (void)posix_execvp("awm_shebang.tmp", many_argv);
+    ASSERT_EQ(-1, posix_execvp("awm_shebang.tmp", many_argv));
   }
 
   remove("awm_noshebang.tmp");
@@ -1149,9 +1149,9 @@ TEST test_core_win32_fork_vfork_exec(void) {
   g_w32_spawnvpe_ret = (intptr_t)0x3032;
   ASSERT_EQ(0, awm_vfork_push(NULL));
   if (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0) {
-    (void)posix_execvp("prog", argv_q);
+    ASSERT_EQ(-1, posix_execvp("prog", argv_q));
   }
-  (void)awm_vfork_try_reap(0, NULL);
+  ASSERT(awm_vfork_try_reap(0, NULL) > 0);
 
   f = fopen("awm_shebang2.tmp", "wb");
   ASSERT(f != NULL);
@@ -1162,9 +1162,9 @@ TEST test_core_win32_fork_vfork_exec(void) {
   g_w32_mod_filename = "C:\\bin\\other.exe";
   ASSERT_EQ(0, awm_vfork_push(NULL));
   if (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0) {
-    (void)posix_execvp("awm_shebang2.tmp", argv_q);
+    ASSERT_EQ(-1, posix_execvp("awm_shebang2.tmp", argv_q));
   }
-  (void)awm_vfork_try_reap(0, NULL);
+  ASSERT(awm_vfork_try_reap(0, NULL) > 0);
   remove("awm_shebang2.tmp");
 
   /* Exercise CreateProcessA-backed default spawnve/spawnvpe/spawnv/execve */
@@ -1271,9 +1271,10 @@ TEST test_core_win32_fork_vfork_exec(void) {
     /* default_win32_execve success inside vfork frame */
     ASSERT_EQ(0, awm_vfork_push(NULL));
     if (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0) {
-      (void)def_sp.execve_fn("prog", mixed_argv, unsorted_env);
+      ASSERT_EQ((intptr_t)-1,
+                def_sp.execve_fn("prog", mixed_argv, unsorted_env));
     }
-    (void)awm_vfork_try_reap(0, NULL);
+    ASSERT(awm_vfork_try_reap(0, NULL) > 0);
   }
 
   reset_w32_mocks();

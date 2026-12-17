@@ -409,10 +409,20 @@ char *fileargs_realpath(fileargs_t *fa, const char *pathname,
   return _fullpath(reserved_path, pathname, _MAX_PATH);
 #elif defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
   if (reserved_path != NULL) {
+#if defined(_MSC_VER)
+    if (strcpy_s(reserved_path, 260, pathname) != 0) {
+      return NULL;
+    }
+#else
     strcpy(reserved_path, pathname);
+#endif
     return reserved_path;
   }
+#if defined(_MSC_VER)
+  return _strdup(pathname);
+#else
   return strdup(pathname);
+#endif
 #else
   return realpath(pathname, reserved_path);
 #endif

@@ -37,11 +37,21 @@ static void termios_null_invalid_param_handler(const wchar_t *expression,
 }
 #endif
 
-static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
+/**
+ * @brief Safely retrieves the OS handle for a CRT file descriptor without
+ * triggering invalid parameter aborts.
+ * @param[in] fd File descriptor index to probe.
+ * @param[out] out_handle Receives the underlying OS handle, or -1 on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS on valid handle, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if fd is out of range or closed.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+safe_get_osfhandle(intptr_t fd, ptrdiff_t *out_handle) {
   ptrdiff_t h = -1;
   int saved_err = errno;
   if (fd < 0 || fd >= 2048) {
-    return -1;
+    *out_handle = -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   {
@@ -55,7 +65,11 @@ static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
   h = (ptrdiff_t)_get_osfhandle((int)fd);
 #endif
   errno = saved_err;
-  return h;
+  *out_handle = h;
+  if (h == -1) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 typedef void *HANDLE;
@@ -96,7 +110,9 @@ __declspec(dllimport) BOOL __stdcall ClearCommBreak(HANDLE hFile);
 __declspec(dllimport) void __stdcall Sleep(DWORD dwMilliseconds);
 
 static ptrdiff_t default_termios_osfhandle(intptr_t fd) {
-  return safe_get_osfhandle(fd);
+  ptrdiff_t h = -1;
+  auto_win_msvc_error_t rc = safe_get_osfhandle(fd, &h);
+  return (rc == AUTO_WIN_MSVC_SUCCESS) ? h : (ptrdiff_t)-1;
 }
 static HANDLE default_termios_std_handle(DWORD nStdHandle) {
   return GetStdHandle(nStdHandle);
@@ -166,9 +182,15 @@ void posix_termios_reset_win32_hooks(void) {
 }
 
 /**
- * @brief Internal helper to get HANDLE from file descriptor.
+ * @brief Resolves a Win32 HANDLE from a POSIX file descriptor, falling back to
+ * GetStdHandle for standard descriptors 0, 1, and 2.
+ * @param[in] fd File descriptor to resolve.
+ * @param[out] out_handle Receives resolved Win32 HANDLE.
+ * @return AUTO_WIN_MSVC_SUCCESS if a valid handle was resolved, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT otherwise.
  */
-static int get_handle_from_fd_helper(int fd, HANDLE *out_handle) {
+static NO_DISCARD auto_win_msvc_error_t
+get_handle_from_fd_helper(int fd, HANDLE *out_handle) {
   HANDLE h = (HANDLE)(size_t)g_termios_osfhandle((intptr_t)fd);
 
   if (h == INVALID_HANDLE_VALUE) {
@@ -182,7 +204,9 @@ static int get_handle_from_fd_helper(int fd, HANDLE *out_handle) {
   }
 
   *out_handle = h;
-  return (h != NULL && h != INVALID_HANDLE_VALUE) ? 0 : 1;
+  return (h != NULL && h != INVALID_HANDLE_VALUE)
+             ? AUTO_WIN_MSVC_SUCCESS
+             : AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
 }
 #endif
 
@@ -228,11 +252,14 @@ int cfsetspeed(struct termios *termios_p, speed_t speed) {
   return 0;
 }
 
-/** @brief tcdrain function. */
+/**
+ * @brief Waits until all output written to fd has been transmitted.
+ */
 int tcdrain(int fd) {
 #ifdef _WIN32
   HANDLE h;
-  if (get_handle_from_fd_helper(fd, &h) == 0) {
+  auto_win_msvc_error_t rc = get_handle_from_fd_helper(fd, &h);
+  if (rc == AUTO_WIN_MSVC_SUCCESS) {
     if (g_termios_flush_file(h)) {
       return 0;
     }
@@ -247,11 +274,14 @@ int tcdrain(int fd) {
 #endif
 }
 
-/** @brief tcflow function. */
+/**
+ * @brief Suspends or restarts transmission or reception of data on fd.
+ */
 int tcflow(int fd, int action) {
 #ifdef _WIN32
   HANDLE h;
-  if (get_handle_from_fd_helper(fd, &h) == 0) {
+  auto_win_msvc_error_t rc = get_handle_from_fd_helper(fd, &h);
+  if (rc == AUTO_WIN_MSVC_SUCCESS) {
     if (g_termios_file_type(h) != FILE_TYPE_CHAR) {
       errno = ENOTTY;
       return -1;
@@ -281,11 +311,14 @@ int tcflow(int fd, int action) {
 #endif
 }
 
-/** @brief tcflush function. */
+/**
+ * @brief Discards data written to or received from fd.
+ */
 int tcflush(int fd, int queue_selector) {
 #ifdef _WIN32
   HANDLE h;
-  if (get_handle_from_fd_helper(fd, &h) == 0) {
+  auto_win_msvc_error_t rc = get_handle_from_fd_helper(fd, &h);
+  if (rc == AUTO_WIN_MSVC_SUCCESS) {
     if (queue_selector == TCIFLUSH || queue_selector == TCIOFLUSH) {
       FlushConsoleInputBuffer(h);
     }
@@ -299,12 +332,16 @@ int tcflush(int fd, int queue_selector) {
 #endif
 }
 
-/** @brief tcgetattr function. */
+/**
+ * @brief Gets parameters associated with terminal file descriptor fd.
+ * @return 0 on success, -1 on error.
+ */
 #endif
 int tcgetattr(int fd, struct termios *termios_p) {
 #ifdef _WIN32
   HANDLE h;
   DWORD mode;
+  auto_win_msvc_error_t rc;
 
   if (!termios_p) {
     return -1;
@@ -317,7 +354,8 @@ int tcgetattr(int fd, struct termios *termios_p) {
   termios_p->c_ispeed = B9600;
   termios_p->c_ospeed = B9600;
 
-  if (get_handle_from_fd_helper(fd, &h) == 0 && g_termios_get_mode(h, &mode)) {
+  rc = get_handle_from_fd_helper(fd, &h);
+  if (rc == AUTO_WIN_MSVC_SUCCESS && g_termios_get_mode(h, &mode)) {
     if (fd == 0) {
       if (mode & ENABLE_ECHO_INPUT)
         termios_p->c_lflag |= ECHO;
@@ -359,11 +397,14 @@ pid_t tcgetsid(int fd) {
   return -1;
 }
 
-/** @brief tcsendbreak function. */
+/**
+ * @brief Transmits a continuous stream of zero-valued bits for a duration.
+ */
 int tcsendbreak(int fd, int duration) {
 #ifdef _WIN32
   HANDLE h;
-  if (get_handle_from_fd_helper(fd, &h) == 0) {
+  auto_win_msvc_error_t rc = get_handle_from_fd_helper(fd, &h);
+  if (rc == AUTO_WIN_MSVC_SUCCESS) {
     if (g_termios_file_type(h) != FILE_TYPE_CHAR) {
       errno = ENOTTY;
       return -1;
@@ -384,12 +425,16 @@ int tcsendbreak(int fd, int duration) {
 #endif
 }
 
-/** @brief tcsetattr function. */
+/**
+ * @brief Sets parameters associated with terminal file descriptor fd.
+ * @return 0 on success, -1 on error.
+ */
 #endif
 int tcsetattr(int fd, int optional_actions, const struct termios *termios_p) {
 #ifdef _WIN32
   HANDLE h;
   DWORD mode;
+  auto_win_msvc_error_t rc;
 
   (void)optional_actions;
 
@@ -397,7 +442,8 @@ int tcsetattr(int fd, int optional_actions, const struct termios *termios_p) {
     return -1;
   }
 
-  if (get_handle_from_fd_helper(fd, &h) == 0 && g_termios_get_mode(h, &mode)) {
+  rc = get_handle_from_fd_helper(fd, &h);
+  if (rc == AUTO_WIN_MSVC_SUCCESS && g_termios_get_mode(h, &mode)) {
     if (fd == 0) {
       if (termios_p->c_lflag & ECHO)
         mode |= (DWORD)ENABLE_ECHO_INPUT;
@@ -453,7 +499,7 @@ void cfmakeraw(struct termios *termios_p) {
 /**
  * @brief Retrieves information on posix-termios module availability.
  */
-auto_win_msvc_error_t posix_termios_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_termios_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -465,12 +511,14 @@ auto_win_msvc_error_t posix_termios_get_info(int *out_available) {
 typedef int make_iso_compilers_happy_tu;
 
 /* Dummy function to prevent empty translation unit */
-int dummy_posix_termios(void);
+NO_DISCARD auto_win_msvc_error_t dummy_posix_termios(void);
 /**
  * @brief Function dummy_posix_termios.
  * @return Resulting status or value.
  */
-int dummy_posix_termios(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t dummy_posix_termios(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 #endif
 /** @brief Typedef make_iso_compilers_happy_tu_posix_termios. */

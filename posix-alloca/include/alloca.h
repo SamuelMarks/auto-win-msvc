@@ -41,7 +41,7 @@ extern "C" {
  * available.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_alloca_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_alloca_get_info(int *out_available);
 
 #ifdef __cplusplus
 }

@@ -57,7 +57,7 @@ int port_getn(int port, struct port_event *list, unsigned int max,
 /**
  * @brief Retrieves information on solaris-port availability.
  */
-auto_win_msvc_error_t solaris_port_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t solaris_port_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

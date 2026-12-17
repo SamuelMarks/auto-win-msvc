@@ -8,6 +8,7 @@
 
 /* clang-format off */
 #include <stdarg.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 #ifdef __cplusplus
@@ -130,7 +131,7 @@ void err_set_exit(void (*ef)(int));
  * @brief Compilation unit anchor symbol for linux-err coverage.
  * @return Always 0.
  */
-int linux_err_dummy_for_coverage(void);
+NO_DISCARD auto_win_msvc_error_t linux_err_dummy_for_coverage(void);
 
 /** @brief Callback signature for low-level err*() termination override. */
 typedef void (*linux_err_terminate_fn_t)(int);

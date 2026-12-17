@@ -507,7 +507,7 @@ pid_t posix_wait4(pid_t pid, int *stat_loc, int options,
 /**
  * @brief Retrieves information on posix-wait polyfill availability.
  */
-auto_win_msvc_error_t posix_wait_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_wait_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

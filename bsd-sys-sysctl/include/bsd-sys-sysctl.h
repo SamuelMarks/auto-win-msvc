@@ -23,27 +23,19 @@
 extern "C" {
 #endif
 
-#ifndef _ERROR_TYPE_T_DEFINED
-/** @brief Macro _ERROR_TYPE_T_DEFINED. */
-#define _ERROR_TYPE_T_DEFINED
-typedef int error_type_t;
-/** @brief Macro ERR_NONE. */
-#define ERR_NONE 0
-#endif
-
 /**
  * @brief Initializes and validates the bsd-sys-sysctl module.
  * @param[out] out_status Pointer receiving status (1).
  * @return AUTO_WIN_MSVC_SUCCESS on success, or error code if NULL.
  */
-auto_win_msvc_error_t bsd_sys_sysctl_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t bsd_sys_sysctl_init(int *out_status);
 
 /**
  * @brief Retrieves the number of online processors via sysctl/system APIs.
  * @param[out] out_ncpu Pointer receiving CPU count.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or error code if NULL.
  */
-auto_win_msvc_error_t bsd_sys_sysctl_get_ncpu(int *out_ncpu);
+NO_DISCARD auto_win_msvc_error_t bsd_sys_sysctl_get_ncpu(int *out_ncpu);
 
 #ifndef CTL_KERN
 /** @brief Macro CTL_KERN. */

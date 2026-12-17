@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <sys/sbuf.h>
 #include <ctype.h>
 #include <errno.h>
@@ -100,31 +101,34 @@ void bsd_sbuf_reset_hooks(void) {
  * @brief Ensure the sbuf has room for addlen additional bytes plus NUL.
  * @param[in,out] s Target string buffer.
  * @param[in] addlen Number of additional payload bytes required.
- * @return 0 on success, or -1 on error/overflow.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on drain error, fixed-buffer overflow, or
+ * reallocation failure.
  */
-static int sbuf_extend(struct sbuf *s, size_t addlen) {
+static NO_DISCARD auto_win_msvc_error_t sbuf_extend(struct sbuf *s,
+                                                    size_t addlen) {
   size_t newsize;
   char *newbuf;
   if (s->s_error != 0) {
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   if ((size_t)(s->s_len + (ssize_t)addlen + 1) <= (size_t)s->s_size) {
-    return 0;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (s->s_drain_func != NULL && s->s_len > 0) {
     int r = s->s_drain_func(s->s_drain_arg, s->s_buf, (int)s->s_len);
     if (r < 0) {
       s->s_error = ENOMEM;
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
     }
     s->s_len = 0;
     if ((size_t)(addlen + 1) <= (size_t)s->s_size) {
-      return 0;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
   }
   if ((s->s_flags & SBUF_AUTOEXTEND) == 0) {
     s->s_error = ENOMEM;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   newsize = (s->s_size > 0) ? (size_t)s->s_size : 64;
   while (newsize < (size_t)s->s_len + addlen + 1) {
@@ -133,11 +137,11 @@ static int sbuf_extend(struct sbuf *s, size_t addlen) {
   newbuf = (char *)g_bsd_sbuf_realloc(s->s_buf, newsize);
   if (newbuf == NULL) {
     s->s_error = ENOMEM;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   s->s_buf = newbuf;
   s->s_size = (ssize_t)newsize;
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -225,10 +229,13 @@ int sbuf_setpos(struct sbuf *s, ssize_t newpos) {
  * @return 0 on success, or -1 on error.
  */
 int sbuf_bcat(struct sbuf *s, const void *ptr, size_t len) {
+  auto_win_msvc_error_t rc;
   if (s == NULL || ptr == NULL) {
     return -1;
   }
-  if (sbuf_extend(s, len) < 0) {
+  rc = sbuf_extend(s, len);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
     return -1;
   }
   memcpy(s->s_buf + s->s_len, ptr, len);

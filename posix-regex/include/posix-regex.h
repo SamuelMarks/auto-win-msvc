@@ -36,7 +36,8 @@ extern "C" {
  * status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-POSIX_REGEX_EXPORT auto_win_msvc_error_t posix_regex_init(int *out_status);
+POSIX_REGEX_EXPORT NO_DISCARD auto_win_msvc_error_t
+posix_regex_init(int *out_status);
 
 #if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__) ||       \
     defined(__MSDOS__) || defined(__WATCOMC__)

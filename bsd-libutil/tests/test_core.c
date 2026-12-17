@@ -189,7 +189,7 @@ TEST test_bsd_libutil_hexdump_and_pidfile(void) {
   pfh = pidfile_open("lu_cst.pid", 0600, &pid);
   ASSERT(pfh != NULL);
   ASSERT_EQ(0, pidfile_close(pfh));
-  (void)remove("lu_cst.pid");
+  ASSERT_EQ(0, remove("lu_cst.pid"));
 
   pfh = pidfile_open("lu_nf1.pid", 0600, NULL);
   ASSERT(pfh != NULL);
@@ -201,7 +201,7 @@ TEST test_bsd_libutil_hexdump_and_pidfile(void) {
   pfh->pf_fd = -1;
   ASSERT_EQ(-1, pidfile_write(pfh));
   ASSERT_EQ(0, pidfile_close(pfh));
-  (void)remove("lu_nf1.pid");
+  ASSERT_EQ(0, remove("lu_nf1.pid"));
 
   pfh = pidfile_open("lu_nf2.pid", 0600, NULL);
   ASSERT(pfh != NULL);
@@ -212,6 +212,18 @@ TEST test_bsd_libutil_hexdump_and_pidfile(void) {
 #endif
   pfh->pf_fd = -1;
   ASSERT_EQ(0, pidfile_remove(pfh));
+
+  /* pidfile_remove when underlying file was already deleted returns -1 */
+  pfh = pidfile_open("lu_nf3.pid", 0600, NULL);
+  ASSERT(pfh != NULL);
+#if defined(_MSC_VER) || defined(_WIN32)
+  _close(pfh->pf_fd);
+#else
+  close(pfh->pf_fd);
+#endif
+  pfh->pf_fd = -1;
+  ASSERT_EQ(0, remove("lu_nf3.pid"));
+  ASSERT_EQ(-1, pidfile_remove(pfh));
 
   /* flopen and flopenat */
   ASSERT_EQ(-1, flopen(NULL, O_RDONLY));
@@ -241,8 +253,8 @@ TEST test_bsd_libutil_hexdump_and_pidfile(void) {
   close(fd);
 #endif
 
-  (void)remove("flop1.tmp");
-  (void)remove("flop2.tmp");
+  ASSERT_EQ(0, remove("flop1.tmp"));
+  ASSERT_EQ(0, remove("flop2.tmp"));
 
   PASS();
 }
@@ -326,34 +338,34 @@ TEST test_bsd_libutil_login_pw_and_misc(void) {
     char huge_env[600];
     memset(huge_env, 'A', sizeof(huge_env) - 1);
     huge_env[sizeof(huge_env) - 1] = '\0';
-    (void)_putenv_s("LOCALBASE", "");
+    ASSERT_EQ(0, _putenv_s("LOCALBASE", ""));
     ASSERT_STR_EQ("C:\134usr\134local", getlocalbase());
-    (void)_putenv_s("LOCALBASE", huge_env);
+    ASSERT_EQ(0, _putenv_s("LOCALBASE", huge_env));
     ASSERT_STR_EQ("C:\134usr\134local", getlocalbase());
-    (void)_putenv_s("LOCALBASE", "C:\134custom\134local");
+    ASSERT_EQ(0, _putenv_s("LOCALBASE", "C:\134custom\134local"));
     ASSERT_STR_EQ("C:\134custom\134local", getlocalbase());
-    (void)_putenv_s("LOCALBASE", "");
+    ASSERT_EQ(0, _putenv_s("LOCALBASE", ""));
   }
 #elif defined(_WIN32)
-  (void)_putenv("LOCALBASE=");
+  ASSERT_EQ(0, _putenv("LOCALBASE="));
   ASSERT_STR_EQ("C:\134usr\134local", getlocalbase());
-  (void)_putenv("LOCALBASE=C:\134custom\134local");
+  ASSERT_EQ(0, _putenv("LOCALBASE=C:\134custom\134local"));
   ASSERT_STR_EQ("C:\134custom\134local", getlocalbase());
-  (void)_putenv("LOCALBASE=");
+  ASSERT_EQ(0, _putenv("LOCALBASE="));
 #elif defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
-  (void)putenv("LOCALBASE=");
+  ASSERT_EQ(0, putenv("LOCALBASE="));
   ASSERT_STR_EQ("C:\134usr\134local", getlocalbase());
-  (void)putenv("LOCALBASE=C:\134custom\134local");
+  ASSERT_EQ(0, putenv("LOCALBASE=C:\134custom\134local"));
   ASSERT_STR_EQ("C:\134custom\134local", getlocalbase());
-  (void)putenv("LOCALBASE=");
+  ASSERT_EQ(0, putenv("LOCALBASE="));
 #else
-  (void)unsetenv("LOCALBASE");
+  ASSERT_EQ(0, unsetenv("LOCALBASE"));
   ASSERT_STR_EQ("/usr/local", getlocalbase());
-  (void)setenv("LOCALBASE", "", 1);
+  ASSERT_EQ(0, setenv("LOCALBASE", "", 1));
   ASSERT_STR_EQ("/usr/local", getlocalbase());
-  (void)setenv("LOCALBASE", "/custom/local", 1);
+  ASSERT_EQ(0, setenv("LOCALBASE", "/custom/local", 1));
   ASSERT_STR_EQ("/custom/local", getlocalbase());
-  (void)unsetenv("LOCALBASE");
+  ASSERT_EQ(0, unsetenv("LOCALBASE"));
 #endif
 
   /* quota & pw_* helpers */

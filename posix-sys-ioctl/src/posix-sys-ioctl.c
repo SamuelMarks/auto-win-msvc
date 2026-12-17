@@ -29,11 +29,21 @@ static void ioctl_null_invalid_param_handler(const wchar_t *expression,
   }
 }
 #endif
-static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
+/**
+ * @brief Safely retrieves the OS handle for a CRT file descriptor without
+ * triggering invalid parameter aborts.
+ * @param[in] fd File descriptor or socket value.
+ * @param[out] out_handle Receives OS handle, or -1 on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS if a valid OS handle was resolved, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT otherwise.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+safe_get_osfhandle(intptr_t fd, ptrdiff_t *out_handle) {
   ptrdiff_t h = -1;
   int saved_err = errno;
   if (fd >= 2048) {
-    return -1;
+    *out_handle = -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   {
@@ -47,7 +57,9 @@ static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
   h = (ptrdiff_t)_get_osfhandle((int)fd);
 #endif
   errno = saved_err;
-  return h;
+  *out_handle = h;
+  return (h != -1) ? AUTO_WIN_MSVC_SUCCESS
+                   : AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
 }
 #endif
 
@@ -68,7 +80,7 @@ static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
  * @brief Retrieves information on posix-sys-ioctl availability.
  */
 #ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
-auto_win_msvc_error_t posix_sys_ioctl_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_sys_ioctl_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -134,7 +146,15 @@ void posix_sys_ioctl_reset_hooks(void) {
   g_ioctl_pipe_state = default_ioctl_pipe_state;
 }
 
-static int handle_console_ioctl(HANDLE h, unsigned long request, void *argp) {
+/**
+ * @brief Handles TIOCGWINSZ and TIOCSWINSZ requests on a Win32 console handle.
+ * @param[in] h Win32 console HANDLE.
+ * @param[in] request Ioctl request code (TIOCGWINSZ or TIOCSWINSZ).
+ * @param[in,out] argp Pointer to struct winsize argument.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or error code with errno set.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+handle_console_ioctl(HANDLE h, unsigned long request, void *argp) {
   if (request == TIOCGWINSZ) {
     struct winsize *ws;
     CONSOLE_SCREEN_BUFFER_INFO csbi;
@@ -142,7 +162,7 @@ static int handle_console_ioctl(HANDLE h, unsigned long request, void *argp) {
     ws = (struct winsize *)argp;
     if (ws == NULL) {
       errno = EFAULT;
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
     }
     if (g_ioctl_csbi(h, &csbi)) {
       ws->ws_row =
@@ -151,10 +171,10 @@ static int handle_console_ioctl(HANDLE h, unsigned long request, void *argp) {
           (unsigned short)(csbi.srWindow.Right - csbi.srWindow.Left + 1);
       ws->ws_xpixel = 0;
       ws->ws_ypixel = 0;
-      return 0;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
     errno = ENOTTY;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_IO;
   } else {
     /* TIOCSWINSZ */
     struct winsize *ws;
@@ -164,7 +184,7 @@ static int handle_console_ioctl(HANDLE h, unsigned long request, void *argp) {
     ws = (struct winsize *)argp;
     if (ws == NULL) {
       errno = EFAULT;
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
     }
     size.X = (short)ws->ws_col;
     size.Y = (short)ws->ws_row;
@@ -174,11 +194,20 @@ static int handle_console_ioctl(HANDLE h, unsigned long request, void *argp) {
     rect.Right = (short)(size.X - 1);
     SetConsoleScreenBufferSize(h, size);
     SetConsoleWindowInfo(h, TRUE, &rect);
-    return 0;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 }
 
-static int handle_file_ioctl(HANDLE h, unsigned long request, void *argp) {
+/**
+ * @brief Handles FIONREAD and FIONBIO requests on Win32 pipe and disk handles.
+ * @param[in] h Win32 file or pipe HANDLE.
+ * @param[in] request Ioctl request code (FIONREAD or FIONBIO).
+ * @param[in,out] argp Pointer to unsigned long / DWORD argument.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or error code with errno set.
+ */
+static NO_DISCARD auto_win_msvc_error_t handle_file_ioctl(HANDLE h,
+                                                          unsigned long request,
+                                                          void *argp) {
   if (request == FIONREAD) {
     DWORD *bytes_available;
     DWORD file_type;
@@ -187,14 +216,14 @@ static int handle_file_ioctl(HANDLE h, unsigned long request, void *argp) {
     file_type = GetFileType(h);
     if (bytes_available == NULL) {
       errno = EFAULT;
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
     }
 
     if (file_type == FILE_TYPE_PIPE) {
       DWORD bytes_avail = 0;
       if (g_ioctl_peek_pipe(h, &bytes_avail)) {
         *bytes_available = bytes_avail;
-        return 0;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
     } else if (file_type == FILE_TYPE_DISK) {
       LARGE_INTEGER file_size;
@@ -206,11 +235,11 @@ static int handle_file_ioctl(HANDLE h, unsigned long request, void *argp) {
         } else {
           *bytes_available = 0;
         }
-        return 0;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
     }
     errno = ENOTTY;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_IO;
   } else {
     /* FIONBIO */
     DWORD *non_blocking;
@@ -220,7 +249,7 @@ static int handle_file_ioctl(HANDLE h, unsigned long request, void *argp) {
     file_type = GetFileType(h);
     if (non_blocking == NULL) {
       errno = EFAULT;
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
     }
 
     if (file_type == FILE_TYPE_PIPE) {
@@ -231,20 +260,28 @@ static int handle_file_ioctl(HANDLE h, unsigned long request, void *argp) {
         mode |= PIPE_WAIT;
       }
       if (g_ioctl_pipe_state(h, &mode)) {
-        return 0;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
       errno = EINVAL;
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
     }
     errno = ENOTTY;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_IO;
   }
 }
 
+/**
+ * @brief Performs device-specific control operations on sockets, pipes, files,
+ * and consoles on Windows.
+ * @param[in] fd File descriptor or Winsock SOCKET handle.
+ * @param[in] request Device-dependent request code.
+ * @return 0 on success, or -1 on error with errno set.
+ */
 int posix_ioctl(intptr_t fd, unsigned long request, ...) {
   va_list args;
   void *argp;
-  intptr_t handle;
+  ptrdiff_t handle = -1;
+  auto_win_msvc_error_t hrc;
   SOCKET s;
   int optval = 0;
   int optlen = sizeof(optval);
@@ -258,8 +295,8 @@ int posix_ioctl(intptr_t fd, unsigned long request, ...) {
     return -1;
   }
 
-  handle = safe_get_osfhandle(fd);
-  s = (handle == -1) ? (SOCKET)fd : (SOCKET)handle;
+  hrc = safe_get_osfhandle(fd, &handle);
+  s = (hrc == AUTO_WIN_MSVC_SUCCESS) ? (SOCKET)handle : (SOCKET)fd;
 
   if (getsockopt(s, SOL_SOCKET, SO_TYPE, (char *)&optval, &optlen) == 0) {
     if (ioctlsocket(s, (long)request, (u_long *)argp) != SOCKET_ERROR) {
@@ -274,13 +311,15 @@ int posix_ioctl(intptr_t fd, unsigned long request, ...) {
   }
 
   if (request == TIOCGWINSZ || request == TIOCSWINSZ) {
-    return handle_console_ioctl((HANDLE)s, request, argp);
+    hrc = handle_console_ioctl((HANDLE)s, request, argp);
+    return (hrc == AUTO_WIN_MSVC_SUCCESS) ? 0 : -1;
   }
   if (request == TIOCSCTTY || request == TIOCNOTTY) {
     return 0;
   }
   if (request == FIONREAD || request == FIONBIO) {
-    return handle_file_ioctl((HANDLE)s, request, argp);
+    hrc = handle_file_ioctl((HANDLE)s, request, argp);
+    return (hrc == AUTO_WIN_MSVC_SUCCESS) ? 0 : -1;
   }
 
   errno = ENOTTY;

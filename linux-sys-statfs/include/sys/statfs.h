@@ -53,15 +53,26 @@ struct statfs {
   unsigned long f_flags;
 };
 
+#if defined(__GNUC__) || defined(__clang__)
+/** @brief Portable inline keyword for sys/statfs.h header shim. */
+#define SYS_STATFS_INLINE static __inline__
+#elif defined(_MSC_VER) || defined(__WATCOMC__)
+/** @brief Portable inline keyword for sys/statfs.h header shim. */
+#define SYS_STATFS_INLINE static __inline
+#else
+/** @brief Portable inline keyword for sys/statfs.h header shim. */
+#define SYS_STATFS_INLINE static
+#endif
+
 /**
  * @brief Queries filesystem statistics for path via POSIX statvfs on macOS.
  * @param[in] path Filesystem path.
  * @param[out] buf Output statfs structure.
  * @return 0 on success, or -1 on error.
  */
-static __inline int statfs(const char *path, struct statfs *buf) {
+SYS_STATFS_INLINE int statfs(const char *path, struct statfs *buf) {
   struct statvfs vfs;
-  if (statvfs(path, &vfs) != 0) {
+  if (path == NULL || buf == NULL || statvfs(path, &vfs) != 0) {
     return -1;
   }
   buf->f_type = 0;

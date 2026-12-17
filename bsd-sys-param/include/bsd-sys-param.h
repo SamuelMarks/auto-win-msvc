@@ -172,7 +172,8 @@ extern "C" {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or error code if out_maxlen is
  * NULL.
  */
-auto_win_msvc_error_t bsd_sys_param_get_maxpathlen(size_t *out_maxlen);
+NO_DISCARD auto_win_msvc_error_t
+bsd_sys_param_get_maxpathlen(size_t *out_maxlen);
 
 #ifdef __cplusplus
 }

@@ -7,14 +7,6 @@
  * @brief POSIX core standard polyfills and utilities.
  */
 
-#ifndef _ERROR_TYPE_T_DEFINED
-/** @brief Macro _ERROR_TYPE_T_DEFINED. */
-#define _ERROR_TYPE_T_DEFINED
-typedef int error_type_t;
-/** @brief Macro ERR_NONE. */
-#define ERR_NONE 0
-#endif
-
 #if defined(POSIX_CORE_LINKED) ||                                              \
     defined(AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE) ||                         \
     defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(AUTO_WIN_MSVC_BUILD) ||     \
@@ -128,7 +120,7 @@ extern "C" {
  * status.
  * @return POSIX_CORE_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_core_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t posix_core_init(int *out_status);
 
 #ifndef NUM_FORMAT_CAST
 #if defined(_MSC_VER)
@@ -2586,7 +2578,9 @@ char *posix_setlocale_with_env(int category, const char *locale,
 char *posix_setlocale(int category, const char *locale);
 #if defined(_MSC_VER) && defined(POSIX_CORE_HAS_RUNTIME) &&                    \
     !defined(POSIX_CORE_SRC_BUILD) &&                                          \
-    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS)
+    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS) &&                              \
+    !(defined(BB_VER) && defined(ENABLE_LOCALE_SUPPORT) &&                     \
+      !ENABLE_LOCALE_SUPPORT)
 #undef setlocale
 #define setlocale(cat, loc) posix_setlocale((cat), (loc))
 #endif
@@ -2836,7 +2830,7 @@ void posix_core_reset_process_state(int child_count, int vfork_depth,
 /** @brief Child exit hook used by forked processes on Windows. */
 void my_exit_hook(int status);
 /** @brief Terminates the current process via Kernel32 TerminateProcess. */
-auto_win_msvc_error_t auto_win_exit(int code);
+NO_DISCARD auto_win_msvc_error_t auto_win_exit(int code);
 /** @brief Pushes a simulated vfork state frame on Windows. */
 int awm_vfork_push(void **globals_slot);
 /** @brief Retrieves the active jmp_buf pointer for the current vfork frame. */

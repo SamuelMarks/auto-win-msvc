@@ -68,6 +68,7 @@ static BOOL WINAPI mock_sched_CloseHandle(HANDLE h) {
   mock_sched_GetProcessAffinityMask
 #define POSIX_SCHED_MOCK_CloseHandle mock_sched_CloseHandle
 
+NO_DISCARD
 auto_win_msvc_error_t mocked_posix_sched_get_info(int *out_available);
 int mocked_posix_sched_yield(void);
 int mocked_posix_sched_setaffinity(int pid, size_t cpusetsize,

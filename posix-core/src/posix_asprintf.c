@@ -57,45 +57,82 @@ static void *default_asprintf_malloc(size_t sz) { return malloc(sz); }
 #define POSIX_ASPRINTF_MOCK_malloc default_asprintf_malloc
 #endif
 
+#ifndef POSIX_ASPRINTF_MOCK_vsnprintf
 /**
- * @brief Function posix_vasprintf_impl.
- * @param strp Parameter strp.
- * @param fmt Parameter fmt.
- * @param ap Parameter ap.
- * @return Resulting status or value.
+ * @brief Formats into a bounded buffer using standard or MSVC Safe CRT
+ * vsnprintf.
+ * @param[out] buf Destination character buffer.
+ * @param[in] cap Buffer capacity in bytes (including NUL terminator).
+ * @param[in] fmt Printf format string.
+ * @param[in] ap Variable argument list.
+ * @return Number of characters written (excluding NUL), or negative on failure.
  */
-static int posix_vasprintf_impl(char **strp, const char *fmt, va_list ap)
+static int default_asprintf_vsnprintf(char *buf, size_t cap, const char *fmt,
+                                      va_list ap)
+    POSIX_CORE_PRINTF_FORMAT(3, 0);
+static int default_asprintf_vsnprintf(char *buf, size_t cap, const char *fmt,
+                                      va_list ap) {
+  int written;
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+  written = vsnprintf_s(buf, cap, _TRUNCATE, fmt, ap);
+#elif defined(_MSC_VER)
+  written = _vsnprintf(buf, cap, fmt, ap);
+  if (cap > 0) {
+    buf[cap - 1] = '\0';
+  }
+#else
+  written = vsnprintf(buf, cap, fmt, ap);
+#endif
+  return written;
+}
+/** @brief Macro POSIX_ASPRINTF_MOCK_vsnprintf. */
+#define POSIX_ASPRINTF_MOCK_vsnprintf default_asprintf_vsnprintf
+#endif
+
+/**
+ * @brief Internal enum-percolating implementation of vasprintf.
+ * @param[out] strp Pointer receiving newly allocated formatted string.
+ * @param[in] fmt Printf format string.
+ * @param[in] ap Variable argument list.
+ * @param[out] out_len Pointer receiving formatted string length.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+posix_vasprintf_impl(char **strp, const char *fmt, va_list ap, int *out_len)
     POSIX_CORE_PRINTF_FORMAT(2, 0);
 
-static int posix_vasprintf_impl(char **strp, const char *fmt, va_list ap) {
+static NO_DISCARD auto_win_msvc_error_t posix_vasprintf_impl(char **strp,
+                                                             const char *fmt,
+                                                             va_list ap,
+                                                             int *out_len) {
   int len;
+  int written;
   char *buf;
   va_list ap_copy;
   if (strp == NULL || fmt == NULL) {
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   va_copy(ap_copy, ap);
   len = POSIX_ASPRINTF_MOCK_vsclen(fmt, ap_copy);
   va_end(ap_copy);
   if (len < 0) {
     *strp = NULL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
   }
   buf = (char *)POSIX_ASPRINTF_MOCK_malloc((size_t)len + 1);
   if (buf == NULL) {
     *strp = NULL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
-#if defined(_MSC_VER) && _MSC_VER >= 1400
-  (void)vsnprintf_s(buf, (size_t)len + 1, _TRUNCATE, fmt, ap);
-#elif defined(_MSC_VER)
-  (void)_vsnprintf(buf, (size_t)len + 1, fmt, ap);
-  buf[len] = '\0';
-#else
-  (void)vsnprintf(buf, (size_t)len + 1, fmt, ap);
-#endif
+  written = POSIX_ASPRINTF_MOCK_vsnprintf(buf, (size_t)len + 1, fmt, ap);
+  if (written < 0) {
+    free(buf);
+    *strp = NULL;
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+  }
   *strp = buf;
-  return len;
+  *out_len = len;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -107,7 +144,12 @@ static int posix_vasprintf_impl(char **strp, const char *fmt, va_list ap) {
  * @return Number of bytes printed (excluding NUL), or -1 on error.
  */
 int vasprintf(char **strp, const char *fmt, va_list ap) {
-  return posix_vasprintf_impl(strp, fmt, ap);
+  int out_len = -1;
+  auto_win_msvc_error_t rc = posix_vasprintf_impl(strp, fmt, ap, &out_len);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return -1;
+  }
+  return out_len;
 }
 
 /**

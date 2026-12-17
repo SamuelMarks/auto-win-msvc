@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <libcasper.h>
 #include <syslog.h>
 #include <stdarg.h>
@@ -25,11 +26,11 @@ extern "C" {
 #define CAP_SYSLOG_PRINTF(fmt_idx, arg_idx)
 #endif
 
-static __inline void cap_vsyslog(cap_channel_t *chan, int priority,
-                                 const char *message, va_list args)
-    CAP_SYSLOG_PRINTF(3, 0);
-static __inline void cap_syslog(cap_channel_t *chan, int priority,
-                                const char *message, ...)
+static AUTO_WIN_MSVC_ERROR_INLINE void
+cap_vsyslog(cap_channel_t *chan, int priority, const char *message,
+            va_list args) CAP_SYSLOG_PRINTF(3, 0);
+static AUTO_WIN_MSVC_ERROR_INLINE void
+cap_syslog(cap_channel_t *chan, int priority, const char *message, ...)
     CAP_SYSLOG_PRINTF(3, 4);
 
 /**
@@ -39,8 +40,10 @@ static __inline void cap_syslog(cap_channel_t *chan, int priority,
  * @param message Parameter message.
  * @param args Parameter args.
  */
-static __inline void cap_vsyslog(cap_channel_t *chan, int priority,
-                                 const char *message, va_list args) {
+static AUTO_WIN_MSVC_ERROR_INLINE void cap_vsyslog(cap_channel_t *chan,
+                                                   int priority,
+                                                   const char *message,
+                                                   va_list args) {
   (void)chan;
   vsyslog(priority, message, args);
 }
@@ -52,8 +55,8 @@ static __inline void cap_vsyslog(cap_channel_t *chan, int priority,
  * @param message Parameter message.
  * @param ... Parameter ....
  */
-static __inline void cap_syslog(cap_channel_t *chan, int priority,
-                                const char *message, ...) {
+static AUTO_WIN_MSVC_ERROR_INLINE void
+cap_syslog(cap_channel_t *chan, int priority, const char *message, ...) {
   va_list ap;
   va_start(ap, message);
   cap_vsyslog(chan, priority, message, ap);
@@ -67,8 +70,8 @@ static __inline void cap_syslog(cap_channel_t *chan, int priority,
  * @param logopt Parameter logopt.
  * @param facility Parameter facility.
  */
-static __inline void cap_openlog(cap_channel_t *chan, const char *ident,
-                                 int logopt, int facility) {
+static AUTO_WIN_MSVC_ERROR_INLINE void
+cap_openlog(cap_channel_t *chan, const char *ident, int logopt, int facility) {
   (void)chan;
   openlog(ident, logopt, facility);
 }
@@ -77,7 +80,7 @@ static __inline void cap_openlog(cap_channel_t *chan, const char *ident,
  * @brief Close system log connection via Casper syslog channel.
  * @param chan Parameter chan.
  */
-static __inline void cap_closelog(cap_channel_t *chan) {
+static AUTO_WIN_MSVC_ERROR_INLINE void cap_closelog(cap_channel_t *chan) {
   (void)chan;
   closelog();
 }
@@ -88,7 +91,8 @@ static __inline void cap_closelog(cap_channel_t *chan) {
  * @param maskpri Parameter maskpri.
  * @return Resulting status or value.
  */
-static __inline int cap_setlogmask(cap_channel_t *chan, int maskpri) {
+static AUTO_WIN_MSVC_ERROR_INLINE int cap_setlogmask(cap_channel_t *chan,
+                                                     int maskpri) {
   (void)chan;
   return setlogmask(maskpri);
 }

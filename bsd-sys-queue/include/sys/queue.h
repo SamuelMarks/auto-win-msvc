@@ -1093,12 +1093,6 @@ extern "C" {
   } while ((void)0, 0)
 #endif
 
-/**
- * @brief Coverage helper for bsd-sys-queue.
- * @return Always 0.
- */
-int sys_queue_dummy_for_coverage(void);
-
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

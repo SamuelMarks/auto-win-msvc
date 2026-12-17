@@ -326,6 +326,8 @@ TEST test_stat_basic(void) {
   res = posix_stat(".", &st);
   ASSERT_EQ(0, res);
   ASSERT(S_ISDIR(st.st_mode));
+  res = posix_stat("", &st);
+  ASSERT_EQ(-1, res);
 #if !defined(__linux__)
   res = posix_stat("//proc", &st);
   ASSERT_EQ(0, res);
@@ -358,7 +360,8 @@ TEST test_stat_basic(void) {
   ASSERT_EQ(0, res);
   ASSERT(S_ISREG(st.st_mode));
 #else
-  (void)posix_stat("//nonexistent_xyz_999", &st);
+  res = posix_stat("//nonexistent_xyz_999", &st);
+  ASSERT_EQ(-1, res);
 #endif
 
   res = posix_lstat(NULL, &st);
@@ -373,7 +376,8 @@ TEST test_stat_basic(void) {
   ASSERT_EQ(0, res);
   ASSERT(S_ISDIR(st.st_mode));
 #else
-  (void)posix_lstat("//nonexistent_xyz_999", &st);
+  res = posix_lstat("//nonexistent_xyz_999", &st);
+  ASSERT_EQ(-1, res);
 #endif
 #endif
 

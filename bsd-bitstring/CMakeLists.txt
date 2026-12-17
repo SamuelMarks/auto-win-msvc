@@ -2,7 +2,7 @@ project(bsd-bitstring LANGUAGES C)
 
 file(GLOB SOURCES "src/*.c")
 add_library(bsd-bitstring STATIC ${SOURCES})
-target_include_directories(bsd-bitstring PUBLIC "include")
+target_include_directories(bsd-bitstring PUBLIC "include" "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 
 enable_testing()
 file(GLOB TEST_SOURCES "tests/*.c")

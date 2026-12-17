@@ -27,22 +27,14 @@
 extern "C" {
 #endif
 
-#ifndef _ERROR_TYPE_T_DEFINED
-/** @brief Macro _ERROR_TYPE_T_DEFINED. */
-#define _ERROR_TYPE_T_DEFINED
-/** @brief Generic error type code. */
-typedef int error_type_t;
-/** @brief Success indicator for error_type_t. */
-#define ERR_NONE 0
-#endif
-
 /**
  * @brief Initializes and validates the bsd-sys-cpuset module.
  * @param[out] out_status Pointer to an integer receiving the initialized
  * status.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ *         AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_status is NULL.
  */
-auto_win_msvc_error_t bsd_sys_cpuset_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t bsd_sys_cpuset_init(int *out_status);
 
 #ifndef CPU_SETSIZE
 /** @brief Maximum number of CPUs in a cpuset. */
@@ -168,28 +160,34 @@ typedef int id_t;
 #define CPU_WHICH_ITHREAD 8
 
 /**
- * @brief Get CPU affinity mask
- * @param level The cpulevel_t
- * @param which The cpuwhich_t
- * @param id The id_t
- * @param setsize The size of the mask
- * @param mask Pointer to cpuset_t
- * @return 0 on success, -1 on failure
+ * @brief Get CPU affinity mask.
+ * @param[in] level The cpulevel_t selector.
+ * @param[in] which The cpuwhich_t target selector.
+ * @param[in] id The target id_t.
+ * @param[in] setsize Size of mask in bytes.
+ * @param[out] mask Pointer to cpuset_t receiving the affinity mask.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code
+ *         with errno set on failure.
  */
-error_type_t cpuset_getaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
-                                size_t setsize, cpuset_t *mask);
+NO_DISCARD auto_win_msvc_error_t cpuset_getaffinity(cpulevel_t level,
+                                                    cpuwhich_t which, id_t id,
+                                                    size_t setsize,
+                                                    cpuset_t *mask);
 
 /**
- * @brief Set CPU affinity mask
- * @param level The cpulevel_t
- * @param which The cpuwhich_t
- * @param id The id_t
- * @param setsize The size of the mask
- * @param mask Pointer to cpuset_t
- * @return 0 on success, -1 on failure
+ * @brief Set CPU affinity mask.
+ * @param[in] level The cpulevel_t selector.
+ * @param[in] which The cpuwhich_t target selector.
+ * @param[in] id The target id_t.
+ * @param[in] setsize Size of mask in bytes.
+ * @param[in] mask Pointer to cpuset_t specifying the new affinity mask.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code
+ *         with errno set on failure.
  */
-error_type_t cpuset_setaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
-                                size_t setsize, const cpuset_t *mask);
+NO_DISCARD auto_win_msvc_error_t cpuset_setaffinity(cpulevel_t level,
+                                                    cpuwhich_t which, id_t id,
+                                                    size_t setsize,
+                                                    const cpuset_t *mask);
 
 #ifdef __cplusplus
 }

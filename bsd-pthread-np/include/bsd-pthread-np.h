@@ -22,7 +22,7 @@ extern "C" {
  * status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t bsd_pthread_np_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t bsd_pthread_np_init(int *out_status);
 
 #if (!defined(__linux__) && !defined(__FreeBSD__) && !defined(__NetBSD__) &&   \
      !defined(__OpenBSD__) && !defined(__CYGWIN__)) ||                         \

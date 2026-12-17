@@ -399,12 +399,6 @@ void *bsd_setmode(const char *p);
 #endif /* !BSD && !__APPLE__ */
 
 /**
- * @brief Coverage helper for bsd-stdlib module.
- * @return Always 0.
- */
-int bsd_stdlib_dummy_for_coverage(void);
-
-/**
  * @brief Overrides allocator hooks used by bsd-stdlib for OOM testing.
  * @param[in] malloc_fn Custom malloc function, or NULL to restore default.
  * @param[in] calloc_fn Custom calloc function, or NULL to restore default.

@@ -526,7 +526,7 @@ typedef uint64_t uintmax_t;
  * (1).
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_stdint_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_stdint_get_info(int *out_available);
 
 #ifdef __cplusplus
 }

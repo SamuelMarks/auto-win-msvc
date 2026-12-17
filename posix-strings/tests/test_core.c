@@ -35,7 +35,7 @@ TEST test_strings_bops(void) {
   ASSERT_EQ(0, buf1[15]);
 
 #if defined(_MSC_VER)
-  strcpy_s(buf1, sizeof(buf1), "test1234");
+  ASSERT_EQ(0, strcpy_s(buf1, sizeof(buf1), "test1234"));
 #else
   strcpy(buf1, "test1234");
 #endif
@@ -55,7 +55,7 @@ TEST test_strtok_r(void) {
   char *token;
 
 #if defined(_MSC_VER)
-  strcpy_s(str, sizeof(str), "apple,banana,cherry");
+  ASSERT_EQ(0, strcpy_s(str, sizeof(str), "apple,banana,cherry"));
 #else
   strcpy(str, "apple,banana,cherry");
 #endif
@@ -205,7 +205,7 @@ TEST test_win32_abi_wrappers(void) {
   ASSERT_STR_EQ("Terminated", strsignal(15));
 
 #if defined(_MSC_VER)
-  strcpy_s(tokbuf, sizeof(tokbuf), "x:y");
+  ASSERT_EQ(0, strcpy_s(tokbuf, sizeof(tokbuf), "x:y"));
 #else
   strcpy(tokbuf, "x:y");
 #endif

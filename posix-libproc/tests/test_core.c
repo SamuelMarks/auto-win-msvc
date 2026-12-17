@@ -240,17 +240,29 @@ TEST test_proc_pidpath(void) {
 }
 
 TEST test_posix_proc_enum(void) {
-  void *cursor;
+  void *cursor = NULL;
   struct posix_proc_entry pe;
   int count = 0;
+  int has_entry = 0;
 
-  ASSERT_EQ(0, posix_proc_next(NULL, &pe));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, posix_proc_open(NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix_proc_next(NULL, &pe, NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix_proc_next(NULL, &pe, &has_entry));
+  ASSERT_EQ(0, has_entry);
   posix_proc_close(NULL);
 
-  cursor = posix_proc_open();
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_proc_open(&cursor));
   ASSERT(cursor != NULL);
-  ASSERT_EQ(0, posix_proc_next(cursor, NULL));
-  while (posix_proc_next(cursor, &pe)) {
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix_proc_next(cursor, NULL, &has_entry));
+  ASSERT_EQ(0, has_entry);
+  for (;;) {
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_proc_next(cursor, &pe, &has_entry));
+    if (!has_entry) {
+      break;
+    }
     ASSERT(pe.pid > 0);
     count++;
     if (count > 5000) {
@@ -258,7 +270,8 @@ TEST test_posix_proc_enum(void) {
     }
   }
   ASSERT(count > 0);
-  ASSERT_EQ(0, posix_proc_next(cursor, &pe));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_proc_next(cursor, &pe, &has_entry));
+  ASSERT_EQ(0, has_entry);
   posix_proc_close(cursor);
 
   /* OOM on initial cursor malloc */
@@ -266,7 +279,8 @@ TEST test_posix_proc_enum(void) {
   g_malloc_calls = 0;
   g_malloc_fail_at = 1;
   g_calloc_fail_at = 0;
-  ASSERT_EQ(NULL, posix_proc_open());
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY, posix_proc_open(&cursor));
+  ASSERT_EQ(NULL, cursor);
   posix_libproc_reset_hooks();
 
 #if defined(_WIN32) || defined(_WIN64)
@@ -274,20 +288,26 @@ TEST test_posix_proc_enum(void) {
   posix_libproc_set_win32_hooks(mock_snap, mock_first, mock_next, mock_close_h,
                                 mock_modname);
   g_mock_snap_ret = (void *)(ptrdiff_t)(-1);
-  ASSERT_EQ(NULL, posix_proc_open());
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED, posix_proc_open(&cursor));
+  ASSERT_EQ(NULL, cursor);
 
   /* Process32First failure */
   g_mock_snap_ret = (void *)(size_t)0x55;
   g_mock_first_ret = 0;
-  ASSERT_EQ(NULL, posix_proc_open());
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED, posix_proc_open(&cursor));
+  ASSERT_EQ(NULL, cursor);
 
   /* Full mocked enumeration covering pid==0 skip, path slashes, and suffixes */
   g_mock_first_ret = 1;
   g_mock_next_idx = 0;
-  cursor = posix_proc_open();
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_proc_open(&cursor));
   ASSERT(cursor != NULL);
   count = 0;
-  while (posix_proc_next(cursor, &pe)) {
+  for (;;) {
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_proc_next(cursor, &pe, &has_entry));
+    if (!has_entry) {
+      break;
+    }
     count++;
   }
   ASSERT_EQ(11, count);
@@ -300,9 +320,10 @@ TEST test_posix_proc_enum(void) {
   g_malloc_fail_at = 2;
   g_calloc_calls = 0;
   g_calloc_fail_at = 0;
-  cursor = posix_proc_open();
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_proc_open(&cursor));
   ASSERT(cursor != NULL);
-  ASSERT_EQ(1, posix_proc_next(cursor, &pe));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_proc_next(cursor, &pe, &has_entry));
+  ASSERT_EQ(1, has_entry);
   ASSERT_STR_EQ("busybox", pe.comm);
   posix_proc_close(cursor);
 
@@ -311,7 +332,8 @@ TEST test_posix_proc_enum(void) {
   g_malloc_fail_at = 2;
   g_calloc_calls = 0;
   g_calloc_fail_at = 1;
-  ASSERT_EQ(NULL, posix_proc_open());
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY, posix_proc_open(&cursor));
+  ASSERT_EQ(NULL, cursor);
 
   /* OOM on entries calloc (1st calloc), succeed on fallback calloc (2nd calloc)
    */
@@ -319,7 +341,7 @@ TEST test_posix_proc_enum(void) {
   g_malloc_fail_at = 0;
   g_calloc_calls = 0;
   g_calloc_fail_at = 1;
-  cursor = posix_proc_open();
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_proc_open(&cursor));
   ASSERT(cursor != NULL);
   posix_proc_close(cursor);
   posix_libproc_reset_hooks();
@@ -327,22 +349,22 @@ TEST test_posix_proc_enum(void) {
   /* sysctl failure modes and pid <= 0 skipping */
   posix_libproc_set_sysctl_hook(mock_sysctl);
   g_sysctl_mode = 1;
-  cursor = posix_proc_open();
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_proc_open(&cursor));
   ASSERT(cursor != NULL);
   posix_proc_close(cursor);
 
   g_sysctl_mode = 2;
-  cursor = posix_proc_open();
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_proc_open(&cursor));
   ASSERT(cursor != NULL);
   posix_proc_close(cursor);
 
   g_sysctl_mode = 3;
-  cursor = posix_proc_open();
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_proc_open(&cursor));
   ASSERT(cursor != NULL);
   posix_proc_close(cursor);
 
   g_sysctl_mode = 4;
-  cursor = posix_proc_open();
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_proc_open(&cursor));
   ASSERT(cursor != NULL);
   posix_proc_close(cursor);
 
@@ -354,7 +376,8 @@ TEST test_posix_proc_enum(void) {
   g_malloc_fail_at = 0;
   g_calloc_calls = 0;
   g_calloc_fail_at = 1;
-  ASSERT_EQ(NULL, posix_proc_open());
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY, posix_proc_open(&cursor));
+  ASSERT_EQ(NULL, cursor);
   posix_libproc_reset_hooks();
 #endif
 

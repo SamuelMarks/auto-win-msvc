@@ -4,7 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
+
+extern NO_DISCARD auto_win_msvc_error_t bsd_string_dummy_for_coverage(void);
 
 #if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
     !defined(__NetBSD__)
@@ -209,7 +212,7 @@ TEST test_bsd_string_win_extensions(void) {
 }
 
 TEST test_bsd_string_dummy(void) {
-  ASSERT_EQ(0, bsd_string_dummy_for_coverage());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, bsd_string_dummy_for_coverage());
   PASS();
 }
 

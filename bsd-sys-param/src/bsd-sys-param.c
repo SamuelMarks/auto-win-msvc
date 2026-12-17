@@ -11,7 +11,8 @@
 /**
  * @brief Retrieves the maximum path length.
  */
-auto_win_msvc_error_t bsd_sys_param_get_maxpathlen(size_t *out_maxlen) {
+NO_DISCARD auto_win_msvc_error_t
+bsd_sys_param_get_maxpathlen(size_t *out_maxlen) {
   if (out_maxlen == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

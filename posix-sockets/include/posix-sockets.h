@@ -420,9 +420,7 @@ typedef unsigned short sa_family_t;
 typedef unsigned __int32 uint32_t;
 #else
 #if !defined(_MSC_VER) || _MSC_VER >= 1600
-#if !defined(_MSC_VER) || _MSC_VER >= 1600
 #include <stdint.h>
-#endif
 #endif
 #endif
 
@@ -890,7 +888,7 @@ int posix_close(intptr_t fd);
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_sockets_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_sockets_get_info(int *out_available);
 
 #ifdef _WIN32
 /**
@@ -1001,9 +999,11 @@ void posix_sockets_set_win32_hooks(
  * Lock).
  * @param[in] exe_module Base address returned by GetModuleHandleA(NULL).
  * @param[in] this_image Base address of the current PE image (&__ImageBase).
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED if WSAStartup fails.
  */
-void posix_sockets_auto_init_image(const void *exe_module,
-                                   const void *this_image);
+NO_DISCARD auto_win_msvc_error_t
+posix_sockets_auto_init_image(const void *exe_module, const void *this_image);
 #endif
 
 /** @brief Macro win_compat_sendmsg. */
@@ -1091,8 +1091,10 @@ int connect(int socket, const struct sockaddr *address, socklen_t address_len);
 #define getprotobyname posix_getprotobyname
 #define getprotobynumber posix_getprotobynumber
 #define getprotoent posix_getprotoent
+#if !defined(BB_VER)
 #define getservbyname posix_getservbyname
 #define getservbyport posix_getservbyport
+#endif
 #define getservent posix_getservent
 #define sethostent posix_sethostent
 #define setnetent posix_setnetent

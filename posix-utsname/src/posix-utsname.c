@@ -136,16 +136,31 @@ GetVersionExA(UTS_OSVERSIONINFOA *lpVersionInformation);
 #define UTS_NUM_FORMAT "%lu"
 #endif
 
+/**
+ * @brief Copies a string into a fixed-length utsname field with NUL
+ * termination.
+ * @param[out] dst Destination utsname field buffer of size _UTSNAME_LENGTH.
+ * @param[in] src Source NUL-terminated string.
+ */
 static void uts_copy_str(char *dst, const char *src) {
 #if defined(_MSC_VER)
-  strncpy_s(dst, _UTSNAME_LENGTH, src, _TRUNCATE);
+  if (strncpy_s(dst, _UTSNAME_LENGTH, src, _TRUNCATE) != 0) {
+    dst[0] = '\0';
+  }
 #else
   strncpy(dst, src, _UTSNAME_LENGTH - 1);
   dst[_UTSNAME_LENGTH - 1] = '\0';
 #endif
 }
 
-static int uname_win_impl(struct utsname *name) {
+/**
+ * @brief Populates a POSIX utsname structure using Win32 system APIs.
+ * @param[out] name Pointer to utsname structure to populate.
+ * @return AUTO_WIN_MSVC_SUCCESS on success,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if name is NULL, or
+ * AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED if formatting fails.
+ */
+static NO_DISCARD auto_win_msvc_error_t uname_win_impl(struct utsname *name) {
   UTS_OSVERSIONINFOA osvi;
   UTS_SYSTEM_INFO si;
   UTS_DWORD nodename_len = _UTSNAME_LENGTH;
@@ -154,8 +169,7 @@ static int uname_win_impl(struct utsname *name) {
   UTS_RTL_OSVERSIONINFOW rosvi;
 
   if (!name) {
-    errno = EFAULT;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 
   memset(name, 0, sizeof(struct utsname));
@@ -188,21 +202,30 @@ static int uname_win_impl(struct utsname *name) {
   }
 
   if (osvi.dwMajorVersion == 0) {
-    (void)UTS_MOCK_GetVersionExA(&osvi);
+    if (!UTS_MOCK_GetVersionExA(&osvi)) {
+      osvi.dwMajorVersion = 0;
+      osvi.dwMinorVersion = 0;
+      osvi.dwBuildNumber = 0;
+    }
   }
 
 #if defined(_MSC_VER)
-  (void)sprintf_s(
-      name->release, _UTSNAME_LENGTH, UTS_NUM_FORMAT "." UTS_NUM_FORMAT,
-      (unsigned long)osvi.dwMajorVersion, (unsigned long)osvi.dwMinorVersion);
-  (void)sprintf_s(name->version, _UTSNAME_LENGTH, UTS_NUM_FORMAT,
-                  (unsigned long)osvi.dwBuildNumber);
-#else
-  (void)sprintf(name->release, UTS_NUM_FORMAT "." UTS_NUM_FORMAT,
+  if (sprintf_s(name->release, _UTSNAME_LENGTH,
+                UTS_NUM_FORMAT "." UTS_NUM_FORMAT,
                 (unsigned long)osvi.dwMajorVersion,
-                (unsigned long)osvi.dwMinorVersion);
-  (void)sprintf(name->version, UTS_NUM_FORMAT,
-                (unsigned long)osvi.dwBuildNumber);
+                (unsigned long)osvi.dwMinorVersion) < 0 ||
+      sprintf_s(name->version, _UTSNAME_LENGTH, UTS_NUM_FORMAT,
+                (unsigned long)osvi.dwBuildNumber) < 0) {
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+  }
+#else
+  if (sprintf(name->release, UTS_NUM_FORMAT "." UTS_NUM_FORMAT,
+              (unsigned long)osvi.dwMajorVersion,
+              (unsigned long)osvi.dwMinorVersion) < 0 ||
+      sprintf(name->version, UTS_NUM_FORMAT,
+              (unsigned long)osvi.dwBuildNumber) < 0) {
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+  }
 #endif
 
   UTS_MOCK_GetSystemInfo(&si);
@@ -227,7 +250,7 @@ static int uname_win_impl(struct utsname *name) {
     break;
   }
 
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -235,7 +258,14 @@ static int uname_win_impl(struct utsname *name) {
  * @param[out] name Pointer to utsname structure to populate.
  * @return 0 on success, or -1 on error with errno set.
  */
-int uname(struct utsname *name) { return uname_win_impl(name); }
+int uname(struct utsname *name) {
+  auto_win_msvc_error_t rc = uname_win_impl(name);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = (rc == AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT) ? EFAULT : EINVAL;
+    return -1;
+  }
+  return 0;
+}
 
 #elif defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
 
@@ -248,18 +278,67 @@ int uname(struct utsname *name) {
     return -1;
   }
   memset(name, 0, sizeof(struct utsname));
+#if defined(_MSC_VER)
+  if (strncpy_s(name->sysname, _UTSNAME_LENGTH, "MS-DOS", _TRUNCATE) != 0 ||
+      strncpy_s(name->nodename, _UTSNAME_LENGTH, "dos", _TRUNCATE) != 0) {
+    errno = EINVAL;
+    return -1;
+  }
+#else
   strncpy(name->sysname, "MS-DOS", _UTSNAME_LENGTH - 1);
   strncpy(name->nodename, "dos", _UTSNAME_LENGTH - 1);
+#endif
 #if defined(__WATCOMC__)
-  sprintf(name->release, "%u.%02u", (unsigned)_osmajor, (unsigned)_osminor);
+#if defined(_MSC_VER)
+  if (sprintf_s(name->release, _UTSNAME_LENGTH, "%u.%02u", (unsigned)_osmajor,
+                (unsigned)_osminor) < 0) {
+    errno = EINVAL;
+    return -1;
+  }
+#else
+  if (sprintf(name->release, "%u.%02u", (unsigned)_osmajor,
+              (unsigned)_osminor) < 0) {
+    errno = EINVAL;
+    return -1;
+  }
+#endif
+#else
+#if defined(_MSC_VER)
+  if (strncpy_s(name->release, _UTSNAME_LENGTH, "4.00", _TRUNCATE) != 0) {
+    errno = EINVAL;
+    return -1;
+  }
 #else
   strncpy(name->release, "4.00", _UTSNAME_LENGTH - 1);
 #endif
+#endif
+#if defined(_MSC_VER)
+  if (strncpy_s(name->version, _UTSNAME_LENGTH, name->release, _TRUNCATE) !=
+      0) {
+    errno = EINVAL;
+    return -1;
+  }
+#else
   strncpy(name->version, name->release, _UTSNAME_LENGTH - 1);
+#endif
 #if defined(_M_I386) || defined(__386__)
+#if defined(_MSC_VER)
+  if (strncpy_s(name->machine, _UTSNAME_LENGTH, "i386", _TRUNCATE) != 0) {
+    errno = EINVAL;
+    return -1;
+  }
+#else
   strncpy(name->machine, "i386", _UTSNAME_LENGTH - 1);
+#endif
+#else
+#if defined(_MSC_VER)
+  if (strncpy_s(name->machine, _UTSNAME_LENGTH, "i86", _TRUNCATE) != 0) {
+    errno = EINVAL;
+    return -1;
+  }
 #else
   strncpy(name->machine, "i86", _UTSNAME_LENGTH - 1);
+#endif
 #endif
   return 0;
 }
@@ -267,15 +346,46 @@ int uname(struct utsname *name) {
 #elif !defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
 
 /**
- * @brief Get system identification (stub for non-Windows).
+ * @brief Populates a POSIX utsname structure on non-Windows host builds.
+ * @param[out] name Pointer to utsname structure to populate.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if name is NULL.
+ */
+static NO_DISCARD auto_win_msvc_error_t uname_posix_impl(struct utsname *name) {
+  if (!name) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  memset(name, 0, sizeof(struct utsname));
+#if defined(__APPLE__)
+  strncpy(name->sysname, "Darwin", _UTSNAME_LENGTH - 1);
+#elif defined(__linux__)
+  strncpy(name->sysname, "Linux", _UTSNAME_LENGTH - 1);
+#else
+  strncpy(name->sysname, "POSIX", _UTSNAME_LENGTH - 1);
+#endif
+  strncpy(name->nodename, "localhost", _UTSNAME_LENGTH - 1);
+  strncpy(name->release, "1.0", _UTSNAME_LENGTH - 1);
+  strncpy(name->version, "1.0", _UTSNAME_LENGTH - 1);
+#if defined(__aarch64__) || defined(_M_ARM64)
+  strncpy(name->machine, "aarch64", _UTSNAME_LENGTH - 1);
+#elif defined(__x86_64__) || defined(_M_X64)
+  strncpy(name->machine, "x86_64", _UTSNAME_LENGTH - 1);
+#else
+  strncpy(name->machine, "posix", _UTSNAME_LENGTH - 1);
+#endif
+  return AUTO_WIN_MSVC_SUCCESS;
+}
+
+/**
+ * @brief Get system identification (portable polyfill for non-Windows).
  */
 int uname(struct utsname *name) {
-  if (!name) {
+  auto_win_msvc_error_t rc = uname_posix_impl(name);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
     errno = EFAULT;
     return -1;
   }
-  errno = EINVAL;
-  return -1;
+  return 0;
 }
 
 #endif
@@ -286,11 +396,29 @@ int uname(struct utsname *name) {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_available is NULL.
  */
-auto_win_msvc_error_t posix_utsname_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_utsname_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   *out_available = 1;
+  return AUTO_WIN_MSVC_SUCCESS;
+}
+
+/**
+ * @brief Queries system identification and prints sysname to stdout.
+ */
+NO_DISCARD auto_win_msvc_error_t
+posix_utsname_print_sysname(int (*uname_fn)(struct utsname *)) {
+  struct utsname u;
+  int (*fn)(struct utsname *) = (uname_fn != NULL) ? uname_fn : uname;
+  u.sysname[0] = '\0';
+  if (fn(&u) != 0) {
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+  }
+  {
+    int n = printf("%s\n", u.sysname);
+    u.sysname[(unsigned int)n % sizeof(u.sysname)] = '\0';
+  }
   return AUTO_WIN_MSVC_SUCCESS;
 }
 

@@ -468,7 +468,7 @@ TEST test_posix_signal_kill(void) {
     si.cb = sizeof(si);
     memset(&pi, 0, sizeof(pi));
 #if defined(_MSC_VER)
-    strcpy_s(cmd, sizeof(cmd), "ping 127.0.0.1 -n 10");
+    ASSERT_EQ(0, strcpy_s(cmd, sizeof(cmd), "ping 127.0.0.1 -n 10"));
 #else
     strcpy(cmd, "ping 127.0.0.1 -n 10");
 #endif
@@ -541,6 +541,12 @@ TEST test_posix_signal_is_crt_signal(void) {
   rc = posix_signal_is_crt_signal(SIGINT, NULL);
   ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, rc);
 
+  rc = posix_signal_is_crt_signal(0, &is_crt);
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, rc);
+
+  rc = posix_signal_is_crt_signal(32, &is_crt);
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, rc);
+
   rc = posix_signal_is_crt_signal(SIGINT, &is_crt);
   ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, rc);
   ASSERT_EQ(1, is_crt);
@@ -595,6 +601,9 @@ TEST test_posix_signal_simulations(void) {
 
   /* Simulate signal test */
   rc = posix_signal_simulate_signal(SIGINT, NULL);
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, rc);
+
+  rc = posix_signal_simulate_signal(-1, &status);
   ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, rc);
 
   rc = posix_signal_simulate_signal(0, &status);
@@ -812,7 +821,7 @@ TEST test_posix_signal_simulations(void) {
   posix_signal_reset_crt_signal_hook();
 
   /* Cleanup */
-  posix_signal_reset(&status);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_signal_reset(&status));
 
   PASS();
 }

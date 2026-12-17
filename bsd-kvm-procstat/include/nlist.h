@@ -6,6 +6,9 @@
  * @brief BSD symbol table name list (<nlist.h>) structure.
  */
 
+/* clang-format off */
+/* clang-format on */
+
 #ifdef __cplusplus
 extern "C" {
 #endif

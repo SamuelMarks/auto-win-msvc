@@ -27,7 +27,7 @@ extern "C" {
  * @param[out] out_status Pointer receiving initialization status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or error code on NULL pointer.
  */
-auto_win_msvc_error_t macos_mach_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t macos_mach_init(int *out_status);
 
 #if !(defined(__APPLE__) && (defined(__GNUC__) || defined(__clang__)))
 
@@ -66,7 +66,10 @@ struct task_basic_info {
 /** @brief Macro KERN_SUCCESS. */
 #define KERN_SUCCESS 0
 
-/** @brief Returns current monotonic Mach absolute time ticks. */
+/**
+ * @brief Returns current monotonic Mach absolute time ticks.
+ * @return Monotonic Mach absolute time in nanoseconds, or 0 on fallback.
+ */
 uint64_t mach_absolute_time(void);
 /**
  * @brief Retrieves task information for target_task.
@@ -79,7 +82,10 @@ uint64_t mach_absolute_time(void);
 kern_return_t task_info(task_t target_task, task_flavor_t flavor,
                         task_info_t task_info_out,
                         mach_msg_type_number_t *task_info_outCnt);
-/** @brief Returns the Mach port for the current task. */
+/**
+ * @brief Returns the Mach port for the current task.
+ * @return Task port handle for the calling process.
+ */
 task_t mach_task_self(void);
 /**
  * @brief Obtains the Mach task port for a given process ID.

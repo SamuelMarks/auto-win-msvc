@@ -275,21 +275,50 @@ struct DIR {
   DIR_PROCESSENTRY32 pe32;
 };
 
-static unsigned char get_d_type(unsigned attrib) {
-  return (attrib & _A_SUBDIR) ? DT_DIR : DT_REG;
+/**
+ * @brief Maps Win32 file attributes to a POSIX dirent d_type constant.
+ * @param[in] attrib Win32 _finddata_t file attribute bitmask.
+ * @param[out] out_type Receives DT_DIR or DT_REG.
+ * @return AUTO_WIN_MSVC_SUCCESS.
+ */
+static NO_DISCARD auto_win_msvc_error_t get_d_type(unsigned attrib,
+                                                   unsigned char *out_type) {
+  *out_type = (attrib & _A_SUBDIR) ? DT_DIR : DT_REG;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static int is_proc_path(const char *name) {
+/**
+ * @brief Checks whether a path refers to the virtual /proc directory on
+ * Windows.
+ * @param[in] name Directory path string to inspect.
+ * @param[out] out_is_proc Receives 1 if path matches /proc, 0 otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS when path matches /proc, or
+ * AUTO_WIN_MSVC_ERROR_NOT_FOUND otherwise.
+ */
+static NO_DISCARD auto_win_msvc_error_t is_proc_path(const char *name,
+                                                     int *out_is_proc) {
   static const char bs_proc[6] = {92, 'p', 'r', 'o', 'c', 0};
   static const char bs_procs[7] = {92, 'p', 'r', 'o', 'c', 92, 0};
-  return (strcmp(name, "/proc") == 0 || strcmp(name, "/proc/") == 0 ||
-          strcmp(name, bs_proc) == 0 || strcmp(name, bs_procs) == 0);
+  if (strcmp(name, "/proc") == 0 || strcmp(name, "/proc/") == 0 ||
+      strcmp(name, bs_proc) == 0 || strcmp(name, bs_procs) == 0) {
+    *out_is_proc = 1;
+    return AUTO_WIN_MSVC_SUCCESS;
+  }
+  *out_is_proc = 0;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
 
+/**
+ * @brief Opens a directory stream corresponding to the directory name.
+ * @param[in] name Directory path to open.
+ * @return Pointer to DIR stream on success, or NULL on error with errno set.
+ */
 DIR *opendir(const char *name) {
   DIR *dirp;
   char *search_path;
   size_t name_len;
+  int is_proc = 0;
+  auto_win_msvc_error_t prc;
 
   if (!name || name[0] == '\0') {
     errno = ENOENT;
@@ -306,8 +335,9 @@ DIR *opendir(const char *name) {
   dirp->handle = -1;
   dirp->snap_handle = DIR_INVALID_HANDLE_VALUE;
 
-  if (is_proc_path(name)) {
-    dirp->is_proc = 1;
+  prc = is_proc_path(name, &is_proc);
+  if (prc == AUTO_WIN_MSVC_SUCCESS) {
+    dirp->is_proc = is_proc;
     dirp->snap_handle = g_dir_snap(DIR_TH32CS_SNAPPROCESS, 0);
     if (dirp->snap_handle == DIR_INVALID_HANDLE_VALUE) {
       free(dirp);
@@ -440,7 +470,10 @@ struct dirent *readdir(DIR *dirp) {
   dirp->entry.d_ino = 1;
   dirp->entry.d_off = dirp->offset++;
   dirp->entry.d_reclen = sizeof(struct dirent);
-  dirp->entry.d_type = get_d_type(dirp->find_data.attrib);
+  if (get_d_type(dirp->find_data.attrib, &dirp->entry.d_type) !=
+      AUTO_WIN_MSVC_SUCCESS) {
+    return NULL;
+  }
 
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   strncpy_s(dirp->entry.d_name, sizeof(dirp->entry.d_name),
@@ -556,19 +589,31 @@ void seekdir(DIR *dirp, long loc) {
   }
 }
 
-static int scandir_stream(DIR *d, struct dirent ***namelist,
-                          int (*filter)(const struct dirent *),
-                          int (*compar)(const struct dirent **,
-                                        const struct dirent **)) {
+/**
+ * @brief Reads, filters, sorts, and closes an open directory stream for
+ * scandir and fdscandir.
+ * @param[in] d Open DIR stream (always closed before return).
+ * @param[out] namelist Receives allocated array of dirent pointers.
+ * @param[in] filter Optional entry predicate callback.
+ * @param[in] compar Optional qsort comparator callback.
+ * @param[out] out_count Receives number of matched directory entries.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on allocation failure.
+ */
+static NO_DISCARD auto_win_msvc_error_t scandir_stream(
+    DIR *d, struct dirent ***namelist, int (*filter)(const struct dirent *),
+    int (*compar)(const struct dirent **, const struct dirent **),
+    int *out_count) {
   struct dirent *entry;
   struct dirent **names;
   size_t count = 0;
   size_t capacity = 4;
 
+  *out_count = -1;
   names = (struct dirent **)g_dirent_malloc(capacity * sizeof(struct dirent *));
   if (!names) {
     closedir(d);
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
 
   while ((entry = readdir(d)) != NULL) {
@@ -581,7 +626,7 @@ static int scandir_stream(DIR *d, struct dirent ***namelist,
         }
         free(names);
         closedir(d);
-        return -1;
+        return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
       }
       memcpy(copy, entry, sizeof(struct dirent));
 
@@ -596,7 +641,7 @@ static int scandir_stream(DIR *d, struct dirent ***namelist,
           }
           free(names);
           closedir(d);
-          return -1;
+          return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
         }
         names = new_names;
         capacity = new_cap;
@@ -613,13 +658,24 @@ static int scandir_stream(DIR *d, struct dirent ***namelist,
   }
 
   *namelist = names;
-  return (int)count;
+  *out_count = (int)count;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/**
+ * @brief Scans a directory for matching entries.
+ * @param[in] dirp Directory path to scan.
+ * @param[out] namelist Receives allocated array of dirent pointers.
+ * @param[in] filter Optional entry filter callback.
+ * @param[in] compar Optional qsort comparator callback.
+ * @return Number of selected entries on success, or -1 on error.
+ */
 int scandir(const char *dirp, struct dirent ***namelist,
             int (*filter)(const struct dirent *),
             int (*compar)(const struct dirent **, const struct dirent **)) {
   DIR *d;
+  int count = -1;
+  auto_win_msvc_error_t rc;
   if (!dirp || !namelist) {
     return -1;
   }
@@ -627,13 +683,24 @@ int scandir(const char *dirp, struct dirent ***namelist,
   if (!d) {
     return -1;
   }
-  return scandir_stream(d, namelist, filter, compar);
+  rc = scandir_stream(d, namelist, filter, compar, &count);
+  return (rc == AUTO_WIN_MSVC_SUCCESS) ? count : -1;
 }
 
+/**
+ * @brief Scans an open directory file descriptor for matching entries.
+ * @param[in] dirfd Open directory file descriptor.
+ * @param[out] namelist Receives allocated array of dirent pointers.
+ * @param[in] filter Optional entry filter callback.
+ * @param[in] compar Optional qsort comparator callback.
+ * @return Number of selected entries on success, or -1 on error.
+ */
 int fdscandir(int dirfd, struct dirent ***namelist,
               int (*filter)(const struct dirent *),
               int (*compar)(const struct dirent **, const struct dirent **)) {
   DIR *d;
+  int count = -1;
+  auto_win_msvc_error_t rc;
   if (!namelist) {
     errno = EINVAL;
     return -1;
@@ -642,7 +709,8 @@ int fdscandir(int dirfd, struct dirent ***namelist,
   if (!d) {
     return -1;
   }
-  return scandir_stream(d, namelist, filter, compar);
+  rc = scandir_stream(d, namelist, filter, compar, &count);
+  return (rc == AUTO_WIN_MSVC_SUCCESS) ? count : -1;
 }
 
 int alphasort(const struct dirent **a, const struct dirent **b) {
@@ -780,21 +848,30 @@ struct posix_proc_dir {
 static struct posix_proc_dir *g_active_proc_dirs[16] = {NULL};
 
 /**
- * @brief Function find_proc_dir_slot.
- * @param dirp Parameter dirp.
- * @return Resulting status or value.
+ * @brief Locates the active emulated /proc directory table slot for dirp.
+ * @param[in] dirp Directory stream pointer to look up.
+ * @param[out] out_slot Receives matching table index, or -1 when not found.
+ * @return AUTO_WIN_MSVC_SUCCESS if found, or AUTO_WIN_MSVC_ERROR_NOT_FOUND.
  */
-static int find_proc_dir_slot(DIR *dirp) {
+static NO_DISCARD auto_win_msvc_error_t find_proc_dir_slot(DIR *dirp,
+                                                           int *out_slot) {
 #if defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
-  return ((DIR *)g_active_proc_dirs[0] == dirp) ? 0 : -1;
+  if ((DIR *)g_active_proc_dirs[0] == dirp) {
+    *out_slot = 0;
+    return AUTO_WIN_MSVC_SUCCESS;
+  }
+  *out_slot = -1;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 #else
   int i;
   for (i = 0; i < 16; i++) {
     if ((DIR *)g_active_proc_dirs[i] == dirp) {
-      return i;
+      *out_slot = i;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
   }
-  return -1;
+  *out_slot = -1;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 #endif
 }
 #endif /* !__linux__ */
@@ -918,7 +995,15 @@ DIR *posix_opendir(const char *name) {
 #endif
 }
 
+/**
+ * @brief Reads the next directory entry from an open DIR stream, supporting
+ * emulated /proc streams on non-Linux POSIX systems.
+ */
 struct dirent *posix_readdir(DIR *dirp) {
+#if !defined(__linux__) && !defined(__CYGWIN__)
+  int slot = -1;
+  auto_win_msvc_error_t slot_rc;
+#endif
 #ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
   if (!dirp) {
     errno = EBADF;
@@ -926,8 +1011,9 @@ struct dirent *posix_readdir(DIR *dirp) {
   }
 #endif
 #if !defined(__linux__) && !defined(__CYGWIN__)
-  if (find_proc_dir_slot(dirp) >= 0) {
-    struct posix_proc_dir *pd = (struct posix_proc_dir *)dirp;
+  slot_rc = find_proc_dir_slot(dirp, &slot);
+  if (slot_rc == AUTO_WIN_MSVC_SUCCESS) {
+    struct posix_proc_dir *pd = g_active_proc_dirs[slot];
     if (pd->index == 0) {
       pd->index++;
       memset(&pd->entry, 0, sizeof(pd->entry));
@@ -944,10 +1030,20 @@ struct dirent *posix_readdir(DIR *dirp) {
       return &pd->entry;
     }
     if (pd->index - 2 < pd->count) {
-      int pid = pd->pids[pd->index - 2];
+      unsigned int upid = (unsigned int)pd->pids[pd->index - 2];
+      char rev[32];
+      int rlen = 0;
+      int widx = 0;
       pd->index++;
       memset(&pd->entry, 0, sizeof(pd->entry));
-      (sprintf)(pd->entry.d_name, "%d", pid);
+      do {
+        rev[rlen++] = (char)('0' + (int)(upid % 10U));
+        upid /= 10U;
+      } while (upid > 0U);
+      while (rlen > 0) {
+        pd->entry.d_name[widx++] = rev[--rlen];
+      }
+      pd->entry.d_name[widx] = '\0';
       return &pd->entry;
     }
     return NULL;
@@ -956,9 +1052,13 @@ struct dirent *posix_readdir(DIR *dirp) {
   return readdir(dirp);
 }
 
+/**
+ * @brief Closes an open DIR stream, releasing emulated /proc state if active.
+ */
 int posix_closedir(DIR *dirp) {
 #if !defined(__linux__) && !defined(__CYGWIN__)
-  int slot;
+  int slot = -1;
+  auto_win_msvc_error_t slot_rc;
 #endif
 #ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
   if (!dirp) {
@@ -967,9 +1067,9 @@ int posix_closedir(DIR *dirp) {
   }
 #endif
 #if !defined(__linux__) && !defined(__CYGWIN__)
-  slot = find_proc_dir_slot(dirp);
-  if (slot >= 0) {
-    struct posix_proc_dir *pd = (struct posix_proc_dir *)dirp;
+  slot_rc = find_proc_dir_slot(dirp, &slot);
+  if (slot_rc == AUTO_WIN_MSVC_SUCCESS) {
+    struct posix_proc_dir *pd = g_active_proc_dirs[slot];
     g_active_proc_dirs[slot] = NULL;
     if (pd->pids != NULL) {
       free(pd->pids);
@@ -983,13 +1083,21 @@ int posix_closedir(DIR *dirp) {
 
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(__WATCOMC__) ||            \
     defined(__MSDOS__) || defined(__DOS__)
+/**
+ * @brief Resets directory stream position to the beginning.
+ */
 void posix_rewinddir(DIR *dirp) {
+#if !defined(__linux__) && !defined(__CYGWIN__)
+  int slot = -1;
+  auto_win_msvc_error_t slot_rc;
+#endif
   if (!dirp) {
     return;
   }
 #if !defined(__linux__) && !defined(__CYGWIN__)
-  if (find_proc_dir_slot(dirp) >= 0) {
-    struct posix_proc_dir *pd = (struct posix_proc_dir *)dirp;
+  slot_rc = find_proc_dir_slot(dirp, &slot);
+  if (slot_rc == AUTO_WIN_MSVC_SUCCESS) {
+    struct posix_proc_dir *pd = g_active_proc_dirs[slot];
     pd->index = 0;
     return;
   }
@@ -1126,7 +1234,7 @@ int dirfd(DIR *dirp) {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_dirent_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_dirent_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

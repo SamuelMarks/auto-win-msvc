@@ -13,15 +13,12 @@
 TEST test_bsd_sys_event_get_support(void) {
   auto_win_msvc_error_t rc = AUTO_WIN_MSVC_SUCCESS;
   int supported = 0;
-  (void)rc;
-  (void)supported;
+
   rc = bsd_sys_event_get_support(NULL);
-  (void)(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT);
-  (void)(rc);
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, rc);
 
   rc = bsd_sys_event_get_support(&supported);
-  (void)(AUTO_WIN_MSVC_SUCCESS);
-  (void)(rc);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, rc);
 
   PASS();
 }
@@ -31,37 +28,26 @@ TEST test_kqueue_and_kevent(void) {
   int supported = 0;
   int kq = -1;
   int ret = 0;
-  (void)rc;
-  (void)supported;
-  (void)kq;
-  (void)ret;
+
   rc = bsd_sys_event_get_support(&supported);
-  (void)(AUTO_WIN_MSVC_SUCCESS);
-  (void)(rc);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, rc);
 
 #if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) ||      \
     defined(__NetBSD__)
-  (void)(1);
-  (void)(supported);
+  ASSERT_EQ(1, supported);
   kq = kqueue();
-  (void)(kq >= 0);
-  close(kq);
+  ASSERT(kq >= 0);
+  ASSERT_EQ(0, close(kq));
   ret = kevent(-1, NULL, 0, NULL, 0, NULL);
-  (void)(-1);
-  (void)(ret);
+  ASSERT_EQ(-1, ret);
 #else
-  (void)(0);
-  (void)(supported);
+  ASSERT_EQ(0, supported);
   kq = kqueue();
-  (void)(-1);
-  (void)(kq);
-  (void)(ENOSYS);
-  (void)(errno);
+  ASSERT_EQ(-1, kq);
+  ASSERT_EQ(ENOSYS, errno);
   ret = kevent(-1, NULL, 0, NULL, 0, NULL);
-  (void)(-1);
-  (void)(ret);
-  (void)(ENOSYS);
-  (void)(errno);
+  ASSERT_EQ(-1, ret);
+  ASSERT_EQ(ENOSYS, errno);
 #endif
 
   PASS();

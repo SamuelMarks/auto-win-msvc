@@ -50,7 +50,8 @@ static int g_posix_sim_priority = 0;
  * @brief Retrieves information on posix-sys-resource availability.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or error code on NULL pointer.
  */
-auto_win_msvc_error_t posix_sys_resource_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t
+posix_sys_resource_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

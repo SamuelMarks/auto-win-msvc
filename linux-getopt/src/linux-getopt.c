@@ -8,6 +8,7 @@
 /* clang-format off */
 #define LINUX_GETOPT_EXPORTS
 #include "linux-getopt.h"
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 /* clang-format on */
@@ -21,7 +22,7 @@ int linux_opterr = 1;
 /** @brief Set to an option character which was unrecognized. */
 int linux_optopt = 0;
 
-/** @brief Variable nextchar. */
+/** @brief Current scan cursor within a clustered short-option argv element. */
 static char *nextchar = NULL;
 
 #if (defined(_WIN32) || defined(_MSC_VER) || defined(__DOS__) ||               \
@@ -37,10 +38,18 @@ int opterr = 1;
 int optopt = 0;
 #endif
 
-/** @brief Portable implementation of getopt. */
+/**
+ * @brief Portable implementation of getopt.
+ * @return Parsed option character, '?' or ':' on error, or -1 when done.
+ */
 int linux_getopt(int argc, char *const argv[], const char *optstring) {
   char c;
-  char *cp;
+  const char *cp;
+
+  if (argv == NULL || optstring == NULL) {
+    errno = EINVAL;
+    return -1;
+  }
 
   if (linux_optind == 0) {
     linux_optind = 1;
@@ -66,9 +75,10 @@ int linux_getopt(int argc, char *const argv[], const char *optstring) {
     if (linux_opterr && *optstring != ':') {
       fprintf(stderr, "illegal option -- %c\n", c);
     }
-    linux_optopt = c;
-    if (*nextchar == '\0')
+    linux_optopt = (int)(unsigned char)c;
+    if (*nextchar == '\0') {
       linux_optind++;
+    }
     return '?';
   }
 
@@ -84,7 +94,7 @@ int linux_getopt(int argc, char *const argv[], const char *optstring) {
         if (linux_opterr && *optstring != ':') {
           fprintf(stderr, "option requires an argument -- %c\n", c);
         }
-        linux_optopt = c;
+        linux_optopt = (int)(unsigned char)c;
         linux_optind++;
         return (*optstring == ':') ? ':' : '?';
       }
@@ -99,36 +109,45 @@ int linux_getopt(int argc, char *const argv[], const char *optstring) {
     linux_optarg = NULL;
   }
 
-  return c;
+  return (int)(unsigned char)c;
 }
 
 /**
- * @brief Function linux_getopt_long_internal.
- * @param argc Parameter argc.
- * @param argv Parameter argv.
- * @param optstring Parameter optstring.
- * @param longopts Parameter longopts.
- * @param longindex Parameter longindex.
- * @param long_only Parameter long_only.
- * @return Resulting status or value.
+ * @brief Internal long and short option parser implementation.
+ * @param[in] argc Argument count.
+ * @param[in] argv Argument vector.
+ * @param[in] optstring Short-option specification string.
+ * @param[in] longopts Optional long-option descriptor array.
+ * @param[out] longindex Optional matched long-option index pointer.
+ * @param[in] long_only Non-zero for getopt_long_only single-dash mode.
+ * @param[out] out_opt Receives parsed option character, or -1 when done.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if argv or optstring is NULL.
  */
-static int linux_getopt_long_internal(int argc, char *const argv[],
-                                      const char *optstring,
-                                      const struct option *longopts,
-                                      int *longindex, int long_only) {
+static NO_DISCARD auto_win_msvc_error_t
+linux_getopt_long_internal(int argc, char *const argv[], const char *optstring,
+                           const struct option *longopts, int *longindex,
+                           int long_only, int *out_opt) {
   int is_double_dash;
   int try_long;
+
+  if (argv == NULL || optstring == NULL) {
+    *out_opt = -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
 
   if (linux_optind == 0) {
     linux_optind = 1;
     nextchar = NULL;
   }
   if (nextchar != NULL && *nextchar != '\0') {
-    return linux_getopt(argc, argv, optstring);
+    *out_opt = linux_getopt(argc, argv, optstring);
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (linux_optind >= argc || argv[linux_optind] == NULL ||
       argv[linux_optind][0] != '-') {
-    return -1;
+    *out_opt = -1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   is_double_dash =
@@ -146,8 +165,9 @@ static int linux_getopt_long_internal(int argc, char *const argv[],
     for (i = 0; longopts[i].name != NULL; i++) {
       if (strncmp(name, longopts[i].name, namelen) == 0 &&
           longopts[i].name[namelen] == '\0') {
-        if (longindex)
+        if (longindex) {
           *longindex = i;
+        }
 
         if (longopts[i].has_arg == required_argument) {
           if (has_eq) {
@@ -155,10 +175,12 @@ static int linux_getopt_long_internal(int argc, char *const argv[],
           } else if (linux_optind + 1 < argc) {
             linux_optarg = argv[++linux_optind];
           } else {
-            if (linux_opterr)
+            if (linux_opterr) {
               fprintf(stderr, "option '%s%s' requires an argument\n",
                       dash_prefix, longopts[i].name);
-            return '?';
+            }
+            *out_opt = '?';
+            return AUTO_WIN_MSVC_SUCCESS;
           }
         } else if (longopts[i].has_arg == optional_argument) {
           if (has_eq) {
@@ -168,10 +190,12 @@ static int linux_getopt_long_internal(int argc, char *const argv[],
           }
         } else {
           if (has_eq) {
-            if (linux_opterr)
+            if (linux_opterr) {
               fprintf(stderr, "option '%s%s' doesn't allow an argument\n",
                       dash_prefix, longopts[i].name);
-            return '?';
+            }
+            *out_opt = '?';
+            return AUTO_WIN_MSVC_SUCCESS;
           }
           linux_optarg = NULL;
         }
@@ -180,42 +204,72 @@ static int linux_getopt_long_internal(int argc, char *const argv[],
 
         if (longopts[i].flag) {
           *longopts[i].flag = longopts[i].val;
-          return 0;
+          *out_opt = 0;
+          return AUTO_WIN_MSVC_SUCCESS;
         }
-        return longopts[i].val;
+        *out_opt = longopts[i].val;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
     }
 
     if (is_double_dash) {
-      if (linux_opterr)
+      if (linux_opterr) {
         fprintf(stderr, "unrecognized option '%s'\n", argv[linux_optind]);
+      }
       linux_optopt = '?';
       linux_optind++;
-      return '?';
+      *out_opt = '?';
+      return AUTO_WIN_MSVC_SUCCESS;
     }
   }
 
-  return linux_getopt(argc, argv, optstring);
+  *out_opt = linux_getopt(argc, argv, optstring);
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-/** @brief Portable implementation of getopt_long. */
+/**
+ * @brief Portable implementation of getopt_long.
+ */
 int linux_getopt_long(int argc, char *const argv[], const char *optstring,
                       const struct option *longopts, int *longindex) {
-  return linux_getopt_long_internal(argc, argv, optstring, longopts, longindex,
-                                    0);
+  int parsed_opt = -1;
+  auto_win_msvc_error_t rc;
+  rc = linux_getopt_long_internal(argc, argv, optstring, longopts, longindex, 0,
+                                  &parsed_opt);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+    return -1;
+  }
+  return parsed_opt;
 }
 
-/** @brief Portable implementation of getopt_long_only. */
+/**
+ * @brief Portable implementation of getopt_long_only.
+ * @return Option value, '?' on error, or -1 when done.
+ */
 int linux_getopt_long_only(int argc, char *const argv[], const char *optstring,
                            const struct option *longopts, int *longindex) {
-  return linux_getopt_long_internal(argc, argv, optstring, longopts, longindex,
-                                    1);
+  int parsed_opt = -1;
+  auto_win_msvc_error_t rc;
+  rc = linux_getopt_long_internal(argc, argv, optstring, longopts, longindex, 1,
+                                  &parsed_opt);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+    return -1;
+  }
+  return parsed_opt;
 }
 
 #if defined(_WIN32) || defined(_MSC_VER) || defined(__DOS__) ||                \
     defined(__MSDOS__) || defined(__WATCOMC__)
 #if !defined(__WATCOMC__)
-/** @brief Standard POSIX getopt wrapper synchronizing global state. */
+/**
+ * @brief Standard POSIX getopt wrapper synchronizing global state.
+ * @param[in] argc Argument count.
+ * @param[in] argv Argument vector.
+ * @param[in] optstring Option characters string.
+ * @return Option character, '?' on error, or -1 when done.
+ */
 int getopt(int argc, char *const argv[], const char *optstring) {
   int res;
   if (optind != linux_optind) {
@@ -231,7 +285,15 @@ int getopt(int argc, char *const argv[], const char *optstring) {
 }
 #endif
 
-/** @brief GNU getopt_long wrapper synchronizing global state. */
+/**
+ * @brief GNU getopt_long wrapper synchronizing global state.
+ * @param[in] argc Argument count.
+ * @param[in] argv Argument vector.
+ * @param[in] optstring Short option string.
+ * @param[in] longopts Array of long option structures.
+ * @param[out] longindex Optional pointer receiving matched long option index.
+ * @return Option value, '?' on error, or -1 when done.
+ */
 int getopt_long(int argc, char *const argv[], const char *optstring,
                 const struct option *longopts, int *longindex) {
   int res;
@@ -247,7 +309,15 @@ int getopt_long(int argc, char *const argv[], const char *optstring,
   return res;
 }
 
-/** @brief GNU getopt_long_only wrapper synchronizing global state. */
+/**
+ * @brief GNU getopt_long_only wrapper synchronizing global state.
+ * @param[in] argc Argument count.
+ * @param[in] argv Argument vector.
+ * @param[in] optstring Short option string.
+ * @param[in] longopts Array of long option structures.
+ * @param[out] longindex Optional pointer receiving matched long option index.
+ * @return Option value, '?' on error, or -1 when done.
+ */
 int getopt_long_only(int argc, char *const argv[], const char *optstring,
                      const struct option *longopts, int *longindex) {
   int res;
@@ -264,17 +334,35 @@ int getopt_long_only(int argc, char *const argv[], const char *optstring,
 }
 #endif
 
-/** @brief Returns current option argument string. */
+/**
+ * @brief Returns current option argument string.
+ * @return Current linux_optarg pointer, or NULL.
+ */
 const char *linux_get_optarg(void) { return linux_optarg; }
-/** @brief Returns current argv scan index. */
+
+/**
+ * @brief Returns current argv scan index.
+ * @return Current linux_optind value.
+ */
 int linux_get_optind(void) { return linux_optind; }
-/** @brief Returns current error reporting flag. */
+
+/**
+ * @brief Returns current error reporting flag.
+ * @return Current linux_opterr value.
+ */
 int linux_get_opterr(void) { return linux_opterr; }
-/** @brief Returns most recent unrecognized option character. */
+
+/**
+ * @brief Returns most recent unrecognized option character.
+ */
 int linux_get_optopt(void) { return linux_optopt; }
 
-/** @brief Initializes and resets the linux-getopt module state. */
-auto_win_msvc_error_t linux_getopt_init(int *out_status) {
+/**
+ * @brief Initializes and resets the linux-getopt module state.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_status is NULL.
+ */
+NO_DISCARD auto_win_msvc_error_t linux_getopt_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

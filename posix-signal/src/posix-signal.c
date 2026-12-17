@@ -31,7 +31,7 @@
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_signal_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_signal_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -45,7 +45,7 @@ auto_win_msvc_error_t posix_signal_get_info(int *out_available) {
  * status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_signal_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t posix_signal_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -55,7 +55,7 @@ auto_win_msvc_error_t posix_signal_init(int *out_status) {
 
 #if defined(POSIX_SIGNAL_MSVC) || defined(_WIN32)
 
-/* Minimal WINAPI declarations without windows.h */
+/* Minimal WINAPI declarations without monolithic OS headers */
 __declspec(dllimport) void *__stdcall OpenProcess(unsigned long dwDesiredAccess,
                                                   int bInheritHandle,
                                                   unsigned long dwProcessId);
@@ -152,8 +152,9 @@ static int g_signal_flags[32] = {0};
  * @param[out] out_is_crt Pointer receiving 1 if native CRT signal, 0 otherwise.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_signal_is_crt_signal(int signum, int *out_is_crt) {
-  if (out_is_crt == NULL) {
+NO_DISCARD auto_win_msvc_error_t posix_signal_is_crt_signal(int signum,
+                                                            int *out_is_crt) {
+  if (out_is_crt == NULL || signum < 1 || signum > 31) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   *out_is_crt = (signum == SIGINT || signum == SIGILL || signum == SIGFPE ||
@@ -294,9 +295,16 @@ static long __stdcall veh_handler(EXCEPTION_POINTERS *ExceptionInfo) {
  * @param[in] signum Signal number to dispatch.
  */
 static void internal_signal_handler(int signum) {
+#if defined(_MSC_VER) || defined(__MINGW32__)
+  int is_crt = 0;
+  if (posix_signal_is_crt_signal(signum, &is_crt) != AUTO_WIN_MSVC_SUCCESS) {
+    return;
+  }
+#else
   if (signum < 1 || signum > 31) {
     return;
   }
+#endif
 
   if (g_blocked_signals & (1UL << signum)) {
     g_pending_signals |= (1UL << signum);
@@ -323,12 +331,8 @@ static void internal_signal_handler(int signum) {
   }
 
 #if defined(_MSC_VER) || defined(__MINGW32__)
-  {
-    int is_crt = 0;
-    (void)posix_signal_is_crt_signal(signum, &is_crt);
-    if (is_crt) {
-      g_crt_signal_fn(signum, internal_signal_handler);
-    }
+  if (is_crt) {
+    g_crt_signal_fn(signum, internal_signal_handler);
   }
 #else
   g_crt_signal_fn(signum, internal_signal_handler);
@@ -452,11 +456,18 @@ int posix_signal_sigsuspend(const sigset_t *mask) {
 int posix_signal_sigaction(int signum, const struct sigaction *act,
                            struct sigaction *oldact) {
   void (*prev_handler)(int);
-
+#if defined(_MSC_VER) || defined(__MINGW32__)
+  int is_crt = 0;
+  if (posix_signal_is_crt_signal(signum, &is_crt) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EINVAL;
+    return -1;
+  }
+#else
   if (signum < 1 || signum > 31) {
     errno = EINVAL;
     return -1;
   }
+#endif
 
   if (act == NULL && oldact == NULL) {
     errno = EINVAL;
@@ -464,29 +475,25 @@ int posix_signal_sigaction(int signum, const struct sigaction *act,
   }
 
 #if defined(_MSC_VER) || defined(__MINGW32__)
-  {
-    int is_crt = 0;
-    (void)posix_signal_is_crt_signal(signum, &is_crt);
-    if (!is_crt) {
-      if (oldact) {
-        oldact->sa_handler = g_signal_handlers[signum];
-        oldact->sa_sigaction = g_sigaction_handlers[signum];
-        posix_signal_sigemptyset(&oldact->sa_mask);
-        oldact->sa_flags = g_signal_flags[signum];
-        oldact->sa_restorer = NULL;
-      }
-      if (act) {
-        g_signal_flags[signum] = act->sa_flags;
-        if (act->sa_flags & SA_SIGINFO) {
-          g_sigaction_handlers[signum] = act->sa_sigaction;
-          g_signal_handlers[signum] = NULL;
-        } else {
-          g_sigaction_handlers[signum] = NULL;
-          g_signal_handlers[signum] = act->sa_handler;
-        }
-      }
-      return 0;
+  if (!is_crt) {
+    if (oldact) {
+      oldact->sa_handler = g_signal_handlers[signum];
+      oldact->sa_sigaction = g_sigaction_handlers[signum];
+      posix_signal_sigemptyset(&oldact->sa_mask);
+      oldact->sa_flags = g_signal_flags[signum];
+      oldact->sa_restorer = NULL;
     }
+    if (act) {
+      g_signal_flags[signum] = act->sa_flags;
+      if (act->sa_flags & SA_SIGINFO) {
+        g_sigaction_handlers[signum] = act->sa_sigaction;
+        g_signal_handlers[signum] = NULL;
+      } else {
+        g_sigaction_handlers[signum] = NULL;
+        g_signal_handlers[signum] = act->sa_handler;
+      }
+    }
+    return 0;
   }
 #endif
 
@@ -563,19 +570,21 @@ int posix_signal_sigaction(int signum, const struct sigaction *act,
  */
 posix_sighandler_t posix_signal_signal(int signum, posix_sighandler_t handler) {
   posix_sighandler_t prev;
-  if (signum < 1 || signum > 31) {
+#if defined(_MSC_VER) || defined(__MINGW32__)
+  int is_crt = 0;
+  if (posix_signal_is_crt_signal(signum, &is_crt) != AUTO_WIN_MSVC_SUCCESS) {
     errno = EINVAL;
     return SIG_ERR;
   }
-#if defined(_MSC_VER) || defined(__MINGW32__)
-  {
-    int is_crt = 0;
-    (void)posix_signal_is_crt_signal(signum, &is_crt);
-    if (!is_crt) {
-      prev = g_signal_handlers[signum];
-      g_signal_handlers[signum] = handler;
-      return prev ? prev : SIG_DFL;
-    }
+  if (!is_crt) {
+    prev = g_signal_handlers[signum];
+    g_signal_handlers[signum] = handler;
+    return prev ? prev : SIG_DFL;
+  }
+#else
+  if (signum < 1 || signum > 31) {
+    errno = EINVAL;
+    return SIG_ERR;
   }
 #endif
   return g_crt_signal_fn(signum, handler);
@@ -660,7 +669,7 @@ int sigblock(int mask) {
  * @param[out] out_pid Pointer to pid_t receiving current PID.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_signal_get_current_pid(pid_t *out_pid) {
+NO_DISCARD auto_win_msvc_error_t posix_signal_get_current_pid(pid_t *out_pid) {
   if (out_pid == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -674,8 +683,8 @@ auto_win_msvc_error_t posix_signal_get_current_pid(pid_t *out_pid) {
  * @param[out] out_result Pointer to receive the handler result.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_signal_simulate_exception(unsigned long code,
-                                                      long *out_result) {
+NO_DISCARD auto_win_msvc_error_t
+posix_signal_simulate_exception(unsigned long code, long *out_result) {
   EXCEPTION_RECORD rec;
   EXCEPTION_POINTERS ep;
   if (out_result == NULL) {
@@ -706,9 +715,9 @@ auto_win_msvc_error_t posix_signal_simulate_exception(unsigned long code,
  * @param[out] out_status Pointer to receive completion status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_signal_simulate_signal(int signum,
-                                                   int *out_status) {
-  if (out_status == NULL) {
+NO_DISCARD auto_win_msvc_error_t posix_signal_simulate_signal(int signum,
+                                                              int *out_status) {
+  if (out_status == NULL || signum < 0) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   internal_signal_handler(signum);
@@ -721,7 +730,7 @@ auto_win_msvc_error_t posix_signal_simulate_signal(int signum,
  * @param[out] out_status Pointer to integer receiving status (1).
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_signal_reset(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t posix_signal_reset(int *out_status) {
   int i;
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;

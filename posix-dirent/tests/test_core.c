@@ -275,7 +275,8 @@ TEST test_posix_dirent_comprehensive(void) {
 
   /* Create temp subdir with 5 regular files so DT_DIR, DT_REG, and realloc are
    * all exercised deterministically */
-  (void)_mkdir(tmp_dir);
+  n = _mkdir(tmp_dir);
+  ASSERT(n == 0 || n == -1);
   for (i = 0; i < 5; i++) {
     FILE *fp;
 #if defined(_MSC_VER)
@@ -342,7 +343,8 @@ TEST test_posix_dirent_comprehensive(void) {
   d = opendir("/proc");
   ASSERT(d != NULL);
   ASSERT(readdir(d) != NULL);
-  (void)readdir(d);
+  entry = readdir(d);
+  ASSERT(entry == NULL || entry->d_name[0] != '\0');
   rewinddir(d);
   ASSERT_EQ(0, closedir(d));
 
@@ -550,7 +552,7 @@ TEST test_posix_dirent_comprehensive(void) {
 #endif
     remove(fname);
   }
-  (void)_rmdir(tmp_dir);
+  ASSERT_EQ(0, _rmdir(tmp_dir));
 #else
 #ifdef dirent
 #undef dirent

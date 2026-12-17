@@ -807,12 +807,6 @@ extern "C" {
   for ((x) = RB_MAX(name, head); \
        ((x) != NULL) && ((y) = name##_RB_PREV(x), (x) != NULL); (x) = (y))
 
-/**
- * @brief Coverage helper for bsd-sys-tree.
- * @return Always 0.
- */
-int sys_tree_dummy_for_coverage(void);
-
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

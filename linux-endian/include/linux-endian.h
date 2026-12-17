@@ -186,7 +186,8 @@ extern "C" {
  * order.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t linux_endian_get_byte_order(int *out_byte_order);
+NO_DISCARD auto_win_msvc_error_t
+linux_endian_get_byte_order(int *out_byte_order);
 
 #ifdef __cplusplus
 }

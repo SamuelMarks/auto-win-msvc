@@ -566,12 +566,6 @@ static __inline int __awm_bitcount32(unsigned long _x) {
 extern "C" {
 #endif
 
-/**
- * @brief Coverage helper for bsd-sys-cdefs.
- * @return Always 0.
- */
-int sys_cdefs_dummy_for_coverage(void);
-
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

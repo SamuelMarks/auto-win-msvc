@@ -98,6 +98,15 @@
 #define SAFE_GET_OSFHANDLE
 #if defined(_WIN32)
 #if defined(_MSC_VER) && _MSC_VER >= 1400
+/**
+ * @brief Silent invalid parameter handler suppressing CRT abort during
+ * _get_osfhandle probes.
+ * @param[in] expression Wide string expression (unused).
+ * @param[in] function Wide string function name (unused).
+ * @param[in] file Wide string source file (unused).
+ * @param[in] line Source line number (unused).
+ * @param[in] pReserved Reserved parameter (unused).
+ */
 static void epoll_null_invalid_param_handler(const wchar_t *expression,
                                              const wchar_t *function,
                                              const wchar_t *file,
@@ -110,11 +119,27 @@ static void epoll_null_invalid_param_handler(const wchar_t *expression,
   (void)pReserved;
 }
 #endif
-static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
+/**
+ * @brief Safely resolves a CRT file descriptor to its OS handle without
+ * aborting on invalid descriptors.
+ * @param[in] fd CRT file descriptor or raw socket handle value.
+ * @param[out] out_handle Pointer receiving the resolved OS handle (-1 on
+ * failure).
+ * @return AUTO_WIN_MSVC_SUCCESS on valid CRT handle resolution,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_handle is NULL or fd is out of
+ * CRT table range, or AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED if _get_osfhandle
+ * fails.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+safe_get_osfhandle(intptr_t fd, ptrdiff_t *out_handle) {
   ptrdiff_t h = -1;
   int saved_err = errno;
-  if (fd >= 2048) {
-    return -1;
+  if (out_handle == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_handle = -1;
+  if (fd < 0 || fd >= 2048) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   {
@@ -128,17 +153,12 @@ static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
   h = (ptrdiff_t)LINUX_EPOLL_MOCK_get_osfhandle((int)fd);
 #endif
   errno = saved_err;
-  if (h == -2) {
-    return -1;
+  if (h == -1 || h == -2) {
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
   }
-  return h;
+  *out_handle = h;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
-#else
-/**
- * @brief Macro safe_get_osfhandle.
- * @param fd Macro parameter fd.
- */
-#define safe_get_osfhandle(fd) ((fd) < 0 ? (ptrdiff_t)-1 : (ptrdiff_t)(fd))
 #endif
 #endif
 
@@ -149,6 +169,7 @@ static int next_epoll_fd = 100;
 
 /**
  * @brief Creates a new epoll instance backed by wepoll.
+ * @param[in] size Size hint (must be positive).
  * @return Non-negative epoll descriptor on success, or -1 on error.
  */
 int posix_epoll_create(int size) {
@@ -164,6 +185,7 @@ int posix_epoll_create(int size) {
 
 /**
  * @brief Creates a new epoll instance with flags backed by wepoll.
+ * @param[in] flags Creation flags bitmask.
  * @return Non-negative epoll descriptor on success, or -1 on error.
  */
 int posix_epoll_create1(int flags) {
@@ -179,16 +201,22 @@ int posix_epoll_create1(int flags) {
 
 /**
  * @brief Controls an epoll descriptor registration on Windows.
+ * @param[in] epfd Epoll descriptor.
+ * @param[in] op Control operation (EPOLL_CTL_ADD, EPOLL_CTL_MOD,
+ * EPOLL_CTL_DEL).
+ * @param[in] fd Target file or socket descriptor.
+ * @param[in] event Event configuration structure.
  * @return 0 on success, or -1 on error with errno set.
  */
 int posix_epoll_ctl(int epfd, int op, int fd, struct epoll_event *event) {
   HANDLE hephnd;
   SOCKET s;
-  ptrdiff_t h;
+  ptrdiff_t h = -1;
   int wop = op;
   int res;
   struct epoll_event local_ev;
   struct epoll_event *ev_ptr = event;
+  auto_win_msvc_error_t osf_rc;
   if (epfd < 100 || epfd >= 1024 || epoll_handles[epfd] == NULL || fd < 0) {
     errno = 9;
     return -1;
@@ -207,8 +235,8 @@ int posix_epoll_ctl(int epfd, int op, int fd, struct epoll_event *event) {
     }
     ev_ptr = &local_ev;
   }
-  h = safe_get_osfhandle(fd);
-  s = (h != -1) ? (SOCKET)h : (SOCKET)(intptr_t)fd;
+  osf_rc = safe_get_osfhandle((intptr_t)fd, &h);
+  s = (osf_rc == AUTO_WIN_MSVC_SUCCESS) ? (SOCKET)h : (SOCKET)(intptr_t)fd;
   res = LINUX_EPOLL_MOCK_wepoll_ctl(hephnd, wop, s, (void *)ev_ptr);
   if (res == -1 && s != (SOCKET)(intptr_t)fd) {
     res = LINUX_EPOLL_MOCK_wepoll_ctl(hephnd, wop, (SOCKET)(intptr_t)fd,
@@ -219,6 +247,10 @@ int posix_epoll_ctl(int epfd, int op, int fd, struct epoll_event *event) {
 
 /**
  * @brief Waits for events on a Windows epoll descriptor.
+ * @param[in] epfd Epoll descriptor.
+ * @param[out] events Output buffer receiving ready events.
+ * @param[in] maxevents Maximum number of events to write.
+ * @param[in] timeout Timeout in milliseconds.
  * @return Number of ready descriptors, or -1 on error.
  */
 int posix_epoll_wait(int epfd, struct epoll_event *events, int maxevents,
@@ -235,7 +267,6 @@ int posix_epoll_wait(int epfd, struct epoll_event *events, int maxevents,
 
 /**
  * @brief Closes a Windows epoll descriptor.
- * @return 0 on success, or negative error code on invalid descriptor.
  */
 int posix_epoll_close(int epfd) {
   HANDLE hephnd;
@@ -256,7 +287,6 @@ int posix_epoll_close(int epfd) {
      !defined(__MINGW64__))
 /**
  * @brief Fallback epoll_create returning ENOSYS/EINVAL.
- * @return Always -1.
  */
 int posix_epoll_create(int size) {
   if (size <= 0) {
@@ -269,7 +299,6 @@ int posix_epoll_create(int size) {
 
 /**
  * @brief Fallback epoll_create1 returning ENOSYS/EINVAL.
- * @return Always -1.
  */
 int posix_epoll_create1(int flags) {
   if (flags < 0) {
@@ -282,7 +311,6 @@ int posix_epoll_create1(int flags) {
 
 /**
  * @brief Fallback epoll_ctl returning ENOSYS/EINVAL.
- * @return Always -1.
  */
 int posix_epoll_ctl(int epfd, int op, int fd, struct epoll_event *event) {
   if (epfd < 0 || fd < 0 || event == NULL) {
@@ -299,7 +327,6 @@ int posix_epoll_ctl(int epfd, int op, int fd, struct epoll_event *event) {
 
 /**
  * @brief Fallback epoll_wait returning ENOSYS/EINVAL.
- * @return Always -1.
  */
 int posix_epoll_wait(int epfd, struct epoll_event *events, int maxevents,
                      int timeout) {
@@ -335,8 +362,8 @@ int posix_epoll_close(int epfd) {
  * status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t linux_epoll_init(int *out_status);
-auto_win_msvc_error_t linux_epoll_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t linux_epoll_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t linux_epoll_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

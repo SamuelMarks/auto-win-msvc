@@ -50,7 +50,7 @@
 #include "posix-time.h"
 /* clang-format on */
 
-extern int dummy_posix_time(void);
+extern NO_DISCARD auto_win_msvc_error_t dummy_posix_time(void);
 
 #ifdef _WIN32
 typedef HMODULE(WINAPI *test_time_get_mod_fn)(LPCSTR);
@@ -187,7 +187,7 @@ TEST test_posix_time_get_info(void) {
   ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, rc);
   ASSERT_EQ(1, info);
 
-  ASSERT_EQ(0, dummy_posix_time());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, dummy_posix_time());
   PASS();
 }
 

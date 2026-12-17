@@ -125,7 +125,8 @@ TEST test_dlopen_dlclose(void) {
   char *err;
 
   /* Clear any prior dlerror */
-  (void)dlerror();
+  err = dlerror();
+  ASSERT(err == NULL || err[0] != '\0');
   ASSERT_EQ(NULL, dlerror());
 
   handle = dlopen("nonexistent_library_xyz_12345.so", RTLD_LAZY);
@@ -146,9 +147,11 @@ TEST test_dlopen_dlclose(void) {
   /* Path normalization: libvalkeylua stripping, .dylib/.so -> .dll, '/' -> ''
    */
   ASSERT_EQ(NULL, dlopen("dir/libvalkeylua.dylib", RTLD_NOW));
-  (void)dlerror();
+  err = dlerror();
+  ASSERT(err != NULL);
   ASSERT_EQ(NULL, dlopen("no_extension_nonexistent_xyz", RTLD_NOW));
-  (void)dlerror();
+  err = dlerror();
+  ASSERT(err != NULL);
 
   /* dlclose(NULL) and dlclose on invalid handle */
   ASSERT_EQ(0, dlclose(NULL));
@@ -180,8 +183,9 @@ TEST test_dlsym_and_dladdr(void) {
   ASSERT(dlerror() != NULL);
 
   /* RTLD_DEFAULT and RTLD_NEXT */
-  (void)dlsym(RTLD_DEFAULT, "NonExistentMainSymXYZ");
-  (void)dlerror();
+  sym = dlsym(RTLD_DEFAULT, "NonExistentMainSymXYZ");
+  ASSERT_EQ(NULL, sym);
+  ASSERT(dlerror() != NULL);
   ASSERT_EQ(NULL, dlsym(RTLD_NEXT, "anything"));
   ASSERT_STR_EQ("RTLD_NEXT is not supported", dlerror());
 
@@ -251,10 +255,14 @@ TEST test_dlsym_and_dladdr(void) {
   posix_dlfcn_reset_win32_hooks();
 #else
   void *handle = dlopen(NULL, RTLD_NOW);
+  void *sym;
+  char *err;
   ASSERT(handle != NULL);
-  (void)dlsym(handle, "nonexistent_symbol_xyz");
-  (void)dlerror();
-  dlclose(handle);
+  sym = dlsym(handle, "nonexistent_symbol_xyz");
+  ASSERT_EQ(NULL, sym);
+  err = dlerror();
+  ASSERT(err != NULL);
+  ASSERT_EQ(0, dlclose(handle));
 #endif
   PASS();
 }

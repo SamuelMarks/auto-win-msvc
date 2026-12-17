@@ -35,7 +35,7 @@ extern "C" {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_signal_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_signal_get_info(int *out_available);
 
 /**
  * @brief Initializes and validates the posix-signal module.
@@ -43,7 +43,7 @@ auto_win_msvc_error_t posix_signal_get_info(int *out_available);
  * status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_signal_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t posix_signal_init(int *out_status);
 
 #if defined(_MSC_VER) && !defined(__clang__)
 #define POSIX_SIGNAL_MSVC 1
@@ -347,14 +347,15 @@ posix_sighandler_t posix_signal_signal(int signum, posix_sighandler_t handler);
  * @param[out] out_is_crt Pointer receiving 1 if native CRT signal, 0 otherwise.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_signal_is_crt_signal(int signum, int *out_is_crt);
+NO_DISCARD auto_win_msvc_error_t posix_signal_is_crt_signal(int signum,
+                                                            int *out_is_crt);
 
 /**
  * @brief Retrieves the current process ID.
  * @param[out] out_pid Pointer to pid_t receiving current PID.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_signal_get_current_pid(pid_t *out_pid);
+NO_DISCARD auto_win_msvc_error_t posix_signal_get_current_pid(pid_t *out_pid);
 
 /**
  * @brief Simulates exception handling for posix-signal testing.
@@ -362,8 +363,8 @@ auto_win_msvc_error_t posix_signal_get_current_pid(pid_t *out_pid);
  * @param[out] out_result Pointer to receive the handler result.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_signal_simulate_exception(unsigned long code,
-                                                      long *out_result);
+NO_DISCARD auto_win_msvc_error_t
+posix_signal_simulate_exception(unsigned long code, long *out_result);
 
 /**
  * @brief Simulates signal handling for posix-signal testing.
@@ -371,14 +372,15 @@ auto_win_msvc_error_t posix_signal_simulate_exception(unsigned long code,
  * @param[out] out_status Pointer to receive completion status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_signal_simulate_signal(int signum, int *out_status);
+NO_DISCARD auto_win_msvc_error_t posix_signal_simulate_signal(int signum,
+                                                              int *out_status);
 
 /**
  * @brief Resets all internal signal handler state.
  * @param[out] out_status Pointer to integer receiving status (1).
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_signal_reset(int *out_status);
+NO_DISCARD auto_win_msvc_error_t posix_signal_reset(int *out_status);
 #endif
 
 #ifndef SIG_BLOCK

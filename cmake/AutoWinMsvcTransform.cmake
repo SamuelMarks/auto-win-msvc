@@ -189,6 +189,7 @@ endfunction()
 
 function(_auto_win_msvc_find_local_cdd_c_source _out_src)
     set(${_out_src} "" PARENT_SCOPE)
+    get_filename_component(_awm_root "${_AWM_TRANSFORM_MODULE_DIR}/.." REALPATH)
     set(_src_candidates "")
     if(DEFINED CDD_C_SOURCE_DIR AND NOT "${CDD_C_SOURCE_DIR}" STREQUAL "")
         list(APPEND _src_candidates "${CDD_C_SOURCE_DIR}")
@@ -206,8 +207,20 @@ function(_auto_win_msvc_find_local_cdd_c_source _out_src)
         list(APPEND _src_candidates "${FETCHCONTENT_SOURCE_DIR_AWM_HOST_CDD_C}")
     endif()
     list(APPEND _src_candidates
-        "${CMAKE_BINARY_DIR}/_awm_host_cdd_c/src"
+        "${_awm_root}/../cdd-c"
+        "${_awm_root}/../cdd-openapi-test-harness/cdd-c"
     )
+    if(DEFINED CMAKE_SOURCE_DIR AND NOT "${CMAKE_SOURCE_DIR}" STREQUAL "")
+        list(APPEND _src_candidates
+            "${CMAKE_SOURCE_DIR}/../cdd-c"
+            "${CMAKE_SOURCE_DIR}/../cdd-openapi-test-harness/cdd-c"
+        )
+    endif()
+    if(DEFINED CMAKE_BINARY_DIR AND NOT "${CMAKE_BINARY_DIR}" STREQUAL "")
+        list(APPEND _src_candidates
+            "${CMAKE_BINARY_DIR}/_awm_host_cdd_c/src"
+        )
+    endif()
     foreach(_sc IN LISTS _src_candidates)
         if(EXISTS "${_sc}")
             get_filename_component(_sc_abs "${_sc}" REALPATH)
@@ -227,14 +240,19 @@ function(_auto_win_msvc_is_bootstrapped_cdd_stale _bin_path _cdd_src _out_stale)
     if(NOT EXISTS "${_bin_path}" OR NOT EXISTS "${_cdd_src}")
         return()
     endif()
-    file(TO_CMAKE_PATH "${_bin_path}" _bin_norm)
+    get_filename_component(_bin_real "${_bin_path}" REALPATH)
+    get_filename_component(_src_real "${_cdd_src}" REALPATH)
+    file(TO_CMAKE_PATH "${_bin_real}" _bin_norm)
+    file(TO_CMAKE_PATH "${_src_real}" _src_norm)
     string(FIND "${_bin_norm}" "/_awm_host_cdd_c/build/" _host_pos)
-    if(_host_pos EQUAL -1)
+    string(FIND "${_bin_norm}" "${_src_norm}/" _in_src_pos)
+    if(_host_pos EQUAL -1 AND NOT _in_src_pos EQUAL 0)
         return()
     endif()
     file(GLOB_RECURSE _cdd_inputs
         "${_cdd_src}/src/*"
         "${_cdd_src}/include/*"
+        "${_cdd_src}/cmake/*"
     )
     list(APPEND _cdd_inputs "${_cdd_src}/CMakeLists.txt")
     foreach(_inp IN LISTS _cdd_inputs)
@@ -328,13 +346,16 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
 
         foreach(_cand IN LISTS _candidates)
             get_filename_component(_cand_abs "${_cand}" ABSOLUTE)
-            _auto_win_msvc_try_cdd_c_transform("${_cand_abs}" _cand_ok)
-            if(_cand_ok)
-                if(NOT CMAKE_SCRIPT_MODE_FILE)
-                    set(CDD_C_TRANSFORM_EXECUTABLE "${_cand_abs}" CACHE FILEPATH "Host cdd-c-transform executable" FORCE)
+            _auto_win_msvc_is_bootstrapped_cdd_stale("${_cand_abs}" "${_cdd_src}" _cand_stale)
+            if(NOT _cand_stale)
+                _auto_win_msvc_try_cdd_c_transform("${_cand_abs}" _cand_ok)
+                if(_cand_ok)
+                    if(NOT CMAKE_SCRIPT_MODE_FILE)
+                        set(CDD_C_TRANSFORM_EXECUTABLE "${_cand_abs}" CACHE FILEPATH "Host cdd-c-transform executable" FORCE)
+                    endif()
+                    set(${_out_exe} "${_cand_abs}" PARENT_SCOPE)
+                    return()
                 endif()
-                set(${_out_exe} "${_cand_abs}" PARENT_SCOPE)
-                return()
             endif()
         endforeach()
     endif()
@@ -402,16 +423,73 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
             -DC_CDD_INSTALL=OFF
         RESULT_VARIABLE _cfg_rc
     )
-    if(NOT _cfg_rc EQUAL 0)
-        message(FATAL_ERROR "Host cdd-c-transform CMake configure failed (${_cfg_rc})")
+    if(_cfg_rc EQUAL 0)
+        execute_process(
+            COMMAND "${CMAKE_COMMAND}" --build "${_host_bld}" --target cdd-c-transform --config Release --parallel
+            RESULT_VARIABLE _bld_rc
+        )
+    else()
+        set(_bld_rc "${_cfg_rc}")
     endif()
-
-    execute_process(
-        COMMAND "${CMAKE_COMMAND}" --build "${_host_bld}" --target cdd-c-transform --config Release --parallel
-        RESULT_VARIABLE _bld_rc
-    )
     if(NOT _bld_rc EQUAL 0)
-        message(FATAL_ERROR "Host cdd-c-transform CMake build failed (${_bld_rc})")
+        set(_fallback_src "${_eff_bin_dir}/_awm_host_cdd_c/master_src")
+        if(NOT "${_cdd_src}" STREQUAL "${_fallback_src}")
+            message(STATUS "[auto-win-msvc] Local cdd-c tree ${_cdd_src} failed to build (${_bld_rc}); falling back to SamuelMarks/cdd-c@master")
+            if(NOT CMAKE_SCRIPT_MODE_FILE)
+                include(FetchContent)
+                FetchContent_Declare(
+                    awm_host_cdd_c_master
+                    GIT_REPOSITORY "https://github.com/SamuelMarks/cdd-c.git"
+                    GIT_TAG "master"
+                    SOURCE_DIR "${_fallback_src}"
+                    SOURCE_SUBDIR "__awm_host_bootstrap_only__"
+                )
+                FetchContent_MakeAvailable(awm_host_cdd_c_master)
+            else()
+                find_package(Git REQUIRED)
+                file(REMOVE_RECURSE "${_fallback_src}")
+                execute_process(
+                    COMMAND "${GIT_EXECUTABLE}" clone --depth 1 --branch master "https://github.com/SamuelMarks/cdd-c.git" "${_fallback_src}"
+                    RESULT_VARIABLE _fb_clone_rc
+                )
+                if(NOT _fb_clone_rc EQUAL 0)
+                    message(FATAL_ERROR "Failed to clone fallback cdd-c@master (${_fb_clone_rc})")
+                endif()
+            endif()
+            set(_host_bld "${_eff_bin_dir}/_awm_host_cdd_c/master_build")
+            file(MAKE_DIRECTORY "${_host_bld}")
+            execute_process(
+                COMMAND "${CMAKE_COMMAND}" -E env
+                    --unset=CC
+                    --unset=CXX
+                    --unset=CFLAGS
+                    --unset=CXXFLAGS
+                    --unset=LDFLAGS
+                    --unset=RC
+                    --unset=AR
+                    --unset=RANLIB
+                    --unset=CMAKE_TOOLCHAIN_FILE
+                    "${CMAKE_COMMAND}"
+                    -S "${_fallback_src}"
+                    -B "${_host_bld}"
+                    ${_host_cmake_extra_args}
+                    -DCMAKE_BUILD_TYPE=Release
+                    -DCDD_C_TRANSFORMER_ONLY=ON
+                    -DBUILD_TESTING=OFF
+                    -DC_CDD_INSTALL=OFF
+                RESULT_VARIABLE _cfg_rc
+            )
+            if(NOT _cfg_rc EQUAL 0)
+                message(FATAL_ERROR "Fallback host cdd-c-transform CMake configure failed (${_cfg_rc})")
+            endif()
+            execute_process(
+                COMMAND "${CMAKE_COMMAND}" --build "${_host_bld}" --target cdd-c-transform --config Release --parallel
+                RESULT_VARIABLE _bld_rc
+            )
+        endif()
+        if(NOT _bld_rc EQUAL 0)
+            message(FATAL_ERROR "Host cdd-c-transform CMake build failed (${_bld_rc})")
+        endif()
     endif()
 
     foreach(_built_cand
@@ -498,6 +576,7 @@ function(_auto_win_msvc_write_fallback_cdd_int128 _dest_hdr)
 "#ifndef CDD_INT128_H\n"
 "#define CDD_INT128_H\n"
 "\n"
+"/* clang-format off */\n"
 "#include <stddef.h>\n"
 "#if defined(_MSC_VER) && _MSC_VER < 1600\n"
 "typedef __int32 int32_t;\n"
@@ -507,10 +586,11 @@ function(_auto_win_msvc_write_fallback_cdd_int128 _dest_hdr)
 "#else\n"
 "#include <stdint.h>\n"
 "#endif\n"
+"/* clang-format on */\n"
 "\n"
 "#ifdef __cplusplus\n"
 "extern \"C\" {\n"
-"#endif\n"
+"#endif /* __cplusplus */\n"
 "\n"
 "#ifndef CDD_INT128_INLINE\n"
 "#if defined(_MSC_VER) || defined(__WATCOMC__)\n"
@@ -524,9 +604,17 @@ function(_auto_win_msvc_write_fallback_cdd_int128 _dest_hdr)
 "\n"
 "#ifndef CDD_C_ERROR_T_DEFINED\n"
 "#define CDD_C_ERROR_T_DEFINED\n"
-"typedef int cdd_c_error_t;\n"
-"#define CDD_C_SUCCESS 0\n"
-"#define CDD_C_ERROR_INVALID_ARGUMENT 1\n"
+"typedef enum cdd_c_error {\n"
+"  CDD_C_ERROR_FORCE_SIGNED = -1,\n"
+"  CDD_C_SUCCESS = 0,\n"
+"  CDD_C_ERROR_MEMORY = 1,\n"
+"  CDD_C_ERROR_INVALID_ARGUMENT = 2,\n"
+"  CDD_C_ERROR_IO = 3,\n"
+"  CDD_C_ERROR_SYSTEM = 4,\n"
+"  CDD_C_ERROR_NOT_FOUND = 5,\n"
+"  CDD_C_ERROR_PARSE = 6,\n"
+"  CDD_C_ERROR_UNKNOWN = 7\n"
+"} cdd_c_error_t;\n"
 "#endif\n"
 "\n"
 "#ifndef CDD_INT128_TYPES_DEFINED\n"
@@ -679,15 +767,12 @@ function(_auto_win_msvc_write_fallback_cdd_int128 _dest_hdr)
 "}\n"
 "#ifdef __cplusplus\n"
 "}\n"
-"#endif\n"
+"#endif /* __cplusplus */\n"
 "#endif /* CDD_INT128_H */\n"
     )
 endfunction()
 
 function(_auto_win_msvc_stage_cdd_int128 _out_dir _cdd_bin)
-    if(EXISTS "${_out_dir}/cdd_int128.h" AND EXISTS "${_out_dir}/c_cdd/no_discard.h" AND EXISTS "${_out_dir}/c_cdd_export.h")
-        return()
-    endif()
     set(_cdd_inc "")
     get_filename_component(_bin_dir "${_cdd_bin}" DIRECTORY)
     foreach(_rel ".." "../.." "../../..")
@@ -721,7 +806,7 @@ function(_auto_win_msvc_stage_cdd_int128 _out_dir _cdd_bin)
             file(COPY "${_cdd_inc}/c_cdd/no_discard.h" DESTINATION "${_out_dir}/c_cdd")
         endif()
         if(NOT EXISTS "${_out_dir}/c_cdd_export.h")
-            file(WRITE "${_out_dir}/c_cdd_export.h" "/** @file c_cdd_export.h\n * @brief Header-only export stub for staged cdd_int128.h.\n */\n#ifndef C_CDD_EXPORT\n#define C_CDD_EXPORT\n#endif\n")
+            file(WRITE "${_out_dir}/c_cdd_export.h" "/** @file c_cdd_export.h\n * @brief Header-only export stub for staged cdd_int128.h.\n */\n#ifndef C_CDD_EXPORT_H\n#define C_CDD_EXPORT_H\n#ifdef __cplusplus\nextern \"C\" {\n#endif /* __cplusplus */\n#ifndef C_CDD_EXPORT\n#define C_CDD_EXPORT\n#endif\n#ifdef __cplusplus\n}\n#endif /* __cplusplus */\n#endif /* C_CDD_EXPORT_H */\n")
         endif()
         if(EXISTS "${_cdd_inc}/msvc/stdint.h")
             file(MAKE_DIRECTORY "${_out_dir}/msvc")

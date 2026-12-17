@@ -27,7 +27,7 @@
 #endif
 /* clang-format on */
 
-extern int dummy_posix_sockets(void);
+extern NO_DISCARD auto_win_msvc_error_t dummy_posix_sockets(void);
 extern int posix_getifaddrs(struct ifaddrs **ifap);
 extern void posix_freeifaddrs(struct ifaddrs *ifa);
 
@@ -47,7 +47,7 @@ TEST test_posix_sockets_get_info(void) {
     FAIL();
   }
   ASSERT_EQ(1, info);
-  ASSERT_EQ(0, dummy_posix_sockets());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, dummy_posix_sockets());
   PASS();
 }
 

@@ -36,6 +36,7 @@
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 /**
@@ -85,8 +86,10 @@ struct hid_data {
  * @brief Coverage probe helper returning 0.
  * @return Resulting status or value.
  */
-int bsd_dev_headers_dummy_for_coverage(void);
-int bsd_dev_headers_dummy_for_coverage(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t bsd_dev_headers_dummy_for_coverage(void);
+NO_DISCARD auto_win_msvc_error_t bsd_dev_headers_dummy_for_coverage(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 /* @brief Open a CAM SCSI pass-through device by path. */
 /**
@@ -465,7 +468,9 @@ int hesiod_init(void **context) {
 }
 /** @brief Destroy Hesiod naming service context. */
 void hesiod_end(void *context) { (void)context; }
-/* @brief Format Hesiod name and type into DNS query domain string. */
+/**
+ * @brief Format Hesiod name and type into DNS query domain string.
+ */
 char *hesiod_to_bind(void *context, const char *name, const char *type) {
   char *buf;
   size_t len;
@@ -477,14 +482,19 @@ char *hesiod_to_bind(void *context, const char *name, const char *type) {
   buf = (char *)g_bsd_dev_malloc(len);
   if (buf != NULL) {
 #if defined(_MSC_VER)
-    sprintf_s(buf, len, "%s.%s.ns", name, type);
+    if (sprintf_s(buf, len, "%s.%s.ns", name, type) < 0) {
+      free(buf);
+      return NULL;
+    }
 #else
     sprintf(buf, "%s.%s.ns", name, type);
 #endif
   }
   return buf;
 }
-/* @brief Resolve Hesiod record into NULL-terminated string vector. */
+/**
+ * @brief Resolve Hesiod record into NULL-terminated string vector.
+ */
 char **hesiod_resolve(void *context, const char *name, const char *type) {
   (void)context;
   (void)name;
@@ -492,18 +502,27 @@ char **hesiod_resolve(void *context, const char *name, const char *type) {
   errno = ENOENT;
   return NULL;
 }
-/** @brief Free string vector returned by hesiod_resolve. */
+/**
+ * @brief Free string vector returned by hesiod_resolve.
+ */
 void hesiod_free_list(void *context, char **list) {
   (void)context;
   free(list);
 }
-/** @brief Initialize legacy Hesiod global state. */
+/**
+ * @brief Initialize legacy Hesiod global state.
+ */
 int hes_init(void) { return 0; }
-/* @brief Format legacy Hesiod DNS query domain string. */
+/**
+ * @brief Format legacy Hesiod DNS query domain string.
+ */
 char *hes_to_bind(const char *name, const char *type) {
   return hesiod_to_bind(NULL, name, type);
 }
-/* @brief Resolve legacy Hesiod record. */
+/**
+ * @brief Resolve legacy Hesiod record.
+ * @return NULL (unsupported stub).
+ */
 char **hes_resolve(const char *name, const char *type) {
   return hesiod_resolve(NULL, name, type);
 }
@@ -627,8 +646,11 @@ mqd_t mq_open(const char *name, int oflag, ...) {
   }
   s_awm_mq_slots[free_idx].in_use = 1;
 #if defined(_MSC_VER)
-  strncpy_s(s_awm_mq_slots[free_idx].name,
-            sizeof(s_awm_mq_slots[free_idx].name), name, _TRUNCATE);
+  if (strncpy_s(s_awm_mq_slots[free_idx].name,
+                sizeof(s_awm_mq_slots[free_idx].name), name, _TRUNCATE) != 0) {
+    s_awm_mq_slots[free_idx].in_use = 0;
+    return (mqd_t)-1;
+  }
 #else
   strncpy(s_awm_mq_slots[free_idx].name, name,
           sizeof(s_awm_mq_slots[free_idx].name) - 1);
@@ -780,9 +802,11 @@ const char *bt_ntoa(const bdaddr_t *ba, char *str) {
     return NULL;
   }
 #if defined(_MSC_VER)
-  sprintf_s(out, (str != NULL) ? 18 : sizeof(s_buf),
-            "%02x:%02x:%02x:%02x:%02x:%02x", ba->b[5], ba->b[4], ba->b[3],
-            ba->b[2], ba->b[1], ba->b[0]);
+  if (sprintf_s(out, (str != NULL) ? 18 : sizeof(s_buf),
+                "%02x:%02x:%02x:%02x:%02x:%02x", ba->b[5], ba->b[4], ba->b[3],
+                ba->b[2], ba->b[1], ba->b[0]) < 0) {
+    return NULL;
+  }
 #else
   sprintf(out, "%02x:%02x:%02x:%02x:%02x:%02x", ba->b[5], ba->b[4], ba->b[3],
           ba->b[2], ba->b[1], ba->b[0]);
@@ -830,8 +854,10 @@ struct protoent *bt_getprotobyname(const char *name) {
   for (i = 0; i < sizeof(s_bt_psm_table) / sizeof(s_bt_psm_table[0]); ++i) {
     if (strcmp(name, s_bt_psm_table[i].name) == 0) {
 #if defined(_MSC_VER)
-      strcpy_s(s_bt_proto_name, sizeof(s_bt_proto_name),
-               s_bt_psm_table[i].name);
+      if (strcpy_s(s_bt_proto_name, sizeof(s_bt_proto_name),
+                   s_bt_psm_table[i].name) != 0) {
+        return NULL;
+      }
 #else
       strcpy(s_bt_proto_name, s_bt_psm_table[i].name);
 #endif
@@ -854,8 +880,10 @@ struct protoent *bt_getprotobynumber(int proto) {
   for (i = 0; i < sizeof(s_bt_psm_table) / sizeof(s_bt_psm_table[0]); ++i) {
     if (proto == s_bt_psm_table[i].num) {
 #if defined(_MSC_VER)
-      strcpy_s(s_bt_proto_name, sizeof(s_bt_proto_name),
-               s_bt_psm_table[i].name);
+      if (strcpy_s(s_bt_proto_name, sizeof(s_bt_proto_name),
+                   s_bt_psm_table[i].name) != 0) {
+        return NULL;
+      }
 #else
       strcpy(s_bt_proto_name, s_bt_psm_table[i].name);
 #endif
@@ -954,7 +982,10 @@ int kldnext(int fileid) {
   (void)fileid;
   return 0;
 }
-/* @brief Query status metadata of loaded FreeBSD kernel linker module. */
+/**
+ * @brief Query status metadata of loaded FreeBSD kernel linker module.
+ * @return -1 with errno set to ENOENT.
+ */
 int kldstat(int fileid, struct kld_file_stat *st) {
   (void)fileid;
   (void)st;

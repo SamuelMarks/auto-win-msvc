@@ -62,8 +62,8 @@ typedef int cpusetid_t;
  * hosts.
  * @return Always -1 on non-FreeBSD platforms.
  */
-static __inline int cpuset_getid(int level, int which, cpuset_id64_t id,
-                                 cpusetid_t *setid) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cpuset_getid(int level, int which, cpuset_id64_t id, cpusetid_t *setid) {
   (void)level;
   (void)which;
   (void)id;

@@ -11,8 +11,8 @@ project(test)
 include(FetchContent)
 FetchContent_Declare(
   greatest
-  URL https://raw.githubusercontent.com/SamuelMarks/greatest/master/greatest.h
-  DOWNLOAD_NO_EXTRACT TRUE
+  GIT_REPOSITORY "https://github.com/SamuelMarks/greatest.git"
+  GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
 message(STATUS "greatest source dir: ${greatest_SOURCE_DIR}")

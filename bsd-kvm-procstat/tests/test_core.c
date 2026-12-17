@@ -76,6 +76,7 @@ static char *mock_kvm_strdup(const char *s) {
 
 #if defined(_WIN32)
 static int g_win_snap_fail = 0;
+static int g_win_close_fail = 0;
 static int g_win_proc_total = 0;
 static int g_win_proc_idx = 0;
 
@@ -108,7 +109,7 @@ static int mock_win_proc_step(void *snap, int first, unsigned long *pid,
 
 static int mock_win_close_handle(void *h) {
   (void)h;
-  return 1;
+  return g_win_close_fail ? 0 : 1;
 }
 
 static unsigned long mock_win_tbl_ok(void *buf, unsigned long *sz) {
@@ -123,6 +124,14 @@ static unsigned long mock_win_tbl_insuf(void *buf, unsigned long *sz) {
     return (unsigned long)ERROR_INSUFFICIENT_BUFFER;
   }
   return 0UL;
+}
+
+static unsigned long mock_win_tbl_fail2(void *buf, unsigned long *sz) {
+  if (buf == NULL) {
+    *sz = 64UL;
+    return (unsigned long)ERROR_INSUFFICIENT_BUFFER;
+  }
+  return 1UL;
 }
 
 static int mock_win_mem_fail(void *ms) {
@@ -207,6 +216,13 @@ TEST test_bsd_kvm_procstat(void) {
   kp = kvm_getprocs(kd, 0, 0, &n);
   ASSERT(kp != NULL);
   ASSERT_EQ(6, n);
+
+  /* CloseHandle failure resets snapshot result and falls back cleanly */
+  g_win_close_fail = 1;
+  kp = kvm_getprocs(kd, 0, 0, &n);
+  ASSERT(kp != NULL);
+  ASSERT_EQ(1, n);
+  g_win_close_fail = 0;
 
   bsd_kvm_procstat_set_win32_hooks(NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 #else
@@ -473,7 +489,10 @@ TEST test_bsd_procstat_and_memstat(void) {
   mtl = memstat_mtl_alloc();
   ASSERT(mtl != NULL);
   ASSERT_EQ(0, memstat_mtl_geterror(mtl));
+  ASSERT_EQ(-1, memstat_sysctl_all(mtl, -1));
+  ASSERT_EQ(EINVAL, memstat_mtl_geterror(mtl));
   ASSERT_EQ(0, memstat_sysctl_all(mtl, 0));
+  ASSERT_EQ(0, memstat_mtl_geterror(mtl));
 #if defined(_WIN32)
   /* Exercise Win32 awm_query_phys_avail_bytes branches (OOM and fallbacks) */
   bsd_kvm_procstat_set_alloc_hooks(mock_kvm_malloc, mock_kvm_calloc,
@@ -482,18 +501,29 @@ TEST test_bsd_procstat_and_memstat(void) {
                                    mock_win_tbl_insuf, mock_win_tbl_insuf,
                                    mock_win_mem_fail);
   g_kvm_oom_countdown = 1;
-  ASSERT_EQ(0, memstat_sysctl_all(mtl, 0));
+  ASSERT_EQ(-1, memstat_sysctl_all(mtl, 0));
+  ASSERT_EQ(ENOMEM, memstat_mtl_geterror(mtl));
   g_kvm_oom_countdown = 2;
-  ASSERT_EQ(0, memstat_sysctl_all(mtl, 0));
+  ASSERT_EQ(-1, memstat_sysctl_all(mtl, 0));
+  ASSERT_EQ(ENOMEM, memstat_mtl_geterror(mtl));
   g_kvm_oom_countdown = 3;
-  ASSERT_EQ(0, memstat_sysctl_all(mtl, 0));
+  ASSERT_EQ(-1, memstat_sysctl_all(mtl, 0));
+  ASSERT_EQ(ENOMEM, memstat_mtl_geterror(mtl));
+
+  bsd_kvm_procstat_set_alloc_hooks(NULL, NULL, NULL, NULL);
+  bsd_kvm_procstat_set_win32_hooks(NULL, NULL, NULL, mock_win_tbl_fail2,
+                                   mock_win_tbl_fail2, mock_win_tbl_fail2,
+                                   NULL);
+  ASSERT_EQ(-1, memstat_sysctl_all(mtl, 0));
+  ASSERT_EQ(EFAULT, memstat_mtl_geterror(mtl));
 
   bsd_kvm_procstat_set_win32_hooks(NULL, NULL, NULL, mock_win_tbl_ok,
                                    mock_win_tbl_ok, mock_win_tbl_ok,
                                    mock_win_mem_fail);
-  ASSERT_EQ(0, memstat_sysctl_all(mtl, 0));
+  ASSERT_EQ(-1, memstat_sysctl_all(mtl, 0));
+  ASSERT_EQ(EFAULT, memstat_mtl_geterror(mtl));
   bsd_kvm_procstat_set_win32_hooks(NULL, NULL, NULL, NULL, NULL, NULL, NULL);
-  bsd_kvm_procstat_set_alloc_hooks(NULL, NULL, NULL, NULL);
+  ASSERT_EQ(0, memstat_sysctl_all(mtl, 0));
 #endif
   mtp = memstat_mtl_first(mtl);
   ASSERT(mtp != NULL);

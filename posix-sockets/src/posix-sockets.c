@@ -13,14 +13,6 @@
 #undef closesocket
 #endif
 
-#ifndef _ERROR_TYPE_T_DEFINED
-/** @brief Macro _ERROR_TYPE_T_DEFINED. */
-#define _ERROR_TYPE_T_DEFINED
-typedef int error_type_t;
-/** @brief Macro ERR_NONE. */
-#define ERR_NONE 0
-#endif
-
 #include <errno.h>
 #if defined(_MSC_VER)
 #include <crtdbg.h>
@@ -313,11 +305,16 @@ static void sock_null_invalid_param_handler(const wchar_t *expression,
   (void)pReserved;
 }
 #endif
-static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
+static NO_DISCARD auto_win_msvc_error_t
+safe_get_osfhandle(intptr_t fd, ptrdiff_t *out_handle) {
   ptrdiff_t h = -1;
   int saved_err = errno;
+  if (out_handle == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_handle = -1;
   if (fd < 0 || fd >= 2048) {
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   {
@@ -331,107 +328,146 @@ static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
   h = (ptrdiff_t)g_sock_hooks.get_osfhandle_fn((int)fd);
 #endif
   errno = saved_err;
-  if (h == -2) {
-    return -1;
+  if (h == -1 || h == -2) {
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
   }
-  return h;
+  *out_handle = h;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
-#else
-/**
- * @brief Macro safe_get_osfhandle.
- * @param fd Macro parameter fd.
- */
-#define safe_get_osfhandle(fd) ((fd) < 0 ? (ptrdiff_t)-1 : (ptrdiff_t)(fd))
 #endif
 #endif
 
 #if defined(_WIN32)
-extern int is_socket(intptr_t fd);
+NO_DISCARD auto_win_msvc_error_t is_socket(intptr_t fd, int *out_is_socket);
 intptr_t posix_get_dup_socket(intptr_t fd);
 void posix_set_dup_socket(intptr_t fd, intptr_t s);
 intptr_t posix_lookup_crt_socket(intptr_t fd);
 void posix_register_crt_socket(intptr_t fd, intptr_t s);
 
-static SOCKET resolve_socket_or_fd_sock(intptr_t fd) {
-  intptr_t s = posix_get_dup_socket(fd);
+static NO_DISCARD auto_win_msvc_error_t
+resolve_socket_or_fd_sock(intptr_t fd, SOCKET *out_sock) {
+  intptr_t s;
+  if (out_sock == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  s = posix_get_dup_socket(fd);
   if (s != 0) {
-    return (SOCKET)s;
+    *out_sock = (SOCKET)s;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   s = posix_lookup_crt_socket(fd);
   if (s != 0) {
-    return (SOCKET)s;
+    *out_sock = (SOCKET)s;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
-  return (SOCKET)fd;
+  *out_sock = (SOCKET)fd;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
-#define GET_SOCKET(fd) resolve_socket_or_fd_sock(fd)
-#else
-/**
- * @brief Macro GET_SOCKET.
- * @param fd Macro parameter fd.
- */
-#define GET_SOCKET(fd) (fd)
 #endif
 
 #ifdef _WIN32
-static int _wsaErrorToErrno(int err) {
+static NO_DISCARD auto_win_msvc_error_t _wsaErrorToErrno(int err,
+                                                         int *out_errno) {
+  if (out_errno == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
   switch (err) {
   case WSAEWOULDBLOCK:
-    return EWOULDBLOCK;
+    *out_errno = EWOULDBLOCK;
+    break;
   case WSAEINPROGRESS:
-    return EINPROGRESS;
+    *out_errno = EINPROGRESS;
+    break;
   case WSAEALREADY:
-    return EALREADY;
+    *out_errno = EALREADY;
+    break;
   case WSAENOTSOCK:
-    return ENOTSOCK;
+    *out_errno = ENOTSOCK;
+    break;
   case WSAEDESTADDRREQ:
-    return EDESTADDRREQ;
+    *out_errno = EDESTADDRREQ;
+    break;
   case WSAEMSGSIZE:
-    return EMSGSIZE;
+    *out_errno = EMSGSIZE;
+    break;
   case WSAEPROTOTYPE:
-    return EPROTOTYPE;
+    *out_errno = EPROTOTYPE;
+    break;
   case WSAENOPROTOOPT:
-    return ENOPROTOOPT;
+    *out_errno = ENOPROTOOPT;
+    break;
   case WSAEPROTONOSUPPORT:
-    return EPROTONOSUPPORT;
+    *out_errno = EPROTONOSUPPORT;
+    break;
   case WSAEOPNOTSUPP:
-    return EOPNOTSUPP;
+    *out_errno = EOPNOTSUPP;
+    break;
   case WSAEAFNOSUPPORT:
-    return EAFNOSUPPORT;
+    *out_errno = EAFNOSUPPORT;
+    break;
   case WSAEADDRINUSE:
-    return EADDRINUSE;
+    *out_errno = EADDRINUSE;
+    break;
   case WSAEADDRNOTAVAIL:
-    return EADDRNOTAVAIL;
+    *out_errno = EADDRNOTAVAIL;
+    break;
   case WSAENETDOWN:
-    return ENETDOWN;
+    *out_errno = ENETDOWN;
+    break;
   case WSAENETUNREACH:
-    return ENETUNREACH;
+    *out_errno = ENETUNREACH;
+    break;
   case WSAENETRESET:
-    return ENETRESET;
+    *out_errno = ENETRESET;
+    break;
   case WSAECONNABORTED:
-    return ECONNABORTED;
+    *out_errno = ECONNABORTED;
+    break;
   case WSAECONNRESET:
-    return ECONNRESET;
+    *out_errno = ECONNRESET;
+    break;
   case WSAENOBUFS:
-    return ENOBUFS;
+    *out_errno = ENOBUFS;
+    break;
   case WSAEISCONN:
-    return EISCONN;
+    *out_errno = EISCONN;
+    break;
   case WSAENOTCONN:
-    return ENOTCONN;
+    *out_errno = ENOTCONN;
+    break;
   case WSAETIMEDOUT:
-    return ETIMEDOUT;
+    *out_errno = ETIMEDOUT;
+    break;
   case WSAECONNREFUSED:
-    return ECONNREFUSED;
+    *out_errno = ECONNREFUSED;
+    break;
   case WSAELOOP:
-    return ELOOP;
+    *out_errno = ELOOP;
+    break;
   case WSAENAMETOOLONG:
-    return ENAMETOOLONG;
+    *out_errno = ENAMETOOLONG;
+    break;
   case WSAEHOSTUNREACH:
-    return EHOSTUNREACH;
+    *out_errno = EHOSTUNREACH;
+    break;
   case WSAENOTEMPTY:
-    return ENOTEMPTY;
+    *out_errno = ENOTEMPTY;
+    break;
   default:
-    return EINVAL;
+    *out_errno = EINVAL;
+    break;
   }
+  return AUTO_WIN_MSVC_SUCCESS;
+}
+
+static void _wsa_set_errno_from_code(int wsa_err) {
+  int mapped = EINVAL;
+  auto_win_msvc_error_t rc = _wsaErrorToErrno(wsa_err, &mapped);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EINVAL;
+    return;
+  }
+  errno = mapped;
 }
 
 static void __cdecl null_invalid_parameter_handler_auto(const wchar_t *a,
@@ -459,21 +495,30 @@ extern IMAGE_DOS_HEADER __ImageBase;
  * Lock).
  * @param[in] exe_module Base address returned by GetModuleHandleA(NULL).
  * @param[in] this_image Base address of the current PE image (&__ImageBase).
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED if WSAStartup fails.
  */
-void posix_sockets_auto_init_image(const void *exe_module,
-                                   const void *this_image) {
+NO_DISCARD auto_win_msvc_error_t
+posix_sockets_auto_init_image(const void *exe_module, const void *this_image) {
   if (exe_module != NULL && exe_module == this_image) {
     WSADATA wsaData;
-    (void)g_sock_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsaData);
+    int startup_rc = g_sock_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsaData);
+    if (startup_rc != 0) {
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+    }
     _set_invalid_parameter_handler(
         (_invalid_parameter_handler)null_invalid_parameter_handler_auto);
     null_invalid_parameter_handler_auto(NULL, NULL, NULL, 0, 0);
   }
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 static void __cdecl __init_winsock_auto(void) {
-  posix_sockets_auto_init_image((const void *)GetModuleHandleA(NULL),
-                                POSIX_SOCKETS_THIS_IMAGE);
+  auto_win_msvc_error_t rc = posix_sockets_auto_init_image(
+      (const void *)GetModuleHandleA(NULL), POSIX_SOCKETS_THIS_IMAGE);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+  }
 }
 
 #if defined(_MSC_VER)
@@ -530,28 +575,35 @@ void set_nonblock(SOCKET s, int nb) {
 /**
  * @brief Queries tracked non-blocking flag for a Winsock SOCKET.
  * @param[in] s Winsock SOCKET handle.
- * @return O_NONBLOCK when tracked as non-blocking, or 0 otherwise.
+ * @param[out] out_nb Receives O_NONBLOCK when tracked as non-blocking, or 0.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_nb is NULL.
  */
-int get_nonblock(SOCKET s);
-int get_nonblock(SOCKET s) {
+NO_DISCARD auto_win_msvc_error_t get_nonblock(SOCKET s, int *out_nb);
+NO_DISCARD auto_win_msvc_error_t get_nonblock(SOCKET s, int *out_nb) {
   int i;
+  if (out_nb == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
   for (i = 0; i < 8192; i++) {
     if (nb_sockets[i] == s) {
-      return O_NONBLOCK;
+      *out_nb = O_NONBLOCK;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
   }
-  return 0;
+  *out_nb = 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
  * @brief Clears tracked non-blocking state for a Winsock SOCKET.
  * @param[in] s Winsock SOCKET handle.
- * @return ERR_NONE.
+ * @return AUTO_WIN_MSVC_SUCCESS.
  */
-error_type_t clear_nonblock(SOCKET s);
-error_type_t clear_nonblock(SOCKET s) {
+NO_DISCARD auto_win_msvc_error_t clear_nonblock(SOCKET s);
+NO_DISCARD auto_win_msvc_error_t clear_nonblock(SOCKET s) {
   set_nonblock(s, 0);
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -561,7 +613,8 @@ error_type_t clear_nonblock(SOCKET s) {
  */
 void copy_nonblock(SOCKET src, SOCKET dst);
 void copy_nonblock(SOCKET src, SOCKET dst) {
-  if (get_nonblock(src)) {
+  int nb = 0;
+  if (get_nonblock(src, &nb) == AUTO_WIN_MSVC_SUCCESS && nb != 0) {
     set_nonblock(dst, 1);
   }
 }
@@ -619,39 +672,47 @@ void posix_register_crt_socket(intptr_t fd, intptr_t s) {
 /**
  * @brief Marks a descriptor as a socket in the descriptor table.
  * @param[in] fd Descriptor index.
- * @return ERR_NONE.
+ * @return AUTO_WIN_MSVC_SUCCESS.
  */
-error_type_t mark_as_socket(intptr_t fd);
-error_type_t mark_as_socket(intptr_t fd) {
+NO_DISCARD auto_win_msvc_error_t mark_as_socket(intptr_t fd);
+NO_DISCARD auto_win_msvc_error_t mark_as_socket(intptr_t fd) {
   if (fd >= 0 && fd < 65536) {
     g_is_socket[fd] = 1;
   }
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
  * @brief Clears socket marker for a descriptor in the descriptor table.
  * @param[in] fd Descriptor index.
- * @return ERR_NONE.
+ * @return AUTO_WIN_MSVC_SUCCESS.
  */
-error_type_t clear_as_socket(intptr_t fd);
-error_type_t clear_as_socket(intptr_t fd) {
+NO_DISCARD auto_win_msvc_error_t clear_as_socket(intptr_t fd);
+NO_DISCARD auto_win_msvc_error_t clear_as_socket(intptr_t fd) {
   if (fd >= 0 && fd < 65536) {
     g_is_socket[fd] = 0;
   }
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
  * @brief Checks whether a descriptor is tracked as a socket.
  * @param[in] fd Descriptor index.
- * @return Non-zero if socket, 0 otherwise.
+ * @param[out] out_is_socket Receives non-zero if socket, or 0 otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_is_socket is NULL.
  */
-int is_socket(intptr_t fd) {
-  if (fd >= 0 && fd < 65536) {
-    return g_is_socket[fd];
+NO_DISCARD auto_win_msvc_error_t is_socket(intptr_t fd, int *out_is_socket);
+NO_DISCARD auto_win_msvc_error_t is_socket(intptr_t fd, int *out_is_socket) {
+  if (out_is_socket == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
-  return 1;
+  if (fd >= 0 && fd < 65536) {
+    *out_is_socket = (int)g_is_socket[fd];
+    return AUTO_WIN_MSVC_SUCCESS;
+  }
+  *out_is_socket = 1;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 #endif /* _WIN32 */
 
@@ -697,10 +758,15 @@ const char *posix_gai_strerror(int ecode) {
   return gai_strerrorA(ecode);
 #else
   static char buf[64];
+  int fmt_len;
 #if defined(_MSC_VER)
-  sprintf_s(buf, sizeof(buf), "Unknown error %d", (int)ecode);
+  fmt_len = sprintf_s(buf, sizeof(buf), "Unknown error %d", (int)ecode);
+  if (fmt_len < 0) {
+    buf[0] = '\0';
+  }
 #else
-  sprintf(buf, "Unknown error %d", (int)ecode);
+  fmt_len = sprintf(buf, "Unknown error %d", (int)ecode);
+  buf[(unsigned int)fmt_len % sizeof(buf)] = '\0';
 #endif
   return buf;
 #endif
@@ -790,7 +856,7 @@ int posix_getaddrinfo(const char *nodename, const char *servname,
     }
 #endif
     if (ret != 0) {
-      errno = _wsaErrorToErrno(g_sock_hooks.wsa_get_last_error_fn());
+      _wsa_set_errno_from_code(g_sock_hooks.wsa_get_last_error_fn());
     }
   }
   return ret;
@@ -921,9 +987,13 @@ struct servent *posix_getservbyname(const char *name, const char *proto) {
     }
     if (p != 0) {
 #if defined(_MSC_VER) && _MSC_VER >= 1400
-      strncpy_s(s_name_buf, sizeof(s_name_buf), name, _TRUNCATE);
-      strncpy_s(s_proto_buf, sizeof(s_proto_buf), proto != NULL ? proto : "tcp",
-                _TRUNCATE);
+      if (strncpy_s(s_name_buf, sizeof(s_name_buf), name, _TRUNCATE) != 0) {
+        s_name_buf[0] = '\0';
+      }
+      if (strncpy_s(s_proto_buf, sizeof(s_proto_buf),
+                    proto != NULL ? proto : "tcp", _TRUNCATE) != 0) {
+        s_proto_buf[0] = '\0';
+      }
 #else
       strncpy(s_name_buf, name, sizeof(s_name_buf) - 1);
       s_name_buf[sizeof(s_name_buf) - 1] = '\0';
@@ -1076,17 +1146,19 @@ int posix_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds,
     FD_ZERO(&ws_readfds);
     for (i = 0; i < readfds->fd_count; i++) {
       intptr_t fd = (intptr_t)readfds->fd_array[i];
-      SOCKET s = GET_SOCKET(fd);
+      SOCKET s = INVALID_SOCKET;
       int optval = 0;
       int optlen = sizeof(optval);
-      if (s != INVALID_SOCKET && s != 0 &&
+      if (resolve_socket_or_fd_sock(fd, &s) == AUTO_WIN_MSVC_SUCCESS &&
+          s != INVALID_SOCKET && s != 0 &&
           g_sock_hooks.getsockopt_fn(s, SOL_SOCKET, SO_TYPE, (char *)&optval,
                                      &optlen) == 0) {
         FD_SET(s, &ws_readfds);
         num_sockets++;
       } else {
-        ptrdiff_t h = (fd >= 0 && fd < 64) ? safe_get_osfhandle(fd) : -1;
-        if (h != -1) {
+        ptrdiff_t h = -1;
+        if (fd >= 0 && fd < 64 &&
+            safe_get_osfhandle(fd, &h) == AUTO_WIN_MSVC_SUCCESS) {
           unsigned long ftype = g_sock_hooks.get_file_type_fn((void *)h);
           if (ftype == 3 /* FILE_TYPE_PIPE */) {
             unsigned long avail = 0;
@@ -1112,17 +1184,19 @@ int posix_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds,
     FD_ZERO(&ws_writefds);
     for (i = 0; i < writefds->fd_count; i++) {
       intptr_t fd = (intptr_t)writefds->fd_array[i];
-      SOCKET s = GET_SOCKET(fd);
+      SOCKET s = INVALID_SOCKET;
       int optval = 0;
       int optlen = sizeof(optval);
-      if (s != INVALID_SOCKET && s != 0 &&
+      if (resolve_socket_or_fd_sock(fd, &s) == AUTO_WIN_MSVC_SUCCESS &&
+          s != INVALID_SOCKET && s != 0 &&
           g_sock_hooks.getsockopt_fn(s, SOL_SOCKET, SO_TYPE, (char *)&optval,
                                      &optlen) == 0) {
         FD_SET(s, &ws_writefds);
         num_sockets++;
       } else {
-        ptrdiff_t h = (fd >= 0 && fd < 64) ? safe_get_osfhandle(fd) : -1;
-        if (h != -1) {
+        ptrdiff_t h = -1;
+        if (fd >= 0 && fd < 64 &&
+            safe_get_osfhandle(fd, &h) == AUTO_WIN_MSVC_SUCCESS) {
           FD_SET((SOCKET)fd, &ready_non_sock_w);
           num_non_sock_ready++;
         }
@@ -1137,10 +1211,11 @@ int posix_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds,
     FD_ZERO(&ws_errorfds);
     for (i = 0; i < errorfds->fd_count; i++) {
       intptr_t fd = (intptr_t)errorfds->fd_array[i];
-      SOCKET s = GET_SOCKET(fd);
+      SOCKET s = INVALID_SOCKET;
       int optval = 0;
       int optlen = sizeof(optval);
-      if (s != INVALID_SOCKET && s != 0 &&
+      if (resolve_socket_or_fd_sock(fd, &s) == AUTO_WIN_MSVC_SUCCESS &&
+          s != INVALID_SOCKET && s != 0 &&
           g_sock_hooks.getsockopt_fn(s, SOL_SOCKET, SO_TYPE, (char *)&optval,
                                      &optlen) == 0) {
         FD_SET(s, &ws_errorfds);
@@ -1173,9 +1248,10 @@ int posix_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds,
     FD_ZERO(readfds);
     for (i = 0; i < orig.fd_count; i++) {
       intptr_t fd = (intptr_t)orig.fd_array[i];
-      SOCKET s = GET_SOCKET(fd);
-      if ((p_ws_readfds && FD_ISSET(s, &ws_readfds)) ||
-          FD_ISSET((SOCKET)fd, &ready_non_sock_r)) {
+      SOCKET s = INVALID_SOCKET;
+      if (resolve_socket_or_fd_sock(fd, &s) == AUTO_WIN_MSVC_SUCCESS &&
+          ((p_ws_readfds && FD_ISSET(s, &ws_readfds)) ||
+           FD_ISSET((SOCKET)fd, &ready_non_sock_r))) {
         FD_SET((SOCKET)fd, readfds);
       }
     }
@@ -1186,9 +1262,10 @@ int posix_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds,
     FD_ZERO(writefds);
     for (i = 0; i < orig.fd_count; i++) {
       intptr_t fd = (intptr_t)orig.fd_array[i];
-      SOCKET s = GET_SOCKET(fd);
-      if ((p_ws_writefds && FD_ISSET(s, &ws_writefds)) ||
-          FD_ISSET((SOCKET)fd, &ready_non_sock_w)) {
+      SOCKET s = INVALID_SOCKET;
+      if (resolve_socket_or_fd_sock(fd, &s) == AUTO_WIN_MSVC_SUCCESS &&
+          ((p_ws_writefds && FD_ISSET(s, &ws_writefds)) ||
+           FD_ISSET((SOCKET)fd, &ready_non_sock_w))) {
         FD_SET((SOCKET)fd, writefds);
       }
     }
@@ -1199,8 +1276,9 @@ int posix_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds,
     FD_ZERO(errorfds);
     for (i = 0; i < orig.fd_count; i++) {
       intptr_t fd = (intptr_t)orig.fd_array[i];
-      SOCKET s = GET_SOCKET(fd);
-      if (p_ws_errorfds && FD_ISSET(s, &ws_errorfds)) {
+      SOCKET s = INVALID_SOCKET;
+      if (resolve_socket_or_fd_sock(fd, &s) == AUTO_WIN_MSVC_SUCCESS &&
+          p_ws_errorfds && FD_ISSET(s, &ws_errorfds)) {
         FD_SET((SOCKET)fd, errorfds);
       }
     }
@@ -1228,20 +1306,30 @@ int posix_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds,
 int posix_accept(intptr_t socket, struct sockaddr *address,
                  posix_socklen_t *address_len) {
 #ifdef _WIN32
-  SOCKET ret = g_sock_hooks.accept_fn(GET_SOCKET(socket), address, address_len);
+  SOCKET listen_s = INVALID_SOCKET;
+  SOCKET ret;
+  if (resolve_socket_or_fd_sock(socket, &listen_s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
+  ret = g_sock_hooks.accept_fn(listen_s, address, address_len);
   if (ret == INVALID_SOCKET) {
     int err = g_sock_hooks.wsa_get_last_error_fn();
     if (err == WSAEWOULDBLOCK) {
       errno = EWOULDBLOCK;
     } else {
-      errno = _wsaErrorToErrno(err);
+      _wsa_set_errno_from_code(err);
     }
     return -1;
   }
 
-  copy_nonblock(GET_SOCKET(socket), ret);
+  copy_nonblock(listen_s, ret);
   posix_register_crt_socket((intptr_t)ret, (intptr_t)ret);
-  (void)mark_as_socket((intptr_t)ret);
+  if (mark_as_socket((intptr_t)ret) != AUTO_WIN_MSVC_SUCCESS) {
+    g_sock_hooks.closesocket_fn(ret);
+    errno = EMFILE;
+    return -1;
+  }
   return (int)ret;
 #else
   (void)socket;
@@ -1262,7 +1350,12 @@ int posix_accept(intptr_t socket, struct sockaddr *address,
 int posix_bind(intptr_t socket, const struct sockaddr *address,
                posix_socklen_t address_len) {
 #ifdef _WIN32
+  SOCKET s = INVALID_SOCKET;
   int ret;
+  if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
   if (address != NULL && address->sa_family == AF_UNIX) {
     struct sockaddr_in fake_addr;
 
@@ -1270,18 +1363,17 @@ int posix_bind(intptr_t socket, const struct sockaddr *address,
     fake_addr.sin_family = AF_INET;
     fake_addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     fake_addr.sin_port = 0;
-    ret = g_sock_hooks.bind_fn(GET_SOCKET(socket),
-                               (const struct sockaddr *)&fake_addr,
+    ret = g_sock_hooks.bind_fn(s, (const struct sockaddr *)&fake_addr,
                                sizeof(fake_addr));
     if (ret == SOCKET_ERROR) {
-      errno = _wsaErrorToErrno(g_sock_hooks.wsa_get_last_error_fn());
+      _wsa_set_errno_from_code(g_sock_hooks.wsa_get_last_error_fn());
       return -1;
     }
     return 0;
   }
-  ret = g_sock_hooks.bind_fn(GET_SOCKET(socket), address, address_len);
+  ret = g_sock_hooks.bind_fn(s, address, address_len);
   if (ret == SOCKET_ERROR) {
-    errno = _wsaErrorToErrno(g_sock_hooks.wsa_get_last_error_fn());
+    _wsa_set_errno_from_code(g_sock_hooks.wsa_get_last_error_fn());
     return -1;
   }
   return 0;
@@ -1304,17 +1396,24 @@ int posix_bind(intptr_t socket, const struct sockaddr *address,
 int posix_connect(intptr_t socket, const struct sockaddr *address,
                   posix_socklen_t address_len) {
 #ifdef _WIN32
-  SOCKET s;
+  SOCKET s = INVALID_SOCKET;
+  int nb_flag = 0;
   int ret;
   if (!address) {
     errno = EFAULT;
     return -1;
   }
-  s = GET_SOCKET(socket);
+  if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
+  if (get_nonblock(s, &nb_flag) != AUTO_WIN_MSVC_SUCCESS) {
+    nb_flag = 0;
+  }
   ret = g_sock_hooks.connect_fn(s, address, address_len);
   if (ret == SOCKET_ERROR &&
       g_sock_hooks.wsa_get_last_error_fn() == WSAECONNREFUSED &&
-      address->sa_family == AF_INET && !get_nonblock(s)) {
+      address->sa_family == AF_INET && !nb_flag) {
     const struct sockaddr_in *sin = (const struct sockaddr_in *)address;
     if (sin->sin_addr.s_addr == htonl(0x7f000001UL) && sin->sin_port != 0) {
       int attempt;
@@ -1345,7 +1444,7 @@ int posix_connect(intptr_t socket, const struct sockaddr *address,
     if (err == WSAEWOULDBLOCK || err == WSAEINPROGRESS || err == WSAEALREADY) {
       errno = EINPROGRESS;
     } else {
-      errno = _wsaErrorToErrno(err);
+      _wsa_set_errno_from_code(err);
     }
     return -1;
   }
@@ -1369,10 +1468,15 @@ int posix_connect(intptr_t socket, const struct sockaddr *address,
 int posix_getpeername(intptr_t socket, struct sockaddr *address,
                       posix_socklen_t *address_len) {
 #ifdef _WIN32
-  int ret =
-      g_sock_hooks.getpeername_fn(GET_SOCKET(socket), address, address_len);
+  SOCKET s = INVALID_SOCKET;
+  int ret;
+  if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
+  ret = g_sock_hooks.getpeername_fn(s, address, address_len);
   if (ret == SOCKET_ERROR) {
-    errno = _wsaErrorToErrno(g_sock_hooks.wsa_get_last_error_fn());
+    _wsa_set_errno_from_code(g_sock_hooks.wsa_get_last_error_fn());
     return -1;
   }
   return 0;
@@ -1395,10 +1499,15 @@ int posix_getpeername(intptr_t socket, struct sockaddr *address,
 int posix_getsockname(intptr_t socket, struct sockaddr *address,
                       posix_socklen_t *address_len) {
 #ifdef _WIN32
-  int ret =
-      g_sock_hooks.getsockname_fn(GET_SOCKET(socket), address, address_len);
+  SOCKET s = INVALID_SOCKET;
+  int ret;
+  if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
+  ret = g_sock_hooks.getsockname_fn(s, address, address_len);
   if (ret == SOCKET_ERROR) {
-    errno = _wsaErrorToErrno(g_sock_hooks.wsa_get_last_error_fn());
+    _wsa_set_errno_from_code(g_sock_hooks.wsa_get_last_error_fn());
     return -1;
   }
   return 0;
@@ -1498,34 +1607,44 @@ int connect(int sock, const struct sockaddr *address, socklen_t address_len) {
 int posix_getsockopt(intptr_t socket, int level, int option_name,
                      void *option_value, posix_socklen_t *option_len) {
 #ifdef _WIN32
+  SOCKET s = INVALID_SOCKET;
   int ret;
+  if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
   if (level == SOL_SOCKET &&
       (option_name == SO_SNDTIMEO || option_name == SO_RCVTIMEO)) {
     if (option_len && *option_len == sizeof(struct timeval)) {
       DWORD ms = 0;
       int ms_len = sizeof(DWORD);
-      ret = g_sock_hooks.getsockopt_fn(GET_SOCKET(socket), level, option_name,
-                                       (char *)&ms, &ms_len);
+      ret = g_sock_hooks.getsockopt_fn(s, level, option_name, (char *)&ms,
+                                       &ms_len);
       if (ret == 0) {
         struct timeval *tv = (struct timeval *)option_value;
         tv->tv_sec = (long)(ms / 1000U);
         tv->tv_usec = (long)((ms % 1000U) * 1000U);
       }
     } else {
-      ret = g_sock_hooks.getsockopt_fn(GET_SOCKET(socket), level, option_name,
+      ret = g_sock_hooks.getsockopt_fn(s, level, option_name,
                                        (char *)option_value, option_len);
     }
   } else {
-    ret = g_sock_hooks.getsockopt_fn(GET_SOCKET(socket), level, option_name,
+    ret = g_sock_hooks.getsockopt_fn(s, level, option_name,
                                      (char *)option_value, option_len);
     if (ret == 0 && level == SOL_SOCKET && option_name == SO_ERROR) {
       if (*((int *)option_value) != 0) {
-        *((int *)option_value) = _wsaErrorToErrno(*((int *)option_value));
+        int mapped_so_err = EINVAL;
+        if (_wsaErrorToErrno(*((int *)option_value), &mapped_so_err) !=
+            AUTO_WIN_MSVC_SUCCESS) {
+          mapped_so_err = EINVAL;
+        }
+        *((int *)option_value) = mapped_so_err;
       }
     }
   }
   if (ret == SOCKET_ERROR) {
-    errno = _wsaErrorToErrno(g_sock_hooks.wsa_get_last_error_fn());
+    _wsa_set_errno_from_code(g_sock_hooks.wsa_get_last_error_fn());
     return -1;
   }
   return 0;
@@ -1548,9 +1667,15 @@ int posix_getsockopt(intptr_t socket, int level, int option_name,
  */
 int posix_listen(intptr_t socket, int backlog) {
 #ifdef _WIN32
-  int ret = g_sock_hooks.listen_fn(GET_SOCKET(socket), backlog);
+  SOCKET s = INVALID_SOCKET;
+  int ret;
+  if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
+  ret = g_sock_hooks.listen_fn(s, backlog);
   if (ret == SOCKET_ERROR) {
-    errno = _wsaErrorToErrno(g_sock_hooks.wsa_get_last_error_fn());
+    _wsa_set_errno_from_code(g_sock_hooks.wsa_get_last_error_fn());
     return -1;
   }
   return 0;
@@ -1573,10 +1698,15 @@ int posix_listen(intptr_t socket, int backlog) {
 posix_ssize_t posix_recv(intptr_t socket, void *buffer, size_t length,
                          int flags) {
 #ifdef _WIN32
-  int ret = g_sock_hooks.recv_fn(GET_SOCKET(socket), (char *)buffer,
-                                 (int)length, flags);
+  SOCKET s = INVALID_SOCKET;
+  int ret;
+  if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
+  ret = g_sock_hooks.recv_fn(s, (char *)buffer, (int)length, flags);
   if (ret == SOCKET_ERROR) {
-    errno = _wsaErrorToErrno(g_sock_hooks.wsa_get_last_error_fn());
+    _wsa_set_errno_from_code(g_sock_hooks.wsa_get_last_error_fn());
     return -1;
   }
   return ret;
@@ -1657,7 +1787,14 @@ posix_ssize_t posix_recvmsg(intptr_t socket, struct msghdr *message,
     bufs[i].len = (ULONG)message->msg_iov[i].iov_len;
   }
 
-  s = GET_SOCKET(socket);
+  s = INVALID_SOCKET;
+  if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    if (bufs != stack_bufs) {
+      g_sock_hooks.free_fn(bufs);
+    }
+    errno = EBADF;
+    return -1;
+  }
   optlen = sizeof(optval);
   if (g_sock_hooks.getsockopt_fn(s, SOL_SOCKET, SO_TYPE, (char *)&optval,
                                  &optlen) == SOCKET_ERROR &&
@@ -1709,7 +1846,7 @@ posix_ssize_t posix_recvmsg(intptr_t socket, struct msghdr *message,
       message->msg_flags = (int)dwFlags | 0x20;
       return (posix_ssize_t)bytes_recvd;
     }
-    errno = _wsaErrorToErrno(err);
+    _wsa_set_errno_from_code(err);
     return -1;
   }
   message->msg_flags = (int)dwFlags;
@@ -1734,10 +1871,15 @@ posix_ssize_t posix_recvmsg(intptr_t socket, struct msghdr *message,
 posix_ssize_t posix_send(intptr_t socket, const void *message, size_t length,
                          int flags) {
 #ifdef _WIN32
-  int ret = g_sock_hooks.send_fn(GET_SOCKET(socket), (const char *)message,
-                                 (int)length, flags);
+  SOCKET s = INVALID_SOCKET;
+  int ret;
+  if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
+  ret = g_sock_hooks.send_fn(s, (const char *)message, (int)length, flags);
   if (ret == SOCKET_ERROR) {
-    errno = _wsaErrorToErrno(g_sock_hooks.wsa_get_last_error_fn());
+    _wsa_set_errno_from_code(g_sock_hooks.wsa_get_last_error_fn());
     return -1;
   }
   return ret;
@@ -1801,7 +1943,14 @@ posix_ssize_t posix_sendmsg(intptr_t socket, const struct msghdr *message,
     bufs[i].len = (ULONG)message->msg_iov[i].iov_len;
   }
 
-  s = GET_SOCKET(socket);
+  s = INVALID_SOCKET;
+  if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    if (bufs != stack_bufs) {
+      g_sock_hooks.free_fn(bufs);
+    }
+    errno = EBADF;
+    return -1;
+  }
   optlen = sizeof(optval);
   if (g_sock_hooks.getsockopt_fn(s, SOL_SOCKET, SO_TYPE, (char *)&optval,
                                  &optlen) == SOCKET_ERROR &&
@@ -1843,7 +1992,7 @@ posix_ssize_t posix_sendmsg(intptr_t socket, const struct msghdr *message,
   }
 
   if (rc == SOCKET_ERROR) {
-    errno = _wsaErrorToErrno(g_sock_hooks.wsa_get_last_error_fn());
+    _wsa_set_errno_from_code(g_sock_hooks.wsa_get_last_error_fn());
     return -1;
   }
   return (posix_ssize_t)bytes_sent;
@@ -1908,8 +2057,10 @@ posix_ssize_t posix_sendmsg_native(uintptr_t s, const struct msghdr *message,
 
   if (rc == SOCKET_ERROR &&
       g_sock_hooks.wsa_get_last_error_fn() == WSAENOTSOCK) {
-    SOCKET real_s = (SOCKET)safe_get_osfhandle((intptr_t)s);
-    if (real_s != (SOCKET)-1 && real_s != 0) {
+    ptrdiff_t raw_h = -1;
+    if (safe_get_osfhandle((intptr_t)s, &raw_h) == AUTO_WIN_MSVC_SUCCESS &&
+        raw_h != 0) {
+      SOCKET real_s = (SOCKET)raw_h;
       if (message->msg_name != NULL && message->msg_namelen > 0) {
         rc = g_sock_hooks.wsa_send_to_fn(
             real_s, bufs, (DWORD)message->msg_iovlen, &bytes_sent, (DWORD)flags,
@@ -1933,7 +2084,7 @@ posix_ssize_t posix_sendmsg_native(uintptr_t s, const struct msghdr *message,
     } else if (err == WSAECONNRESET) {
       errno = 104;
     } else {
-      errno = _wsaErrorToErrno(err);
+      _wsa_set_errno_from_code(err);
     }
     return -1;
   }
@@ -2004,8 +2155,10 @@ posix_ssize_t posix_recvmsg_native(uintptr_t s, struct msghdr *message,
 
   if (rc == SOCKET_ERROR &&
       g_sock_hooks.wsa_get_last_error_fn() == WSAENOTSOCK) {
-    SOCKET real_s = (SOCKET)safe_get_osfhandle((intptr_t)s);
-    if (real_s != (SOCKET)-1 && real_s != 0) {
+    ptrdiff_t raw_h = -1;
+    if (safe_get_osfhandle((intptr_t)s, &raw_h) == AUTO_WIN_MSVC_SUCCESS &&
+        raw_h != 0) {
+      SOCKET real_s = (SOCKET)raw_h;
       if (message->msg_name != NULL && message->msg_namelen > 0) {
         int fromlen = (int)message->msg_namelen;
         rc = g_sock_hooks.wsa_recv_from_fn(
@@ -2036,7 +2189,7 @@ posix_ssize_t posix_recvmsg_native(uintptr_t s, struct msghdr *message,
     } else if (err == WSAECONNRESET) {
       errno = 104;
     } else {
-      errno = _wsaErrorToErrno(err);
+      _wsa_set_errno_from_code(err);
     }
     return -1;
   }
@@ -2093,27 +2246,32 @@ posix_ssize_t posix_sendto(intptr_t socket, const void *message, size_t length,
 int posix_setsockopt(intptr_t socket, int level, int option_name,
                      const void *option_value, posix_socklen_t option_len) {
 #ifdef _WIN32
+  SOCKET s = INVALID_SOCKET;
   int ret;
   if (level == SOL_SOCKET && option_name == SO_REUSEADDR) {
     return 0;
+  }
+  if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
   }
   if (level == SOL_SOCKET &&
       (option_name == SO_SNDTIMEO || option_name == SO_RCVTIMEO)) {
     if (option_len == sizeof(struct timeval)) {
       const struct timeval *tv = (const struct timeval *)option_value;
       DWORD ms = (DWORD)(tv->tv_sec * 1000 + tv->tv_usec / 1000);
-      ret = g_sock_hooks.setsockopt_fn(GET_SOCKET(socket), level, option_name,
-                                       (const char *)&ms, sizeof(DWORD));
+      ret = g_sock_hooks.setsockopt_fn(s, level, option_name, (const char *)&ms,
+                                       sizeof(DWORD));
     } else {
-      ret = g_sock_hooks.setsockopt_fn(GET_SOCKET(socket), level, option_name,
+      ret = g_sock_hooks.setsockopt_fn(s, level, option_name,
                                        (const char *)option_value, option_len);
     }
   } else {
-    ret = g_sock_hooks.setsockopt_fn(GET_SOCKET(socket), level, option_name,
+    ret = g_sock_hooks.setsockopt_fn(s, level, option_name,
                                      (const char *)option_value, option_len);
   }
   if (ret == SOCKET_ERROR) {
-    errno = _wsaErrorToErrno(g_sock_hooks.wsa_get_last_error_fn());
+    _wsa_set_errno_from_code(g_sock_hooks.wsa_get_last_error_fn());
     return -1;
   }
   return 0;
@@ -2136,9 +2294,15 @@ int posix_setsockopt(intptr_t socket, int level, int option_name,
  */
 int posix_shutdown(intptr_t socket, int how) {
 #ifdef _WIN32
-  int ret = g_sock_hooks.shutdown_fn(GET_SOCKET(socket), how);
+  SOCKET s = INVALID_SOCKET;
+  int ret;
+  if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
+  ret = g_sock_hooks.shutdown_fn(s, how);
   if (ret == SOCKET_ERROR) {
-    errno = _wsaErrorToErrno(g_sock_hooks.wsa_get_last_error_fn());
+    _wsa_set_errno_from_code(g_sock_hooks.wsa_get_last_error_fn());
     return -1;
   }
   return 0;
@@ -2183,7 +2347,7 @@ int posix_socket(int domain, int type, int protocol) {
            werr == WSAESOCKTNOSUPPORT || werr == WSAEACCES)) {
         errno = EACCES;
       } else {
-        errno = _wsaErrorToErrno(werr);
+        _wsa_set_errno_from_code(werr);
       }
       return -1;
     }
@@ -2194,7 +2358,11 @@ int posix_socket(int domain, int type, int protocol) {
     set_nonblock(s, 1);
   }
   posix_register_crt_socket((intptr_t)s, (intptr_t)s);
-  (void)mark_as_socket((intptr_t)s);
+  if (mark_as_socket((intptr_t)s) != AUTO_WIN_MSVC_SUCCESS) {
+    g_sock_hooks.closesocket_fn(s);
+    errno = EMFILE;
+    return -1;
+  }
   return (int)s;
 #else
   (void)domain;
@@ -2228,9 +2396,10 @@ int posix_socketpair(int domain, int type, int protocol,
   if (listener == INVALID_SOCKET) {
     if (g_sock_hooks.wsa_get_last_error_fn() == WSANOTINITIALISED) {
       WSADATA wsaData;
-      (void)g_sock_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsaData);
-      listener =
-          g_sock_hooks.wsa_socket_w_fn(AF_INET, type, protocol, NULL, 0, 0);
+      if (g_sock_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsaData) == 0) {
+        listener =
+            g_sock_hooks.wsa_socket_w_fn(AF_INET, type, protocol, NULL, 0, 0);
+      }
     }
     if (listener == INVALID_SOCKET) {
       return -1;
@@ -2278,7 +2447,9 @@ int posix_socketpair(int domain, int type, int protocol,
         g_sock_hooks.open_osfhandle_fn((intptr_t)server, _O_RDWR | _O_BINARY);
     intptr_t fd_client =
         g_sock_hooks.open_osfhandle_fn((intptr_t)client, _O_RDWR | _O_BINARY);
-    if (fd_server == -1 || fd_client == -1) {
+    if (fd_server == -1 || fd_client == -1 ||
+        mark_as_socket(fd_server) != AUTO_WIN_MSVC_SUCCESS ||
+        mark_as_socket(fd_client) != AUTO_WIN_MSVC_SUCCESS) {
       if (fd_server != -1) {
         g_sock_hooks.close_fn((int)fd_server);
       } else {
@@ -2295,8 +2466,6 @@ int posix_socketpair(int domain, int type, int protocol,
     socket_vector[1] = (int)fd_client;
     posix_register_crt_socket(fd_server, (intptr_t)server);
     posix_register_crt_socket(fd_client, (intptr_t)client);
-    (void)mark_as_socket(fd_server);
-    (void)mark_as_socket(fd_client);
     return 0;
   }
 
@@ -2335,7 +2504,7 @@ typedef int make_iso_compilers_happy_tu;
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_sockets_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_sockets_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -2368,10 +2537,12 @@ void posix_freeifaddrs(struct ifaddrs *ifa) { (void)ifa; }
 
 /**
  * @brief No-op helper preventing empty translation unit warnings.
- * @return Always 0.
+ * @return Always AUTO_WIN_MSVC_SUCCESS.
  */
-int dummy_posix_sockets(void);
-int dummy_posix_sockets(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t dummy_posix_sockets(void);
+NO_DISCARD auto_win_msvc_error_t dummy_posix_sockets(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 /** @brief Typedef make_iso_compilers_happy_tu_posix_sockets. */
 typedef int make_iso_compilers_happy_tu_posix_sockets;

@@ -8,6 +8,7 @@
 #include "sys/epoll.h"
 #include <errno.h>
 #include <stddef.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 #if !defined(__linux__)
@@ -64,8 +65,10 @@ int epoll_pwait2(int epfd, struct epoll_event *events, int maxevents,
  * @brief Compilation unit anchor symbol for sys_epoll coverage.
  * @return Always 0.
  */
-int sys_epoll_dummy_for_coverage(void);
-int sys_epoll_dummy_for_coverage(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t sys_epoll_dummy_for_coverage(void);
+NO_DISCARD auto_win_msvc_error_t sys_epoll_dummy_for_coverage(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 /* Prevent empty translation unit */
 /** @brief Typedef make_iso_compilers_happy_sys_epoll_c. */

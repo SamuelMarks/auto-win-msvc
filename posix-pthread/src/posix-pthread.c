@@ -162,7 +162,9 @@ int sem_getvalue(sem_t *sem, int *sval) {
     count++;
   }
   for (i = 0; i < count; ++i) {
-    (void)sem_post(sem);
+    if (sem_post(sem) != 0) {
+      return -1;
+    }
   }
   *sval = count;
   return 0;
@@ -192,8 +194,10 @@ sem_t *sem_open(const char *name, int oflag, ...) {
   }
   if (oflag & O_CREAT) {
     va_list ap;
+    int mode;
     va_start(ap, oflag);
-    (void)va_arg(ap, int);
+    mode = va_arg(ap, int);
+    (void)mode;
     val = va_arg(ap, unsigned int);
     va_end(ap);
   }
@@ -211,13 +215,14 @@ sem_t *sem_open(const char *name, int oflag, ...) {
 
 /** @brief Close a named semaphore on Emscripten. */
 int sem_close(sem_t *sem) {
+  int rc;
   if (!sem) {
     errno = EINVAL;
     return -1;
   }
-  (void)sem_destroy(sem);
+  rc = sem_destroy(sem);
   free(sem);
-  return 0;
+  return rc;
 }
 
 /** @brief Unlink a named semaphore on Emscripten. */
@@ -607,20 +612,30 @@ int pthread_mutexattr_settype(pthread_mutexattr_t *attr, int type) {
   return 0;
 }
 
-static struct posix_dos_mutex_s *dos_get_mutex(pthread_mutex_t *mutex) {
+/**
+ * @brief Retrieves or lazily allocates the internal DOS mutex state.
+ * @param[in,out] mutex Pointer to POSIX mutex handle.
+ * @param[out] out_mutex Receives the internal DOS mutex state pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if mutex is NULL, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY if allocation fails.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+dos_get_mutex(pthread_mutex_t *mutex, struct posix_dos_mutex_s **out_mutex) {
   struct posix_dos_mutex_s *m;
   if (!mutex) {
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   if (!mutex->p) {
     m = (struct posix_dos_mutex_s *)calloc(1, sizeof(*m));
     if (!m) {
-      return NULL;
+      return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
     }
     m->type = PTHREAD_MUTEX_NORMAL;
     mutex->p = m;
   }
-  return (struct posix_dos_mutex_s *)mutex->p;
+  *out_mutex = (struct posix_dos_mutex_s *)mutex->p;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /** @brief Initialize mutex on DOS. */
@@ -660,10 +675,12 @@ int pthread_mutex_destroy(pthread_mutex_t *mutex) {
 
 /** @brief Lock mutex on DOS. */
 int pthread_mutex_lock(pthread_mutex_t *mutex) {
-  struct posix_dos_mutex_s *m = dos_get_mutex(mutex);
-  if (!m) {
-    errno = EINVAL;
-    return EINVAL;
+  struct posix_dos_mutex_s *m = NULL;
+  auto_win_msvc_error_t rc = dos_get_mutex(mutex, &m);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    int err = (rc == AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY) ? ENOMEM : EINVAL;
+    errno = err;
+    return err;
   }
   if (m->depth > 0 && m->owner_tid == g_dos_current_tid) {
     if (m->type == PTHREAD_MUTEX_ERRORCHECK) {
@@ -681,10 +698,12 @@ int pthread_mutex_lock(pthread_mutex_t *mutex) {
 
 /** @brief Try-lock mutex on DOS. */
 int pthread_mutex_trylock(pthread_mutex_t *mutex) {
-  struct posix_dos_mutex_s *m = dos_get_mutex(mutex);
-  if (!m) {
-    errno = EINVAL;
-    return EINVAL;
+  struct posix_dos_mutex_s *m = NULL;
+  auto_win_msvc_error_t rc = dos_get_mutex(mutex, &m);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    int err = (rc == AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY) ? ENOMEM : EINVAL;
+    errno = err;
+    return err;
   }
   if (m->depth > 0) {
     if (m->owner_tid == g_dos_current_tid &&
@@ -984,19 +1003,29 @@ int pthread_rwlockattr_setpshared(pthread_rwlockattr_t *attr, int pshared) {
   return 0;
 }
 
-static struct posix_dos_rwlock_s *dos_get_rwlock(pthread_rwlock_t *rwlock) {
+/**
+ * @brief Retrieves or lazily allocates the internal DOS rwlock state.
+ * @param[in,out] rwlock Pointer to POSIX rwlock handle.
+ * @param[out] out_rwlock Receives the internal DOS rwlock state pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if rwlock is NULL, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY if allocation fails.
+ */
+static NO_DISCARD auto_win_msvc_error_t dos_get_rwlock(
+    pthread_rwlock_t *rwlock, struct posix_dos_rwlock_s **out_rwlock) {
   struct posix_dos_rwlock_s *rw;
   if (!rwlock) {
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   if (!rwlock->p) {
     rw = (struct posix_dos_rwlock_s *)calloc(1, sizeof(*rw));
     if (!rw) {
-      return NULL;
+      return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
     }
     rwlock->p = rw;
   }
-  return (struct posix_dos_rwlock_s *)rwlock->p;
+  *out_rwlock = (struct posix_dos_rwlock_s *)rwlock->p;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /** @brief Initialize rwlock on DOS. */
@@ -1032,10 +1061,12 @@ int pthread_rwlock_destroy(pthread_rwlock_t *rwlock) {
 
 /** @brief Acquire shared read lock on DOS. */
 int pthread_rwlock_rdlock(pthread_rwlock_t *rwlock) {
-  struct posix_dos_rwlock_s *rw = dos_get_rwlock(rwlock);
-  if (!rw) {
-    errno = EINVAL;
-    return EINVAL;
+  struct posix_dos_rwlock_s *rw = NULL;
+  auto_win_msvc_error_t rc = dos_get_rwlock(rwlock, &rw);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    int err = (rc == AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY) ? ENOMEM : EINVAL;
+    errno = err;
+    return err;
   }
   if (rw->writer_tid != 0) {
     return EBUSY;
@@ -1063,10 +1094,12 @@ int pthread_rwlock_timedrdlock(pthread_rwlock_t *rwlock,
 
 /** @brief Acquire exclusive write lock on DOS. */
 int pthread_rwlock_wrlock(pthread_rwlock_t *rwlock) {
-  struct posix_dos_rwlock_s *rw = dos_get_rwlock(rwlock);
-  if (!rw) {
-    errno = EINVAL;
-    return EINVAL;
+  struct posix_dos_rwlock_s *rw = NULL;
+  auto_win_msvc_error_t rc = dos_get_rwlock(rwlock, &rw);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    int err = (rc == AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY) ? ENOMEM : EINVAL;
+    errno = err;
+    return err;
   }
   if (rw->writer_tid != 0 || rw->readers > 0) {
     return EBUSY;
@@ -1429,8 +1462,10 @@ sem_t *sem_open(const char *name, int oflag, ...) {
   }
   if (oflag & O_CREAT) {
     va_list ap;
+    int mode;
     va_start(ap, oflag);
-    (void)va_arg(ap, int);
+    mode = va_arg(ap, int);
+    (void)mode;
     val = va_arg(ap, unsigned int);
     va_end(ap);
   }
@@ -1652,7 +1687,7 @@ __extension__ typedef unsigned long long posix_sem_uint64_t;
 typedef unsigned long long posix_sem_uint64_t;
 #endif
 
-/** @brief Forward-declared Win32 FILETIME layout without including windows.h.
+/** @brief Forward-declared Win32 FILETIME layout without monolithic OS headers.
  */
 struct posix_sem_FILETIME {
   unsigned long dwLowDateTime;  /**< Low 32 bits of 100ns intervals. */
@@ -1714,8 +1749,7 @@ __declspec(dllimport) void *WINAPI InterlockedExchangePointer(void *volatile *,
 #elif defined(__GNUC__) || defined(__clang__)
 #define POSIX_CAS_PTR(dst, val, cmp)                                           \
   __sync_val_compare_and_swap((dst), (cmp), (val))
-#define POSIX_EXCHANGE_PTR(dst, val)                                           \
-  (void)__sync_lock_test_and_set((dst), (val))
+#define POSIX_EXCHANGE_PTR(dst, val) __sync_lock_test_and_set((dst), (val))
 #else
 __declspec(dllimport) void *
     WINAPI InterlockedCompareExchangePointer(void *volatile *, void *, void *);
@@ -1797,7 +1831,8 @@ static void *default_cas_ptr(void *volatile *dst, void *exchange,
   return POSIX_CAS_PTR(dst, exchange, comparand);
 }
 static void default_exchange_ptr(void *volatile *dst, void *val) {
-  (void)POSIX_EXCHANGE_PTR(dst, val);
+  void *prev = POSIX_EXCHANGE_PTR(dst, val);
+  (void)prev;
 }
 
 static const struct posix_pthread_win32_hooks g_default_hooks = {
@@ -1945,9 +1980,18 @@ void posix_pthread_set_win32_hooks(
   }
 }
 
-static posix_pthread_farproc_t
+/**
+ * @brief Lazily resolves and caches a procedure exported by kernel32.dll.
+ * @param[in,out] init_flag Pointer to one-time resolution flag.
+ * @param[in,out] cached_pfn Pointer to cached procedure address slot.
+ * @param[in] name Exported ASCII symbol name to look up.
+ * @param[out] out_pfn Receives the resolved procedure pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS if the symbol was resolved, or
+ * AUTO_WIN_MSVC_ERROR_NOT_FOUND if unavailable.
+ */
+static NO_DISCARD auto_win_msvc_error_t
 resolve_kernel32_proc(int *init_flag, posix_pthread_farproc_t *cached_pfn,
-                      const char *name) {
+                      const char *name, posix_pthread_farproc_t *out_pfn) {
   if (!*init_flag) {
     void *mod = g_hooks.get_module_handle_a("kernel32.dll");
     if (mod != NULL) {
@@ -1955,7 +1999,11 @@ resolve_kernel32_proc(int *init_flag, posix_pthread_farproc_t *cached_pfn,
     }
     *init_flag = 1;
   }
-  return *cached_pfn;
+  *out_pfn = *cached_pfn;
+  if (*cached_pfn == NULL) {
+    return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
+  }
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 typedef long(WINAPI *PFN_SetThreadDescription)(void *, const wchar_t *);
@@ -1974,128 +2022,117 @@ typedef void(WINAPI *PFN_WakeConditionVariable)(void **);
 typedef void(WINAPI *PFN_WakeAllConditionVariable)(void **);
 
 static int WINAPI dyn_SetThreadDescription(void *a0, const wchar_t *a1) {
-  PFN_SetThreadDescription pfn =
-      (PFN_SetThreadDescription)resolve_kernel32_proc(
+  posix_pthread_farproc_t raw = NULL;
+  if (resolve_kernel32_proc(
           &g_dyn_cache.init_set_thread_desc, &g_dyn_cache.pfn_set_thread_desc,
-          "SetThreadDescription");
-  if (pfn != NULL) {
-    pfn(a0, a1);
+          "SetThreadDescription", &raw) == AUTO_WIN_MSVC_SUCCESS) {
+    ((PFN_SetThreadDescription)raw)(a0, a1);
     return 0;
   }
   return EINVAL;
 }
 
 static void WINAPI dyn_InitializeSRWLock(void **a0) {
-  PFN_InitializeSRWLock pfn = (PFN_InitializeSRWLock)resolve_kernel32_proc(
-      &g_dyn_cache.init_srw_init, &g_dyn_cache.pfn_srw_init,
-      "InitializeSRWLock");
-  if (pfn != NULL) {
-    pfn(a0);
+  posix_pthread_farproc_t raw = NULL;
+  if (resolve_kernel32_proc(&g_dyn_cache.init_srw_init,
+                            &g_dyn_cache.pfn_srw_init, "InitializeSRWLock",
+                            &raw) == AUTO_WIN_MSVC_SUCCESS) {
+    ((PFN_InitializeSRWLock)raw)(a0);
   }
 }
 
 static void WINAPI dyn_AcquireSRWLockExclusive(void **a0) {
-  PFN_AcquireSRWLockExclusive pfn =
-      (PFN_AcquireSRWLockExclusive)resolve_kernel32_proc(
+  posix_pthread_farproc_t raw = NULL;
+  if (resolve_kernel32_proc(
           &g_dyn_cache.init_srw_acq_excl, &g_dyn_cache.pfn_srw_acq_excl,
-          "AcquireSRWLockExclusive");
-  if (pfn != NULL) {
-    pfn(a0);
+          "AcquireSRWLockExclusive", &raw) == AUTO_WIN_MSVC_SUCCESS) {
+    ((PFN_AcquireSRWLockExclusive)raw)(a0);
   }
 }
 
 static void WINAPI dyn_ReleaseSRWLockExclusive(void **a0) {
-  PFN_ReleaseSRWLockExclusive pfn =
-      (PFN_ReleaseSRWLockExclusive)resolve_kernel32_proc(
+  posix_pthread_farproc_t raw = NULL;
+  if (resolve_kernel32_proc(
           &g_dyn_cache.init_srw_rel_excl, &g_dyn_cache.pfn_srw_rel_excl,
-          "ReleaseSRWLockExclusive");
-  if (pfn != NULL) {
-    pfn(a0);
+          "ReleaseSRWLockExclusive", &raw) == AUTO_WIN_MSVC_SUCCESS) {
+    ((PFN_ReleaseSRWLockExclusive)raw)(a0);
   }
 }
 
 static void WINAPI dyn_AcquireSRWLockShared(void **a0) {
-  PFN_AcquireSRWLockShared pfn =
-      (PFN_AcquireSRWLockShared)resolve_kernel32_proc(
-          &g_dyn_cache.init_srw_acq_sh, &g_dyn_cache.pfn_srw_acq_sh,
-          "AcquireSRWLockShared");
-  if (pfn != NULL) {
-    pfn(a0);
+  posix_pthread_farproc_t raw = NULL;
+  if (resolve_kernel32_proc(&g_dyn_cache.init_srw_acq_sh,
+                            &g_dyn_cache.pfn_srw_acq_sh, "AcquireSRWLockShared",
+                            &raw) == AUTO_WIN_MSVC_SUCCESS) {
+    ((PFN_AcquireSRWLockShared)raw)(a0);
   }
 }
 
 static void WINAPI dyn_ReleaseSRWLockShared(void **a0) {
-  PFN_ReleaseSRWLockShared pfn =
-      (PFN_ReleaseSRWLockShared)resolve_kernel32_proc(
-          &g_dyn_cache.init_srw_rel_sh, &g_dyn_cache.pfn_srw_rel_sh,
-          "ReleaseSRWLockShared");
-  if (pfn != NULL) {
-    pfn(a0);
+  posix_pthread_farproc_t raw = NULL;
+  if (resolve_kernel32_proc(&g_dyn_cache.init_srw_rel_sh,
+                            &g_dyn_cache.pfn_srw_rel_sh, "ReleaseSRWLockShared",
+                            &raw) == AUTO_WIN_MSVC_SUCCESS) {
+    ((PFN_ReleaseSRWLockShared)raw)(a0);
   }
 }
 
 static unsigned char WINAPI dyn_TryAcquireSRWLockExclusive(void **a0) {
-  PFN_TryAcquireSRWLockExclusive pfn =
-      (PFN_TryAcquireSRWLockExclusive)resolve_kernel32_proc(
+  posix_pthread_farproc_t raw = NULL;
+  if (resolve_kernel32_proc(
           &g_dyn_cache.init_srw_try_excl, &g_dyn_cache.pfn_srw_try_excl,
-          "TryAcquireSRWLockExclusive");
-  if (pfn != NULL) {
-    return pfn(a0);
+          "TryAcquireSRWLockExclusive", &raw) == AUTO_WIN_MSVC_SUCCESS) {
+    return ((PFN_TryAcquireSRWLockExclusive)raw)(a0);
   }
   return 0;
 }
 
 static unsigned char WINAPI dyn_TryAcquireSRWLockShared(void **a0) {
-  PFN_TryAcquireSRWLockShared pfn =
-      (PFN_TryAcquireSRWLockShared)resolve_kernel32_proc(
+  posix_pthread_farproc_t raw = NULL;
+  if (resolve_kernel32_proc(
           &g_dyn_cache.init_srw_try_sh, &g_dyn_cache.pfn_srw_try_sh,
-          "TryAcquireSRWLockShared");
-  if (pfn != NULL) {
-    return pfn(a0);
+          "TryAcquireSRWLockShared", &raw) == AUTO_WIN_MSVC_SUCCESS) {
+    return ((PFN_TryAcquireSRWLockShared)raw)(a0);
   }
   return 0;
 }
 
 static void WINAPI dyn_InitializeConditionVariable(void **a0) {
-  PFN_InitializeConditionVariable pfn =
-      (PFN_InitializeConditionVariable)resolve_kernel32_proc(
-          &g_dyn_cache.init_cv_init, &g_dyn_cache.pfn_cv_init,
-          "InitializeConditionVariable");
-  if (pfn != NULL) {
-    pfn(a0);
+  posix_pthread_farproc_t raw = NULL;
+  if (resolve_kernel32_proc(&g_dyn_cache.init_cv_init, &g_dyn_cache.pfn_cv_init,
+                            "InitializeConditionVariable",
+                            &raw) == AUTO_WIN_MSVC_SUCCESS) {
+    ((PFN_InitializeConditionVariable)raw)(a0);
   }
 }
 
 static int WINAPI dyn_SleepConditionVariableSRW(void **a0, void **a1,
                                                 unsigned long a2,
                                                 unsigned long a3) {
-  PFN_SleepConditionVariableSRW pfn =
-      (PFN_SleepConditionVariableSRW)resolve_kernel32_proc(
+  posix_pthread_farproc_t raw = NULL;
+  if (resolve_kernel32_proc(
           &g_dyn_cache.init_cv_sleep, &g_dyn_cache.pfn_cv_sleep,
-          "SleepConditionVariableSRW");
-  if (pfn != NULL) {
-    return pfn(a0, a1, a2, a3);
+          "SleepConditionVariableSRW", &raw) == AUTO_WIN_MSVC_SUCCESS) {
+    return ((PFN_SleepConditionVariableSRW)raw)(a0, a1, a2, a3);
   }
   return 0;
 }
 
 static void WINAPI dyn_WakeConditionVariable(void **a0) {
-  PFN_WakeConditionVariable pfn =
-      (PFN_WakeConditionVariable)resolve_kernel32_proc(
-          &g_dyn_cache.init_cv_wake, &g_dyn_cache.pfn_cv_wake,
-          "WakeConditionVariable");
-  if (pfn != NULL) {
-    pfn(a0);
+  posix_pthread_farproc_t raw = NULL;
+  if (resolve_kernel32_proc(&g_dyn_cache.init_cv_wake, &g_dyn_cache.pfn_cv_wake,
+                            "WakeConditionVariable",
+                            &raw) == AUTO_WIN_MSVC_SUCCESS) {
+    ((PFN_WakeConditionVariable)raw)(a0);
   }
 }
 
 static void WINAPI dyn_WakeAllConditionVariable(void **a0) {
-  PFN_WakeAllConditionVariable pfn =
-      (PFN_WakeAllConditionVariable)resolve_kernel32_proc(
+  posix_pthread_farproc_t raw = NULL;
+  if (resolve_kernel32_proc(
           &g_dyn_cache.init_cv_wake_all, &g_dyn_cache.pfn_cv_wake_all,
-          "WakeAllConditionVariable");
-  if (pfn != NULL) {
-    pfn(a0);
+          "WakeAllConditionVariable", &raw) == AUTO_WIN_MSVC_SUCCESS) {
+    ((PFN_WakeAllConditionVariable)raw)(a0);
   }
 }
 
@@ -3075,9 +3112,20 @@ static void mark_rwlock_exclusive(pthread_rwlock_t *rwlock) {
   dyn_ReleaseSRWLockExclusive(&g_excl_rwlocks_lock);
 }
 
-static int take_rwlock_exclusive(pthread_rwlock_t *rwlock) {
+/**
+ * @brief Removes an rwlock from the exclusive-owner tracking table if present.
+ * @param[in] rwlock Pointer to the rwlock being unlocked.
+ * @param[out] out_was_exclusive Receives 1 if held exclusively, or 0 if shared.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if rwlock is NULL.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+take_rwlock_exclusive(pthread_rwlock_t *rwlock, int *out_was_exclusive) {
   int i;
   int found = 0;
+  if (!rwlock) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
   dyn_AcquireSRWLockExclusive(&g_excl_rwlocks_lock);
   for (i = 0; i < POSIX_MAX_EXCL_RWLOCKS; ++i) {
     if (g_excl_rwlocks[i] == rwlock) {
@@ -3087,7 +3135,8 @@ static int take_rwlock_exclusive(pthread_rwlock_t *rwlock) {
     }
   }
   dyn_ReleaseSRWLockExclusive(&g_excl_rwlocks_lock);
-  return found;
+  *out_was_exclusive = found;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /** @brief Acquire a shared read lock on a read-write lock. */
@@ -3145,10 +3194,11 @@ int pthread_rwlock_trywrlock(pthread_rwlock_t *rwlock) {
 
 /** @brief Unlock a read-write lock held in shared or exclusive mode. */
 int pthread_rwlock_unlock(pthread_rwlock_t *rwlock) {
-  if (!rwlock) {
+  int was_exclusive = 0;
+  if (take_rwlock_exclusive(rwlock, &was_exclusive) != AUTO_WIN_MSVC_SUCCESS) {
     return EINVAL;
   }
-  if (take_rwlock_exclusive(rwlock)) {
+  if (was_exclusive) {
     dyn_ReleaseSRWLockExclusive(&rwlock->p);
   } else {
     dyn_ReleaseSRWLockShared(&rwlock->p);
@@ -3525,14 +3575,20 @@ sem_t *sem_open(const char *name, int oflag, ...) {
 
   win_name[0] = '\0';
 #if defined(_MSC_VER)
-  strncat_s(win_name, sizeof(win_name), "Local", _TRUNCATE);
+  if (strncat_s(win_name, sizeof(win_name), "Local", _TRUNCATE) != 0) {
+    errno = EINVAL;
+    return SEM_FAILED;
+  }
 #else
   strncat(win_name, "Local", sizeof(win_name) - 1);
 #endif
   win_name[5] = (char)92;
   win_name[6] = '\0';
 #if defined(_MSC_VER)
-  strncat_s(win_name, sizeof(win_name), name, _TRUNCATE);
+  if (strncat_s(win_name, sizeof(win_name), name, _TRUNCATE) != 0) {
+    errno = EINVAL;
+    return SEM_FAILED;
+  }
 #else
   strncat(win_name, name, sizeof(win_name) - strlen(win_name) - 1);
 #endif
@@ -3694,7 +3750,9 @@ int sem_wait(sem_t *sem) {
 #endif /* Platform selection */
 
 /** @brief Dummy function to prevent empty translation units. */
-int dummy_posix_pthread(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t dummy_posix_pthread(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 /** @brief Typedef make_iso_compilers_happy_tu_posix_pthread. */
 typedef int make_iso_compilers_happy_tu_posix_pthread;

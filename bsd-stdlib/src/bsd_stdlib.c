@@ -8,6 +8,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include "bsd/stdlib.h"
 #include "bsd/string.h"
 #include <ctype.h>
@@ -19,7 +20,6 @@
 #include <string.h>
 #include <time.h>
 #if defined(_WIN32)
-#include "auto-win-msvc-error.h"
 #include <io.h>
 #if defined(_MSC_VER) && _MSC_VER >= 1400
 #include <crtdbg.h>
@@ -1014,29 +1014,37 @@ void bsd_stdlib_reset_state(void) {
 
 /**
  * @brief Coverage helper for bsd-stdlib module.
- * @return Always 0.
+ * @return AUTO_WIN_MSVC_SUCCESS.
  */
-int bsd_stdlib_dummy_for_coverage(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t bsd_stdlib_dummy_for_coverage(void);
+NO_DISCARD auto_win_msvc_error_t bsd_stdlib_dummy_for_coverage(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 /* Prevent empty translation unit */
 /** @brief Typedef make_iso_compilers_happy_bsd_stdlib_c. */
 typedef int make_iso_compilers_happy_bsd_stdlib_c;
 
 /**
- * @brief Function awm_next_fmt_spec.
- * @param p Parameter p.
- * @param mod Parameter mod.
- * @param mod_sz Parameter mod_sz.
- * @param conv Parameter conv.
- * @return Resulting status or value.
+ * @brief Advances to and extracts the next printf format conversion specifier.
+ * @param[in] p Current position in format string.
+ * @param[out] mod Buffer receiving length modifier characters.
+ * @param[in] mod_sz Capacity of mod buffer in bytes.
+ * @param[out] conv Pointer receiving conversion specifier character, or '\0'.
+ * @param[out] out_next Pointer receiving next scan position in format string.
+ * @return AUTO_WIN_MSVC_SUCCESS on valid specifier or end of string, or
+ *         AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on unterminated '%' specifier.
  */
 #if !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__) &&  \
     !defined(__APPLE__)
-static const char *awm_next_fmt_spec(const char *p, char *mod, size_t mod_sz,
-                                     char *conv) {
+static NO_DISCARD
+    auto_win_msvc_error_t awm_next_fmt_spec(const char *p, char *mod,
+                                            size_t mod_sz, char *conv,
+                                            const char **out_next) {
   size_t m = 0;
   mod[0] = '\0';
   *conv = '\0';
+  *out_next = NULL;
   while (*p != '\0') {
     if (*p != '%') {
       p++;
@@ -1052,7 +1060,8 @@ static const char *awm_next_fmt_spec(const char *p, char *mod, size_t mod_sz,
     }
     if (*p == '*') {
       *conv = '*';
-      return p + 1;
+      *out_next = p + 1;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
     while (*p >= '0' && *p <= '9') {
       p++;
@@ -1061,7 +1070,8 @@ static const char *awm_next_fmt_spec(const char *p, char *mod, size_t mod_sz,
       p++;
       if (*p == '*') {
         *conv = '.';
-        return p + 1;
+        *out_next = p + 1;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
       while (*p >= '0' && *p <= '9') {
         p++;
@@ -1075,17 +1085,21 @@ static const char *awm_next_fmt_spec(const char *p, char *mod, size_t mod_sz,
     }
     mod[m] = '\0';
     if (*p == '\0') {
-      return NULL;
+      return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
     }
     *conv = *p;
-    return p + 1;
+    *out_next = p + 1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
-  return p;
+  *out_next = p;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
  * @brief Verify that two printf-style format strings accept compatible
  * arguments.
+ * @param[in] f1 Candidate user-supplied format string.
+ * @param[in] f2 Trusted default format string.
  * @return f1 if its format specifiers match f2, otherwise f2.
  */
 const char *fmtcheck(const char *f1, const char *f2) {
@@ -1101,9 +1115,9 @@ const char *fmtcheck(const char *f1, const char *f2) {
   p1 = f1;
   p2 = f2;
   for (;;) {
-    p1 = awm_next_fmt_spec(p1, m1, sizeof(m1), &c1);
-    p2 = awm_next_fmt_spec(p2, m2, sizeof(m2), &c2);
-    if (p1 == NULL || p2 == NULL) {
+    auto_win_msvc_error_t rc1 = awm_next_fmt_spec(p1, m1, sizeof(m1), &c1, &p1);
+    auto_win_msvc_error_t rc2 = awm_next_fmt_spec(p2, m2, sizeof(m2), &c2, &p2);
+    if (rc1 != AUTO_WIN_MSVC_SUCCESS || rc2 != AUTO_WIN_MSVC_SUCCESS) {
       return f2;
     }
     if (c1 == '\0' && c2 == '\0') {

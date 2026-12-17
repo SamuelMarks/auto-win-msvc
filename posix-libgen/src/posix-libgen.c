@@ -206,7 +206,7 @@ char *posix_dirname(char *path) {
 typedef int make_iso_compilers_happy_tu;
 
 /** @brief Retrieves information on posix-libgen availability. */
-auto_win_msvc_error_t posix_libgen_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_libgen_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

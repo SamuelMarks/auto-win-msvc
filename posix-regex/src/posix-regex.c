@@ -25,7 +25,7 @@
 /**
  * @brief Initializes and validates the posix-regex module.
  */
-auto_win_msvc_error_t posix_regex_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t posix_regex_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -41,17 +41,42 @@ typedef struct {
   int cflags;
 } dos16_regex_t;
 
-static int dos16_char_eq(char a, char b, int icase) {
+/**
+ * @brief Compares two characters for equality with optional case folding.
+ * @param[in] a First character.
+ * @param[in] b Second character.
+ * @param[in] icase Non-zero for case-insensitive comparison.
+ * @param[out] out_eq Receives 1 if characters match, 0 otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS on success.
+ */
+static NO_DISCARD auto_win_msvc_error_t dos16_char_eq(char a, char b, int icase,
+                                                      int *out_eq) {
   if (icase) {
-    return tolower((unsigned char)a) == tolower((unsigned char)b);
+    *out_eq = (tolower((unsigned char)a) == tolower((unsigned char)b)) ? 1 : 0;
+  } else {
+    *out_eq = (a == b) ? 1 : 0;
   }
-  return a == b;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static int dos16_in_class(const char *cls, size_t cls_len, char ch, int icase) {
+/**
+ * @brief Evaluates whether a character matches a bracket character class.
+ * @param[in] cls Character class body (excluding outer `[` and `]`).
+ * @param[in] cls_len Length of cls in bytes.
+ * @param[in] ch Candidate character to test.
+ * @param[in] icase Non-zero for case-insensitive matching.
+ * @param[out] out_matched Receives 1 if ch matches class, 0 otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS on success.
+ */
+static NO_DISCARD auto_win_msvc_error_t dos16_in_class(const char *cls,
+                                                       size_t cls_len, char ch,
+                                                       int icase,
+                                                       int *out_matched) {
   size_t i = 0;
   int neg = 0;
   int matched = 0;
+  int eq = 0;
+  auto_win_msvc_error_t rc;
 
   if (cls_len > 0 && cls[0] == '^') {
     neg = 1;
@@ -72,13 +97,18 @@ static int dos16_in_class(const char *cls, size_t cls_len, char ch, int icase) {
       }
       i += 3;
     } else {
-      if (dos16_char_eq(cls[i], ch, icase)) {
+      rc = dos16_char_eq(cls[i], ch, icase, &eq);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
+      }
+      if (eq) {
         matched = 1;
       }
       i++;
     }
   }
-  return neg ? !matched : matched;
+  *out_matched = neg ? !matched : matched;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 struct dos16_match_state {
@@ -89,81 +119,119 @@ struct dos16_match_state {
   int next_grp;
 };
 
-static const char *dos16_match_here(const char *pat, const char *str,
-                                    struct dos16_match_state *st);
+static NO_DISCARD auto_win_msvc_error_t
+dos16_match_here(const char *pat, const char *str, struct dos16_match_state *st,
+                 const char **out_end);
 
-static int dos16_atom_matches(const char *pat, size_t atom_len, char ch,
-                              int cflags) {
+/**
+ * @brief Tests whether a single regex atom matches a candidate character.
+ * @param[in] pat Pointer to atom start in pattern.
+ * @param[in] atom_len Byte length of atom.
+ * @param[in] ch Candidate input character.
+ * @param[in] cflags Compilation flags (REG_ICASE, REG_NEWLINE).
+ * @param[out] out_matched Receives 1 if atom matches ch, 0 otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS on success.
+ */
+static NO_DISCARD auto_win_msvc_error_t dos16_atom_matches(const char *pat,
+                                                           size_t atom_len,
+                                                           char ch, int cflags,
+                                                           int *out_matched) {
   if (ch == '\0') {
-    return 0;
+    *out_matched = 0;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (atom_len == 1 && pat[0] == '.') {
-    return (cflags & REG_NEWLINE) ? (ch != '\n') : 1;
+    *out_matched = (cflags & REG_NEWLINE) ? ((ch != '\n') ? 1 : 0) : 1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (atom_len >= 2 && pat[0] == '\\') {
-    return dos16_char_eq(pat[1], ch, cflags & REG_ICASE);
+    return dos16_char_eq(pat[1], ch, cflags & REG_ICASE, out_matched);
   }
   if (atom_len >= 2 && pat[0] == '[' && pat[atom_len - 1] == ']') {
-    return dos16_in_class(pat + 1, atom_len - 2, ch, cflags & REG_ICASE);
+    return dos16_in_class(pat + 1, atom_len - 2, ch, cflags & REG_ICASE,
+                          out_matched);
   }
-  return dos16_char_eq(pat[0], ch, cflags & REG_ICASE);
+  return dos16_char_eq(pat[0], ch, cflags & REG_ICASE, out_matched);
 }
 
-static const char *dos16_match_here(const char *pat, const char *str,
-                                    struct dos16_match_state *st) {
+/**
+ * @brief Anchored backtracking matcher for DOS16 lightweight regex engine.
+ * @param[in] pat Remaining regex pattern suffix.
+ * @param[in] str Current input cursor.
+ * @param[in,out] st Active subexpression capture state.
+ * @param[out] out_end Receives end cursor on match, or NULL on mismatch.
+ * @return AUTO_WIN_MSVC_SUCCESS on match, or AUTO_WIN_MSVC_ERROR_NOT_FOUND on
+ * mismatch.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+dos16_match_here(const char *pat, const char *str, struct dos16_match_state *st,
+                 const char **out_end) {
   size_t atom_len = 1;
   char quant = '\0';
   const char *rest;
   int cflags = st->cflags;
+  int atom_ok = 0;
+  auto_win_msvc_error_t rc;
 
   if (pat[0] == '\0') {
-    return str;
+    *out_end = str;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (pat[0] == '(') {
     int g = st->next_grp;
-    const char *m;
+    const char *m = NULL;
     if (g < 10) {
       st->grp_start[g] = str;
       st->next_grp = g + 1;
     }
-    m = dos16_match_here(pat + 1, str, st);
-    if (m == NULL && g < 10) {
+    rc = dos16_match_here(pat + 1, str, st, &m);
+    if (rc != AUTO_WIN_MSVC_SUCCESS && g < 10) {
       st->grp_start[g] = NULL;
       st->grp_end[g] = NULL;
       st->next_grp = g;
     }
-    return m;
+    *out_end = m;
+    return rc;
   }
   if (pat[0] == ')') {
     int g;
     for (g = st->next_grp - 1; g >= 1; --g) {
       if (st->grp_start[g] != NULL && st->grp_end[g] == NULL) {
-        const char *m;
+        const char *m = NULL;
         st->grp_end[g] = str;
-        m = dos16_match_here(pat + 1, str, st);
-        if (m == NULL) {
+        rc = dos16_match_here(pat + 1, str, st, &m);
+        if (rc != AUTO_WIN_MSVC_SUCCESS) {
           st->grp_end[g] = NULL;
         }
-        return m;
+        *out_end = m;
+        return rc;
       }
     }
-    return dos16_match_here(pat + 1, str, st);
+    return dos16_match_here(pat + 1, str, st, out_end);
   }
   if (pat[0] == '$' && pat[1] == '\0') {
     if (st->eflags & REG_NOTEOL) {
-      return ((cflags & REG_NEWLINE) && *str == '\n') ? str : NULL;
+      if ((cflags & REG_NEWLINE) && *str == '\n') {
+        *out_end = str;
+        return AUTO_WIN_MSVC_SUCCESS;
+      }
+      *out_end = NULL;
+      return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
     }
-    if ((cflags & REG_NEWLINE) && *str == '\n') {
-      return str;
+    if (((cflags & REG_NEWLINE) && *str == '\n') || *str == '\0') {
+      *out_end = str;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
-    return (*str == '\0') ? str : NULL;
+    *out_end = NULL;
+    return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
   }
   if (pat[0] == '\\' && pat[1] != '\0') {
     atom_len = 2;
   } else if (pat[0] == '[') {
     const char *close_b = strchr(pat + 1, ']');
     if (close_b == NULL) {
-      return NULL;
+      *out_end = NULL;
+      return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
     }
     atom_len = (size_t)(close_b - pat + 1);
   }
@@ -177,52 +245,73 @@ static const char *dos16_match_here(const char *pat, const char *str,
 
   if (quant == '*') {
     const char *s = str;
-    while (dos16_atom_matches(pat, atom_len, *s, cflags)) {
+    for (;;) {
+      rc = dos16_atom_matches(pat, atom_len, *s, cflags, &atom_ok);
+      if (rc != AUTO_WIN_MSVC_SUCCESS || !atom_ok) {
+        break;
+      }
       s++;
     }
     while (s >= str) {
-      const char *m = dos16_match_here(rest, s, st);
-      if (m != NULL) {
-        return m;
+      const char *m = NULL;
+      rc = dos16_match_here(rest, s, st, &m);
+      if (rc == AUTO_WIN_MSVC_SUCCESS) {
+        *out_end = m;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
       if (s == str) {
         break;
       }
       s--;
     }
-    return NULL;
+    *out_end = NULL;
+    return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
   }
   if (quant == '+') {
     const char *s = str;
-    if (!dos16_atom_matches(pat, atom_len, *s, cflags)) {
-      return NULL;
+    rc = dos16_atom_matches(pat, atom_len, *s, cflags, &atom_ok);
+    if (rc != AUTO_WIN_MSVC_SUCCESS || !atom_ok) {
+      *out_end = NULL;
+      return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
     }
-    while (dos16_atom_matches(pat, atom_len, *s, cflags)) {
+    for (;;) {
+      rc = dos16_atom_matches(pat, atom_len, *s, cflags, &atom_ok);
+      if (rc != AUTO_WIN_MSVC_SUCCESS || !atom_ok) {
+        break;
+      }
       s++;
     }
     while (s > str) {
-      const char *m = dos16_match_here(rest, s, st);
-      if (m != NULL) {
-        return m;
+      const char *m = NULL;
+      rc = dos16_match_here(rest, s, st, &m);
+      if (rc == AUTO_WIN_MSVC_SUCCESS) {
+        *out_end = m;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
       s--;
     }
-    return NULL;
+    *out_end = NULL;
+    return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
   }
   if (quant == '?') {
-    if (dos16_atom_matches(pat, atom_len, *str, cflags)) {
-      const char *m = dos16_match_here(rest, str + 1, st);
-      if (m != NULL) {
-        return m;
+    rc = dos16_atom_matches(pat, atom_len, *str, cflags, &atom_ok);
+    if (rc == AUTO_WIN_MSVC_SUCCESS && atom_ok) {
+      const char *m = NULL;
+      rc = dos16_match_here(rest, str + 1, st, &m);
+      if (rc == AUTO_WIN_MSVC_SUCCESS) {
+        *out_end = m;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
     }
-    return dos16_match_here(rest, str, st);
+    return dos16_match_here(rest, str, st, out_end);
   }
 
-  if (dos16_atom_matches(pat, atom_len, *str, cflags)) {
-    return dos16_match_here(rest, str + 1, st);
+  rc = dos16_atom_matches(pat, atom_len, *str, cflags, &atom_ok);
+  if (rc == AUTO_WIN_MSVC_SUCCESS && atom_ok) {
+    return dos16_match_here(rest, str + 1, st, out_end);
   }
-  return NULL;
+  *out_end = NULL;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
 
 /** @brief Compile regular expression pattern. */
@@ -282,7 +371,15 @@ int regcomp(regex_t *preg, const char *pattern, int cflags) {
   return 0;
 }
 
-/** @brief Match compiled regular expression against a string. */
+/**
+ * @brief Match compiled regular expression against a string on DOS16.
+ * @param[in] preg Compiled regular expression.
+ * @param[in] string Target NUL-terminated string to search.
+ * @param[in] nmatch Number of match entries in pmatch.
+ * @param[out] pmatch Array receiving subexpression offsets.
+ * @param[in] eflags Execution flags (REG_NOTBOL, REG_NOTEOL, REG_STARTEND).
+ * @return 0 on match, REG_NOMATCH on mismatch, or REG_INVARG on invalid input.
+ */
 int regexec(const regex_t *preg, const char *string, size_t nmatch,
             regmatch_t pmatch[], int eflags) {
   const dos16_regex_t *re;
@@ -295,6 +392,7 @@ int regexec(const regex_t *preg, const char *string, size_t nmatch,
   regoff_t base_off = 0;
   struct dos16_match_state st;
   size_t i;
+  auto_win_msvc_error_t mrc;
 
   if (preg == NULL || string == NULL || preg->re_guts == NULL) {
     return REG_INVARG;
@@ -319,8 +417,8 @@ int regexec(const regex_t *preg, const char *string, size_t nmatch,
 
   if (pat[0] == '^') {
     if (!(eflags & REG_NOTBOL)) {
-      end_ptr = dos16_match_here(pat + 1, sub_str, &st);
-      if (end_ptr != NULL) {
+      mrc = dos16_match_here(pat + 1, sub_str, &st, &end_ptr);
+      if (mrc == AUTO_WIN_MSVC_SUCCESS) {
         start_ptr = sub_str;
       }
     } else if (re->cflags & REG_NEWLINE) {
@@ -329,8 +427,8 @@ int regexec(const regex_t *preg, const char *string, size_t nmatch,
           memset(st.grp_start, 0, sizeof(st.grp_start));
           memset(st.grp_end, 0, sizeof(st.grp_end));
           st.next_grp = 1;
-          end_ptr = dos16_match_here(pat + 1, s + 1, &st);
-          if (end_ptr != NULL) {
+          mrc = dos16_match_here(pat + 1, s + 1, &st, &end_ptr);
+          if (mrc == AUTO_WIN_MSVC_SUCCESS) {
             start_ptr = s + 1;
             break;
           }
@@ -343,8 +441,8 @@ int regexec(const regex_t *preg, const char *string, size_t nmatch,
       memset(st.grp_start, 0, sizeof(st.grp_start));
       memset(st.grp_end, 0, sizeof(st.grp_end));
       st.next_grp = 1;
-      end_ptr = dos16_match_here(pat, s, &st);
-      if (end_ptr != NULL) {
+      mrc = dos16_match_here(pat, s, &st, &end_ptr);
+      if (mrc == AUTO_WIN_MSVC_SUCCESS) {
         start_ptr = s;
         break;
       }

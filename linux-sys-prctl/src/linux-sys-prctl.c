@@ -133,66 +133,67 @@ __declspec(dllimport) void __stdcall
 RaiseException(DWORD dwExceptionCode, DWORD dwExceptionFlags,
                DWORD nNumberOfArguments, const ULONG_PTR *lpArguments);
 
-/** \brief Internal state to track if we already assigned pdeathsig */
+/** @brief Internal state tracking whether pdeathsig job was assigned. */
 static int g_pdeathsig_assigned = 0;
+/** @brief Currently configured parent death signal number. */
 static int g_pdeathsig_signum = 0;
 
-/** \brief prctl function.
- *
- * Implements process control operations.
- * Currently supports PR_SET_NAME to set the calling thread's name,
- * and PR_SET_PDEATHSIG to terminate the child when the parent dies.
- *
- * \param option The operation to perform.
- * \param ... Variable arguments based on the option.
- *
-eturn 0 on success, or non-zero error code.
+/**
+ * @brief Implements process control operations on MSVC Windows.
+ * @param[in] option The operation to perform.
+ * @param[in] ... Variable arguments based on the option.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-error_type_t prctl(int option, ...) {
+NO_DISCARD auto_win_msvc_error_t prctl(int option, ...) {
   va_list ap;
 
   if (option == PR_SET_NAME) {
     char *name;
+    HMODULE hKernel32;
     va_start(ap, option);
     name = va_arg(ap, char *);
     va_end(ap);
 
-    if (name != NULL) {
-      HMODULE hKernel32 = GetModuleHandleA("kernel32.dll");
-      if (hKernel32) {
-        SetThreadDescription_t pSetThreadDescription =
-            (SetThreadDescription_t)(size_t)GetProcAddress(
-                hKernel32, "SetThreadDescription");
-        if (pSetThreadDescription) {
-          wchar_t wname[1024];
-          int mb_res = MultiByteToWideChar(CP_UTF8, 0, name, -1, wname, 1024);
-          if (mb_res == 0) {
-            return EINVAL;
-          }
-          if (pSetThreadDescription(GetCurrentThread(), wname) < 0) {
-            return EINVAL;
-          }
-          return ERR_NONE;
+    if (name == NULL) {
+      errno = EINVAL;
+      return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+    }
+
+    hKernel32 = GetModuleHandleA("kernel32.dll");
+    if (hKernel32) {
+      SetThreadDescription_t pSetThreadDescription =
+          (SetThreadDescription_t)(size_t)GetProcAddress(
+              hKernel32, "SetThreadDescription");
+      if (pSetThreadDescription) {
+        wchar_t wname[1024];
+        int mb_res = MultiByteToWideChar(CP_UTF8, 0, name, -1, wname, 1024);
+        if (mb_res == 0) {
+          errno = EINVAL;
+          return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
         }
+        if (pSetThreadDescription(GetCurrentThread(), wname) < 0) {
+          errno = EINVAL;
+          return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+        }
+        return AUTO_WIN_MSVC_SUCCESS;
       }
+    }
 
 #if !defined(_WIN64) || defined(_MSC_VER)
-      {
-        THREADNAME_INFO info;
-        info.dwType = 0x1000;
-        info.szName = name;
-        info.dwThreadID = (DWORD)-1;
-        info.dwFlags = 0;
-        __try {
-          RaiseException(0x406D1388, 0, sizeof(info) / sizeof(ULONG_PTR),
-                         (const ULONG_PTR *)&info);
-        } __except (1) {
-        }
+    {
+      THREADNAME_INFO info;
+      info.dwType = 0x1000;
+      info.szName = name;
+      info.dwThreadID = (DWORD)-1;
+      info.dwFlags = 0;
+      __try {
+        RaiseException(0x406D1388, 0, sizeof(info) / sizeof(ULONG_PTR),
+                       (const ULONG_PTR *)&info);
+      } __except (1) {
       }
-#endif
-      return ERR_NONE;
     }
-    return EINVAL;
+#endif
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (option == PR_SET_PDEATHSIG) {
@@ -218,24 +219,21 @@ error_type_t prctl(int option, ...) {
     sig = va_arg(ap, int);
     va_end(ap);
 
-    /* Update internal tracking */
     g_pdeathsig_signum = sig;
     if (sig == 0) {
-      /* Linux semantics allow clearing it. Windows Job limit cannot be easily
-         revoked once assigned, but we update our local tracking. */
-      return ERR_NONE;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
 
     if (g_pdeathsig_assigned) {
-      /* Already assigned to a job for this purpose */
-      return ERR_NONE;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
 
     hNtDll = GetModuleHandleA("ntdll.dll");
     hKernel32 = GetModuleHandleA("kernel32.dll");
 
     if (!hNtDll || !hKernel32) {
-      return ENOSYS;
+      errno = ENOSYS;
+      return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
     }
 
     pNtQueryInformationProcess =
@@ -261,20 +259,22 @@ error_type_t prctl(int option, ...) {
     if (!pNtQueryInformationProcess || !pOpenProcess || !pCreateJobObjectA ||
         !pSetInformationJobObject || !pAssignProcessToJobObject ||
         !pDuplicateHandle || !pCloseHandle || !pGetCurrentProcess) {
-      return ENOSYS;
+      errno = ENOSYS;
+      return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
     }
 
     if (pNtQueryInformationProcess(pGetCurrentProcess(),
                                    0 /* ProcessBasicInformation */, &pbi,
                                    sizeof(pbi), &retLen) != 0) {
-      return EINVAL;
+      errno = EINVAL;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
 
     hParent = pOpenProcess(PROCESS_DUP_HANDLE | SYNCHRONIZE, 0,
                            (DWORD)pbi.InheritedFromUniqueProcessId);
     if (!hParent) {
-      /* Parent is already dead or we don't have permission */
-      return EINVAL;
+      errno = EINVAL;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
 
     hJob = pCreateJobObjectA(NULL, NULL);
@@ -282,7 +282,8 @@ error_type_t prctl(int option, ...) {
       if (!pCloseHandle(hParent)) {
         /* Ignore secondary */
       }
-      return ENOMEM;
+      errno = ENOMEM;
+      return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
     }
 
     memset(&jeli, 0, sizeof(jeli));
@@ -294,16 +295,17 @@ error_type_t prctl(int option, ...) {
       }
       if (!pCloseHandle(hParent)) { /* Ignore */
       }
-      return EINVAL;
+      errno = EINVAL;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
 
     if (!pAssignProcessToJobObject(hJob, pGetCurrentProcess())) {
-      /* Might fail if process is already in a job on older Windows versions */
       if (!pCloseHandle(hJob)) { /* Ignore */
       }
       if (!pCloseHandle(hParent)) { /* Ignore */
       }
-      return EINVAL;
+      errno = EINVAL;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
 
     if (!pDuplicateHandle(pGetCurrentProcess(), hJob, hParent, &hDup, 0, 0,
@@ -312,20 +314,23 @@ error_type_t prctl(int option, ...) {
       }
       if (!pCloseHandle(hParent)) { /* Ignore */
       }
-      return EINVAL;
+      errno = EINVAL;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
 
     if (!pCloseHandle(hJob)) {
       if (!pCloseHandle(hParent)) { /* Ignore */
       }
-      return EINVAL;
+      errno = EINVAL;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
     if (!pCloseHandle(hParent)) {
-      return EINVAL;
+      errno = EINVAL;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
 
     g_pdeathsig_assigned = 1;
-    return ERR_NONE;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (option == PR_GET_PDEATHSIG) {
@@ -335,24 +340,34 @@ error_type_t prctl(int option, ...) {
     va_end(ap);
 
     if (!sig) {
-      return EFAULT;
+      errno = EFAULT;
+      return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
     }
 
     *sig = g_pdeathsig_signum;
-    return ERR_NONE;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
-  return ENOSYS;
+  errno = ENOSYS;
+  return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
 }
 
 #elif defined(_WIN32)
 
-error_type_t prctl(int option, ...) {
+/**
+ * @brief Fallback process control stub on non-MSVC Win32 toolchains.
+ * @param[in] option The operation to perform.
+ * @param[in] ... Variable arguments based on the option.
+ * @return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if option < 0, otherwise
+ * AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED.
+ */
+NO_DISCARD auto_win_msvc_error_t prctl(int option, ...) {
   if (option < 0) {
     errno = EINVAL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
-  return ENOSYS;
+  errno = ENOSYS;
+  return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
 }
 
 #endif
@@ -363,7 +378,7 @@ error_type_t prctl(int option, ...) {
  * status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t linux_sys_prctl_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t linux_sys_prctl_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

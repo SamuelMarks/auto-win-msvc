@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include "err.h"
 #include <errno.h>
 #include <stdarg.h>
@@ -25,6 +26,11 @@
 #define ERR_MOCK_FPRINTF fprintf
 #endif
 
+#ifndef ERR_MOCK_STDERR
+/** @brief Default fallback stderr stream for err and warn output. */
+#define ERR_MOCK_STDERR stderr
+#endif
+
 #ifndef ERR_DEFAULT_EXIT
 /**
  * @brief Macro ERR_DEFAULT_EXIT.
@@ -34,12 +40,12 @@
 #endif
 
 /**
- * @brief Function default_err_terminate.
- * @param eval Parameter eval.
+ * @brief Default termination callback invoking ERR_DEFAULT_EXIT.
+ * @param[in] eval Exit status code.
  */
 static void default_err_terminate(int eval) { ERR_DEFAULT_EXIT(eval); }
 
-/** @brief Variable g_err_terminate. */
+/** @brief Active low-level termination callback. */
 static linux_err_terminate_fn_t g_err_terminate = default_err_terminate;
 
 /**
@@ -62,54 +68,77 @@ void linux_err_reset_terminate_for_test(void) {
     defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__) ||            \
     defined(__DOS__) || defined(__MSDOS__)
 
-/** @brief Variable g_err_file. */
+/** @brief Custom output stream set via err_set_file. */
 static FILE *g_err_file = NULL;
-/** @brief Variable g_err_exit. */
+/** @brief Optional pre-exit callback set via err_set_exit. */
 static void (*g_err_exit)(int) = NULL;
 
 /**
- * @brief Function get_err_stream.
- * @return Resulting status or value.
+ * @brief Retrieves the active error output stream (custom stream or stderr).
+ * @param[out] out_stream Receives active FILE stream pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or error code on NULL/I/O failure.
  */
-static FILE *get_err_stream(void) {
-  return (g_err_file != NULL) ? g_err_file : stderr;
+static NO_DISCARD auto_win_msvc_error_t get_err_stream(FILE **out_stream) {
+  FILE *stream;
+  if (out_stream == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  stream = (g_err_file != NULL) ? g_err_file : ERR_MOCK_STDERR;
+  if (stream == NULL) {
+    *out_stream = NULL;
+    return AUTO_WIN_MSVC_ERROR_IO;
+  }
+  *out_stream = stream;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
- * @brief Override output FILE* stream used by err*() and warn*().
+ * @brief Overrides the output FILE stream used by err*() and warn*().
  */
 void err_set_file(void *vfp) { g_err_file = (FILE *)vfp; }
 
 /**
- * @brief Set exit callback invoked before process termination in err*().
+ * @brief Sets an exit callback invoked before process termination in err*().
  */
 void err_set_exit(void (*ef)(int)) { g_err_exit = ef; }
 
 /**
- * @brief Function vwarnc_impl.
- * @param code Parameter code.
- * @param fmt Parameter fmt.
- * @param args Parameter args.
+ * @brief Internal implementation of vwarnc formatting a warning with errno
+ * text.
+ * @param[in] code Explicit errno code.
+ * @param[in] fmt Format string (may be NULL).
+ * @param[in] args Variable argument list.
  */
 static void vwarnc_impl(int code, const char *fmt, va_list args)
     LINUX_ERR_PRINTF(2, 0);
 /**
- * @brief Function verrc_impl.
- * @param eval Parameter eval.
- * @param code Parameter code.
- * @param fmt Parameter fmt.
- * @param args Parameter args.
+ * @brief Internal implementation of verrc formatting an error and terminating.
+ * @param[in] eval Exit status code.
+ * @param[in] code Explicit errno code.
+ * @param[in] fmt Format string (may be NULL).
+ * @param[in] args Variable argument list.
  */
 static void verrc_impl(int eval, int code, const char *fmt, va_list args)
     LINUX_ERR_PRINTF(3, 0);
 
 static void vwarnc_impl(int code, const char *fmt, va_list args) {
-  FILE *fp = get_err_stream();
+  FILE *fp = NULL;
+  auto_win_msvc_error_t rc;
 #if defined(_MSC_VER)
   char err_buf[256];
-  strerror_s(err_buf, sizeof(err_buf), code);
 #else
-  const char *err_buf = strerror(code);
+  const char *err_buf;
+#endif
+  rc = get_err_stream(&fp);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return;
+  }
+#if defined(_MSC_VER)
+  if (strerror_s(err_buf, sizeof(err_buf), code) != 0) {
+    err_buf[0] = '\0';
+  }
+#else
+  err_buf = strerror(code);
 #endif
   if (fmt != NULL) {
     ERR_MOCK_VFPRINTF(fp, fmt, args);
@@ -186,14 +215,36 @@ void warnc(int code, const char *fmt, ...) {
  */
 void vwarn(const char *fmt, va_list args) { vwarnc(errno, fmt, args); }
 
+/**
+ * @brief Internal implementation of vwarnx without errno suffix.
+ * @param[in] fmt Format string (may be NULL).
+ * @param[in] args Variable argument list.
+ */
 static void vwarnx_impl(const char *fmt, va_list args) LINUX_ERR_PRINTF(1, 0);
+/**
+ * @brief Internal implementation of verr formatting errno and terminating.
+ * @param[in] eval Exit status code.
+ * @param[in] fmt Format string (may be NULL).
+ * @param[in] args Variable argument list.
+ */
 static void verr_impl(int eval, const char *fmt, va_list args)
     LINUX_ERR_PRINTF(2, 0);
+/**
+ * @brief Internal implementation of verrx formatting message and terminating.
+ * @param[in] eval Exit status code.
+ * @param[in] fmt Format string (may be NULL).
+ * @param[in] args Variable argument list.
+ */
 static void verrx_impl(int eval, const char *fmt, va_list args)
     LINUX_ERR_PRINTF(2, 0);
 
 static void vwarnx_impl(const char *fmt, va_list args) {
-  FILE *fp = get_err_stream();
+  FILE *fp = NULL;
+  auto_win_msvc_error_t rc;
+  rc = get_err_stream(&fp);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return;
+  }
   if (fmt != NULL) {
     ERR_MOCK_VFPRINTF(fp, fmt, args);
   }
@@ -297,7 +348,9 @@ void warnx(const char *fmt, ...) {
  * @brief Compilation unit anchor symbol for linux-err coverage.
  * @return Always 0.
  */
-int linux_err_dummy_for_coverage(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t linux_err_dummy_for_coverage(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 #endif
 /** @brief Typedef make_iso_compilers_happy_mega_err_c. */

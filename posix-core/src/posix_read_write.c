@@ -50,7 +50,8 @@
 #endif
 /* clang-format on */
 
-static int finalize_memstream_on_close(FILE *stream);
+static NO_DISCARD auto_win_msvc_error_t
+finalize_memstream_on_close(FILE *stream);
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
 
@@ -86,10 +87,11 @@ __declspec(dllimport) unsigned int __stdcall
 GetTempFileNameA(const char *lpPathName, const char *lpPrefixString,
                  unsigned int uUnique, char *lpTempFileName);
 
-extern int is_socket(intptr_t fd);
-extern error_type_t mark_as_socket(intptr_t fd);
-extern error_type_t clear_as_socket(intptr_t fd);
-extern error_type_t clear_nonblock(SOCKET s);
+extern NO_DISCARD auto_win_msvc_error_t is_socket(intptr_t fd,
+                                                  int *out_is_socket);
+extern NO_DISCARD auto_win_msvc_error_t mark_as_socket(intptr_t fd);
+extern NO_DISCARD auto_win_msvc_error_t clear_as_socket(intptr_t fd);
+extern NO_DISCARD auto_win_msvc_error_t clear_nonblock(SOCKET s);
 extern intptr_t posix_get_dup_socket(intptr_t fd);
 extern void posix_set_dup_socket(intptr_t fd, intptr_t s);
 extern intptr_t posix_lookup_crt_socket(intptr_t fd);
@@ -365,11 +367,16 @@ static void my_invalid_parameter_handler(const wchar_t *expression,
 
 #ifndef SAFE_GET_OSFHANDLE
 #define SAFE_GET_OSFHANDLE
-static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
+static NO_DISCARD auto_win_msvc_error_t
+safe_get_osfhandle(intptr_t fd, ptrdiff_t *out_handle) {
   ptrdiff_t h = -1;
   int saved_err = errno;
-  if (fd >= 2048) {
-    return -1;
+  if (out_handle == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_handle = -1;
+  if (fd < 0 || fd >= 2048) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   {
@@ -383,26 +390,33 @@ static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
   h = (ptrdiff_t)g_rw_hooks.get_osfhandle_fn((int)fd);
 #endif
   errno = saved_err;
-  if (h == -2) {
-    return -1;
+  if (h == -1 || h == -2) {
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
   }
-  return h;
+  *out_handle = h;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 #endif
 
-static SOCKET resolve_socket_or_fd(intptr_t fd) {
-  intptr_t s = posix_get_dup_socket(fd);
+static NO_DISCARD auto_win_msvc_error_t resolve_socket_or_fd(intptr_t fd,
+                                                             SOCKET *out_sock) {
+  intptr_t s;
+  if (out_sock == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  s = posix_get_dup_socket(fd);
   if (s != 0) {
-    return (SOCKET)s;
+    *out_sock = (SOCKET)s;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   s = posix_lookup_crt_socket(fd);
   if (s != 0) {
-    return (SOCKET)s;
+    *out_sock = (SOCKET)s;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
-  return (SOCKET)fd;
+  *out_sock = (SOCKET)fd;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
-
-#define GET_SOCKET(fd) resolve_socket_or_fd(fd)
 
 #if defined(_MSC_VER) && defined(_M_X64) &&                                    \
     !defined(auto_win_msvc_export_lib_EXPORTS)
@@ -477,12 +491,15 @@ extern IMAGE_DOS_HEADER __ImageBase;
 static void __cdecl ensure_binary_stdio(void) {
   if (!g_binary_stdio_init) {
     int saved_err = errno;
+    ptrdiff_t std_h = -1;
     if (g_rw_hooks.get_module_handle_fn(NULL) == POSIX_RW_THIS_IMAGE) {
       WSADATA wsa_data;
-      (void)g_rw_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsa_data);
+      if (g_rw_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsa_data) != 0) {
+        errno = saved_err;
+      }
     }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
-    (void)_set_invalid_parameter_handler(my_invalid_parameter_handler);
+    _set_invalid_parameter_handler(my_invalid_parameter_handler);
 #if defined(_DEBUG)
     if (g_rw_hooks.get_proc_address_fn(
             g_rw_hooks.get_module_handle_fn("ntdll.dll"), "wine_get_version") ==
@@ -493,7 +510,7 @@ static void __cdecl ensure_binary_stdio(void) {
     }
 #endif
 #if defined(_M_X64)
-    (void)_RTC_SetErrorFuncW(auto_win_rtc_error_handler);
+    _RTC_SetErrorFuncW(auto_win_rtc_error_handler);
 #endif
 #endif
     g_binary_stdio_init = 1;
@@ -502,14 +519,14 @@ static void __cdecl ensure_binary_stdio(void) {
 #else
     _fmode = _O_BINARY;
 #endif
-    if (safe_get_osfhandle(0) != -1) {
-      (void)g_rw_hooks.setmode_fn(0, _O_BINARY);
+    if (safe_get_osfhandle(0, &std_h) == AUTO_WIN_MSVC_SUCCESS) {
+      g_rw_hooks.setmode_fn(0, _O_BINARY);
     }
-    if (safe_get_osfhandle(1) != -1) {
-      (void)g_rw_hooks.setmode_fn(1, _O_BINARY);
+    if (safe_get_osfhandle(1, &std_h) == AUTO_WIN_MSVC_SUCCESS) {
+      g_rw_hooks.setmode_fn(1, _O_BINARY);
     }
-    if (safe_get_osfhandle(2) != -1) {
-      (void)g_rw_hooks.setmode_fn(2, _O_BINARY);
+    if (safe_get_osfhandle(2, &std_h) == AUTO_WIN_MSVC_SUCCESS) {
+      g_rw_hooks.setmode_fn(2, _O_BINARY);
     }
     errno = saved_err;
   }
@@ -556,24 +573,32 @@ __attribute__((constructor)) static void __init_binary_stdio_gcc(void) {
 /**
  * @brief Safely opens a temporary FILE* in the user's temp directory with
  * delete-on-close semantics.
- * @return Temporary FILE* or NULL on error.
+ * @param[out] out_file Receives opened temporary FILE*, or NULL on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-static FILE *safe_tmpfile(void) {
+static NO_DISCARD auto_win_msvc_error_t safe_tmpfile(FILE **out_file) {
   char tmp_dir[MAX_PATH];
   char tmp_file[MAX_PATH];
   void *h;
   int fd;
   FILE *f;
-  DWORD len = g_rw_hooks.get_temp_path_fn(sizeof(tmp_dir), tmp_dir);
+  DWORD len;
+  if (out_file == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_file = NULL;
+  len = g_rw_hooks.get_temp_path_fn(sizeof(tmp_dir), tmp_dir);
   if (len == 0 || len >= sizeof(tmp_dir)) {
 #if defined(_MSC_VER)
-    strcpy_s(tmp_dir, sizeof(tmp_dir), ".");
+    if (strcpy_s(tmp_dir, sizeof(tmp_dir), ".") != 0) {
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+    }
 #else
     strcpy(tmp_dir, ".");
 #endif
   }
   if (!g_rw_hooks.get_temp_file_name_fn(tmp_dir, "awm", 0, tmp_file)) {
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
   }
   h = g_rw_hooks.create_file_fn(
       tmp_file, GENERIC_READ | GENERIC_WRITE,
@@ -582,36 +607,46 @@ static FILE *safe_tmpfile(void) {
       FILE_ATTRIBUTE_TEMPORARY | 0x04000000UL /* FILE_FLAG_DELETE_ON_CLOSE */,
       NULL);
   if (h == (void *)INVALID_HANDLE_VALUE) {
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
   }
   fd = g_rw_hooks.open_osfhandle_fn((intptr_t)h, _O_RDWR | _O_BINARY);
   if (fd == -1) {
-    (void)g_rw_hooks.close_handle_fn(h);
-    return NULL;
+    g_rw_hooks.close_handle_fn(h);
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
   }
   f = g_rw_hooks.fdopen_fn(fd, "w+b");
   if (!f) {
-    (void)g_rw_hooks.close_fn(fd);
-    return NULL;
+    g_rw_hooks.close_fn(fd);
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
   }
-  return f;
+  *out_file = f;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
  * @brief Generates a synthetic temporary FILE* if pathname matches a virtual
  * /proc file.
  * @param[in] pathname Non-null path to check.
- * @return Temporary FILE* positioned at offset 0, or NULL if not a virtual
- * /proc file.
+ * @param[out] out_file Receives temporary FILE* positioned at offset 0.
+ * @return AUTO_WIN_MSVC_SUCCESS if virtual file opened,
+ * AUTO_WIN_MSVC_ERROR_NOT_FOUND if not a virtual path, or error on failure.
  */
-static FILE *open_virtual_proc_stream(const char *pathname) {
+static NO_DISCARD auto_win_msvc_error_t
+open_virtual_proc_stream(const char *pathname, FILE **out_file) {
   const char *sub = pathname;
   char buf[512];
-  FILE *tmp_f;
+  FILE *tmp_f = NULL;
+  auto_win_msvc_error_t rc;
+  int fmt_len;
+
+  if (out_file == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_file = NULL;
 
   if (strcmp(pathname, "/dev/null") == 0 ||
       strcmp(pathname, "\\dev\\null") == 0) {
-    return safe_tmpfile();
+    return safe_tmpfile(out_file);
   }
   if (strcmp(pathname, "/dev/urandom") == 0 ||
       strcmp(pathname, "\\dev\\urandom") == 0 ||
@@ -628,9 +663,9 @@ static FILE *open_virtual_proc_stream(const char *pathname) {
                          (g_rw_hooks.get_current_pid_fn() * 2654435761UL) ^
                          0x9e3779b9UL;
     int blk;
-    tmp_f = safe_tmpfile();
-    if (!tmp_f) {
-      return NULL;
+    rc = safe_tmpfile(&tmp_f);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      return rc;
     }
     for (blk = 0; blk < 16; blk++) {
       if (!(pRng && pRng(rnd, (unsigned long)sizeof(rnd)))) {
@@ -642,16 +677,20 @@ static FILE *open_virtual_proc_stream(const char *pathname) {
           rnd[bi] = (unsigned char)((seed + (unsigned long)bi) & 0xffUL);
         }
       }
-      (void)fwrite(rnd, 1U, sizeof(rnd), tmp_f);
+      if (fwrite(rnd, 1U, sizeof(rnd), tmp_f) != sizeof(rnd)) {
+        fclose(tmp_f);
+        return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+      }
     }
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (strcmp(pathname, "/etc/services") == 0 ||
       strcmp(pathname, "\\etc\\services") == 0) {
-    tmp_f = safe_tmpfile();
-    if (!tmp_f) {
-      return NULL;
+    rc = safe_tmpfile(&tmp_f);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      return rc;
     }
     fputs("echo\t\t7/tcp\necho\t\t7/udp\ndiscard\t\t9/tcp\n"
           "daytime\t\t13/tcp\nftp-data\t20/tcp\nftp\t\t21/tcp\n"
@@ -662,7 +701,8 @@ static FILE *open_virtual_proc_stream(const char *pathname) {
           "https\t\t443/tcp\nsyslog\t\t514/udp\nredis\t\t6379/tcp\n",
           tmp_f);
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (strncmp(pathname, "/proc/", 6) == 0 ||
       strncmp(pathname, "\\proc\\", 6) == 0) {
@@ -689,9 +729,9 @@ static FILE *open_virtual_proc_stream(const char *pathname) {
     WIN_MEMSTATEX mem;
     DWORDLONG total_kb = (DWORDLONG)16777216U;
     DWORDLONG avail_kb = (DWORDLONG)8388608U;
-    tmp_f = safe_tmpfile();
-    if (!tmp_f) {
-      return NULL;
+    rc = safe_tmpfile(&tmp_f);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      return rc;
     }
     memset(&mem, 0, sizeof(mem));
     mem.dwLength = sizeof(mem);
@@ -700,69 +740,81 @@ static FILE *open_virtual_proc_stream(const char *pathname) {
       avail_kb = mem.ullAvailPhys / (DWORDLONG)1024U;
     }
 #if defined(_MSC_VER)
-    sprintf_s(buf, sizeof(buf),
-              "MemTotal: " POSIX_RW_U64_FMT " kB\nMemFree: " POSIX_RW_U64_FMT
-              " kB\nMemAvailable: " POSIX_RW_U64_FMT
-              " kB\nBuffers: 0 kB\nCached: 0 kB\nSwapCached: 0 kB\nSwapTotal: "
-              "0 kB\nSwapFree: 0 kB\nShmem: 0 kB\nSReclaimable: 0 kB\n",
-              total_kb, avail_kb, avail_kb);
+    fmt_len = sprintf_s(
+        buf, sizeof(buf),
+        "MemTotal: " POSIX_RW_U64_FMT " kB\nMemFree: " POSIX_RW_U64_FMT
+        " kB\nMemAvailable: " POSIX_RW_U64_FMT
+        " kB\nBuffers: 0 kB\nCached: 0 kB\nSwapCached: 0 kB\nSwapTotal: "
+        "0 kB\nSwapFree: 0 kB\nShmem: 0 kB\nSReclaimable: 0 kB\n",
+        total_kb, avail_kb, avail_kb);
 #else
-    sprintf(buf,
-            "MemTotal: " POSIX_RW_U64_FMT " kB\nMemFree: " POSIX_RW_U64_FMT
-            " kB\nMemAvailable: " POSIX_RW_U64_FMT
-            " kB\nBuffers: 0 kB\nCached: 0 kB\nSwapCached: 0 kB\nSwapTotal: 0 "
-            "kB\nSwapFree: 0 kB\nShmem: 0 kB\nSReclaimable: 0 kB\n",
-            (unsigned long)total_kb, (unsigned long)avail_kb,
-            (unsigned long)avail_kb);
+    fmt_len = sprintf(
+        buf,
+        "MemTotal: " POSIX_RW_U64_FMT " kB\nMemFree: " POSIX_RW_U64_FMT
+        " kB\nMemAvailable: " POSIX_RW_U64_FMT
+        " kB\nBuffers: 0 kB\nCached: 0 kB\nSwapCached: 0 kB\nSwapTotal: 0 "
+        "kB\nSwapFree: 0 kB\nShmem: 0 kB\nSReclaimable: 0 kB\n",
+        (unsigned long)total_kb, (unsigned long)avail_kb,
+        (unsigned long)avail_kb);
 #endif
-    fputs(buf, tmp_f);
+    if (fmt_len > 0) {
+      fputs(buf, tmp_f);
+    }
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (strcmp(sub, "uptime") == 0) {
     unsigned long ticks = g_rw_hooks.get_tick_count_fn();
-    tmp_f = safe_tmpfile();
-    if (!tmp_f) {
-      return NULL;
+    rc = safe_tmpfile(&tmp_f);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      return rc;
     }
 #if defined(_MSC_VER)
-    sprintf_s(buf, sizeof(buf), "%lu.%02lu %lu.%02lu\n", ticks / 1000UL,
-              (ticks % 1000UL) / 10UL, ticks / 1000UL, (ticks % 1000UL) / 10UL);
+    fmt_len = sprintf_s(buf, sizeof(buf), "%lu.%02lu %lu.%02lu\n",
+                        ticks / 1000UL, (ticks % 1000UL) / 10UL, ticks / 1000UL,
+                        (ticks % 1000UL) / 10UL);
 #else
-    sprintf(buf, "%lu.%02lu %lu.%02lu\n", ticks / 1000UL,
-            (ticks % 1000UL) / 10UL, ticks / 1000UL, (ticks % 1000UL) / 10UL);
+    fmt_len = sprintf(buf, "%lu.%02lu %lu.%02lu\n", ticks / 1000UL,
+                      (ticks % 1000UL) / 10UL, ticks / 1000UL,
+                      (ticks % 1000UL) / 10UL);
 #endif
-    fputs(buf, tmp_f);
+    if (fmt_len > 0) {
+      fputs(buf, tmp_f);
+    }
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (strcmp(sub, "loadavg") == 0) {
-    tmp_f = safe_tmpfile();
-    if (!tmp_f) {
-      return NULL;
+    rc = safe_tmpfile(&tmp_f);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      return rc;
     }
     fputs("0.10 0.10 0.10 1/64 1000\n", tmp_f);
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (strcmp(sub, "version") == 0) {
-    tmp_f = safe_tmpfile();
-    if (!tmp_f) {
-      return NULL;
+    rc = safe_tmpfile(&tmp_f);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      return rc;
     }
     fputs("Linux version 6.1.0-windows-msvc (msvc@windows) #1 SMP PREEMPT\n",
           tmp_f);
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (strcmp(sub, "stat") == 0) {
-    tmp_f = safe_tmpfile();
-    if (!tmp_f) {
-      return NULL;
+    rc = safe_tmpfile(&tmp_f);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      return rc;
     }
     fputs("cpu  1000 0 500 8000 0 0 0 0 0 0\n"
           "cpu0 1000 0 500 8000 0 0 0 0 0 0\n"
@@ -774,49 +826,54 @@ static FILE *open_virtual_proc_stream(const char *pathname) {
           "procs_blocked 0\n",
           tmp_f);
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (strcmp(sub, "mounts") == 0) {
-    tmp_f = safe_tmpfile();
-    if (!tmp_f) {
-      return NULL;
+    rc = safe_tmpfile(&tmp_f);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      return rc;
     }
     fputs("C:/ / ntfs rw,relatime 0 0\n", tmp_f);
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (strcmp(sub, "filesystems") == 0) {
-    tmp_f = safe_tmpfile();
-    if (!tmp_f) {
-      return NULL;
+    rc = safe_tmpfile(&tmp_f);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      return rc;
     }
     fputs("\tntfs\n\tvfat\nnodev\tproc\n", tmp_f);
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (strcmp(sub, "swaps") == 0) {
-    tmp_f = safe_tmpfile();
-    if (!tmp_f) {
-      return NULL;
+    rc = safe_tmpfile(&tmp_f);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      return rc;
     }
     fputs("Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n", tmp_f);
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (strcmp(sub, "cpuinfo") == 0) {
-    tmp_f = safe_tmpfile();
-    if (!tmp_f) {
-      return NULL;
+    rc = safe_tmpfile(&tmp_f);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      return rc;
     }
     fputs("processor\t: 0\nvendor_id\t: GenuineIntel\nmodel name\t: x86_64 "
           "CPU\n\n",
           tmp_f);
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if ((sub[0] >= '0' && sub[0] <= '9') || strncmp(sub, "self", 4) == 0) {
@@ -830,60 +887,71 @@ static FILE *open_virtual_proc_stream(const char *pathname) {
     if (slash) {
       const char *leaf = slash + 1;
       if (strcmp(leaf, "stat") == 0) {
-        tmp_f = safe_tmpfile();
-        if (!tmp_f) {
-          return NULL;
+        rc = safe_tmpfile(&tmp_f);
+        if (rc != AUTO_WIN_MSVC_SUCCESS) {
+          return rc;
         }
 #if defined(_MSC_VER)
-        sprintf_s(buf, sizeof(buf),
-                  "%lu (busybox) R 1 %lu %lu 0 -1 4194304 100 0 0 0 10 5 0 0 "
-                  "20 0 1 0 100 4096000 1000 18446744073709551615 0 0 0 0 0 0 "
-                  "0 0 0 0 0 0 17 0 0 0 0 0 0\n",
-                  pid, pid, pid);
+        fmt_len = sprintf_s(
+            buf, sizeof(buf),
+            "%lu (busybox) R 1 %lu %lu 0 -1 4194304 100 0 0 0 10 5 0 0 "
+            "20 0 1 0 100 4096000 1000 18446744073709551615 0 0 0 0 0 0 "
+            "0 0 0 0 0 0 17 0 0 0 0 0 0\n",
+            pid, pid, pid);
 #else
-        sprintf(buf,
-                "%lu (busybox) R 1 %lu %lu 0 -1 4194304 100 0 0 0 10 5 0 0 20 "
-                "0 1 0 100 4096000 1000 18446744073709551615 0 0 0 0 0 0 0 0 "
-                "0 0 0 0 17 0 0 0 0 0 0\n",
-                pid, pid, pid);
+        fmt_len = sprintf(
+            buf,
+            "%lu (busybox) R 1 %lu %lu 0 -1 4194304 100 0 0 0 10 5 0 0 20 "
+            "0 1 0 100 4096000 1000 18446744073709551615 0 0 0 0 0 0 0 0 "
+            "0 0 0 0 17 0 0 0 0 0 0\n",
+            pid, pid, pid);
 #endif
-        fputs(buf, tmp_f);
+        if (fmt_len > 0) {
+          fputs(buf, tmp_f);
+        }
         rewind(tmp_f);
-        return tmp_f;
+        *out_file = tmp_f;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
       if (strcmp(leaf, "cmdline") == 0 || strcmp(leaf, "comm") == 0) {
-        tmp_f = safe_tmpfile();
-        if (!tmp_f) {
-          return NULL;
+        rc = safe_tmpfile(&tmp_f);
+        if (rc != AUTO_WIN_MSVC_SUCCESS) {
+          return rc;
         }
         fputs("busybox\n", tmp_f);
         rewind(tmp_f);
-        return tmp_f;
+        *out_file = tmp_f;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
       if (strcmp(leaf, "status") == 0) {
-        tmp_f = safe_tmpfile();
-        if (!tmp_f) {
-          return NULL;
+        rc = safe_tmpfile(&tmp_f);
+        if (rc != AUTO_WIN_MSVC_SUCCESS) {
+          return rc;
         }
 #if defined(_MSC_VER)
-        sprintf_s(buf, sizeof(buf),
-                  "Name:\tbusybox\nState:\tR (running)\nPid:\t%lu\nPPid:\t1\n"
-                  "Uid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\n",
-                  pid);
+        fmt_len = sprintf_s(
+            buf, sizeof(buf),
+            "Name:\tbusybox\nState:\tR (running)\nPid:\t%lu\nPPid:\t1\n"
+            "Uid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\n",
+            pid);
 #else
-        sprintf(buf,
-                "Name:\tbusybox\nState:\tR (running)\nPid:\t%lu\nPPid:\t1\n"
-                "Uid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\n",
-                pid);
+        fmt_len =
+            sprintf(buf,
+                    "Name:\tbusybox\nState:\tR (running)\nPid:\t%lu\nPPid:\t1\n"
+                    "Uid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\n",
+                    pid);
 #endif
-        fputs(buf, tmp_f);
+        if (fmt_len > 0) {
+          fputs(buf, tmp_f);
+        }
         rewind(tmp_f);
-        return tmp_f;
+        *out_file = tmp_f;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
     }
   }
 
-  return NULL;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
 
 /**
@@ -935,9 +1003,14 @@ FILE *posix_fopen(const char *pathname, const char *mode) {
     mode = clean_mode;
   }
 
-  f = open_virtual_proc_stream(pathname);
-  if (f != NULL) {
-    return f;
+  {
+    auto_win_msvc_error_t vproc_rc = open_virtual_proc_stream(pathname, &f);
+    if (vproc_rc == AUTO_WIN_MSVC_SUCCESS) {
+      return f;
+    }
+    if (vproc_rc != AUTO_WIN_MSVC_ERROR_NOT_FOUND) {
+      return NULL;
+    }
   }
 
   if (strchr(mode, 'r')) {
@@ -975,9 +1048,12 @@ FILE *posix_fopen(const char *pathname, const char *mode) {
       return NULL;
     }
 #if defined(_MSC_VER)
-    strcpy_s(abs_path, sizeof(abs_path), cwd);
-    strcat_s(abs_path, sizeof(abs_path), "\\");
-    strcat_s(abs_path, sizeof(abs_path), pathname);
+    if (strcpy_s(abs_path, sizeof(abs_path), cwd) != 0 ||
+        strcat_s(abs_path, sizeof(abs_path), "\\") != 0 ||
+        strcat_s(abs_path, sizeof(abs_path), pathname) != 0) {
+      errno = ENAMETOOLONG;
+      return NULL;
+    }
 #else
     memcpy(abs_path, cwd, cwd_len);
     abs_path[cwd_len] = '\\';
@@ -990,7 +1066,10 @@ FILE *posix_fopen(const char *pathname, const char *mode) {
       return NULL;
     }
 #if defined(_MSC_VER)
-    strcpy_s(abs_path, sizeof(abs_path), pathname);
+    if (strcpy_s(abs_path, sizeof(abs_path), pathname) != 0) {
+      errno = ENAMETOOLONG;
+      return NULL;
+    }
 #else
     memcpy(abs_path, pathname, path_len + 1U);
 #endif
@@ -1013,12 +1092,12 @@ FILE *posix_fopen(const char *pathname, const char *mode) {
   }
   fd = g_rw_hooks.open_osfhandle_fn((intptr_t)h, flags);
   if (fd == -1) {
-    (void)g_rw_hooks.close_handle_fn(h);
+    g_rw_hooks.close_handle_fn(h);
     return NULL;
   }
   f = g_rw_hooks.fdopen_fn(fd, mode);
   if (f == NULL) {
-    (void)g_rw_hooks.close_fn(fd);
+    g_rw_hooks.close_fn(fd);
     return NULL;
   }
   return f;
@@ -1055,22 +1134,33 @@ static int g_linger_atexit_registered = 0;
 /**
  * @brief Drains queued unread bytes from a non-blocking Winsock stream socket.
  * @param[in] s Winsock SOCKET handle to drain.
- * @return 1 if peer closed or socket errored (ready for closesocket), or 0 if
- * peer send half is still open (WSAEWOULDBLOCK).
+ * @param[out] out_peer_done Receives 1 if peer closed or socket errored, or 0
+ * if peer send half is still open (WSAEWOULDBLOCK).
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_peer_done is NULL.
  */
-static int posix_drain_socket_nonblocking(SOCKET s) {
+static NO_DISCARD auto_win_msvc_error_t
+posix_drain_socket_nonblocking(SOCKET s, int *out_peer_done) {
   char drain_buf[2048];
   u_long nb_mode = 1UL;
-  (void)ioctlsocket(s, (long)FIONBIO, &nb_mode);
+  if (out_peer_done == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  if (ioctlsocket(s, (long)FIONBIO, &nb_mode) != 0) {
+    *out_peer_done = 1;
+    return AUTO_WIN_MSVC_SUCCESS;
+  }
   for (;;) {
     int n = recv(s, drain_buf, (int)sizeof(drain_buf), 0);
     if (n > 0) {
       continue;
     }
     if (n == 0 || WSAGetLastError() != WSAEWOULDBLOCK) {
-      return 1;
+      *out_peer_done = 1;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
-    return 0;
+    *out_peer_done = 0;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 }
 
@@ -1091,10 +1181,14 @@ static void posix_reap_linger_sockets(int force_all) {
     SOCKET ls = g_linger_sockets[i].sock;
     int expired =
         force_all || ((long)(now_ms - g_linger_sockets[i].deadline_ms) >= 0L);
-    int peer_done = posix_drain_socket_nonblocking(ls);
+    int peer_done = 0;
+    if (posix_drain_socket_nonblocking(ls, &peer_done) !=
+        AUTO_WIN_MSVC_SUCCESS) {
+      peer_done = 1;
+    }
     if (peer_done || expired) {
       int j;
-      (void)closesocket(ls);
+      closesocket(ls);
       for (j = i + 1; j < g_linger_socket_count; j++) {
         g_linger_sockets[j - 1] = g_linger_sockets[j];
       }
@@ -1119,9 +1213,12 @@ static void posix_atexit_flush_linger_sockets(void) {
  * @param[in] s Candidate Winsock SOCKET handle.
  * @param[in] send_shutdown_on_mock Non-zero to invoke shutdown_fn under custom
  * test hooks.
- * @return 0 on success, or SOCKET_ERROR on failure.
+ * @param[out] out_close_rc Receives 0 on success or SOCKET_ERROR on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED when closesocket fails.
  */
-static int posix_graceful_closesocket(SOCKET s, int send_shutdown_on_mock) {
+static NO_DISCARD auto_win_msvc_error_t posix_graceful_closesocket(
+    SOCKET s, int send_shutdown_on_mock, int *out_close_rc) {
   int sock_type = 0;
   int optlen = (int)sizeof(sock_type);
   union {
@@ -1131,57 +1228,84 @@ static int posix_graceful_closesocket(SOCKET s, int send_shutdown_on_mock) {
   int peer_len = (int)sizeof(peer_buf);
   struct linger lng;
   int lng_len = (int)sizeof(lng);
+  int peer_done = 0;
+  int rc;
+
+  if (out_close_rc == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
 
   if (g_rw_hooks.closesocket_fn != default_rw_closesocket ||
       g_rw_hooks.shutdown_fn != default_rw_shutdown) {
     if (send_shutdown_on_mock) {
-      (void)g_rw_hooks.shutdown_fn((uintptr_t)s, SD_SEND);
+      g_rw_hooks.shutdown_fn((uintptr_t)s, SD_SEND);
     }
-    return g_rw_hooks.closesocket_fn((uintptr_t)s);
+    rc = g_rw_hooks.closesocket_fn((uintptr_t)s);
+    *out_close_rc = rc;
+    return (rc == SOCKET_ERROR) ? AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED
+                                : AUTO_WIN_MSVC_SUCCESS;
   }
 
   posix_reap_linger_sockets(0);
 
   if (getsockopt(s, SOL_SOCKET, SO_TYPE, (char *)&sock_type, &optlen) != 0 ||
       sock_type != SOCK_STREAM) {
-    return closesocket(s);
+    rc = closesocket(s);
+    *out_close_rc = rc;
+    return (rc == SOCKET_ERROR) ? AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED
+                                : AUTO_WIN_MSVC_SUCCESS;
   }
   if (getpeername(s, &peer_buf.sa, &peer_len) != 0) {
-    return closesocket(s);
+    rc = closesocket(s);
+    *out_close_rc = rc;
+    return (rc == SOCKET_ERROR) ? AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED
+                                : AUTO_WIN_MSVC_SUCCESS;
   }
   lng.l_onoff = 0;
   lng.l_linger = 0;
   if (getsockopt(s, SOL_SOCKET, SO_LINGER, (char *)&lng, &lng_len) == 0 &&
       lng.l_onoff != 0 && lng.l_linger == 0) {
-    return closesocket(s);
+    rc = closesocket(s);
+    *out_close_rc = rc;
+    return (rc == SOCKET_ERROR) ? AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED
+                                : AUTO_WIN_MSVC_SUCCESS;
   }
 
-  (void)shutdown(s, SD_SEND);
-  if (posix_drain_socket_nonblocking(s)) {
-    int rc = closesocket(s);
+  shutdown(s, SD_SEND);
+  if (posix_drain_socket_nonblocking(s, &peer_done) == AUTO_WIN_MSVC_SUCCESS &&
+      peer_done != 0) {
+    rc = closesocket(s);
     posix_reap_linger_sockets(0);
-    return rc;
+    *out_close_rc = rc;
+    return (rc == SOCKET_ERROR) ? AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED
+                                : AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (!g_linger_atexit_registered) {
-    g_linger_atexit_registered = 1;
-    (void)atexit(posix_atexit_flush_linger_sockets);
+    if (atexit(posix_atexit_flush_linger_sockets) == 0) {
+      g_linger_atexit_registered = 1;
+    }
   }
   if (g_linger_socket_count >= POSIX_LINGER_RING_CAP) {
     SOCKET evicted = g_linger_sockets[0].sock;
+    int evicted_done = 0;
     int j;
     for (j = 1; j < g_linger_socket_count; j++) {
       g_linger_sockets[j - 1] = g_linger_sockets[j];
     }
     g_linger_socket_count--;
-    (void)posix_drain_socket_nonblocking(evicted);
-    (void)closesocket(evicted);
+    if (posix_drain_socket_nonblocking(evicted, &evicted_done) !=
+        AUTO_WIN_MSVC_SUCCESS) {
+      evicted_done = 1;
+    }
+    closesocket(evicted);
   }
   g_linger_sockets[g_linger_socket_count].sock = s;
   g_linger_sockets[g_linger_socket_count].deadline_ms =
       g_rw_hooks.get_tick_count_fn() + 500UL;
   g_linger_socket_count++;
-  return 0;
+  *out_close_rc = 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /** @brief Clears all registered socket stream entries for isolated testing. */
@@ -1204,50 +1328,65 @@ static void register_socket_stream(FILE *stream, SOCKET sock) {
   }
 }
 
-static struct posix_socket_stream_entry *
-find_socket_stream_entry(FILE *stream) {
+static NO_DISCARD auto_win_msvc_error_t find_socket_stream_entry(
+    FILE *stream, struct posix_socket_stream_entry **out_entry) {
   int i;
+  if (out_entry == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
   for (i = 0; i < 64; i++) {
     if (g_socket_streams[i].stream == stream) {
-      return &g_socket_streams[i];
+      *out_entry = &g_socket_streams[i];
+      return AUTO_WIN_MSVC_SUCCESS;
     }
   }
-  return NULL;
+  *out_entry = NULL;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
 
 /** @brief Checks if a CRT file descriptor refers to a Winsock socket without
  * altering errno. */
-static int is_crt_fd_socket(int fd, SOCKET *out_sock) {
+static NO_DISCARD auto_win_msvc_error_t is_crt_fd_socket(int fd,
+                                                         SOCKET *out_sock) {
   int saved_err = errno;
-  SOCKET sock = GET_SOCKET(fd);
+  SOCKET sock = INVALID_SOCKET;
   int optval = 0;
   int optlen = sizeof(optval);
-  if (sock != (SOCKET)-1 && sock != 0 &&
+  if (out_sock == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  if (resolve_socket_or_fd(fd, &sock) == AUTO_WIN_MSVC_SUCCESS &&
+      sock != (SOCKET)-1 && sock != 0 &&
       g_rw_hooks.getsockopt_fn(sock, SOL_SOCKET, SO_TYPE, (char *)&optval,
                                &optlen) == 0) {
     errno = saved_err;
     *out_sock = sock;
-    return 1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   errno = saved_err;
-  return 0;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
 
-static int is_stream_socket(FILE *stream, SOCKET *out_sock) {
-  struct posix_socket_stream_entry *ent = find_socket_stream_entry(stream);
+static NO_DISCARD auto_win_msvc_error_t is_stream_socket(FILE *stream,
+                                                         SOCKET *out_sock) {
+  struct posix_socket_stream_entry *ent = NULL;
   int fd;
   int saved_err;
-  if (ent != NULL) {
+  if (out_sock == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  if (find_socket_stream_entry(stream, &ent) == AUTO_WIN_MSVC_SUCCESS &&
+      ent != NULL) {
     *out_sock = ent->sock;
-    return 1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   saved_err = errno;
   fd = g_rw_hooks.fileno_fn(stream);
   errno = saved_err;
-  if (fd >= 0 && is_crt_fd_socket(fd, out_sock)) {
-    return 1;
+  if (fd >= 0 && is_crt_fd_socket(fd, out_sock) == AUTO_WIN_MSVC_SUCCESS) {
+    return AUTO_WIN_MSVC_SUCCESS;
   }
-  return 0;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
 
 /** @brief Associate stream with file descriptor or socket. */
@@ -1275,9 +1414,8 @@ FILE *posix_fdopen(intptr_t fd, const char *mode) {
   clean_mode[mi++] = 'b';
   clean_mode[mi] = '\0';
 
-  if (is_crt_fd_socket((int)fd, &sock)) {
-    f = safe_tmpfile();
-    if (f != NULL) {
+  if (is_crt_fd_socket((int)fd, &sock) == AUTO_WIN_MSVC_SUCCESS) {
+    if (safe_tmpfile(&f) == AUTO_WIN_MSVC_SUCCESS && f != NULL) {
       register_socket_stream(f, sock);
       return f;
     }
@@ -1285,19 +1423,22 @@ FILE *posix_fdopen(intptr_t fd, const char *mode) {
     return NULL;
   }
 
-  if (safe_get_osfhandle(fd) == -1) {
-    int flags = _O_BINARY;
-    if (strchr(clean_mode, '+')) {
-      flags |= _O_RDWR;
-    } else if (strchr(clean_mode, 'w') || strchr(clean_mode, 'a')) {
-      flags |= _O_WRONLY;
-    } else {
-      flags |= _O_RDONLY;
-    }
-    crt_fd = g_rw_hooks.open_osfhandle_fn(fd, flags);
-    if (crt_fd == -1) {
-      errno = EBADF;
-      return NULL;
+  {
+    ptrdiff_t existing_h = -1;
+    if (safe_get_osfhandle(fd, &existing_h) != AUTO_WIN_MSVC_SUCCESS) {
+      int flags = _O_BINARY;
+      if (strchr(clean_mode, '+')) {
+        flags |= _O_RDWR;
+      } else if (strchr(clean_mode, 'w') || strchr(clean_mode, 'a')) {
+        flags |= _O_WRONLY;
+      } else {
+        flags |= _O_RDONLY;
+      }
+      crt_fd = g_rw_hooks.open_osfhandle_fn(fd, flags);
+      if (crt_fd == -1) {
+        errno = EBADF;
+        return NULL;
+      }
     }
   }
   return g_rw_hooks.fdopen_fn(crt_fd, clean_mode);
@@ -1305,13 +1446,16 @@ FILE *posix_fdopen(intptr_t fd, const char *mode) {
 
 /** @brief Read a line from stream or socket-backed stream. */
 char *posix_fgets(char *s, int size, FILE *stream) {
-  SOCKET sock;
+  SOCKET sock = INVALID_SOCKET;
   if (!s || size <= 0 || !stream) {
     return NULL;
   }
-  if (is_stream_socket(stream, &sock)) {
-    struct posix_socket_stream_entry *ent = find_socket_stream_entry(stream);
+  if (is_stream_socket(stream, &sock) == AUTO_WIN_MSVC_SUCCESS) {
+    struct posix_socket_stream_entry *ent = NULL;
     int pos = 0;
+    if (find_socket_stream_entry(stream, &ent) != AUTO_WIN_MSVC_SUCCESS) {
+      ent = NULL;
+    }
     while (pos < size - 1) {
       char ch;
       int r = g_rw_hooks.recv_fn(sock, &ch, 1, 0);
@@ -1347,12 +1491,12 @@ char *posix_fgets(char *s, int size, FILE *stream) {
 
 /** @brief Test end-of-file indicator on stream or socket-backed stream. */
 int posix_feof(FILE *stream) {
-  struct posix_socket_stream_entry *ent;
+  struct posix_socket_stream_entry *ent = NULL;
   if (!stream) {
     return 0;
   }
-  ent = find_socket_stream_entry(stream);
-  if (ent != NULL) {
+  if (find_socket_stream_entry(stream, &ent) == AUTO_WIN_MSVC_SUCCESS &&
+      ent != NULL) {
     return ent->eof_flag;
   }
   return feof(stream);
@@ -1360,12 +1504,12 @@ int posix_feof(FILE *stream) {
 
 /** @brief Test error indicator on stream or socket-backed stream. */
 int posix_ferror(FILE *stream) {
-  struct posix_socket_stream_entry *ent;
+  struct posix_socket_stream_entry *ent = NULL;
   if (!stream) {
     return 0;
   }
-  ent = find_socket_stream_entry(stream);
-  if (ent != NULL) {
+  if (find_socket_stream_entry(stream, &ent) == AUTO_WIN_MSVC_SUCCESS &&
+      ent != NULL) {
     return ent->err_flag;
   }
   return ferror(stream);
@@ -1373,13 +1517,13 @@ int posix_ferror(FILE *stream) {
 
 /** @brief Return integer file descriptor or socket for stream. */
 int posix_fileno(FILE *stream) {
-  struct posix_socket_stream_entry *ent;
+  struct posix_socket_stream_entry *ent = NULL;
   if (!stream) {
     errno = EINVAL;
     return -1;
   }
-  ent = find_socket_stream_entry(stream);
-  if (ent != NULL) {
+  if (find_socket_stream_entry(stream, &ent) == AUTO_WIN_MSVC_SUCCESS &&
+      ent != NULL) {
     return (int)ent->sock;
   }
   return g_rw_hooks.fileno_fn(stream);
@@ -1387,38 +1531,42 @@ int posix_fileno(FILE *stream) {
 
 /** @brief Close stream or socket-backed stream. */
 int posix_fclose(FILE *stream) {
-  struct posix_socket_stream_entry *ent;
-  int ms_rc;
+  struct posix_socket_stream_entry *ent = NULL;
+  auto_win_msvc_error_t ms_rc;
   int close_rc;
   if (!stream) {
     errno = EINVAL;
     return EOF;
   }
   ms_rc = finalize_memstream_on_close(stream);
-  ent = find_socket_stream_entry(stream);
-  if (ent != NULL) {
+  if (find_socket_stream_entry(stream, &ent) == AUTO_WIN_MSVC_SUCCESS &&
+      ent != NULL) {
     SOCKET s = ent->sock;
     ent->stream = NULL;
     ent->sock = 0;
     ent->eof_flag = 0;
     ent->err_flag = 0;
-    (void)g_rw_hooks.shutdown_fn(s, SD_SEND);
-    (void)g_rw_hooks.closesocket_fn(s);
+    g_rw_hooks.shutdown_fn(s, SD_SEND);
+    g_rw_hooks.closesocket_fn(s);
   }
   close_rc = fclose(stream);
-  return (ms_rc != 0) ? ms_rc : close_rc;
+  return (ms_rc != AUTO_WIN_MSVC_SUCCESS) ? EOF : close_rc;
 }
 
 /** @brief Read a character from stream or socket-backed stream. */
 int posix_fgetc(FILE *stream) {
-  SOCKET sock;
+  SOCKET sock = INVALID_SOCKET;
   if (!stream) {
     return EOF;
   }
-  if (is_stream_socket(stream, &sock)) {
-    struct posix_socket_stream_entry *ent = find_socket_stream_entry(stream);
+  if (is_stream_socket(stream, &sock) == AUTO_WIN_MSVC_SUCCESS) {
+    struct posix_socket_stream_entry *ent = NULL;
     unsigned char ch;
-    int r = g_rw_hooks.recv_fn(sock, (char *)&ch, 1, 0);
+    int r;
+    if (find_socket_stream_entry(stream, &ent) != AUTO_WIN_MSVC_SUCCESS) {
+      ent = NULL;
+    }
+    r = g_rw_hooks.recv_fn(sock, (char *)&ch, 1, 0);
     if (r <= 0) {
       if (r == 0) {
         if (ent != NULL) {
@@ -1443,12 +1591,12 @@ int posix_fgetc(FILE *stream) {
 /** @brief Write formatted output to stream or socket-backed stream. */
 int posix_fprintf(FILE *stream, const char *format, ...) {
   va_list ap;
-  SOCKET sock;
+  SOCKET sock = INVALID_SOCKET;
   int ret;
   if (!stream || !format) {
     return -1;
   }
-  if (is_stream_socket(stream, &sock)) {
+  if (is_stream_socket(stream, &sock) == AUTO_WIN_MSVC_SUCCESS) {
     char *buf = NULL;
     int len;
     va_start(ap, format);
@@ -1478,14 +1626,17 @@ int posix_fprintf(FILE *stream, const char *format, ...) {
 
 /** @brief Read binary data from stream or socket-backed stream. */
 size_t posix_fread(void *ptr, size_t size, size_t nmemb, FILE *stream) {
-  SOCKET sock;
+  SOCKET sock = INVALID_SOCKET;
   if (!ptr || size == 0 || nmemb == 0 || !stream) {
     return 0;
   }
-  if (is_stream_socket(stream, &sock)) {
-    struct posix_socket_stream_entry *ent = find_socket_stream_entry(stream);
+  if (is_stream_socket(stream, &sock) == AUTO_WIN_MSVC_SUCCESS) {
+    struct posix_socket_stream_entry *ent = NULL;
     size_t total = size * nmemb;
     size_t got = 0;
+    if (find_socket_stream_entry(stream, &ent) != AUTO_WIN_MSVC_SUCCESS) {
+      ent = NULL;
+    }
     while (got < total) {
       int r =
           g_rw_hooks.recv_fn(sock, (char *)ptr + got, (int)(total - got), 0);
@@ -1519,11 +1670,11 @@ size_t posix_fread(void *ptr, size_t size, size_t nmemb, FILE *stream) {
 
 /** @brief Write binary data to stream or socket-backed stream. */
 size_t posix_fwrite(const void *ptr, size_t size, size_t nmemb, FILE *stream) {
-  SOCKET sock;
+  SOCKET sock = INVALID_SOCKET;
   if (!ptr || size == 0 || nmemb == 0 || !stream) {
     return 0;
   }
-  if (is_stream_socket(stream, &sock)) {
+  if (is_stream_socket(stream, &sock) == AUTO_WIN_MSVC_SUCCESS) {
     size_t total = size * nmemb;
     int r = g_rw_hooks.send_fn(sock, (const char *)ptr, (int)total, 0);
     if (r <= 0) {
@@ -1560,8 +1711,9 @@ int posix_open(const char *pathname, int flags, ...) {
     pathname++;
   }
 
-  vproc = open_virtual_proc_stream(pathname);
-  if (vproc != NULL) {
+  vproc = NULL;
+  if (open_virtual_proc_stream(pathname, &vproc) == AUTO_WIN_MSVC_SUCCESS &&
+      vproc != NULL) {
     int vfd = g_rw_hooks.dup_fn(g_rw_hooks.fileno_fn(vproc));
     fclose(vproc);
     return vfd;
@@ -1629,7 +1781,7 @@ int posix_open(const char *pathname, int flags, ...) {
 
   fd = g_rw_hooks.open_osfhandle_fn((intptr_t)hFile, fd_flags);
   if (fd == -1) {
-    (void)g_rw_hooks.close_handle_fn(hFile);
+    g_rw_hooks.close_handle_fn(hFile);
     errno = EMFILE;
     return -1;
   }
@@ -1641,39 +1793,55 @@ int posix_creat(const char *pathname, mode_t mode) {
   return posix_open(pathname, O_WRONLY | O_CREAT | O_TRUNC, mode);
 }
 
-static int map_wsa_rw_error(int err) {
+static NO_DISCARD auto_win_msvc_error_t map_wsa_rw_error(int err,
+                                                         int *out_errno) {
+  if (out_errno == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
   if (err == WSAEWOULDBLOCK || err == WSAETIMEDOUT) {
-    return EWOULDBLOCK;
+    *out_errno = EWOULDBLOCK;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (err == WSAECONNRESET) {
-    return ECONNRESET;
+    *out_errno = ECONNRESET;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (err == WSAEINPROGRESS) {
-    return EINPROGRESS;
+    *out_errno = EINPROGRESS;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (err == WSAEALREADY) {
-    return EALREADY;
+    *out_errno = EALREADY;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (err == WSAEMSGSIZE) {
-    return EMSGSIZE;
+    *out_errno = EMSGSIZE;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (err == WSAEADDRINUSE) {
-    return EADDRINUSE;
+    *out_errno = EADDRINUSE;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (err == WSAEADDRNOTAVAIL) {
-    return EADDRNOTAVAIL;
+    *out_errno = EADDRNOTAVAIL;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (err == WSAECONNABORTED) {
-    return ECONNABORTED;
+    *out_errno = ECONNABORTED;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (err == WSAECONNREFUSED) {
-    return ECONNREFUSED;
+    *out_errno = ECONNREFUSED;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
-  return err;
+  *out_errno = err;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /** @brief Read from file descriptor or socket with POSIX semantics. */
 ssize_t posix_read(intptr_t fd, void *buf, size_t count) {
+  SOCKET s = INVALID_SOCKET;
+  int is_sock = 0;
   int ret;
   if (fd < 0) {
     errno = EBADF;
@@ -1683,16 +1851,16 @@ ssize_t posix_read(intptr_t fd, void *buf, size_t count) {
     errno = EINVAL;
     return -1;
   }
-  if (!is_socket(fd)) {
+  if (is_socket(fd, &is_sock) == AUTO_WIN_MSVC_SUCCESS && !is_sock) {
+    ptrdiff_t osfh = -1;
 #if defined(_MSC_VER) && _MSC_VER >= 1400
     _invalid_parameter_handler old =
         _set_invalid_parameter_handler(my_invalid_parameter_handler);
 #endif
-    intptr_t osfh = safe_get_osfhandle(fd);
-    if (osfh != -1) {
+    if (safe_get_osfhandle(fd, &osfh) == AUTO_WIN_MSVC_SUCCESS) {
       int rret = g_rw_hooks.read_fn((int)fd, buf, (unsigned int)count);
 #if defined(_MSC_VER) && _MSC_VER >= 1400
-      (void)_set_invalid_parameter_handler(old);
+      _set_invalid_parameter_handler(old);
 #endif
       if (rret == -1 && errno == EINVAL) {
         errno = EBADF;
@@ -1700,18 +1868,23 @@ ssize_t posix_read(intptr_t fd, void *buf, size_t count) {
       return rret;
     }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
-    (void)_set_invalid_parameter_handler(old);
+    _set_invalid_parameter_handler(old);
 #endif
   }
-  ret = g_rw_hooks.recv_fn(GET_SOCKET(fd), (char *)buf, (int)count, 0);
+  if (resolve_socket_or_fd(fd, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
+  ret = g_rw_hooks.recv_fn(s, (char *)buf, (int)count, 0);
   if (ret == SOCKET_ERROR) {
     int err = g_rw_hooks.wsa_get_last_error_fn();
+    int mapped_err = err;
     if (err == WSANOTINITIALISED) {
       WSADATA wsaData;
       if (g_rw_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsaData) != 0) {
         return -1;
       }
-      ret = g_rw_hooks.recv_fn(GET_SOCKET(fd), (char *)buf, (int)count, 0);
+      ret = g_rw_hooks.recv_fn(s, (char *)buf, (int)count, 0);
       if (ret != SOCKET_ERROR) {
         return ret;
       }
@@ -1727,7 +1900,10 @@ ssize_t posix_read(intptr_t fd, void *buf, size_t count) {
       errno = EBADF;
       return -1;
     }
-    errno = map_wsa_rw_error(err);
+    if (map_wsa_rw_error(err, &mapped_err) != AUTO_WIN_MSVC_SUCCESS) {
+      mapped_err = err;
+    }
+    errno = mapped_err;
     return -1;
   }
   return ret;
@@ -1735,6 +1911,8 @@ ssize_t posix_read(intptr_t fd, void *buf, size_t count) {
 
 /** @brief Write to file descriptor or socket with POSIX semantics. */
 ssize_t posix_write(intptr_t fd, const void *buf, size_t count) {
+  SOCKET s = INVALID_SOCKET;
+  int is_sock = 0;
   int ret;
   if (fd < 0) {
     errno = EBADF;
@@ -1744,16 +1922,16 @@ ssize_t posix_write(intptr_t fd, const void *buf, size_t count) {
     errno = EINVAL;
     return -1;
   }
-  if (!is_socket(fd)) {
+  if (is_socket(fd, &is_sock) == AUTO_WIN_MSVC_SUCCESS && !is_sock) {
+    ptrdiff_t osfh = -1;
 #if defined(_MSC_VER) && _MSC_VER >= 1400
     _invalid_parameter_handler old =
         _set_invalid_parameter_handler(my_invalid_parameter_handler);
 #endif
-    intptr_t osfh = safe_get_osfhandle(fd);
-    if (osfh != -1) {
+    if (safe_get_osfhandle(fd, &osfh) == AUTO_WIN_MSVC_SUCCESS) {
       int wret = g_rw_hooks.write_fn((int)fd, buf, (unsigned int)count);
 #if defined(_MSC_VER) && _MSC_VER >= 1400
-      (void)_set_invalid_parameter_handler(old);
+      _set_invalid_parameter_handler(old);
 #endif
       if (wret == -1 && errno == EINVAL) {
         errno = EBADF;
@@ -1761,19 +1939,23 @@ ssize_t posix_write(intptr_t fd, const void *buf, size_t count) {
       return wret;
     }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
-    (void)_set_invalid_parameter_handler(old);
+    _set_invalid_parameter_handler(old);
 #endif
   }
-  ret = g_rw_hooks.send_fn(GET_SOCKET(fd), (const char *)buf, (int)count, 0);
+  if (resolve_socket_or_fd(fd, &s) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
+  ret = g_rw_hooks.send_fn(s, (const char *)buf, (int)count, 0);
   if (ret == SOCKET_ERROR) {
     int err = g_rw_hooks.wsa_get_last_error_fn();
+    int mapped_err = err;
     if (err == WSANOTINITIALISED) {
       WSADATA wsaData;
       if (g_rw_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsaData) != 0) {
         return -1;
       }
-      ret =
-          g_rw_hooks.send_fn(GET_SOCKET(fd), (const char *)buf, (int)count, 0);
+      ret = g_rw_hooks.send_fn(s, (const char *)buf, (int)count, 0);
       if (ret != SOCKET_ERROR) {
         return ret;
       }
@@ -1796,7 +1978,10 @@ ssize_t posix_write(intptr_t fd, const void *buf, size_t count) {
       errno = EBADF;
       return -1;
     }
-    errno = map_wsa_rw_error(err);
+    if (map_wsa_rw_error(err, &mapped_err) != AUTO_WIN_MSVC_SUCCESS) {
+      mapped_err = err;
+    }
+    errno = mapped_err;
     return -1;
   }
   return ret;
@@ -1804,8 +1989,8 @@ ssize_t posix_write(intptr_t fd, const void *buf, size_t count) {
 
 /** @brief Close file descriptor or socket with POSIX semantics. */
 int posix_close(intptr_t fd) {
-  SOCKET s;
-  int ret;
+  SOCKET s = INVALID_SOCKET;
+  int ret = 0;
   if (fd < 0) {
     errno = EBADF;
     return -1;
@@ -1815,9 +2000,12 @@ int posix_close(intptr_t fd) {
       return 0;
     }
   }
-  s = GET_SOCKET(fd);
-  (void)clear_nonblock(s);
-  (void)clear_as_socket(fd);
+  if (resolve_socket_or_fd(fd, &s) != AUTO_WIN_MSVC_SUCCESS ||
+      clear_nonblock(s) != AUTO_WIN_MSVC_SUCCESS ||
+      clear_as_socket(fd) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EBADF;
+    return -1;
+  }
   if (fd < 65536 &&
       (posix_get_dup_socket(fd) != 0 || posix_lookup_crt_socket(fd) != 0)) {
     intptr_t sock_h = posix_get_dup_socket(fd);
@@ -1841,12 +2029,15 @@ int posix_close(intptr_t fd) {
       shared = 1;
     }
     if (!shared) {
-      (void)posix_graceful_closesocket((SOCKET)sock_h, 1);
+      int close_shared_rc = 0;
+      if (posix_graceful_closesocket((SOCKET)sock_h, 1, &close_shared_rc) !=
+          AUTO_WIN_MSVC_SUCCESS) {
+        close_shared_rc = SOCKET_ERROR;
+      }
     }
     return 0;
   }
-  ret = posix_graceful_closesocket(s, 0);
-  if (ret == SOCKET_ERROR) {
+  if (posix_graceful_closesocket(s, 0, &ret) != AUTO_WIN_MSVC_SUCCESS) {
     int err = g_rw_hooks.wsa_get_last_error_fn();
     if (err == WSAENOTSOCK || err == WSAEOPNOTSUPP ||
         err == WSANOTINITIALISED) {
@@ -1857,7 +2048,7 @@ int posix_close(intptr_t fd) {
 #endif
       cret = g_rw_hooks.close_fn((int)fd);
 #if defined(_MSC_VER) && _MSC_VER >= 1400
-      (void)_set_invalid_parameter_handler(old);
+      _set_invalid_parameter_handler(old);
 #endif
       return cret;
     }
@@ -1870,13 +2061,12 @@ int posix_close(intptr_t fd) {
 /** @brief Reposition read/write file offset with POSIX ESPIPE semantics. */
 posix_rw_off_t posix_lseek(int fd, posix_rw_off_t offset, int whence) {
   posix_rw_off_t res;
-  ptrdiff_t h;
+  ptrdiff_t h = -1;
   if (fd < 0) {
     errno = EBADF;
     return -1;
   }
-  h = safe_get_osfhandle(fd);
-  if (h != -1) {
+  if (safe_get_osfhandle(fd, &h) == AUTO_WIN_MSVC_SUCCESS) {
     DWORD ftype = g_rw_hooks.get_file_type_fn((void *)h);
     if (ftype == 3UL /* FILE_TYPE_PIPE */ ||
         ftype == 2UL /* FILE_TYPE_CHAR */) {
@@ -1898,13 +2088,17 @@ posix_rw_off_t posix_lseek(int fd, posix_rw_off_t offset, int whence) {
 /** @brief Duplicate file descriptor with POSIX semantics. */
 int posix_dup(int oldfd) {
   int ret;
+  int old_is_sock = 0;
   if (oldfd < 0) {
     errno = EBADF;
     return -1;
   }
   ret = g_rw_hooks.dup_fn(oldfd);
-  if (ret != -1 && is_socket(oldfd)) {
-    (void)mark_as_socket(ret);
+  if (ret != -1 && is_socket(oldfd, &old_is_sock) == AUTO_WIN_MSVC_SUCCESS &&
+      old_is_sock != 0) {
+    if (mark_as_socket(ret) != AUTO_WIN_MSVC_SUCCESS) {
+      return -1;
+    }
   }
   return ret;
 }
@@ -1912,6 +2106,7 @@ int posix_dup(int oldfd) {
 /** @brief Duplicate file descriptor with POSIX semantics. */
 int posix_dup2(int oldfd, int newfd) {
   int ret;
+  int old_is_sock = 0;
   SOCKET sock = 0;
   if (oldfd < 0 || newfd < 0) {
     errno = EBADF;
@@ -1920,12 +2115,22 @@ int posix_dup2(int oldfd, int newfd) {
   if (oldfd == newfd) {
     return newfd;
   }
-  if (newfd < 64 && (is_socket(oldfd) || is_crt_fd_socket(oldfd, &sock))) {
+  if (is_socket(oldfd, &old_is_sock) != AUTO_WIN_MSVC_SUCCESS) {
+    old_is_sock = 0;
+  }
+  if (newfd < 64 && (old_is_sock ||
+                     is_crt_fd_socket(oldfd, &sock) == AUTO_WIN_MSVC_SUCCESS)) {
     if (sock == 0) {
-      sock = GET_SOCKET(oldfd);
+      if (resolve_socket_or_fd(oldfd, &sock) != AUTO_WIN_MSVC_SUCCESS) {
+        errno = EBADF;
+        return -1;
+      }
     }
     posix_set_dup_socket(newfd, (intptr_t)sock);
-    (void)mark_as_socket(newfd);
+    if (mark_as_socket(newfd) != AUTO_WIN_MSVC_SUCCESS) {
+      errno = EBADF;
+      return -1;
+    }
     return newfd;
   }
   if (newfd < 64) {
@@ -1933,17 +2138,21 @@ int posix_dup2(int oldfd, int newfd) {
   }
   ret = g_rw_hooks.dup2_fn(oldfd, newfd);
   if (ret != -1) {
-    if (is_socket(oldfd)) {
-      (void)mark_as_socket(newfd);
+    if (old_is_sock) {
+      if (mark_as_socket(newfd) != AUTO_WIN_MSVC_SUCCESS) {
+        return -1;
+      }
     } else {
-      (void)clear_as_socket(newfd);
+      if (clear_as_socket(newfd) != AUTO_WIN_MSVC_SUCCESS) {
+        return -1;
+      }
       if (newfd <= 2) {
-        ptrdiff_t h = safe_get_osfhandle(newfd);
-        if (h != -1) {
+        ptrdiff_t h = -1;
+        if (safe_get_osfhandle(newfd, &h) == AUTO_WIN_MSVC_SUCCESS) {
           DWORD std_id = (newfd == 0)
                              ? (DWORD)-10
                              : ((newfd == 1) ? (DWORD)-11 : (DWORD)-12);
-          (void)g_rw_hooks.set_std_handle_fn(std_id, (void *)h);
+          g_rw_hooks.set_std_handle_fn(std_id, (void *)h);
         }
       }
     }
@@ -2009,25 +2218,31 @@ void posix_rw_reset_virtual_random_fds(void) {
 /**
  * @brief Checks whether pathname names virtual /dev/urandom or \\dev\\urandom.
  * @param[in] pathname Non-null normalized pathname string.
- * @return Non-zero if pathname targets urandom, 0 otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS if pathname targets urandom,
+ * AUTO_WIN_MSVC_ERROR_NOT_FOUND otherwise.
  */
-static int is_virtual_urandom_path(const char *pathname) {
-  return (strcmp(pathname, "/dev/urandom") == 0 ||
-          strcmp(pathname, "\\dev\\urandom") == 0)
-             ? 1
-             : 0;
+static NO_DISCARD auto_win_msvc_error_t
+is_virtual_urandom_path(const char *pathname) {
+  if (strcmp(pathname, "/dev/urandom") == 0 ||
+      strcmp(pathname, "\\dev\\urandom") == 0) {
+    return AUTO_WIN_MSVC_SUCCESS;
+  }
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
 
 /**
  * @brief Checks whether pathname names virtual /dev/random or \\dev\\random.
  * @param[in] pathname Non-null normalized pathname string.
- * @return Non-zero if pathname targets random, 0 otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS if pathname targets random,
+ * AUTO_WIN_MSVC_ERROR_NOT_FOUND otherwise.
  */
-static int is_virtual_random_path(const char *pathname) {
-  return (strcmp(pathname, "/dev/random") == 0 ||
-          strcmp(pathname, "\\dev\\random") == 0)
-             ? 1
-             : 0;
+static NO_DISCARD auto_win_msvc_error_t
+is_virtual_random_path(const char *pathname) {
+  if (strcmp(pathname, "/dev/random") == 0 ||
+      strcmp(pathname, "\\dev\\random") == 0) {
+    return AUTO_WIN_MSVC_SUCCESS;
+  }
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
 
 /**
@@ -2035,9 +2250,11 @@ static int is_virtual_random_path(const char *pathname) {
  * clock(), wall time, and monotonic open sequence state.
  * @param[in] slot Index in g_vrandom_fds [0, POSIX_RW_VRANDOM_FD_CAP - 1].
  * @param[in] device_kind Virtual random device kind constant.
- * @return Odd non-zero 32-bit PRNG state word.
+ * @param[out] out_seed Receives odd non-zero 32-bit PRNG state word.
+ * @return AUTO_WIN_MSVC_SUCCESS.
  */
-static unsigned long vrandom_sample_entropy_seed(int slot, int device_kind) {
+static NO_DISCARD auto_win_msvc_error_t vrandom_sample_entropy_seed(
+    int slot, int device_kind, unsigned long *out_seed) {
   unsigned long clk_ticks = (unsigned long)clock();
   unsigned long wall_sec = (unsigned long)time(NULL);
   unsigned long bios_ticks = 0UL;
@@ -2045,8 +2262,8 @@ static unsigned long vrandom_sample_entropy_seed(int slot, int device_kind) {
 #if (defined(__DOS__) || defined(__MSDOS__)) && defined(__WATCOMC__)
   {
     long raw_bios = 0L;
-    (void)_bios_timeofday(_TIME_GETCLOCK, &raw_bios);
-    bios_ticks = (unsigned long)raw_bios;
+    unsigned int rollover = _bios_timeofday(_TIME_GETCLOCK, &raw_bios);
+    bios_ticks = (unsigned long)raw_bios ^ ((unsigned long)rollover << 24);
   }
 #endif
   g_vrandom_open_seq += 1UL;
@@ -2055,52 +2272,65 @@ static unsigned long vrandom_sample_entropy_seed(int slot, int device_kind) {
          (g_vrandom_open_seq * 2654435761UL) ^
          ((unsigned long)(slot + 1) * 0x85ebca6bUL) ^
          ((unsigned long)device_kind * 0xc2b2ae35UL);
-  return (seed & 0xffffffffUL) | 1UL;
+  *out_seed = (seed & 0xffffffffUL) | 1UL;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
  * @brief Allocates a virtual file descriptor for /dev/urandom or /dev/random.
  * @param[in] device_kind POSIX_RW_VRANDOM_KIND_URANDOM or RANDOM.
- * @return Virtual descriptor >= POSIX_RW_VRANDOM_FD_BASE, or -1 with EMFILE.
+ * @param[out] out_fd Receives virtual descriptor >= POSIX_RW_VRANDOM_FD_BASE.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED with errno EMFILE when full.
  */
-static int vrandom_open_fd(int device_kind) {
+static NO_DISCARD auto_win_msvc_error_t vrandom_open_fd(int device_kind,
+                                                        int *out_fd) {
   int i;
   for (i = 0; i < POSIX_RW_VRANDOM_FD_CAP; i++) {
     if (!g_vrandom_fds[i].in_use) {
       g_vrandom_fds[i].in_use = 1;
       g_vrandom_fds[i].device_kind = device_kind;
-      g_vrandom_fds[i].state = vrandom_sample_entropy_seed(i, device_kind);
-      return POSIX_RW_VRANDOM_FD_BASE + i;
+      *out_fd = POSIX_RW_VRANDOM_FD_BASE + i;
+      return vrandom_sample_entropy_seed(i, device_kind,
+                                         &g_vrandom_fds[i].state);
     }
   }
   errno = EMFILE;
-  return -1;
+  *out_fd = -1;
+  return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
 }
 
 /**
  * @brief Checks whether fd falls within the reserved virtual random FD range.
  * @param[in] fd File descriptor value to inspect.
- * @return Non-zero if fd is in the virtual random range, 0 otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS if fd is in the virtual random range,
+ * AUTO_WIN_MSVC_ERROR_NOT_FOUND otherwise.
  */
-static int vrandom_is_tracked_range(intptr_t fd) {
-  return (fd >= (intptr_t)POSIX_RW_VRANDOM_FD_BASE &&
-          fd < (intptr_t)(POSIX_RW_VRANDOM_FD_BASE + POSIX_RW_VRANDOM_FD_CAP))
-             ? 1
-             : 0;
+static NO_DISCARD auto_win_msvc_error_t vrandom_is_tracked_range(intptr_t fd) {
+  if (fd >= (intptr_t)POSIX_RW_VRANDOM_FD_BASE &&
+      fd < (intptr_t)(POSIX_RW_VRANDOM_FD_BASE + POSIX_RW_VRANDOM_FD_CAP)) {
+    return AUTO_WIN_MSVC_SUCCESS;
+  }
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
 
 /**
  * @brief Looks up an active virtual random descriptor entry by fd.
  * @param[in] fd Virtual file descriptor in the reserved range.
- * @return Pointer to active entry, or NULL if closed.
+ * @param[out] out_ent Receives pointer to active entry, or NULL if closed.
+ * @return AUTO_WIN_MSVC_SUCCESS if open, AUTO_WIN_MSVC_ERROR_NOT_FOUND if
+ * closed.
  */
-static struct posix_vrandom_fd_entry *vrandom_find_open_entry(intptr_t fd) {
+static NO_DISCARD auto_win_msvc_error_t
+vrandom_find_open_entry(intptr_t fd, struct posix_vrandom_fd_entry **out_ent) {
   struct posix_vrandom_fd_entry *ent =
       &g_vrandom_fds[(int)(fd - (intptr_t)POSIX_RW_VRANDOM_FD_BASE)];
   if (!ent->in_use) {
-    return NULL;
+    *out_ent = NULL;
+    return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
   }
-  return ent;
+  *out_ent = ent;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -2154,14 +2384,17 @@ void posix_rw_set_posix_hooks(const struct posix_rw_posix_hooks *hooks) {
  * @brief Generates a synthetic temporary FILE* if pathname matches a virtual
  * /proc file on non-Linux POSIX systems.
  * @param[in] pathname Non-null path to check.
- * @return Temporary FILE* positioned at offset 0, or NULL if not a virtual
- * /proc file.
+ * @param[out] out_file Receives temporary FILE* positioned at offset 0.
+ * @return AUTO_WIN_MSVC_SUCCESS if virtual file opened,
+ * AUTO_WIN_MSVC_ERROR_NOT_FOUND if not a virtual path, or error on failure.
  */
-static FILE *open_virtual_proc_stream_posix(const char *pathname) {
+static NO_DISCARD auto_win_msvc_error_t
+open_virtual_proc_stream_posix(const char *pathname, FILE **out_file) {
   const char *sub = pathname;
   char buf[512];
   FILE *tmp_f;
 
+  *out_file = NULL;
   if (strncmp(pathname, "/proc/", 6) == 0) {
     sub = pathname + 6;
   }
@@ -2184,16 +2417,25 @@ static FILE *open_virtual_proc_stream_posix(const char *pathname) {
 #endif
     tmp_f = g_rw_posix_hooks.tmpfile_fn();
     if (!tmp_f) {
-      return NULL;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
+#if defined(_MSC_VER)
+    sprintf_s(buf, sizeof(buf),
+              "MemTotal: %lu kB\nMemFree: %lu kB\nMemAvailable: %lu kB\n"
+              "Buffers: 0 kB\nCached: 0 kB\nSwapCached: 0 kB\nSwapTotal: 0 kB\n"
+              "SwapFree: 0 kB\nShmem: 0 kB\nSReclaimable: 0 kB\n",
+              total_kb, avail_kb, avail_kb);
+#else
     sprintf(buf,
             "MemTotal: %lu kB\nMemFree: %lu kB\nMemAvailable: %lu kB\n"
             "Buffers: 0 kB\nCached: 0 kB\nSwapCached: 0 kB\nSwapTotal: 0 kB\n"
             "SwapFree: 0 kB\nShmem: 0 kB\nSReclaimable: 0 kB\n",
             total_kb, avail_kb, avail_kb);
+#endif
     fputs(buf, tmp_f);
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (strcmp(sub, "uptime") == 0) {
@@ -2208,22 +2450,28 @@ static FILE *open_virtual_proc_stream_posix(const char *pathname) {
 #endif
     tmp_f = g_rw_posix_hooks.tmpfile_fn();
     if (!tmp_f) {
-      return NULL;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
+#if defined(_MSC_VER)
+    sprintf_s(buf, sizeof(buf), "%lu.00 %lu.00\n", up, up);
+#else
     sprintf(buf, "%lu.00 %lu.00\n", up, up);
+#endif
     fputs(buf, tmp_f);
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if (strcmp(sub, "version") == 0) {
     tmp_f = g_rw_posix_hooks.tmpfile_fn();
     if (!tmp_f) {
-      return NULL;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
     fputs("Linux version 6.1.0-posix-compat #1 SMP PREEMPT\n", tmp_f);
     rewind(tmp_f);
-    return tmp_f;
+    *out_file = tmp_f;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   if ((sub[0] >= '0' && sub[0] <= '9') || strncmp(sub, "self", 4) == 0) {
@@ -2234,7 +2482,11 @@ static FILE *open_virtual_proc_stream_posix(const char *pathname) {
       const char *leaf = slash + 1;
       char comm[64];
       unsigned long ppid = 1UL;
+#if defined(_MSC_VER)
+      strcpy_s(comm, sizeof(comm), "busybox");
+#else
       strcpy(comm, "busybox");
+#endif
 #if defined(__APPLE__) && !defined(__STRICT_ANSI__) && defined(_DARWIN_C_SOURCE)
       {
         int mib[4];
@@ -2255,45 +2507,67 @@ static FILE *open_virtual_proc_stream_posix(const char *pathname) {
       if (strcmp(leaf, "stat") == 0) {
         tmp_f = g_rw_posix_hooks.tmpfile_fn();
         if (!tmp_f) {
-          return NULL;
+          return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
         }
+#if defined(_MSC_VER)
+        sprintf_s(buf, sizeof(buf),
+                  "%lu (%s) R %lu %lu %lu 0 -1 4194304 100 0 0 0 10 5 0 0 "
+                  "20 0 1 0 100 4096000 1000 18446744073709551615 0 0 0 0 0 0 "
+                  "0 0 0 0 0 0 17 0 0 0 0 0 0\n",
+                  pid, comm, ppid, pid, pid);
+#else
         sprintf(buf,
                 "%lu (%s) R %lu %lu %lu 0 -1 4194304 100 0 0 0 10 5 0 0 "
                 "20 0 1 0 100 4096000 1000 18446744073709551615 0 0 0 0 0 0 "
                 "0 0 0 0 0 0 17 0 0 0 0 0 0\n",
                 pid, comm, ppid, pid, pid);
+#endif
         fputs(buf, tmp_f);
         rewind(tmp_f);
-        return tmp_f;
+        *out_file = tmp_f;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
       if (strcmp(leaf, "cmdline") == 0 || strcmp(leaf, "comm") == 0) {
         tmp_f = g_rw_posix_hooks.tmpfile_fn();
         if (!tmp_f) {
-          return NULL;
+          return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
         }
+#if defined(_MSC_VER)
+        sprintf_s(buf, sizeof(buf), "%s\n", comm);
+#else
         sprintf(buf, "%s\n", comm);
+#endif
         fputs(buf, tmp_f);
         rewind(tmp_f);
-        return tmp_f;
+        *out_file = tmp_f;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
       if (strcmp(leaf, "status") == 0) {
         unsigned int uid = (unsigned int)getuid();
         unsigned int gid = (unsigned int)getgid();
         tmp_f = g_rw_posix_hooks.tmpfile_fn();
         if (!tmp_f) {
-          return NULL;
+          return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
         }
+#if defined(_MSC_VER)
+        sprintf_s(buf, sizeof(buf),
+                  "Name:\t%s\nState:\tS (sleeping)\nPid:\t%lu\nPPid:\t%lu\n"
+                  "Uid:\t%u\t%u\t%u\t%u\nGid:\t%u\t%u\t%u\t%u\n",
+                  comm, pid, ppid, uid, uid, uid, uid, gid, gid, gid, gid);
+#else
         sprintf(buf,
                 "Name:\t%s\nState:\tS (sleeping)\nPid:\t%lu\nPPid:\t%lu\n"
                 "Uid:\t%u\t%u\t%u\t%u\nGid:\t%u\t%u\t%u\t%u\n",
                 comm, pid, ppid, uid, uid, uid, uid, gid, gid, gid, gid);
+#endif
         fputs(buf, tmp_f);
         rewind(tmp_f);
-        return tmp_f;
+        *out_file = tmp_f;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
     }
   }
-  return NULL;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
 #endif
 
@@ -2308,7 +2582,7 @@ static FILE *open_virtual_proc_stream_posix(const char *pathname) {
 FILE *posix_fopen(const char *pathname, const char *mode) {
 #if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__) &&       \
     !defined(__linux__) && !defined(__CYGWIN__)
-  FILE *vproc;
+  FILE *vproc = NULL;
 #endif
   if (!pathname || !mode) {
     errno = EINVAL;
@@ -2316,12 +2590,22 @@ FILE *posix_fopen(const char *pathname, const char *mode) {
   }
 #if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__) &&       \
     !defined(__linux__) && !defined(__CYGWIN__)
-  vproc = open_virtual_proc_stream_posix(pathname);
-  if (vproc != NULL) {
+  if (open_virtual_proc_stream_posix(pathname, &vproc) ==
+      AUTO_WIN_MSVC_SUCCESS) {
     return vproc;
   }
 #endif
+#if defined(_MSC_VER)
+  {
+    FILE *fp = NULL;
+    if (fopen_s(&fp, pathname, mode) != 0) {
+      return NULL;
+    }
+    return fp;
+  }
+#else
   return fopen(pathname, mode);
+#endif
 }
 
 /** @brief Associate stream with file descriptor or socket. */
@@ -2341,7 +2625,7 @@ FILE *posix_fdopen(intptr_t fd, const char *mode) {
         strchr(mode, '+') == NULL) {
       int is_bin = (strchr(mode, 'b') != NULL);
       if (_osmajor >= 2 || stdin->_handle >= 5) {
-        (void)setmode(stdin->_handle, O_BINARY);
+        setmode(stdin->_handle, O_BINARY);
       }
       stdin->_cnt = 0;
       stdin->_ungotten = 0;
@@ -2350,7 +2634,7 @@ FILE *posix_fdopen(intptr_t fd, const char *mode) {
       return stdin;
     }
     if (fd > 0 && (_osmajor >= 2 || fd >= 5)) {
-      (void)setmode((int)fd, strchr(mode, 'b') != NULL ? O_BINARY : O_TEXT);
+      setmode((int)fd, strchr(mode, 'b') != NULL ? O_BINARY : O_TEXT);
     }
   }
 #endif
@@ -2411,7 +2695,7 @@ int posix_fgetc(FILE *stream) {
 
 /** @brief Close stream or socket-backed stream. */
 int posix_fclose(FILE *stream) {
-  int ms_rc;
+  auto_win_msvc_error_t ms_rc;
   int close_rc;
   if (!stream) {
     errno = EINVAL;
@@ -2419,7 +2703,7 @@ int posix_fclose(FILE *stream) {
   }
   ms_rc = finalize_memstream_on_close(stream);
   close_rc = fclose(stream);
-  return (ms_rc != 0) ? ms_rc : close_rc;
+  return (ms_rc != AUTO_WIN_MSVC_SUCCESS) ? EOF : close_rc;
 }
 
 /** @brief Test end-of-file indicator on stream or socket-backed stream. */
@@ -2474,17 +2758,27 @@ int posix_open(const char *pathname, int flags, ...) {
     pathname++;
   }
 
-  if (is_virtual_urandom_path(pathname)) {
-    return vrandom_open_fd(POSIX_RW_VRANDOM_KIND_URANDOM);
-  }
-  if (is_virtual_random_path(pathname)) {
-    return vrandom_open_fd(POSIX_RW_VRANDOM_KIND_RANDOM);
+  {
+    int vr_kind = 0;
+    if (is_virtual_urandom_path(pathname) == AUTO_WIN_MSVC_SUCCESS) {
+      vr_kind = POSIX_RW_VRANDOM_KIND_URANDOM;
+    } else if (is_virtual_random_path(pathname) == AUTO_WIN_MSVC_SUCCESS) {
+      vr_kind = POSIX_RW_VRANDOM_KIND_RANDOM;
+    }
+    if (vr_kind != 0) {
+      int vr_fd = -1;
+      if (vrandom_open_fd(vr_kind, &vr_fd) != AUTO_WIN_MSVC_SUCCESS) {
+        return -1;
+      }
+      return vr_fd;
+    }
   }
 
 #if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__) &&       \
     !defined(__linux__) && !defined(__CYGWIN__)
-  vproc = open_virtual_proc_stream_posix(pathname);
-  if (vproc != NULL) {
+  vproc = NULL;
+  if (open_virtual_proc_stream_posix(pathname, &vproc) ==
+      AUTO_WIN_MSVC_SUCCESS) {
     vfd = dup(fileno(vproc));
     fclose(vproc);
     return vfd;
@@ -2520,11 +2814,11 @@ ssize_t posix_read(intptr_t fd, void *buf, size_t count) {
     errno = EBADF;
     return -1;
   }
-  if (vrandom_is_tracked_range(fd)) {
-    struct posix_vrandom_fd_entry *ent = vrandom_find_open_entry(fd);
+  if (vrandom_is_tracked_range(fd) == AUTO_WIN_MSVC_SUCCESS) {
+    struct posix_vrandom_fd_entry *ent = NULL;
     unsigned char *dst;
     size_t i;
-    if (ent == NULL) {
+    if (vrandom_find_open_entry(fd, &ent) != AUTO_WIN_MSVC_SUCCESS) {
       errno = EBADF;
       return -1;
     }
@@ -2551,11 +2845,11 @@ ssize_t posix_write(intptr_t fd, const void *buf, size_t count) {
     errno = EBADF;
     return -1;
   }
-  if (vrandom_is_tracked_range(fd)) {
-    struct posix_vrandom_fd_entry *ent = vrandom_find_open_entry(fd);
+  if (vrandom_is_tracked_range(fd) == AUTO_WIN_MSVC_SUCCESS) {
+    struct posix_vrandom_fd_entry *ent = NULL;
     const unsigned char *src;
     size_t i;
-    if (ent == NULL) {
+    if (vrandom_find_open_entry(fd, &ent) != AUTO_WIN_MSVC_SUCCESS) {
       errno = EBADF;
       return -1;
     }
@@ -2590,9 +2884,9 @@ int posix_close(intptr_t fd) {
     errno = EBADF;
     return -1;
   }
-  if (vrandom_is_tracked_range(fd)) {
-    struct posix_vrandom_fd_entry *ent = vrandom_find_open_entry(fd);
-    if (ent == NULL) {
+  if (vrandom_is_tracked_range(fd) == AUTO_WIN_MSVC_SUCCESS) {
+    struct posix_vrandom_fd_entry *ent = NULL;
+    if (vrandom_find_open_entry(fd, &ent) != AUTO_WIN_MSVC_SUCCESS) {
       errno = EBADF;
       return -1;
     }
@@ -2610,9 +2904,9 @@ off_t posix_lseek(int fd, off_t offset, int whence) {
     errno = EBADF;
     return -1;
   }
-  if (vrandom_is_tracked_range((intptr_t)fd)) {
-    struct posix_vrandom_fd_entry *ent = vrandom_find_open_entry((intptr_t)fd);
-    if (ent == NULL) {
+  if (vrandom_is_tracked_range((intptr_t)fd) == AUTO_WIN_MSVC_SUCCESS) {
+    struct posix_vrandom_fd_entry *ent = NULL;
+    if (vrandom_find_open_entry((intptr_t)fd, &ent) != AUTO_WIN_MSVC_SUCCESS) {
       errno = EBADF;
       return (off_t)-1;
     }
@@ -2681,7 +2975,11 @@ static void *default_memstream_malloc(size_t sz) { return malloc(sz); }
  */
 static FILE *default_memstream_tmpfile(void) {
 #if defined(_WIN32) && !defined(__CYGWIN__)
-  return safe_tmpfile();
+  FILE *f = NULL;
+  if (safe_tmpfile(&f) != AUTO_WIN_MSVC_SUCCESS) {
+    return NULL;
+  }
+  return f;
 #else
   return tmpfile();
 #endif
@@ -2716,41 +3014,48 @@ void posix_rw_reset_memstreams(void) {
 }
 
 /**
- * @brief Function find_memstream_entry.
- * @param stream Parameter stream.
- * @return Resulting status or value.
+ * @brief Looks up a tracked open_memstream entry by FILE pointer.
+ * @param[in] stream Candidate FILE stream pointer.
+ * @param[out] out_ent Receives matching entry pointer, or NULL when untracked.
+ * @return AUTO_WIN_MSVC_SUCCESS when found, AUTO_WIN_MSVC_ERROR_NOT_FOUND
+ * otherwise.
  */
-static struct posix_memstream_entry *find_memstream_entry(FILE *stream) {
+static NO_DISCARD auto_win_msvc_error_t
+find_memstream_entry(FILE *stream, struct posix_memstream_entry **out_ent) {
   int i;
   for (i = 0; i < 16; i++) {
     if (g_memstreams[i].stream == stream) {
-      return &g_memstreams[i];
+      *out_ent = &g_memstreams[i];
+      return AUTO_WIN_MSVC_SUCCESS;
     }
   }
-  return NULL;
+  *out_ent = NULL;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
 
 /**
- * @brief Function sync_memstream_entry.
- * @param ent Parameter ent.
- * @return Resulting status or value.
+ * @brief Synchronizes a tracked open_memstream buffer from its backing FILE.
+ * @param[in,out] ent Active memstream table entry.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on allocation failure.
  */
-static int sync_memstream_entry(struct posix_memstream_entry *ent) {
+static NO_DISCARD auto_win_msvc_error_t
+sync_memstream_entry(struct posix_memstream_entry *ent) {
   long cur_pos;
   size_t sz;
   char *nb;
-  (void)fflush(ent->stream);
+  fflush(ent->stream);
   cur_pos = ftell(ent->stream);
   sz = (cur_pos > 0L) ? (size_t)cur_pos : 0U;
   nb = (char *)g_memstream_malloc_fn(sz + 1U);
   if (nb == NULL) {
     errno = ENOMEM;
-    return EOF;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   if (sz > 0U) {
-    (void)fseek(ent->stream, 0L, SEEK_SET);
+    fseek(ent->stream, 0L, SEEK_SET);
     sz = fread(nb, 1U, sz, ent->stream);
-    (void)fseek(ent->stream, (long)sz, SEEK_SET);
+    fseek(ent->stream, (long)sz, SEEK_SET);
   }
   nb[sz] = '\0';
   if (ent->owned_buf != NULL) {
@@ -2759,18 +3064,20 @@ static int sync_memstream_entry(struct posix_memstream_entry *ent) {
   ent->owned_buf = nb;
   *ent->bufp = nb;
   *ent->sizep = sz;
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
- * @brief Function finalize_memstream_on_close.
- * @param stream Parameter stream.
- * @return Resulting status or value.
+ * @brief Finalizes and untracks an open_memstream entry prior to fclose.
+ * @param[in] stream Candidate FILE stream pointer being closed.
+ * @return AUTO_WIN_MSVC_SUCCESS on success (or when untracked), or error code
+ * from sync_memstream_entry.
  */
-static int finalize_memstream_on_close(FILE *stream) {
-  struct posix_memstream_entry *ent = find_memstream_entry(stream);
-  int rc = 0;
-  if (ent != NULL) {
+static NO_DISCARD auto_win_msvc_error_t
+finalize_memstream_on_close(FILE *stream) {
+  struct posix_memstream_entry *ent = NULL;
+  auto_win_msvc_error_t rc = AUTO_WIN_MSVC_SUCCESS;
+  if (find_memstream_entry(stream, &ent) == AUTO_WIN_MSVC_SUCCESS) {
     rc = sync_memstream_entry(ent);
     ent->stream = NULL;
     ent->bufp = NULL;
@@ -2789,7 +3096,7 @@ int posix_fflush(FILE *stream) {
     int flush_rc;
     for (i = 0; i < 16; i++) {
       if (g_memstreams[i].stream != NULL) {
-        if (sync_memstream_entry(&g_memstreams[i]) != 0) {
+        if (sync_memstream_entry(&g_memstreams[i]) != AUTO_WIN_MSVC_SUCCESS) {
           rc = EOF;
         }
       }
@@ -2798,9 +3105,9 @@ int posix_fflush(FILE *stream) {
     return (rc != 0) ? rc : flush_rc;
   }
   {
-    struct posix_memstream_entry *ent = find_memstream_entry(stream);
-    if (ent != NULL) {
-      return sync_memstream_entry(ent);
+    struct posix_memstream_entry *ent = NULL;
+    if (find_memstream_entry(stream, &ent) == AUTO_WIN_MSVC_SUCCESS) {
+      return (sync_memstream_entry(ent) == AUTO_WIN_MSVC_SUCCESS) ? 0 : EOF;
     }
   }
   return fflush(stream);

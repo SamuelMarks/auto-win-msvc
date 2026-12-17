@@ -22,14 +22,17 @@
 #else
 #include <io.h>
 #endif
-extern void posix_register_crt_socket(intptr_t fd, intptr_t s);
-extern int clear_as_socket(intptr_t fd);
 #else
 #include <unistd.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #endif
 /* clang-format on */
+
+#if defined(_WIN32)
+extern void posix_register_crt_socket(intptr_t fd, intptr_t s);
+extern NO_DISCARD auto_win_msvc_error_t clear_as_socket(intptr_t fd);
+#endif
 
 TEST test_sys_un(void) {
   struct sockaddr_un un_addr;
@@ -153,8 +156,8 @@ TEST test_posix_socketpair(void) {
 #if defined(_WIN32)
   posix_register_crt_socket(fds[0], 0);
   posix_register_crt_socket(fds[1], 0);
-  (void)clear_as_socket(fds[0]);
-  (void)clear_as_socket(fds[1]);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(fds[0]));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(fds[1]));
   _close((int)fds[0]);
   _close((int)fds[1]);
 #else
@@ -168,8 +171,8 @@ TEST test_posix_socketpair(void) {
 #if defined(_WIN32)
   posix_register_crt_socket(fds[0], 0);
   posix_register_crt_socket(fds[1], 0);
-  (void)clear_as_socket(fds[0]);
-  (void)clear_as_socket(fds[1]);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(fds[0]));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(fds[1]));
   _close((int)fds[0]);
   _close((int)fds[1]);
 #else
@@ -183,8 +186,8 @@ TEST test_posix_socketpair(void) {
 #if defined(_WIN32)
   posix_register_crt_socket(fds[0], 0);
   posix_register_crt_socket(fds[1], 0);
-  (void)clear_as_socket(fds[0]);
-  (void)clear_as_socket(fds[1]);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(fds[0]));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(fds[1]));
   _close((int)fds[0]);
   _close((int)fds[1]);
 #else

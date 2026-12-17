@@ -45,7 +45,7 @@ TEST test_recvmsg_scatter_gather(void) {
 }
 
 TEST test_recvmsg_null_arg(void) {
-  (void)posix_recvmsg(-1, NULL, 0);
+  ASSERT_EQ(-1, (int)posix_recvmsg(-1, NULL, 0));
   PASS();
 }
 

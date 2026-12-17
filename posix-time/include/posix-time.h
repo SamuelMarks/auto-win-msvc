@@ -65,7 +65,7 @@ extern "C" {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_time_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_time_get_info(int *out_available);
 
 #if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
     defined(__WATCOMC__)

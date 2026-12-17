@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <libcasper.h>
 #include <grp.h>
 /* clang-format on */
@@ -20,7 +21,8 @@ extern "C" {
  * @param chan Parameter chan.
  * @return Resulting status or value.
  */
-static __inline struct group *cap_getgrent(cap_channel_t *chan) {
+static AUTO_WIN_MSVC_ERROR_INLINE struct group *
+cap_getgrent(cap_channel_t *chan) {
   (void)chan;
   return getgrent();
 }
@@ -31,8 +33,8 @@ static __inline struct group *cap_getgrent(cap_channel_t *chan) {
  * @param name Parameter name.
  * @return Resulting status or value.
  */
-static __inline struct group *cap_getgrnam(cap_channel_t *chan,
-                                           const char *name) {
+static AUTO_WIN_MSVC_ERROR_INLINE struct group *
+cap_getgrnam(cap_channel_t *chan, const char *name) {
   (void)chan;
   return getgrnam(name);
 }
@@ -43,7 +45,8 @@ static __inline struct group *cap_getgrnam(cap_channel_t *chan,
  * @param gid Parameter gid.
  * @return Resulting status or value.
  */
-static __inline struct group *cap_getgrgid(cap_channel_t *chan, gid_t gid) {
+static AUTO_WIN_MSVC_ERROR_INLINE struct group *
+cap_getgrgid(cap_channel_t *chan, gid_t gid) {
   (void)chan;
   return getgrgid(gid);
 }
@@ -58,9 +61,9 @@ static __inline struct group *cap_getgrgid(cap_channel_t *chan, gid_t gid) {
  * @param result Parameter result.
  * @return Resulting status or value.
  */
-static __inline int cap_getgrnam_r(cap_channel_t *chan, const char *name,
-                                   struct group *grp, char *buffer,
-                                   size_t bufsize, struct group **result) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_getgrnam_r(cap_channel_t *chan, const char *name, struct group *grp,
+               char *buffer, size_t bufsize, struct group **result) {
   (void)chan;
   return getgrnam_r(name, grp, buffer, bufsize, result);
 }
@@ -75,9 +78,9 @@ static __inline int cap_getgrnam_r(cap_channel_t *chan, const char *name,
  * @param result Parameter result.
  * @return Resulting status or value.
  */
-static __inline int cap_getgrgid_r(cap_channel_t *chan, gid_t gid,
-                                   struct group *grp, char *buffer,
-                                   size_t bufsize, struct group **result) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_getgrgid_r(cap_channel_t *chan, gid_t gid, struct group *grp, char *buffer,
+               size_t bufsize, struct group **result) {
   (void)chan;
   return getgrgid_r(gid, grp, buffer, bufsize, result);
 }
@@ -88,7 +91,8 @@ static __inline int cap_getgrgid_r(cap_channel_t *chan, gid_t gid,
  * @param stayopen Parameter stayopen.
  * @return Resulting status or value.
  */
-static __inline int cap_setgroupent(cap_channel_t *chan, int stayopen) {
+static AUTO_WIN_MSVC_ERROR_INLINE int cap_setgroupent(cap_channel_t *chan,
+                                                      int stayopen) {
   (void)chan;
   (void)stayopen;
   setgrent();
@@ -99,7 +103,7 @@ static __inline int cap_setgroupent(cap_channel_t *chan, int stayopen) {
  * @brief Rewind group database via Casper grp channel.
  * @param chan Parameter chan.
  */
-static __inline void cap_setgrent(cap_channel_t *chan) {
+static AUTO_WIN_MSVC_ERROR_INLINE void cap_setgrent(cap_channel_t *chan) {
   (void)chan;
   setgrent();
 }
@@ -108,7 +112,7 @@ static __inline void cap_setgrent(cap_channel_t *chan) {
  * @brief Close group database via Casper grp channel.
  * @param chan Parameter chan.
  */
-static __inline void cap_endgrent(cap_channel_t *chan) {
+static AUTO_WIN_MSVC_ERROR_INLINE void cap_endgrent(cap_channel_t *chan) {
   (void)chan;
   endgrent();
 }
@@ -120,8 +124,8 @@ static __inline void cap_endgrent(cap_channel_t *chan) {
  * @param ncmds Parameter ncmds.
  * @return Resulting status or value.
  */
-static __inline int cap_grp_limit_cmds(cap_channel_t *chan,
-                                       const char *const *cmds, size_t ncmds) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_grp_limit_cmds(cap_channel_t *chan, const char *const *cmds, size_t ncmds) {
   (void)chan;
   (void)cmds;
   (void)ncmds;
@@ -135,9 +139,9 @@ static __inline int cap_grp_limit_cmds(cap_channel_t *chan,
  * @param nfields Parameter nfields.
  * @return Resulting status or value.
  */
-static __inline int cap_grp_limit_fields(cap_channel_t *chan,
-                                         const char *const *fields,
-                                         size_t nfields) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_grp_limit_fields(cap_channel_t *chan, const char *const *fields,
+                     size_t nfields) {
   (void)chan;
   (void)fields;
   (void)nfields;
@@ -153,10 +157,9 @@ static __inline int cap_grp_limit_fields(cap_channel_t *chan,
  * @param ngids Parameter ngids.
  * @return Resulting status or value.
  */
-static __inline int cap_grp_limit_groups(cap_channel_t *chan,
-                                         const char *const *names,
-                                         size_t nnames, const gid_t *gids,
-                                         size_t ngids) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_grp_limit_groups(cap_channel_t *chan, const char *const *names,
+                     size_t nnames, const gid_t *gids, size_t ngids) {
   (void)chan;
   (void)names;
   (void)nnames;

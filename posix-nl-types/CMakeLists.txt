@@ -5,7 +5,7 @@ endif()
 
 file(GLOB SOURCES "src/*.c")
 add_library(posix-nl-types STATIC ${SOURCES})
-target_include_directories(posix-nl-types PUBLIC "include")
+target_include_directories(posix-nl-types PUBLIC "include" "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 
 enable_testing()
 file(GLOB TEST_SOURCES "tests/*.c")

@@ -11,7 +11,7 @@
 /**
  * @brief Initializes and validates the features polyfill.
  */
-auto_win_msvc_error_t linux_features_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t linux_features_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

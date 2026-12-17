@@ -87,10 +87,10 @@ int kldnext(int fileid);
 /**
  * @brief Retrieve status metadata for a kernel linker file ID.
  * @param fileid Parameter fileid.
+ * @param st Parameter st.
  * @return Resulting status or value.
- * @param stat Parameter stat.
  */
-int kldstat(int fileid, struct kld_file_stat *stat);
+int kldstat(int fileid, struct kld_file_stat *st);
 /**
  * @brief Return module ID of the first module in a kernel linker file.
  * @param fileid Parameter fileid.

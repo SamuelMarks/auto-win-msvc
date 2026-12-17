@@ -19,7 +19,9 @@ extern "C" {
 
 #if defined(__cplusplus) && __cplusplus >= 201703L
 #define NO_DISCARD [[nodiscard]]
-#elif defined(__clang__)
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L
+#define NO_DISCARD [[nodiscard]]
+#elif defined(__clang__) || defined(__GNUC__)
 #define NO_DISCARD __attribute__((warn_unused_result))
 #elif defined(_MSC_VER) && _MSC_VER >= 1700
 #define NO_DISCARD _Check_return_
@@ -27,6 +29,43 @@ extern "C" {
 /** @brief Macro NO_DISCARD. */
 #define NO_DISCARD
 #endif
+
+#if defined(__cplusplus) && __cplusplus >= 201703L
+/** @brief Type-level nodiscard attribute for C++17+. */
+#define NO_DISCARD_TYPE [[nodiscard]]
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L
+/** @brief Type-level nodiscard attribute for C23+. */
+#define NO_DISCARD_TYPE [[nodiscard]]
+#elif defined(__clang__)
+/** @brief Enum-level warn_unused_result attribute for Clang. */
+#define NO_DISCARD_TYPE __attribute__((warn_unused_result))
+#else
+/** @brief Empty enum-level nodiscard attribute for GCC/MSVC/Watcom C89. */
+#define NO_DISCARD_TYPE
+#endif
+
+#ifndef AUTO_WIN_MSVC_ERROR_INLINE
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+/** @brief Portable C89 inline keyword for header-only error helpers. */
+#define AUTO_WIN_MSVC_ERROR_INLINE __inline
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief Portable C89 inline keyword for header-only error helpers. */
+#define AUTO_WIN_MSVC_ERROR_INLINE __inline__
+#else
+/** @brief Fallback empty inline keyword for strict C89 compilers. */
+#define AUTO_WIN_MSVC_ERROR_INLINE
+#endif
+#endif
+
+/**
+ * @brief Branchless C89 first-error preservation macro for status variables.
+ * @param[in] primary Primary status variable (auto_win_msvc_error_t).
+ * @param[in] cleanup_rc Cleanup status expression (auto_win_msvc_error_t).
+ */
+#define AUTO_WIN_MSVC_FIRST_ERR(primary, cleanup_rc)                           \
+  ((auto_win_msvc_error_t)((int)(cleanup_rc) +                                 \
+                           ((int)((primary) != AUTO_WIN_MSVC_SUCCESS)) *       \
+                               ((int)(primary) - (int)(cleanup_rc))))
 
 #ifndef ETIMEDOUT
 /** @brief Macro ETIMEDOUT. */
@@ -88,7 +127,7 @@ extern "C" {
 /**
  * @brief Central error codes returned by auto-win-msvc operations.
  */
-typedef enum NO_DISCARD auto_win_msvc_error {
+typedef enum NO_DISCARD_TYPE auto_win_msvc_error {
   /** @brief Operation succeeded. */
   AUTO_WIN_MSVC_SUCCESS = 0,
   /** @brief Invalid or NULL argument supplied. */
@@ -120,7 +159,7 @@ typedef enum NO_DISCARD auto_win_msvc_error {
  * @param err The error code.
  * @return String representation of the error.
  */
-static __inline const char *
+static AUTO_WIN_MSVC_ERROR_INLINE const char *
 auto_win_msvc_error_string(auto_win_msvc_error_t err) {
   switch (err) {
   case AUTO_WIN_MSVC_SUCCESS:
@@ -156,7 +195,8 @@ auto_win_msvc_error_string(auto_win_msvc_error_t err) {
  * @param err The error code.
  * @return The standard errno value.
  */
-static __inline int auto_win_msvc_error_to_errno(auto_win_msvc_error_t err) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+auto_win_msvc_error_to_errno(auto_win_msvc_error_t err) {
   switch (err) {
   case AUTO_WIN_MSVC_SUCCESS:
     return 0;

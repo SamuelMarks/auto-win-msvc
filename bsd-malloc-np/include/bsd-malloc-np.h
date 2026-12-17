@@ -15,32 +15,25 @@
 extern "C" {
 #endif
 
-#ifndef _ERROR_TYPE_T_DEFINED
-/** @brief Macro _ERROR_TYPE_T_DEFINED. */
-#define _ERROR_TYPE_T_DEFINED
-/** @brief Generic error type code. */
-typedef int error_type_t;
-/** @brief Success indicator for error_type_t. */
-#define ERR_NONE 0
-#endif
-
 /**
  * @brief Validates or initializes the bsd-malloc-np module.
  * @param[out] out_status Pointer to an integer that receives the initialized
  * status.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ *         AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_status is NULL.
  */
-auto_win_msvc_error_t bsd_malloc_np_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t bsd_malloc_np_init(int *out_status);
 
 /**
  * @brief jemalloc stats print polyfill function.
- * @param write_cb Callback function to write output strings.
- * @param cbopaque Opaque context pointer passed to callback.
- * @param opts Formatting options string.
- * @return ERR_NONE on success, or a negative/non-zero error code.
+ * @param[in] write_cb Callback function to write output strings, or NULL.
+ * @param[in] cbopaque Opaque context pointer passed to write_cb.
+ * @param[in] opts Formatting options string (optional).
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code on
+ *         formatting failure.
  */
-error_type_t je_malloc_stats_print(void (*write_cb)(void *, const char *),
-                                   void *cbopaque, const char *opts);
+NO_DISCARD auto_win_msvc_error_t je_malloc_stats_print(
+    void (*write_cb)(void *, const char *), void *cbopaque, const char *opts);
 
 #ifdef __cplusplus
 }

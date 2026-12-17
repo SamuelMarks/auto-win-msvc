@@ -12,7 +12,8 @@
 /**
  * @brief Initializes and validates the feature tests polyfill.
  */
-auto_win_msvc_error_t solaris_sys_feature_tests_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t
+solaris_sys_feature_tests_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

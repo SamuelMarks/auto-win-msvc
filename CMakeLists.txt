@@ -256,6 +256,7 @@ else()
         -Wcast-qual
         -Wwrite-strings
         -Wvla
+        -Wunused-result
         -fno-common
     )
     add_compile_definitions(_BSD_SOURCE _DEFAULT_SOURCE _XOPEN_SOURCE=700 _DARWIN_C_SOURCE)

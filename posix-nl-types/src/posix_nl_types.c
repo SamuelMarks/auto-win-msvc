@@ -8,6 +8,7 @@
 
 /* clang-format off */
 #include <nl_types.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 #if defined(_WIN32) || defined(__WATCOMC__) || defined(__DOS__) ||             \
@@ -65,8 +66,10 @@ int catclose(nl_catd catd) {
  * @brief Compilation unit anchor symbol for posix-nl-types coverage.
  * @return Always 0.
  */
-int posix_nl_types_dummy_for_coverage(void);
-int posix_nl_types_dummy_for_coverage(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t posix_nl_types_dummy_for_coverage(void);
+NO_DISCARD auto_win_msvc_error_t posix_nl_types_dummy_for_coverage(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 /** @brief Typedef make_iso_compilers_happy_tu_posix_nl_types. */
 typedef int make_iso_compilers_happy_tu_posix_nl_types;

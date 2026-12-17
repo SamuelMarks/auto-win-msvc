@@ -38,55 +38,64 @@ BSD_SYSCTL_EXPORT int g_mock_sysconf_fail = 0;
     !defined(__NetBSD__)
 
 /**
- * @brief Function sysctl_write_int.
- * @param val Parameter val.
- * @param oldp Parameter oldp.
- * @param oldlenp Parameter oldlenp.
- * @return Resulting status or value.
+ * @brief Writes an integer sysctl value into the caller buffer.
+ * @param[in] val Integer value to write.
+ * @param[out] oldp Destination buffer, or NULL to query size only.
+ * @param[in,out] oldlenp Pointer to buffer capacity; receives required size.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY if oldlenp is NULL or smaller than
+ * sizeof(int).
  */
-static int sysctl_write_int(int val, void *oldp, size_t *oldlenp) {
+static NO_DISCARD auto_win_msvc_error_t sysctl_write_int(int val, void *oldp,
+                                                         size_t *oldlenp) {
   if (oldp == NULL) {
     if (oldlenp != NULL) {
       *oldlenp = sizeof(int);
     }
-    return 0;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (oldlenp == NULL || *oldlenp < sizeof(int)) {
-    errno = ENOMEM;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   memcpy(oldp, &val, sizeof(int));
   *oldlenp = sizeof(int);
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
- * @brief Function sysctl_write_str.
- * @param str Parameter str.
- * @param oldp Parameter oldp.
- * @param oldlenp Parameter oldlenp.
- * @return Resulting status or value.
+ * @brief Writes a NUL-terminated string sysctl value into the caller buffer.
+ * @param[in] str Source NUL-terminated string.
+ * @param[out] oldp Destination buffer (may be NULL to query size).
+ * @param[in,out] oldlenp Pointer to buffer capacity / written length.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY if buffer is too small.
  */
-static int sysctl_write_str(const char *str, void *oldp, size_t *oldlenp) {
+static NO_DISCARD auto_win_msvc_error_t sysctl_write_str(const char *str,
+                                                         void *oldp,
+                                                         size_t *oldlenp) {
   size_t slen = strlen(str) + 1;
   if (oldp == NULL) {
     if (oldlenp != NULL) {
       *oldlenp = slen;
     }
-    return 0;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (oldlenp == NULL || *oldlenp < slen) {
-    errno = ENOMEM;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   memcpy(oldp, str, slen);
   *oldlenp = slen;
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-/** @brief Queries or sets a sysctl parameter by integer MIB vector. */
+/**
+ * @brief Queries or sets a sysctl parameter by integer MIB vector.
+ */
 int sysctl(const int *name, unsigned int namelen, void *oldp, size_t *oldlenp,
            const void *newp, size_t newlen) {
+  auto_win_msvc_error_t rc = AUTO_WIN_MSVC_ERROR_NOT_FOUND;
+  int matched = 0;
+
   (void)newp;
   (void)newlen;
   if (name == NULL || namelen < 2 || namelen > CTL_MAXNAME) {
@@ -96,60 +105,67 @@ int sysctl(const int *name, unsigned int namelen, void *oldp, size_t *oldlenp,
   if (name[0] == CTL_HW) {
     if (name[1] == HW_NCPU) {
       int ncpu = 1;
-      (void)bsd_sys_sysctl_get_ncpu(&ncpu);
-      return sysctl_write_int(ncpu, oldp, oldlenp);
-    }
-    if (name[1] == HW_PAGESIZE) {
-      return sysctl_write_int(4096, oldp, oldlenp);
-    }
-    if (name[1] == HW_BYTEORDER) {
-      return sysctl_write_int(1234, oldp, oldlenp);
-    }
-    if (name[1] == HW_MACHINE || name[1] == HW_MACHINE_ARCH) {
+      rc = bsd_sys_sysctl_get_ncpu(&ncpu);
+      rc = AUTO_WIN_MSVC_FIRST_ERR(rc, sysctl_write_int(ncpu, oldp, oldlenp));
+      matched = 1;
+    } else if (name[1] == HW_PAGESIZE) {
+      rc = sysctl_write_int(4096, oldp, oldlenp);
+      matched = 1;
+    } else if (name[1] == HW_BYTEORDER) {
+      rc = sysctl_write_int(1234, oldp, oldlenp);
+      matched = 1;
+    } else if (name[1] == HW_MACHINE || name[1] == HW_MACHINE_ARCH) {
 #if defined(_M_X64) || defined(__x86_64__)
-      return sysctl_write_str("amd64", oldp, oldlenp);
+      rc = sysctl_write_str("amd64", oldp, oldlenp);
 #elif defined(_M_ARM64) || defined(__aarch64__)
-      return sysctl_write_str("arm64", oldp, oldlenp);
+      rc = sysctl_write_str("arm64", oldp, oldlenp);
 #else
-      return sysctl_write_str("i386", oldp, oldlenp);
+      rc = sysctl_write_str("i386", oldp, oldlenp);
 #endif
-    }
-    if (name[1] == HW_MODEL) {
-      return sysctl_write_str("Generic x86 Processor", oldp, oldlenp);
+      matched = 1;
+    } else if (name[1] == HW_MODEL) {
+      rc = sysctl_write_str("Generic x86 Processor", oldp, oldlenp);
+      matched = 1;
     }
   } else if (name[0] == CTL_KERN) {
     if (name[1] == KERN_OSTYPE) {
-      return sysctl_write_str("FreeBSD", oldp, oldlenp);
-    }
-    if (name[1] == KERN_OSRELEASE) {
-      return sysctl_write_str("15.0-CURRENT", oldp, oldlenp);
-    }
-    if (name[1] == KERN_OSRELDATE) {
+      rc = sysctl_write_str("FreeBSD", oldp, oldlenp);
+      matched = 1;
+    } else if (name[1] == KERN_OSRELEASE) {
+      rc = sysctl_write_str("15.0-CURRENT", oldp, oldlenp);
+      matched = 1;
+    } else if (name[1] == KERN_OSRELDATE) {
 #if defined(__I86__)
-      return sysctl_write_int(15000, oldp, oldlenp);
+      rc = sysctl_write_int(15000, oldp, oldlenp);
 #else
-      return sysctl_write_int(1500000, oldp, oldlenp);
+      rc = sysctl_write_int(1500000, oldp, oldlenp);
 #endif
-    }
-    if (name[1] == KERN_ARGMAX) {
+      matched = 1;
+    } else if (name[1] == KERN_ARGMAX) {
 #if defined(__I86__)
-      return sysctl_write_int(4096, oldp, oldlenp);
+      rc = sysctl_write_int(4096, oldp, oldlenp);
 #else
-      return sysctl_write_int(262144, oldp, oldlenp);
+      rc = sysctl_write_int(262144, oldp, oldlenp);
 #endif
-    }
-    if (name[1] == KERN_NGROUPS) {
-      return sysctl_write_int(1024, oldp, oldlenp);
-    }
-    if (name[1] == KERN_HOSTNAME) {
-      return sysctl_write_str("localhost", oldp, oldlenp);
+      matched = 1;
+    } else if (name[1] == KERN_NGROUPS) {
+      rc = sysctl_write_int(1024, oldp, oldlenp);
+      matched = 1;
+    } else if (name[1] == KERN_HOSTNAME) {
+      rc = sysctl_write_str("localhost", oldp, oldlenp);
+      matched = 1;
     }
   }
-  errno = ENOENT;
-  return -1;
+  if (!matched || rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(rc);
+    return -1;
+  }
+  return 0;
 }
 
-/** @brief Translates an ASCII sysctl parameter name to a MIB array. */
+/**
+ * @brief Translates an ASCII sysctl parameter name to a MIB array.
+ */
 int sysctlnametomib(const char *name, int *mibp, size_t *sizep) {
   if (name == NULL || mibp == NULL || sizep == NULL || *sizep < 2) {
     errno = EINVAL;
@@ -189,7 +205,9 @@ int sysctlnametomib(const char *name, int *mibp, size_t *sizep) {
   return -1;
 }
 
-/** @brief Queries or sets a sysctl parameter by ASCII name. */
+/**
+ * @brief Queries or sets a sysctl parameter by ASCII name.
+ */
 int sysctlbyname(const char *name, void *oldp, size_t *oldlenp,
                  const void *newp, size_t newlen) {
   int mib[CTL_MAXNAME];
@@ -200,6 +218,7 @@ int sysctlbyname(const char *name, void *oldp, size_t *oldlenp,
   }
   if (strcmp(name, "hw.ncpu") == 0) {
     int ncpu = 1;
+    auto_win_msvc_error_t rc;
 #if defined(_WIN32)
     SYSTEM_INFO sysinfo;
     GetSystemInfo(&sysinfo);
@@ -216,7 +235,12 @@ int sysctlbyname(const char *name, void *oldp, size_t *oldlenp,
       ncpu = (int)count;
     }
 #endif
-    return sysctl_write_int(ncpu, oldp, oldlenp);
+    rc = sysctl_write_int(ncpu, oldp, oldlenp);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      errno = auto_win_msvc_error_to_errno(rc);
+      return -1;
+    }
+    return 0;
   }
   if (sysctlnametomib(name, mib, &miblen) == 0) {
     return sysctl(mib, (unsigned int)miblen, oldp, oldlenp, newp, newlen);
@@ -226,8 +250,10 @@ int sysctlbyname(const char *name, void *oldp, size_t *oldlenp,
 }
 #endif /* !BSD && !__APPLE__ */
 
-/** @brief Initializes and validates the bsd-sys-sysctl module. */
-auto_win_msvc_error_t bsd_sys_sysctl_init(int *out_status) {
+/**
+ * @brief Initializes and validates the bsd-sys-sysctl module.
+ */
+NO_DISCARD auto_win_msvc_error_t bsd_sys_sysctl_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -235,8 +261,12 @@ auto_win_msvc_error_t bsd_sys_sysctl_init(int *out_status) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
-/** @brief Queries the number of online processors. */
-auto_win_msvc_error_t bsd_sys_sysctl_get_ncpu(int *out_ncpu) {
+/**
+ * @brief Queries the number of online processors.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ *         AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_ncpu is NULL.
+ */
+NO_DISCARD auto_win_msvc_error_t bsd_sys_sysctl_get_ncpu(int *out_ncpu) {
 #if defined(_WIN32) || defined(__WATCOMC__) || defined(__DOS__) ||             \
     defined(__MSDOS__)
   int ncpu = 1;

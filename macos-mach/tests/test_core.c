@@ -88,7 +88,7 @@ static HANDLE mock_OpenProcess(DWORD dwDesiredAccess, BOOL bInheritHandle,
 #define MACOS_MACH_MOCK_GetProcessTimes mock_GetProcessTimes
 #define MACOS_MACH_MOCK_OpenProcess mock_OpenProcess
 
-auto_win_msvc_error_t my_macos_mach_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t my_macos_mach_init(int *out_status);
 uint64_t my_mach_absolute_time(void);
 kern_return_t my_task_info(task_t target_task, task_flavor_t flavor,
                            task_info_t task_info_out,
@@ -145,7 +145,8 @@ TEST test_task_info(void) {
 
 #if defined(_WIN32)
   /* Also call linked task_info once */
-  (void)task_info((task_t)-1, TASK_BASIC_INFO, (task_info_t)&info, &outCnt);
+  ret = task_info((task_t)-1, TASK_BASIC_INFO, (task_info_t)&info, &outCnt);
+  ASSERT_EQ(KERN_SUCCESS, ret);
 
   g_mock_GetProcessMemoryInfo_ret = 1;
   g_mock_GetProcessTimes_ret = 1;
@@ -184,11 +185,12 @@ TEST test_task_info(void) {
                                NULL));
 #else
   (void)smallCnt;
-  (void)ret;
 #if !defined(__APPLE__)
-  (void)CALL_task_info(0, -1, NULL, NULL);
+  ret = CALL_task_info(0, -1, NULL, NULL);
+  ASSERT_EQ(-1, ret);
 #endif
-  (void)CALL_task_info((task_t)1, 1, (task_info_t)&info, &outCnt);
+  ret = CALL_task_info((task_t)1, 1, (task_info_t)&info, &outCnt);
+  ASSERT(ret != KERN_SUCCESS);
 #endif
 
   PASS();
@@ -199,7 +201,8 @@ TEST test_task_for_pid(void) {
   mach_port_t t = 0;
 
 #if defined(_WIN32)
-  (void)task_for_pid((mach_port_t)0, -1, &t);
+  ret = task_for_pid((mach_port_t)0, -1, &t);
+  ASSERT_EQ(-1, ret);
 
   g_mock_OpenProcess_ret = (HANDLE)1;
   ret = CALL_task_for_pid((mach_port_t)-1, (int)GetCurrentProcessId(), &t);
@@ -215,11 +218,12 @@ TEST test_task_for_pid(void) {
   ASSERT_EQ(-1, CALL_task_for_pid((mach_port_t)-1, 1, NULL));
   ASSERT_EQ(-1, CALL_task_for_pid((mach_port_t)0, 1, &t));
 #else
-  (void)ret;
 #if !defined(__APPLE__)
-  (void)CALL_task_for_pid(0, -1, NULL);
+  ret = CALL_task_for_pid(0, -1, NULL);
+  ASSERT_EQ(-1, ret);
 #endif
-  (void)CALL_task_for_pid((mach_port_t)1, 1, &t);
+  ret = CALL_task_for_pid((mach_port_t)1, 1, &t);
+  ASSERT(ret != KERN_SUCCESS);
 #endif
 
   PASS();
@@ -227,17 +231,21 @@ TEST test_task_for_pid(void) {
 
 TEST test_mach_task_self(void) {
   task_t t = mach_task_self();
-  (void)t;
 #if defined(_WIN32)
+  ASSERT_EQ((task_t)-1, t);
   ASSERT_EQ((task_t)-1, my_mach_task_self());
+#elif defined(__APPLE__)
+  ASSERT(t != 0);
+#else
+  ASSERT_EQ((task_t)0, t);
 #endif
   PASS();
 }
 
 TEST test_mach_absolute_time(void) {
   uint64_t t = mach_absolute_time();
-  (void)t;
 #if defined(_WIN32)
+  ASSERT(t > 0);
   g_mock_QueryPerformanceFrequency_ret = 1;
   g_mock_QueryPerformanceCounter_ret = 1;
   t = CALL_mach_absolute_time();
@@ -249,8 +257,14 @@ TEST test_mach_absolute_time(void) {
   g_mock_QueryPerformanceFrequency_ret = 1;
   g_mock_QueryPerformanceCounter_ret = 0;
   ASSERT_EQ((uint64_t)0, CALL_mach_absolute_time());
+#elif defined(__APPLE__)
+  ASSERT(t > 0);
+  t = CALL_mach_absolute_time();
+  ASSERT(t > 0);
 #else
-  (void)CALL_mach_absolute_time();
+  ASSERT_EQ((uint64_t)0, t);
+  t = CALL_mach_absolute_time();
+  ASSERT_EQ((uint64_t)0, t);
 #endif
   PASS();
 }

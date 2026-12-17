@@ -6,6 +6,9 @@
  * @brief FreeBSD array-based red-black tree (<sys/arb.h>) header stub.
  */
 
+/* clang-format off */
+/* clang-format on */
+
 #ifdef __cplusplus
 extern "C" {
 #endif

@@ -14,9 +14,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
-extern int bsd_rpc_dummy_for_coverage(void);
+extern NO_DISCARD auto_win_msvc_error_t bsd_rpc_dummy_for_coverage(void);
 
 #if defined(_WIN32) || defined(__WATCOMC__) || defined(__DOS__) ||             \
     defined(__MSDOS__) || defined(__linux__) || defined(__CYGWIN__)
@@ -297,7 +298,7 @@ TEST test_bsd_rpc_tirpc_and_rpcsvc(void) {
   ASSERT_EQ(RPC_CANTSEND,
             rpc_broadcast(1UL, 1UL, 1UL, (xdrproc_t)0, NULL, (xdrproc_t)0, NULL,
                           (resultproc_t)0, "udp"));
-  ASSERT_EQ(0, bsd_rpc_dummy_for_coverage());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, bsd_rpc_dummy_for_coverage());
 
   PASS();
 }

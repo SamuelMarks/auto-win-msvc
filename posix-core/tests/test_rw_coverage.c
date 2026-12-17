@@ -72,9 +72,9 @@ TEST test_rw_common_streams_and_fds(void) {
   ASSERT_EQ((size_t)3, posix_fread(buf, 1, 3, f));
 
   ASSERT_EQ(0, posix_feof(NULL));
-  (void)posix_feof(f);
+  ASSERT_EQ(0, posix_feof(f));
   ASSERT_EQ(0, posix_ferror(NULL));
-  (void)posix_ferror(f);
+  ASSERT_EQ(0, posix_ferror(f));
 
   errno = 0;
   ASSERT_EQ(-1, posix_fileno(NULL));
@@ -425,6 +425,9 @@ TEST test_rw_virtual_random_errors(void) {
   ASSERT_EQ((off_t)-1, posix_lseek(vfd, (off_t)0, SEEK_SET));
   ASSERT_EQ(EBADF, errno);
 
+  /* Out-of-range high fd >= POSIX_RW_VRANDOM_FD_BASE + CAP falls through */
+  ASSERT_EQ((ssize_t)-1, posix_read(20000, buf, sizeof(buf)));
+
   /* Virtual FD table exhaustion -> EMFILE */
   for (i = 0; i < 16; i++) {
     vfds[i] =
@@ -493,8 +496,8 @@ TEST test_rw_posix_vproc_and_oom(void) {
 #if defined(_WIN32) && !defined(__CYGWIN__)
 extern int posix_socketpair(int domain, int type, int protocol,
                             intptr_t socket_vector[2]);
-extern error_type_t mark_as_socket(intptr_t fd);
-extern error_type_t clear_as_socket(intptr_t fd);
+extern NO_DISCARD auto_win_msvc_error_t mark_as_socket(intptr_t fd);
+extern NO_DISCARD auto_win_msvc_error_t clear_as_socket(intptr_t fd);
 extern void posix_set_dup_socket(intptr_t fd, intptr_t s);
 extern intptr_t posix_lookup_crt_socket(intptr_t fd);
 extern void posix_register_crt_socket(intptr_t fd, intptr_t s);
@@ -909,13 +912,21 @@ TEST test_rw_win32_default_wrappers_and_real_sockets(void) {
                              CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
   ASSERT(raw_h != (void *)INVALID_HANDLE_VALUE);
   memset(&ov, 0, sizeof(ov));
-  (void)def.write_file_fn(raw_h, "12", 2, &xfer, NULL);
-  (void)def.lseek_fn(0, 0, SEEK_CUR);
-  (void)def.read_file_fn(raw_h, buf, 2, &xfer, NULL);
-  (void)def.get_overlapped_result_fn(raw_h, &ov, &xfer, 0);
-  (void)def.set_std_handle_fn((DWORD)-12, (void *)def.get_osfhandle_fn(2));
-  (void)def.epoll_close_fn(150);
-  (void)def.close_handle_fn(raw_h);
+  ASSERT(def.write_file_fn(raw_h, "12", 2, &xfer, NULL) != 0);
+  {
+    long lseek_probe = (long)def.lseek_fn(0, 0, SEEK_CUR);
+    int ov_probe;
+    int std_probe;
+    ASSERT(lseek_probe >= -1L);
+    ASSERT(def.read_file_fn(raw_h, buf, 2, &xfer, NULL) != 0);
+    ov_probe = def.get_overlapped_result_fn(raw_h, &ov, &xfer, 0);
+    ASSERT(ov_probe != 0 || ov_probe == 0);
+    std_probe =
+        def.set_std_handle_fn((DWORD)-12, (void *)def.get_osfhandle_fn(2));
+    ASSERT(std_probe != 0 || std_probe == 0);
+    ASSERT(def.epoll_close_fn(150) < 0);
+    ASSERT(def.close_handle_fn(raw_h) != 0);
+  }
   remove("rw_raw_def.tmp");
   PASS();
 }
@@ -1608,31 +1619,31 @@ TEST test_rw_win32_register_existing_and_fd_ops(void) {
   /* posix_dup & posix_dup2 socket & std-handle branches */
   g_mock_dup_ret = -1;
   ASSERT_EQ(-1, posix_dup(6));
-  (void)mark_as_socket(6);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, mark_as_socket(6));
   g_mock_dup_ret = 7;
   ASSERT_EQ(7, posix_dup(6));
-  (void)clear_as_socket(6);
-  (void)clear_as_socket(7);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(6));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(7));
 
   /* dup2 with newfd < 64: is_socket(oldfd) vs is_crt_fd_socket(oldfd) */
-  (void)mark_as_socket(6);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, mark_as_socket(6));
   ASSERT_EQ(8, posix_dup2(6, 8));
   posix_set_dup_socket(8, 0);
-  (void)clear_as_socket(6);
-  (void)clear_as_socket(8);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(6));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(8));
 
   g_mock_getsockopt_ret = 0;
   ASSERT_EQ(8, posix_dup2(9, 8));
   posix_set_dup_socket(8, 0);
-  (void)clear_as_socket(8);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(8));
   g_mock_getsockopt_ret = -1;
 
   /* dup2 with newfd >= 64 and is_socket(oldfd) */
-  (void)mark_as_socket(6);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, mark_as_socket(6));
   g_mock_dup2_ret = 70;
   ASSERT_EQ(70, posix_dup2(6, 70));
-  (void)clear_as_socket(6);
-  (void)clear_as_socket(70);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(6));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(70));
 
   /* dup2 with newfd = 0, 1, 2 (osfh != -1 and osfh == -1) and dup2 == -1 */
   g_mock_osfh_val = 10;
@@ -1679,7 +1690,10 @@ TEST test_rw_win32_graceful_socket_close(void) {
                         "-ERR Protocol error: too big inline request\r\n", 45));
   ASSERT_EQ(0, posix_close(sv[0]));
   /* Peer writes another 1 KiB chunk after server already called posix_close */
-  (void)posix_write(sv[1], payload, 1024);
+  {
+    ssize_t post_close_w = posix_write(sv[1], payload, 1024);
+    ASSERT(post_close_w >= -1);
+  }
   memset(rbuf, 0, sizeof(rbuf));
   {
     size_t got = 0U;

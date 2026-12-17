@@ -18,7 +18,7 @@
 #endif
 /* clang-format on */
 
-extern int dummy_posix_termios(void);
+extern NO_DISCARD auto_win_msvc_error_t dummy_posix_termios(void);
 
 #ifdef _WIN32
 extern void posix_termios_set_win32_hooks(
@@ -206,7 +206,7 @@ TEST test_termios_tc_functions(void) {
   rc = tcsendbreak(1, 1);
   ASSERT(rc == 0 || rc == -1);
 
-  ASSERT_EQ(0, dummy_posix_termios());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, dummy_posix_termios());
 
   cfmakeraw(NULL);
   memset(&t, 0xFF, sizeof(t));
@@ -225,7 +225,8 @@ TEST test_termios_tc_functions(void) {
     nul_fd = _open("NUL", _O_RDWR);
 #endif
     if (nul_fd >= 0) {
-      (void)tcsendbreak(nul_fd, 0);
+      rc = tcsendbreak(nul_fd, 0);
+      ASSERT(rc == 0 || rc == -1);
       _close(nul_fd);
     }
   }
@@ -236,7 +237,8 @@ TEST test_termios_tc_functions(void) {
     int saved_fd0 = _dup(0);
     if (saved_fd0 >= 0) {
       _close(0);
-      (void)tcdrain(0);
+      rc = tcdrain(0);
+      ASSERT(rc == 0 || rc == -1);
       _dup2(saved_fd0, 0);
       _close(saved_fd0);
     }

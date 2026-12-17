@@ -59,8 +59,8 @@ extern "C" {
  * address.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_arpa_inet_parse_ipv4(const char *cp,
-                                                 struct in_addr *out_addr);
+NO_DISCARD auto_win_msvc_error_t
+posix_arpa_inet_parse_ipv4(const char *cp, struct in_addr *out_addr);
 
 /**
  * @brief Converts IPv4 numbers-and-dots notation into binary form in network

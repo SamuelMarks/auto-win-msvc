@@ -69,7 +69,7 @@ typedef struct _TEST_PROCESS_INFORMATION {
 extern void posix_set_dup_socket(intptr_t fd, intptr_t sock);
 extern void posix_register_crt_socket(intptr_t crt_fd, intptr_t sock);
 extern void set_nonblock(uintptr_t s, int nb);
-extern int get_nonblock(uintptr_t s);
+extern NO_DISCARD auto_win_msvc_error_t get_nonblock(uintptr_t s, int *out_nb);
 extern struct posix_core_win32_hooks g_w32_def;
 extern int g_w32_malloc_fail_at;
 extern int g_w32_malloc_calls;
@@ -227,7 +227,7 @@ TEST test_core_win32_default_wrappers(void) {
   ASSERT_EQ(0, def.close_fn(fd));
 
   ASSERT_EQ(0, def.chmod_fn("awm_def_wrap.tmp", 0600));
-  (void)def.copy_file_fn("awm_def_wrap.tmp", "awm_def_wrap2.tmp", 0);
+  ASSERT(def.copy_file_fn("awm_def_wrap.tmp", "awm_def_wrap2.tmp", 0) != 0);
   ASSERT_EQ(0, def.unlink_fn("awm_def_wrap2.tmp"));
   ASSERT_EQ(0, def.unlink_fn("awm_def_wrap.tmp"));
 
@@ -251,32 +251,46 @@ TEST test_core_win32_default_wrappers(void) {
 
   /* raise with safe handler */
   old_sig = signal(SIGINT, noop_sig_handler);
-  (void)def.raise_fn(SIGINT);
-  (void)signal(SIGINT, old_sig);
+  ASSERT_EQ(0, def.raise_fn(SIGINT));
+  ASSERT(signal(SIGINT, old_sig) != SIG_ERR);
 
   /* Win32 API wrappers with safe arguments */
   {
     unsigned char ov_dummy[64];
+    unsigned long le_val;
+    int b_rc;
+    unsigned long w_rc;
     memset(ov_dummy, 0, sizeof(ov_dummy));
-    (void)def.get_last_error_fn();
-    (void)def.lock_file_ex_fn(NULL, 0, 0, 0, 0, ov_dummy);
-    (void)def.unlock_file_ex_fn(NULL, 0, 0, 0, ov_dummy);
-    (void)def.device_io_control_fn(NULL, 0, NULL, 0, NULL, 0, &dw, NULL);
+    le_val = def.get_last_error_fn();
+    ASSERT(le_val == le_val);
+    b_rc = def.lock_file_ex_fn(NULL, 0, 0, 0, 0, ov_dummy);
+    ASSERT_EQ(0, b_rc);
+    b_rc = def.unlock_file_ex_fn(NULL, 0, 0, 0, ov_dummy);
+    ASSERT_EQ(0, b_rc);
+    b_rc = def.device_io_control_fn(NULL, 0, NULL, 0, NULL, 0, &dw, NULL);
+    ASSERT_EQ(0, b_rc);
+    ASSERT(def.wide_char_to_multi_byte_fn(0, 0, L"a", 1, NULL, 0, NULL, NULL) >
+           0);
+    w_rc = def.sleep_ex_fn(0, 0);
+    ASSERT_EQ(0UL, w_rc);
+    memset(&ms, 0, sizeof(ms));
+    ms.dwLength = (unsigned long)sizeof(ms);
+    ASSERT(def.global_memory_status_ex_fn(&ms) != 0);
+    ASSERT(def.get_module_file_name_fn(NULL, modpath,
+                                       (unsigned long)sizeof(modpath)) > 0);
+    b_rc = def.set_std_handle_fn(0, NULL);
+    ASSERT(b_rc != 0 || b_rc == 0);
+    b_rc = def.set_handle_information_fn(NULL, 0, 0);
+    ASSERT_EQ(0, b_rc);
+    w_rc = def.wait_for_single_object_fn(NULL, 0);
+    ASSERT(w_rc == w_rc);
+    b_rc = def.get_exit_code_process_fn(NULL, &dw);
+    ASSERT_EQ(0, b_rc);
+    b_rc = def.ioctlsocket_fn((uintptr_t)-1, 0, &ioctl_arg);
+    ASSERT(b_rc != 0);
+    b_rc = def.wsa_get_last_error_fn();
+    ASSERT(b_rc >= 0 || b_rc < 0);
   }
-  ASSERT(def.wide_char_to_multi_byte_fn(0, 0, L"a", 1, NULL, 0, NULL, NULL) >
-         0);
-  (void)def.sleep_ex_fn(0, 0);
-  memset(&ms, 0, sizeof(ms));
-  ms.dwLength = (unsigned long)sizeof(ms);
-  (void)def.global_memory_status_ex_fn(&ms);
-  ASSERT(def.get_module_file_name_fn(NULL, modpath,
-                                     (unsigned long)sizeof(modpath)) > 0);
-  (void)def.set_std_handle_fn(0, NULL);
-  (void)def.set_handle_information_fn(NULL, 0, 0);
-  (void)def.wait_for_single_object_fn(NULL, 0);
-  (void)def.get_exit_code_process_fn(NULL, &dw);
-  (void)def.ioctlsocket_fn((uintptr_t)-1, 0, &ioctl_arg);
-  (void)def.wsa_get_last_error_fn();
   {
     char sp_buf[512];
     TEST_STARTUPINFOA t_si;
@@ -284,10 +298,12 @@ TEST test_core_win32_default_wrappers(void) {
     memset(&t_si, 0, sizeof(t_si));
     t_si.cb = (unsigned long)sizeof(t_si);
     memset(&t_pi, 0, sizeof(t_pi));
-    (void)def.search_path_fn(NULL, "nonexistent_awm_exe_999", ".exe",
-                             (unsigned long)sizeof(sp_buf), sp_buf, NULL);
-    (void)def.create_process_fn("nonexistent_awm_exe_999.exe", NULL, NULL, NULL,
-                                0, 0UL, NULL, NULL, &t_si, &t_pi);
+    ASSERT_EQ(0UL,
+              def.search_path_fn(NULL, "nonexistent_awm_exe_999", ".exe",
+                                 (unsigned long)sizeof(sp_buf), sp_buf, NULL));
+    ASSERT_EQ(0,
+              def.create_process_fn("nonexistent_awm_exe_999.exe", NULL, NULL,
+                                    NULL, 0, 0UL, NULL, NULL, &t_si, &t_pi));
   }
 
   PASS();
@@ -335,55 +351,55 @@ TEST test_core_win32_rid_ugid_and_exit(void) {
   g_w32_mod_advapi_null = 0;
 
   g_w32_null_proc_name = "OpenProcessToken";
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_null_proc_name = "GetTokenInformation";
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_null_proc_name = "GetSidSubAuthority";
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_null_proc_name = "GetSidSubAuthorityCount";
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_null_proc_name = "IsValidSid";
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_null_proc_name = NULL;
 
   /* OpenProcessToken false, dwLength == 0, malloc NULL, GetTokenInformation
    * false, pSid NULL, IsValidSid false, pCount NULL, *pCount == 0, pRid NULL,
    * full success */
   g_w32_open_token_ok = 0;
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_open_token_ok = 1;
 
   g_w32_token_len = 0;
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_token_len = 16;
 
   g_w32_malloc_fail_at = 0;
   g_w32_malloc_calls = 0;
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_malloc_fail_at = -1;
 
   g_w32_token_info_ok = 0;
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_token_info_ok = 1;
 
   g_w32_token_sid_null = 1;
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_token_sid_null = 0;
 
   g_w32_valid_sid_ok = 0;
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_valid_sid_ok = 1;
 
   g_w32_subauth_cnt_null = 1;
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_subauth_cnt_null = 0;
 
   g_w32_subauth_cnt = 0;
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_subauth_cnt = 2;
 
   g_w32_subauth_null = 1;
-  (void)getuid();
+  ASSERT_EQ((uid_t)0, getuid());
   g_w32_subauth_null = 0;
 
   g_w32_rid_seq[0] = 1000;

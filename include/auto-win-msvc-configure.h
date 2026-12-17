@@ -428,15 +428,6 @@ typedef uint32_t uintptr_t;
 #ifndef FAST_FUNC
 #define FAST_FUNC
 #endif
-#ifndef ALIGN1
-#define ALIGN1 __attribute__((aligned(1)))
-#endif
-#ifndef ALIGN2
-#define ALIGN2 __attribute__((aligned(2)))
-#endif
-#ifndef ALIGN4
-#define ALIGN4 __attribute__((aligned(4)))
-#endif
 #endif
 #endif
 
@@ -576,6 +567,7 @@ typedef uint32_t uintptr_t;
 #else
 #include <fcntl.h>
 #endif
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 #ifdef __cplusplus
@@ -634,8 +626,10 @@ static
  * @param[out] optarg_ptr Pointer to active `optarg` state.
  * @param[in,out] after_dd_ptr Pointer to persistent post-`--` continuation
  * flag.
- * @return Next option character, `1` for non-option operands in
- * `RETURN_IN_ORDER` mode, or `-1` when exhausted.
+ * @param[out] out_opt Receives next option character, `1` for non-option
+ * operands in `RETURN_IN_ORDER` mode, or `-1` when exhausted.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_opt is NULL.
  */
 static
 #if defined(_MSC_VER) || defined(__WATCOMC__)
@@ -643,21 +637,26 @@ static
 #elif defined(__GNUC__) || defined(__clang__)
     __inline__
 #endif
-    int auto_win_msvc_getopt_return_in_order(
+    NO_DISCARD auto_win_msvc_error_t auto_win_msvc_getopt_return_in_order(
         int argc, char *const argv[], const char *optstring,
         int (*getopt_fn)(int, char *const *, const char *), int *optind_ptr,
-        char **optarg_ptr, int *after_dd_ptr) {
+        char **optarg_ptr, int *after_dd_ptr, int *out_opt) {
   int c;
+  if (out_opt == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
   if (*optind_ptr <= 1) {
     *after_dd_ptr = 0;
   }
   if (*after_dd_ptr != 0) {
     if (*optind_ptr < argc && argv[*optind_ptr] != NULL) {
       *optarg_ptr = argv[(*optind_ptr)++];
-      return 1;
+      *out_opt = 1;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
     *after_dd_ptr = 0;
-    return -1;
+    *out_opt = -1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   c = getopt_fn(argc, argv, optstring);
   if (c == -1 && optstring != NULL && optstring[0] == '-' && *optind_ptr >= 2 &&
@@ -665,9 +664,11 @@ static
       strcmp(argv[*optind_ptr - 1], "--") == 0) {
     *after_dd_ptr = 1;
     *optarg_ptr = argv[(*optind_ptr)++];
-    return 1;
+    *out_opt = 1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
-  return c;
+  *out_opt = c;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -783,8 +784,13 @@ static __inline__ int awm_bb_bsd_getopt(int argc, char *const argv[],
 static __inline__ int awm_bb_glibc_getopt(int argc, char *const argv[],
                                           const char *optstring) {
   static int s_after_dd = 0;
-  return auto_win_msvc_getopt_return_in_order(argc, argv, optstring, (getopt),
-                                              &optind, &optarg, &s_after_dd);
+  int opt_val = -1;
+  if (auto_win_msvc_getopt_return_in_order(argc, argv, optstring, (getopt),
+                                           &optind, &optarg, &s_after_dd,
+                                           &opt_val) != AUTO_WIN_MSVC_SUCCESS) {
+    return -1;
+  }
+  return opt_val;
 }
 #undef getopt
 #define getopt(argc, argv, optstring)                                          \
@@ -952,7 +958,10 @@ void __attribute__((weak)) __gcov_dump(void) {}
  * @param[in] no_color_env Value of NO_COLOR environment variable, or NULL.
  * @param[in] ansicon_env Value of ANSICON environment variable, or NULL.
  * @param[in] term_env Value of TERM environment variable, or NULL.
- * @return Non-zero if NO_COLOR should default to "1" on DOS, 0 otherwise.
+ * @param[out] out_disable Receives 1 if NO_COLOR should default to "1" on DOS,
+ * 0 otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_disable is NULL.
  */
 static
 #if defined(_MSC_VER) || defined(__WATCOMC__)
@@ -960,11 +969,15 @@ static
 #elif defined(__GNUC__) || defined(__clang__)
     __inline__
 #endif
-    int auto_win_msvc_dos_should_disable_color(const char *no_color_env,
-                                               const char *ansicon_env,
-                                               const char *term_env) {
-  return (no_color_env == NULL && ansicon_env == NULL && term_env == NULL) ? 1
-                                                                           : 0;
+    NO_DISCARD auto_win_msvc_error_t auto_win_msvc_dos_should_disable_color(
+        const char *no_color_env, const char *ansicon_env, const char *term_env,
+        int *out_disable) {
+  if (out_disable == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_disable =
+      (no_color_env == NULL && ansicon_env == NULL && term_env == NULL) ? 1 : 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 #if defined(_MSC_VER) && !defined(__clang__)
@@ -1228,8 +1241,10 @@ extern void awm_vfork_arm_parent_fork(int pid);
        ? -1                                                                    \
        : (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0 ? 0                          \
                                                   : awm_vfork_parent_pid()))
+#if !defined(BB_MMU) || BB_MMU
 #undef fork
 #define fork() vfork()
+#endif
 #undef exit
 #define exit(s) awm_vfork_exit(s)
 #undef _exit
@@ -1350,24 +1365,26 @@ typedef intptr_t ssize_t;
 
 /**
  * @brief Ensures Winsock2 is initialized exactly once per process.
- * @return 0 on success, -1 on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED on failure.
  */
-static __inline int auto_win_msvc_ensure_wsastartup(void) {
+static __inline NO_DISCARD auto_win_msvc_error_t
+auto_win_msvc_ensure_wsastartup(void) {
   static int initialized = 0;
   if (!initialized) {
     WSADATA wsaData;
     if (AWM_CFG_SETVBUF(stdout, NULL, _IONBF, 0) != 0) {
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
     if (AWM_CFG_SETVBUF(stderr, NULL, _IONBF, 0) != 0) {
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
     if (AWM_CFG_WSASTARTUP(MAKEWORD(2, 2), &wsaData) != 0) {
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
     }
     initialized = 1;
   }
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -1379,7 +1396,9 @@ static __inline int auto_win_msvc_ensure_wsastartup(void) {
 static __inline int auto_win_msvc_native_pipe(int pipefd[2]) {
 #if defined(EVENT2_UTIL_H_INCLUDED_)
   evutil_socket_t fds[2];
-  if (auto_win_msvc_ensure_wsastartup() != 0) {
+  auto_win_msvc_error_t wsa_rc = auto_win_msvc_ensure_wsastartup();
+  if (wsa_rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(wsa_rc);
     return -1;
   }
   if (evutil_socketpair(AF_INET, SOCK_STREAM, 0, fds) != 0) {
@@ -1392,7 +1411,9 @@ static __inline int auto_win_msvc_native_pipe(int pipefd[2]) {
   SOCKET listener, s1, s2;
   struct sockaddr_in addr;
   int addrlen = sizeof(addr);
-  if (auto_win_msvc_ensure_wsastartup() != 0) {
+  auto_win_msvc_error_t wsa_rc = auto_win_msvc_ensure_wsastartup();
+  if (wsa_rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = auto_win_msvc_error_to_errno(wsa_rc);
     return -1;
   }
 
@@ -1617,17 +1638,16 @@ static __inline int auto_win_msvc_dup2(int oldfd, int newfd) {
  * @param[in] sig Signal to send.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-extern auto_win_msvc_error_t posix_signal_simulate_signal(int signum,
-                                                          int *out_status);
-static __inline auto_win_msvc_error_t auto_win_msvc_kill_err(pid_t pid,
-                                                             int sig) {
+extern NO_DISCARD auto_win_msvc_error_t
+posix_signal_simulate_signal(int signum, int *out_status);
+static __inline NO_DISCARD auto_win_msvc_error_t
+auto_win_msvc_kill_err(pid_t pid, int sig) {
   if (sig == SIGHUP || sig == 0 || pid <= 0) {
     return AUTO_WIN_MSVC_SUCCESS;
   }
   if ((DWORD)pid == GetCurrentProcessId() && sig != 9) {
     int st = 0;
-    (void)posix_signal_simulate_signal(sig, &st);
-    return AUTO_WIN_MSVC_SUCCESS;
+    return posix_signal_simulate_signal(sig, &st);
   }
   {
     HANDLE h = AWM_CFG_OPENPROCESS(PROCESS_TERMINATE, FALSE, (DWORD)pid);
@@ -1672,7 +1692,7 @@ static __inline int auto_win_msvc_kill(pid_t pid, int sig) {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
 extern int awm_vfork_try_reap(int pid, int *stat_loc);
-static __inline auto_win_msvc_error_t
+static __inline NO_DISCARD auto_win_msvc_error_t
 auto_win_msvc_waitpid_err(pid_t pid, int *status, int options, pid_t *out_pid) {
   HANDLE h;
   int rpid = awm_vfork_try_reap((int)pid, status);
@@ -2279,10 +2299,14 @@ static __inline char *auto_win_msvc_dos_getenv(const char *name) {
   if (val != NULL) {
     return val;
   }
-  if (strcmp(name, "NO_COLOR") == 0 &&
-      auto_win_msvc_dos_should_disable_color(val, (getenv)("ANSICON"),
-                                             (getenv)("TERM"))) {
-    return s_dos_no_color;
+  if (strcmp(name, "NO_COLOR") == 0) {
+    int disable_color = 0;
+    if (auto_win_msvc_dos_should_disable_color(
+            val, (getenv)("ANSICON"), (getenv)("TERM"), &disable_color) ==
+            AUTO_WIN_MSVC_SUCCESS &&
+        disable_color) {
+      return s_dos_no_color;
+    }
   }
   return NULL;
 }
@@ -2371,8 +2395,10 @@ extern void awm_vfork_arm_parent_fork(int pid);
        ? -1                                                                    \
        : (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0 ? 0                          \
                                                   : awm_vfork_parent_pid()))
+#if !defined(BB_MMU) || BB_MMU
 #undef fork
 #define fork() vfork()
+#endif
 #undef exit
 #define exit(s) awm_vfork_exit(s)
 #undef _exit

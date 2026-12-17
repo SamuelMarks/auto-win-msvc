@@ -38,7 +38,7 @@ struct posix_proc_entry {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_libproc_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_libproc_get_info(int *out_available);
 
 /**
  * @brief Retrieves the filesystem path for the given process ID.
@@ -51,17 +51,23 @@ int proc_pidpath(int pid, void *buffer, unsigned int buffersize);
 
 /**
  * @brief Opens a cross-platform process enumeration cursor.
- * @return Opaque cursor pointer on success, or NULL on failure.
+ * @param[out] out_cursor Receives opaque cursor pointer on success, or NULL on
+ * failure.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-void *posix_proc_open(void);
+NO_DISCARD auto_win_msvc_error_t posix_proc_open(void **out_cursor);
 
 /**
  * @brief Reads the next process entry from an open process cursor.
  * @param[in,out] cursor Opaque cursor pointer returned by posix_proc_open().
  * @param[out] out_entry Structure populated with the next process's metrics.
- * @return 1 if an entry was read, or 0 when enumeration is complete.
+ * @param[out] out_has_entry Receives 1 if an entry was read, or 0 when
+ * enumeration is complete.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointers.
  */
-int posix_proc_next(void *cursor, struct posix_proc_entry *out_entry);
+NO_DISCARD auto_win_msvc_error_t posix_proc_next(
+    void *cursor, struct posix_proc_entry *out_entry, int *out_has_entry);
 
 /**
  * @brief Closes a process enumeration cursor and releases its resources.

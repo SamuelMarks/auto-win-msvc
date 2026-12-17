@@ -9,6 +9,7 @@
 /* clang-format off */
 #include <stdlib.h>
 #include <string.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 #ifdef __cplusplus
@@ -125,7 +126,7 @@ static __inline void __awm_bit_ffs(const bitstr_t *name, int nbits,
  * @brief Compilation unit anchor symbol for bsd-bitstring coverage.
  * @return Always 0.
  */
-int bsd_bitstring_dummy_for_coverage(void);
+NO_DISCARD auto_win_msvc_error_t bsd_bitstring_dummy_for_coverage(void);
 
 #ifdef __cplusplus
 }

@@ -16,14 +16,11 @@
  * @return 0 on success, non-zero on failure.
  */
 int main(int argc, char **argv) {
-  struct utsname u;
+  auto_win_msvc_error_t rc;
   (void)argc;
   (void)argv;
-
-  u.sysname[0] = '\0';
-  (void)uname(&u);
-  printf("%s\n", u.sysname);
-  return 0;
+  rc = posix_utsname_print_sysname(NULL);
+  return (int)(rc != AUTO_WIN_MSVC_SUCCESS);
 }
 
 #endif

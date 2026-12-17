@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include <errno.h>
 #include <sys/stat.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 #if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
@@ -492,9 +493,15 @@ char *strcasestr(const char *haystack, const char *needle) {
 
 #endif /* _MSC_VER || _WIN32 || __DOS__ || __MSDOS__ || __WATCOMC__ */
 
-/** @brief Dummy anchor symbol ensuring non-empty bsd-string archive on
- * BSD/macOS. */
-int bsd_string_dummy_for_coverage(void) { return 0; }
+/**
+ * @brief Dummy anchor symbol ensuring non-empty bsd-string archive on
+ * BSD/macOS.
+ * @return AUTO_WIN_MSVC_SUCCESS.
+ */
+NO_DISCARD auto_win_msvc_error_t bsd_string_dummy_for_coverage(void);
+NO_DISCARD auto_win_msvc_error_t bsd_string_dummy_for_coverage(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 /** @brief Dummy typedef preventing empty translation unit warnings. */
 typedef int make_iso_compilers_happy_bsd_string_c;

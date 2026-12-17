@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <sys/types.h>
 #if defined(__APPLE__) && (defined(__GNUC__) || defined(__clang__))
 #pragma GCC system_header
@@ -58,8 +59,8 @@ struct awm_bsd_statfs {
  * @param[out] buf Output awm_bsd_statfs buffer.
  * @return 0 on success, or -1 on error.
  */
-static __inline int awm_bsd_statfs(const char *path,
-                                   struct awm_bsd_statfs *buf) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+awm_bsd_statfs(const char *path, struct awm_bsd_statfs *buf) {
   struct statfs lsb;
   if (buf == NULL) {
     return -1;
@@ -90,7 +91,8 @@ static __inline int awm_bsd_statfs(const char *path,
  * @param[out] buf Output awm_bsd_statfs buffer.
  * @return 0 on success, or -1 on error.
  */
-static __inline int awm_bsd_fstatfs(int fd, struct awm_bsd_statfs *buf) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+awm_bsd_fstatfs(int fd, struct awm_bsd_statfs *buf) {
   struct statfs lsb;
   if (buf == NULL) {
     return -1;

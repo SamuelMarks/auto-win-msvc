@@ -27,7 +27,7 @@
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_available is NULL.
  */
-auto_win_msvc_error_t posix_sched_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_sched_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -65,14 +65,21 @@ int posix_sched_yield(void) {
   return 0;
 }
 
-static int posix_sched_setaffinity_win_impl(int pid, size_t cpusetsize,
-                                            const cpu_set_t *mask) {
+/**
+ * @brief Internal Win32 implementation setting CPU affinity mask for a process.
+ * @param[in] pid Process identifier (0 for current process).
+ * @param[in] cpusetsize Size in bytes of cpu_set_t buffer.
+ * @param[in] mask CPU affinity bitmask to apply.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or error code with errno set.
+ */
+static NO_DISCARD auto_win_msvc_error_t posix_sched_setaffinity_win_impl(
+    int pid, size_t cpusetsize, const cpu_set_t *mask) {
   HANDLE hProcess;
   BOOL res;
 
   if (mask == NULL || cpusetsize < sizeof(cpu_set_t)) {
     errno = EINVAL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 
   if (pid == 0) {
@@ -82,7 +89,7 @@ static int posix_sched_setaffinity_win_impl(int pid, size_t cpusetsize,
                                             (DWORD)pid);
     if (hProcess == NULL) {
       errno = ESRCH;
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
     }
   }
 
@@ -94,14 +101,22 @@ static int posix_sched_setaffinity_win_impl(int pid, size_t cpusetsize,
 
   if (!res) {
     errno = EINVAL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static int posix_sched_getaffinity_win_impl(int pid, size_t cpusetsize,
-                                            cpu_set_t *mask) {
+/**
+ * @brief Internal Win32 implementation querying CPU affinity mask for a
+ * process.
+ * @param[in] pid Process identifier (0 for current process).
+ * @param[in] cpusetsize Size in bytes of cpu_set_t buffer.
+ * @param[out] mask CPU affinity bitmask receiving current process mask.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or error code with errno set.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+posix_sched_getaffinity_win_impl(int pid, size_t cpusetsize, cpu_set_t *mask) {
   HANDLE hProcess;
   BOOL res;
   DWORD_PTR processMask = 0;
@@ -109,7 +124,7 @@ static int posix_sched_getaffinity_win_impl(int pid, size_t cpusetsize,
 
   if (mask == NULL || cpusetsize < sizeof(cpu_set_t)) {
     errno = EINVAL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 
   if (pid == 0) {
@@ -128,7 +143,7 @@ static int posix_sched_getaffinity_win_impl(int pid, size_t cpusetsize,
     }
     if (hProcess == NULL) {
       errno = ESRCH;
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
     }
   }
 
@@ -140,27 +155,43 @@ static int posix_sched_getaffinity_win_impl(int pid, size_t cpusetsize,
 
   if (!res) {
     errno = EINVAL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 
   mask->bits = (mask_bit_type)processMask;
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
  * @brief Sets CPU affinity mask for a process on Windows.
+ * @param[in] pid Process identifier (0 for current process).
+ * @param[in] cpusetsize Size in bytes of cpu_set_t buffer.
+ * @param[in] mask CPU affinity bitmask to apply.
  * @return 0 on success, or -1 on error with errno set.
  */
 int posix_sched_setaffinity(int pid, size_t cpusetsize, const cpu_set_t *mask) {
-  return posix_sched_setaffinity_win_impl(pid, cpusetsize, mask);
+  auto_win_msvc_error_t rc =
+      posix_sched_setaffinity_win_impl(pid, cpusetsize, mask);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return -1;
+  }
+  return 0;
 }
 
 /**
  * @brief Gets CPU affinity mask for a process on Windows.
+ * @param[in] pid Process identifier (0 for current process).
+ * @param[in] cpusetsize Size in bytes of cpu_set_t buffer.
+ * @param[out] mask CPU affinity bitmask receiving current process mask.
  * @return 0 on success, or -1 on error with errno set.
  */
 int posix_sched_getaffinity(int pid, size_t cpusetsize, cpu_set_t *mask) {
-  return posix_sched_getaffinity_win_impl(pid, cpusetsize, mask);
+  auto_win_msvc_error_t rc =
+      posix_sched_getaffinity_win_impl(pid, cpusetsize, mask);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return -1;
+  }
+  return 0;
 }
 
 #else

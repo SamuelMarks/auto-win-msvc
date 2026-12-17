@@ -446,7 +446,11 @@ TEST test_pthread_setname_np(void) {
   ASSERT(rc == 0 || rc == EINVAL);
   posix_pthread_set_win32_hooks(NULL);
 #elif defined(_GNU_SOURCE) || defined(__FreeBSD__)
-  (void)pthread_setname_np(pthread_self(), "awm-worker");
+  {
+    int setname_rc = pthread_setname_np(pthread_self(), "awm-worker");
+    ASSERT(setname_rc == 0 || setname_rc == ERANGE || setname_rc == EPERM ||
+           setname_rc == ENOSYS || setname_rc == EINVAL);
+  }
 #endif
   PASS();
 }

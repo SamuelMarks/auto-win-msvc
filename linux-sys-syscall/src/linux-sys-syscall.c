@@ -19,15 +19,26 @@
 #if defined(_MSC_VER) && !defined(__clang__)
 __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId(void);
 
-/** @brief syscall function. */
-error_type_t syscall(long number, long *out_result, ...) {
-  if (number == SYS_gettid) {
-    if (out_result != NULL) {
-      *out_result = (long)GetCurrentThreadId();
-    }
-    return ERR_NONE;
+/**
+ * @brief Invokes a system call by number.
+ * @param[in] number System call number.
+ * @param[out] out_result Output pointer receiving the result of syscall.
+ * @param[in] ... Additional arguments depending on system call.
+ * @return AUTO_WIN_MSVC_SUCCESS on success,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_result is NULL, or
+ * AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED for unsupported syscalls.
+ */
+NO_DISCARD auto_win_msvc_error_t syscall(long number, long *out_result, ...) {
+  if (out_result == NULL) {
+    errno = EINVAL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
-  return ENOSYS;
+  if (number == SYS_gettid) {
+    *out_result = (long)GetCurrentThreadId();
+    return AUTO_WIN_MSVC_SUCCESS;
+  }
+  errno = ENOSYS;
+  return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
 }
 #endif
 
@@ -37,7 +48,7 @@ error_type_t syscall(long number, long *out_result, ...) {
  * status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t linux_sys_syscall_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t linux_sys_syscall_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

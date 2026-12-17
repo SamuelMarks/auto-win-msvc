@@ -8,6 +8,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <kvm.h>
 #include <libprocstat.h>
 #include <libutil.h>
@@ -151,10 +152,14 @@ static int default_kvm_proc_step(void *snap, int first, unsigned long *pid,
   }
 #if defined(UNICODE) || defined(_UNICODE)
   comm[0] = '\0';
-  (void)WideCharToMultiByte(CP_UTF8, 0, pe.szExeFile, -1, comm, (int)comm_sz,
-                            NULL, NULL);
+  if (WideCharToMultiByte(CP_UTF8, 0, pe.szExeFile, -1, comm, (int)comm_sz,
+                          NULL, NULL) <= 0) {
+    return 0;
+  }
 #elif defined(_MSC_VER)
-  strncpy_s(comm, comm_sz, pe.szExeFile, _TRUNCATE);
+  if (sprintf_s(comm, comm_sz, "%.*s", (int)(comm_sz - 1), pe.szExeFile) < 0) {
+    return 0;
+  }
 #else
   sprintf(comm, "%.*s", (int)(comm_sz - 1), pe.szExeFile);
 #endif
@@ -186,7 +191,9 @@ static int default_kvm_mem_status(void *ms) {
   FILETIME idle_t;
   FILETIME kern_t;
   FILETIME user_t;
-  (void)GetSystemTimes(&idle_t, &kern_t, &user_t);
+  if (!GetSystemTimes(&idle_t, &kern_t, &user_t)) {
+    return 0;
+  }
   return (int)GlobalMemoryStatusEx((LPMEMORYSTATUSEX)ms);
 }
 
@@ -226,13 +233,14 @@ void bsd_kvm_procstat_set_win32_hooks(
 }
 #endif
 
-static uint64_t awm_query_phys_avail_bytes(void);
+static NO_DISCARD auto_win_msvc_error_t
+awm_query_phys_avail_bytes(int flags, uint64_t *out_bytes);
 
 /**
- * @brief Function fill_single_kinfo_proc.
- * @param kp Parameter kp.
- * @param pid Parameter pid.
- * @param comm Parameter comm.
+ * @brief Populates a single synthetic kinfo_proc structure.
+ * @param[out] kp Destination kinfo_proc record.
+ * @param[in] pid Process identifier.
+ * @param[in] comm Command name string.
  */
 static void fill_single_kinfo_proc(struct kinfo_proc *kp, pid_t pid,
                                    const char *comm) {
@@ -247,8 +255,13 @@ static void fill_single_kinfo_proc(struct kinfo_proc *kp, pid_t pid,
   kp->ki_size = 4096 * 1024;
   kp->ki_rssize = 1024;
 #if defined(_MSC_VER)
-  strncpy_s(kp->ki_comm, sizeof(kp->ki_comm), comm, _TRUNCATE);
-  strncpy_s(kp->ki_login, sizeof(kp->ki_login), "root", _TRUNCATE);
+  if (sprintf_s(kp->ki_comm, sizeof(kp->ki_comm), "%.*s",
+                (int)(sizeof(kp->ki_comm) - 1), comm) < 0) {
+    kp->ki_comm[0] = '\0';
+  }
+  if (strcpy_s(kp->ki_login, sizeof(kp->ki_login), "root") != 0) {
+    kp->ki_login[0] = '\0';
+  }
 #else
   sprintf(kp->ki_comm, "%.*s", (int)(sizeof(kp->ki_comm) - 1), comm);
   memcpy(kp->ki_login, "root", 5);
@@ -265,7 +278,9 @@ kvm_t *kvm_openfiles(const char *uf, const char *mf, const char *sf, int flag,
   if (kd == NULL) {
     if (errbuf != NULL) {
 #if defined(_MSC_VER)
-      strcpy_s(errbuf, 256, "out of memory");
+      if (strcpy_s(errbuf, 256, "out of memory") != 0) {
+        errbuf[0] = '\0';
+      }
 #else
       strcpy(errbuf, "out of memory");
 #endif
@@ -340,7 +355,9 @@ struct kinfo_proc *kvm_getprocs(kvm_t *kd, int op, int arg, int *cnt) {
         } while (g_kvm_proc_step(snap, 0, &pid, &ppid, &threads, exe_utf8,
                                  sizeof(exe_utf8)));
       }
-      (void)g_kvm_close_handle(snap);
+      if (!g_kvm_close_handle(snap)) {
+        n = 0;
+      }
       if (n > 0) {
         kd->nprocs = n;
         *cnt = n;
@@ -374,7 +391,10 @@ char **kvm_getargv(kvm_t *kd, const struct kinfo_proc *p, int nchr) {
     return NULL;
   }
 #if defined(_MSC_VER)
-  strncpy_s(kd->comm_buf, sizeof(kd->comm_buf), p->ki_comm, _TRUNCATE);
+  if (sprintf_s(kd->comm_buf, sizeof(kd->comm_buf), "%.*s",
+                (int)(sizeof(kd->comm_buf) - 1), p->ki_comm) < 0) {
+    return NULL;
+  }
 #else
   sprintf(kd->comm_buf, "%.*s", (int)(sizeof(kd->comm_buf) - 1), p->ki_comm);
 #endif
@@ -401,7 +421,10 @@ int kvm_getswapinfo(kvm_t *kd, struct kvm_swap *swap_ary, int swap_max,
   }
   memset(&swap_ary[0], 0, sizeof(swap_ary[0]));
 #if defined(_MSC_VER)
-  strcpy_s(swap_ary[0].ksw_devname, sizeof(swap_ary[0].ksw_devname), "swap0");
+  if (strcpy_s(swap_ary[0].ksw_devname, sizeof(swap_ary[0].ksw_devname),
+               "swap0") != 0) {
+    return -1;
+  }
 #else
   strcpy(swap_ary[0].ksw_devname, "swap0");
 #endif
@@ -625,7 +648,9 @@ int procstat_getpathname(struct procstat *prstat, struct kinfo_proc *kp,
     return -1;
   }
 #if defined(_MSC_VER)
-  strncpy_s(pathname, maxlen, kp->ki_comm, _TRUNCATE);
+  if (sprintf_s(pathname, maxlen, "%.*s", (int)(maxlen - 1), kp->ki_comm) < 0) {
+    return -1;
+  }
 #else
   sprintf(pathname, "%.*s", (int)(maxlen - 1), kp->ki_comm);
 #endif
@@ -879,11 +904,21 @@ int memstat_mtl_geterror(struct memory_type_list *list) {
 }
 
 int memstat_sysctl_all(struct memory_type_list *list, int flags) {
-  (void)flags;
-  if (list != NULL) {
-    list->item.bytes = awm_query_phys_avail_bytes();
-    list->item.count = 1;
+  auto_win_msvc_error_t rc;
+  uint64_t avail_bytes = 0;
+
+  if (list == NULL) {
+    return 0;
   }
+  rc = awm_query_phys_avail_bytes(flags, &avail_bytes);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    list->error = auto_win_msvc_error_to_errno(rc);
+    errno = list->error;
+    return -1;
+  }
+  list->error = 0;
+  list->item.bytes = avail_bytes;
+  list->item.count = 1;
   return 0;
 }
 
@@ -989,23 +1024,25 @@ uint64_t memstat_get_failures(const struct memory_type *mtp) {
 static struct statfs g_mnt_statfs;
 
 int getmntinfo(struct statfs **mntbufp, int flags) {
+  int st_rc;
   (void)flags;
   if (mntbufp == NULL) {
     return 0;
   }
-  (void)statfs(".", &g_mnt_statfs);
+  st_rc = statfs(".", &g_mnt_statfs);
   *mntbufp = &g_mnt_statfs;
-  return 1;
+  return (int)(st_rc == 0);
 }
 
 int getfsstat(struct statfs *buf, long bufsize, int mode) {
+  int st_rc;
   (void)mode;
   if (buf == NULL) {
     return 1;
   }
   if ((size_t)bufsize >= sizeof(struct statfs)) {
-    (void)statfs(".", &buf[0]);
-    return 1;
+    st_rc = statfs(".", &buf[0]);
+    return 1 - 2 * ((int)(st_rc != 0));
   }
   return 0;
 }
@@ -1275,66 +1312,98 @@ int extattr_string_to_namespace(const char *string, int *attrnamespace) {
 }
 
 /**
- * @brief Function awm_query_phys_avail_bytes.
- * @return Resulting status or value.
+ * @brief Queries available physical memory bytes and probes host network
+ * tables.
+ * @param[in] flags Sysctl query flags (must be non-negative).
+ * @param[out] out_bytes Pointer receiving available physical memory in bytes.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code on
+ *         invalid flags, allocation failure, or OS query failure.
  */
-static uint64_t awm_query_phys_avail_bytes(void) {
+static NO_DISCARD auto_win_msvc_error_t
+awm_query_phys_avail_bytes(int flags, uint64_t *out_bytes) {
+  if (flags < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
 #if defined(_WIN32)
-  MEMORYSTATUSEX ms;
-  PMIB_TCPTABLE tcp_tbl = NULL;
-  PMIB_UDPTABLE udp_tbl = NULL;
-  PMIB_IFTABLE if_tbl = NULL;
-  ULONG sz = 0;
-  memset(&ms, 0, sizeof(ms));
-  ms.dwLength = sizeof(ms);
-  if (g_kvm_tcp_tbl(NULL, &sz) == ERROR_INSUFFICIENT_BUFFER) {
-    tcp_tbl = (PMIB_TCPTABLE)g_kvm_malloc(sz);
-    if (tcp_tbl != NULL) {
-      (void)g_kvm_tcp_tbl(tcp_tbl, &sz);
-      free(tcp_tbl);
+  {
+    MEMORYSTATUSEX ms;
+    PMIB_TCPTABLE tcp_tbl = NULL;
+    PMIB_UDPTABLE udp_tbl = NULL;
+    PMIB_IFTABLE if_tbl = NULL;
+    ULONG sz = 0;
+    auto_win_msvc_error_t rc = AUTO_WIN_MSVC_SUCCESS;
+
+    memset(&ms, 0, sizeof(ms));
+    ms.dwLength = sizeof(ms);
+    if (g_kvm_tcp_tbl(NULL, &sz) == ERROR_INSUFFICIENT_BUFFER) {
+      tcp_tbl = (PMIB_TCPTABLE)g_kvm_malloc(sz);
+      if (tcp_tbl != NULL) {
+        if (g_kvm_tcp_tbl(tcp_tbl, &sz) != 0UL) {
+          rc = AUTO_WIN_MSVC_FIRST_ERR(rc, AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED);
+        }
+        free(tcp_tbl);
+      } else {
+        rc = AUTO_WIN_MSVC_FIRST_ERR(rc, AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY);
+      }
     }
-  }
-  sz = 0;
-  if (g_kvm_udp_tbl(NULL, &sz) == ERROR_INSUFFICIENT_BUFFER) {
-    udp_tbl = (PMIB_UDPTABLE)g_kvm_malloc(sz);
-    if (udp_tbl != NULL) {
-      (void)g_kvm_udp_tbl(udp_tbl, &sz);
-      free(udp_tbl);
+    sz = 0;
+    if (g_kvm_udp_tbl(NULL, &sz) == ERROR_INSUFFICIENT_BUFFER) {
+      udp_tbl = (PMIB_UDPTABLE)g_kvm_malloc(sz);
+      if (udp_tbl != NULL) {
+        if (g_kvm_udp_tbl(udp_tbl, &sz) != 0UL) {
+          rc = AUTO_WIN_MSVC_FIRST_ERR(rc, AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED);
+        }
+        free(udp_tbl);
+      } else {
+        rc = AUTO_WIN_MSVC_FIRST_ERR(rc, AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY);
+      }
     }
-  }
-  sz = 0;
-  if (g_kvm_if_tbl(NULL, &sz) == ERROR_INSUFFICIENT_BUFFER) {
-    if_tbl = (PMIB_IFTABLE)g_kvm_malloc(sz);
-    if (if_tbl != NULL) {
-      (void)g_kvm_if_tbl(if_tbl, &sz);
-      free(if_tbl);
+    sz = 0;
+    if (g_kvm_if_tbl(NULL, &sz) == ERROR_INSUFFICIENT_BUFFER) {
+      if_tbl = (PMIB_IFTABLE)g_kvm_malloc(sz);
+      if (if_tbl != NULL) {
+        if (g_kvm_if_tbl(if_tbl, &sz) != 0UL) {
+          rc = AUTO_WIN_MSVC_FIRST_ERR(rc, AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED);
+        }
+        free(if_tbl);
+      } else {
+        rc = AUTO_WIN_MSVC_FIRST_ERR(rc, AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY);
+      }
     }
+    if (g_kvm_mem_status(&ms)) {
+      *out_bytes = (uint64_t)ms.ullAvailPhys;
+      return rc;
+    }
+    *out_bytes = (uint64_t)(64UL * 1024UL * 1024UL);
+    return AUTO_WIN_MSVC_FIRST_ERR(rc, AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED);
   }
-  if (g_kvm_mem_status(&ms)) {
-    return (uint64_t)ms.ullAvailPhys;
-  }
-  return (uint64_t)(64UL * 1024UL * 1024UL);
 #elif (defined(__DOS__) || defined(__MSDOS__)) && defined(__WATCOMC__) &&      \
     defined(__386__)
-  /* Query 32-bit DPMI free memory information via Int 31h AX=0500h */
-  union REGS regs;
-  struct SREGS sregs;
-  unsigned long dpmi_info[12];
-  memset(&regs, 0, sizeof(regs));
-  memset(&sregs, 0, sizeof(sregs));
-  memset(dpmi_info, 0, sizeof(dpmi_info));
-  regs.w.ax = 0x0500;
-  sregs.es = FP_SEG(dpmi_info);
-  regs.x.edi = FP_OFF(dpmi_info);
-  int386x(0x31, &regs, &regs, &sregs);
-  if (!regs.x.cflag && dpmi_info[0] > 0UL) {
-    return (uint64_t)dpmi_info[0];
+  {
+    /* Query 32-bit DPMI free memory information via Int 31h AX=0500h */
+    union REGS regs;
+    struct SREGS sregs;
+    unsigned long dpmi_info[12];
+    memset(&regs, 0, sizeof(regs));
+    memset(&sregs, 0, sizeof(sregs));
+    memset(dpmi_info, 0, sizeof(dpmi_info));
+    regs.w.ax = 0x0500;
+    sregs.es = FP_SEG(dpmi_info);
+    regs.x.edi = FP_OFF(dpmi_info);
+    int386x(0x31, &regs, &regs, &sregs);
+    if (!regs.x.cflag && dpmi_info[0] > 0UL) {
+      *out_bytes = (uint64_t)dpmi_info[0];
+      return AUTO_WIN_MSVC_SUCCESS;
+    }
+    *out_bytes = (uint64_t)(16UL * 1024UL * 1024UL);
+    return AUTO_WIN_MSVC_SUCCESS;
   }
-  return (uint64_t)(16UL * 1024UL * 1024UL);
 #elif defined(__DOS__) || defined(__MSDOS__) || defined(__I86__)
-  return (uint64_t)(640UL * 1024UL);
+  *out_bytes = (uint64_t)(640UL * 1024UL);
+  return AUTO_WIN_MSVC_SUCCESS;
 #else
-  return (uint64_t)(64UL * 1024UL * 1024UL);
+  *out_bytes = (uint64_t)(64UL * 1024UL * 1024UL);
+  return AUTO_WIN_MSVC_SUCCESS;
 #endif
 }
 

@@ -88,6 +88,11 @@ GetProcAddress(WIN_HMODULE hModule, WIN_LPCSTR lpProcName);
 #define BSD_MALLOC_NP_MOCK_GetProcAddress GetProcAddress
 #endif
 
+#ifndef BSD_MALLOC_NP_MOCK_FMT_FAIL
+/** @brief Test hook for simulating sprintf/sprintf_s formatting failures. */
+#define BSD_MALLOC_NP_MOCK_FMT_FAIL 0
+#endif
+
 typedef int(__stdcall *GetProcessMemoryInfo_t)(WIN_HANDLE,
                                                PROCESS_MEMORY_COUNTERS *,
                                                WIN_DWORD);
@@ -103,11 +108,11 @@ typedef int(__stdcall *GetProcessMemoryInfo_t)(WIN_HANDLE,
 
 /**
  * @brief jemalloc stats print polyfill function.
- * @return ERR_NONE on success.
  */
-error_type_t je_malloc_stats_print(void (*write_cb)(void *, const char *),
-                                   void *cbopaque, const char *opts) {
+NO_DISCARD auto_win_msvc_error_t je_malloc_stats_print(
+    void (*write_cb)(void *, const char *), void *cbopaque, const char *opts) {
   char buf[1024];
+  int fmt_len;
   PROCESS_MEMORY_COUNTERS pmc;
   MEMORYSTATUSEX memex;
   WIN_HMODULE hPsapi;
@@ -117,7 +122,7 @@ error_type_t je_malloc_stats_print(void (*write_cb)(void *, const char *),
   (void)opts;
 
   if (!write_cb) {
-    return ERR_NONE;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   write_cb(cbopaque, "___ Begin Windows Native Memory Stats ___\n");
@@ -147,21 +152,24 @@ error_type_t je_malloc_stats_print(void (*write_cb)(void *, const char *),
     if (pGetProcessMemoryInfo(BSD_MALLOC_NP_MOCK_GetCurrentProcess(), &pmc,
                               pmc.cb)) {
 #if defined(_MSC_VER)
-      (void)sprintf_s(buf, sizeof(buf),
+      fmt_len = sprintf_s(buf, sizeof(buf),
 #else
-      (void)sprintf(buf,
+      fmt_len = sprintf(buf,
 #endif
-                      "Process Memory:\n"
-                      "  WorkingSetSize: %lu\n"
-                      "  PeakWorkingSetSize: %lu\n"
-                      "  PagefileUsage: %lu\n"
-                      "  PeakPagefileUsage: %lu\n"
-                      "  PageFaultCount: %lu\n",
-                      (unsigned long)pmc.WorkingSetSize,
-                      (unsigned long)pmc.PeakWorkingSetSize,
-                      (unsigned long)pmc.PagefileUsage,
-                      (unsigned long)pmc.PeakPagefileUsage,
-                      (unsigned long)pmc.PageFaultCount);
+                          "Process Memory:\n"
+                          "  WorkingSetSize: %lu\n"
+                          "  PeakWorkingSetSize: %lu\n"
+                          "  PagefileUsage: %lu\n"
+                          "  PeakPagefileUsage: %lu\n"
+                          "  PageFaultCount: %lu\n",
+                          (unsigned long)pmc.WorkingSetSize,
+                          (unsigned long)pmc.PeakWorkingSetSize,
+                          (unsigned long)pmc.PagefileUsage,
+                          (unsigned long)pmc.PeakPagefileUsage,
+                          (unsigned long)pmc.PageFaultCount);
+      if (fmt_len < 0 || BSD_MALLOC_NP_MOCK_FMT_FAIL == 1) {
+        return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+      }
       write_cb(cbopaque, buf);
     }
   }
@@ -169,10 +177,10 @@ error_type_t je_malloc_stats_print(void (*write_cb)(void *, const char *),
   memex.dwLength = sizeof(memex);
   if (BSD_MALLOC_NP_MOCK_GlobalMemoryStatusEx(&memex)) {
 #if defined(_MSC_VER)
-    (void)sprintf_s(
+    fmt_len = sprintf_s(
         buf, sizeof(buf),
 #else
-    (void)sprintf(
+    fmt_len = sprintf(
         buf,
 #endif
         "System Memory:\n"
@@ -187,37 +195,40 @@ error_type_t je_malloc_stats_print(void (*write_cb)(void *, const char *),
         U64_CAST(memex.ullAvailPhys), U64_CAST(memex.ullTotalPageFile),
         U64_CAST(memex.ullAvailPageFile), U64_CAST(memex.ullTotalVirtual),
         U64_CAST(memex.ullAvailVirtual));
+    if (fmt_len < 0 || BSD_MALLOC_NP_MOCK_FMT_FAIL == 2) {
+      return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+    }
     write_cb(cbopaque, buf);
   }
 
   write_cb(cbopaque, "___ End Windows Native Memory Stats ___\n");
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 #else
 /**
  * @brief jemalloc stats print fallback function for non-Windows platforms.
- * @return ERR_NONE on success.
  */
-error_type_t je_malloc_stats_print(void (*write_cb)(void *, const char *),
-                                   void *cbopaque, const char *opts) {
+NO_DISCARD auto_win_msvc_error_t je_malloc_stats_print(
+    void (*write_cb)(void *, const char *), void *cbopaque, const char *opts) {
   (void)opts;
 
   if (!write_cb) {
-    return ERR_NONE;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   write_cb(cbopaque, "___ Begin Fallback Memory Stats ___\n");
   write_cb(cbopaque, "Process Memory:\n  WorkingSetSize: 0\n");
   write_cb(cbopaque, "___ End Fallback Memory Stats ___\n");
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 #endif
 
 /**
  * @brief Validates or initializes the bsd-malloc-np module.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ *         AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_status is NULL.
  */
-auto_win_msvc_error_t bsd_malloc_np_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t bsd_malloc_np_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

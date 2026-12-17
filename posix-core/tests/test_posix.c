@@ -273,9 +273,14 @@ TEST test_awm_scratch_popen_and_fwriting(void) {
   memset(buf, 0, sizeof(buf));
   ASSERT(fgets(buf, (int)sizeof(buf), fp) != NULL);
   ASSERT(strstr(buf, "sed_pipe_ok") != NULL);
-  (void)awm_pclose_scratch(fp);
+  ASSERT_EQ(0, awm_pclose_scratch(fp));
 
+#if defined(_MSC_VER)
+  fp = NULL;
+  ASSERT_EQ(0, fopen_s(&fp, "test_untracked.tmp", "w"));
+#else
   fp = fopen("test_untracked.tmp", "w");
+#endif
   ASSERT(fp != NULL);
   ASSERT_EQ(-1, awm_pclose_scratch(fp));
   fclose(fp);
@@ -283,16 +288,18 @@ TEST test_awm_scratch_popen_and_fwriting(void) {
 
   fp = awm_popen_scratch("echo bin_ok", "rb");
   ASSERT(fp != NULL);
-  (void)awm_pclose_scratch(fp);
+  ASSERT_EQ(0, awm_pclose_scratch(fp));
 
   fp = awm_popen_scratch("echo txt_ok", "rt");
   ASSERT(fp != NULL);
-  (void)awm_pclose_scratch(fp);
+  ASSERT_EQ(0, awm_pclose_scratch(fp));
 
   fp = awm_popen_scratch("cat > test_pw_sink.tmp", "wb");
   if (fp != NULL) {
+    int pclose_rc;
     fputs("sink_ok\n", fp);
-    (void)awm_pclose_scratch(fp);
+    pclose_rc = awm_pclose_scratch(fp);
+    ASSERT(pclose_rc >= -1);
     remove("test_pw_sink.tmp");
   }
 
@@ -305,7 +312,7 @@ TEST test_awm_scratch_popen_and_fwriting(void) {
     }
     ASSERT(awm_popen_scratch("echo overflow", "r") == NULL);
     for (idx = 0; idx < 8; ++idx) {
-      (void)awm_pclose_scratch(slots[idx]);
+      ASSERT_EQ(0, awm_pclose_scratch(slots[idx]));
     }
   }
 #else

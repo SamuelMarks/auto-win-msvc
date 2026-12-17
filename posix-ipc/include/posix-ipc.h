@@ -80,7 +80,7 @@ extern "C" {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_ipc_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_ipc_get_info(int *out_available);
 
 #endif /* !_WIN32 */
 
@@ -301,7 +301,7 @@ int shmget(key_t key, size_t size, int shmflg);
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_ipc_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_ipc_get_info(int *out_available);
 
 #ifdef _WIN32
 /**

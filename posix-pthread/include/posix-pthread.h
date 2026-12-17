@@ -47,6 +47,7 @@ typedef int pthread_spinlock_t;
 #include <time.h>
 #include "semaphore.h"
 #endif
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 #ifdef __cplusplus
@@ -73,7 +74,7 @@ posix_cygwin_sem_timedwait(sem_t *sem, const struct timespec *abs_timeout) {
  * @brief Dummy function to prevent empty translation units.
  * @return Resulting status or value.
  */
-int dummy_posix_pthread(void);
+NO_DISCARD auto_win_msvc_error_t dummy_posix_pthread(void);
 
 #if defined(__EMSCRIPTEN__) && !defined(_GNU_SOURCE)
 /** @brief Set thread debugging name on Emscripten. */

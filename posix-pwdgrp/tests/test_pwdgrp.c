@@ -13,9 +13,10 @@
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
-extern int dummy_posix_pwdgrp(void);
+extern NO_DISCARD auto_win_msvc_error_t dummy_posix_pwdgrp(void);
 
 #if defined(_WIN32)
 static int g_pw_oom_countdown = 0;
@@ -29,6 +30,9 @@ static int g_lookup_pe_use = (int)SidTypeUser;
 static int g_lookup_fail_all = 0;
 static int g_wide_fail = 0;
 static int g_utf8_to_wide_res = 5;
+static int g_utf8_to_wide_second_fail = 0;
+static int g_lookup_probe_ok = 0;
+static int g_net_free_fail = 0;
 static int g_enum_mode = 0;
 static int g_enum_step = 0;
 static int g_uinfo_mode = 0;
@@ -75,7 +79,7 @@ static int mock_lookup_account(const char *name, void *sid,
   if (sid == NULL) {
     *cb_sid = 16UL;
     *cb_dom = 16UL;
-    return 0;
+    return g_lookup_probe_ok;
   }
   if (!g_lookup_second_ok) {
     return 0;
@@ -116,6 +120,9 @@ static int mock_utf8_to_wide(const char *str, unsigned short *out, int out_sz) {
     return g_utf8_to_wide_res;
   }
   if (out != NULL && out_sz > 0) {
+    if (g_utf8_to_wide_second_fail) {
+      return 0;
+    }
     while (str[i] != '\0' && i + 1 < out_sz) {
       out[i] = (unsigned short)(unsigned char)str[i];
       i++;
@@ -254,7 +261,7 @@ static unsigned long mock_net_user_get_info(const unsigned short *wname,
 
 static unsigned long mock_net_buf_free(void *buf) {
   free(buf);
-  return 0UL;
+  return g_net_free_fail ? 5UL : 0UL;
 }
 
 static void reset_mock_vars(void) {
@@ -269,6 +276,9 @@ static void reset_mock_vars(void) {
   g_lookup_fail_all = 0;
   g_wide_fail = 0;
   g_utf8_to_wide_res = 5;
+  g_utf8_to_wide_second_fail = 0;
+  g_lookup_probe_ok = 0;
+  g_net_free_fail = 0;
   g_enum_mode = 0;
   g_enum_step = 0;
   g_uinfo_mode = 0;
@@ -572,6 +582,89 @@ TEST test_pwdgrp_win32_mocked_branches(void) {
   ASSERT_EQ(1, getgrouplist("alice", (gid_t)10, glist, &ngroups));
   ASSERT_EQ((gid_t)10, glist[0]);
 
+  /* 10. Additional error branches for utf16_to_utf8, utf8_to_wide, and
+   * net_buf_free */
+  reset_mock_vars();
+  g_lookup_probe_ok = 1;
+  ASSERT_EQ(0, getpwnam_r("alice", &pwd, aligned.bytes, 64, &pres));
+
+  reset_mock_vars();
+  g_utf8_to_wide_second_fail = 1;
+  ASSERT_EQ(0, getpwnam_r("alice", &pwd, aligned.bytes, 64, &pres));
+
+  reset_mock_vars();
+  g_uinfo_mode = 1;
+  g_wide_fail = 2;
+  ASSERT_EQ(ENOMEM, getpwnam_r("alice", &pwd, aligned.bytes, 64, &pres));
+
+  reset_mock_vars();
+  g_uinfo_mode = 1;
+  g_net_free_fail = 1;
+  ASSERT_EQ(EIO, getpwnam_r("alice", &pwd, aligned.bytes, 64, &pres));
+
+  reset_mock_vars();
+  g_uinfo_mode = 1;
+  g_sid_valid = 0;
+  g_net_free_fail = 1;
+  ASSERT_EQ(EIO, getpwnam_r("alice", &pwd, aligned.bytes, 64, &pres));
+
+  reset_mock_vars();
+  g_uinfo_mode = 1;
+  g_wide_fail = 1;
+  g_net_free_fail = 1;
+  ASSERT_EQ(EIO, getpwnam_r("alice", &pwd, aligned.bytes, 64, &pres));
+
+  reset_mock_vars();
+  g_uinfo_mode = 1;
+  g_wide_fail = 3;
+  g_net_free_fail = 1;
+  ASSERT_EQ(EIO, getpwnam_r("alice", &pwd, aligned.bytes, 64, &pres));
+
+  reset_mock_vars();
+  g_lookup_pe_use = (int)SidTypeGroup;
+  g_enum_mode = 3;
+  ASSERT(getgrent() != NULL);
+  g_net_free_fail = 1;
+  errno = 0;
+  endgrent();
+  ASSERT_EQ(EIO, errno);
+
+  reset_mock_vars();
+  g_lookup_pe_use = (int)SidTypeGroup;
+  g_enum_mode = 3;
+  ASSERT(getgrent() != NULL);
+  ASSERT(getgrent() != NULL);
+  g_net_free_fail = 1;
+  ASSERT(getgrent() == NULL);
+  endgrent();
+
+  reset_mock_vars();
+  g_lookup_pe_use = (int)SidTypeGroup;
+  g_enum_mode = 4;
+  g_net_free_fail = 1;
+  ASSERT_EQ(EIO, getgrgid_r((gid_t)1001, &grp, aligned.bytes, 64, &gres));
+
+  reset_mock_vars();
+  g_enum_mode = 3;
+  ASSERT(getpwent() != NULL);
+  g_net_free_fail = 1;
+  errno = 0;
+  endpwent();
+  ASSERT_EQ(EIO, errno);
+
+  reset_mock_vars();
+  g_enum_mode = 3;
+  ASSERT(getpwent() != NULL);
+  ASSERT(getpwent() != NULL);
+  g_net_free_fail = 1;
+  ASSERT(getpwent() == NULL);
+  endpwent();
+
+  reset_mock_vars();
+  g_enum_mode = 4;
+  g_net_free_fail = 1;
+  ASSERT_EQ(EIO, getpwuid_r((uid_t)1001, &pwd, aligned.bytes, 64, &pres));
+
   posix_pwdgrp_set_win32_hooks(NULL);
   PASS();
 }
@@ -587,7 +680,7 @@ TEST test_pwdgrp(void) {
   int ngroups = 2;
 #endif
 
-  ASSERT_EQ(0, dummy_posix_pwdgrp());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, dummy_posix_pwdgrp());
 
 #if defined(__EMSCRIPTEN__)
   ASSERT_EQ(-1, getgrouplist(NULL, (gid_t)10, glist, &ngroups));

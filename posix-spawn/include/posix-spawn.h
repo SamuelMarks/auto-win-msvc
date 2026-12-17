@@ -126,7 +126,7 @@ extern "C" {
  * status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_spawn_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t posix_spawn_init(int *out_status);
 
 /** @brief Reset effective user/group IDs flag. */
 #define POSIX_SPAWN_RESETIDS 0x01

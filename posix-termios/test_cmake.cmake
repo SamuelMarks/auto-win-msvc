@@ -9,8 +9,8 @@ Standalone FetchContent smoke test verifying ``greatest.h`` retrieval for
 include(FetchContent)
 FetchContent_Declare(
     greatest
-    URL https://raw.githubusercontent.com/SamuelMarks/greatest/master/greatest.h
-    DOWNLOAD_NO_EXTRACT TRUE
+    GIT_REPOSITORY "https://github.com/SamuelMarks/greatest.git"
+    GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
 message(STATUS "greatest_SOURCE_DIR: ${greatest_SOURCE_DIR}")

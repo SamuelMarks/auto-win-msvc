@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <libutil.h>
 #include <pwd.h>
 #include <login_cap.h>
@@ -160,13 +161,19 @@ int humanize_number(char *buf, size_t len, int64_t bytes, const char *suffix,
   }
   if (bytes < 0) {
 #if defined(_MSC_VER)
-    sprintf_s(numbuf, sizeof(numbuf), "-" NUM_FORMAT, (NUM_FORMAT_CAST)uval);
+    if (sprintf_s(numbuf, sizeof(numbuf), "-" NUM_FORMAT,
+                  (NUM_FORMAT_CAST)uval) < 0) {
+      return -1;
+    }
 #else
     sprintf(numbuf, "-" NUM_FORMAT, (NUM_FORMAT_CAST)uval);
 #endif
   } else {
 #if defined(_MSC_VER)
-    sprintf_s(numbuf, sizeof(numbuf), NUM_FORMAT, (NUM_FORMAT_CAST)uval);
+    if (sprintf_s(numbuf, sizeof(numbuf), NUM_FORMAT, (NUM_FORMAT_CAST)uval) <
+        0) {
+      return -1;
+    }
 #else
     sprintf(numbuf, NUM_FORMAT, (NUM_FORMAT_CAST)uval);
 #endif
@@ -314,10 +321,23 @@ void hexdump(const void *ptr, int length, const char *hdr,
 }
 
 #if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
-static int libutil_dos1_has_subdir(const char *path) {
+/**
+ * @brief Checks whether a DOS 1.x path contains subdirectory separators.
+ * @param[in] path Candidate file path string.
+ * @param[out] out_has_subdir Pointer receiving 1 if subdirectories are
+ *             referenced under DOS 1.x, or 0 otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ *         AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_has_subdir is NULL.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+libutil_dos1_has_subdir(const char *path, int *out_has_subdir) {
   const char *p = path;
+  if (out_has_subdir == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
   if (_osmajor >= 2 || p == NULL) {
-    return 0;
+    *out_has_subdir = 0;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z')) &&
       p[1] == ':') {
@@ -329,7 +349,8 @@ static int libutil_dos1_has_subdir(const char *path) {
   if (p[0] == '.' && (p[1] == '/' || p[1] == '\\')) {
     p += 2;
   }
-  return (strchr(p, '/') != NULL || strchr(p, '\\') != NULL) ? 1 : 0;
+  *out_has_subdir = (strchr(p, '/') != NULL || strchr(p, '\\') != NULL) ? 1 : 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 #endif
 
@@ -340,9 +361,15 @@ struct pidfh *pidfile_open(const char *path, mode_t mode, pid_t *pidptr) {
     *pidptr = 0;
   }
 #if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
-  if (libutil_dos1_has_subdir(p)) {
-    errno = ENOENT;
-    return NULL;
+  {
+    int has_subdir = 0;
+    auto_win_msvc_error_t dos_rc = libutil_dos1_has_subdir(p, &has_subdir);
+    if (dos_rc != AUTO_WIN_MSVC_SUCCESS || has_subdir) {
+      errno = (dos_rc != AUTO_WIN_MSVC_SUCCESS)
+                  ? auto_win_msvc_error_to_errno(dos_rc)
+                  : ENOENT;
+      return NULL;
+    }
   }
 #endif
   pfh = (struct pidfh *)g_libutil_calloc(1, sizeof(*pfh));
@@ -350,10 +377,15 @@ struct pidfh *pidfile_open(const char *path, mode_t mode, pid_t *pidptr) {
     return NULL;
   }
 #if defined(_MSC_VER)
-  strncpy_s(pfh->pf_path, sizeof(pfh->pf_path), p, _TRUNCATE);
+  if (strncpy_s(pfh->pf_path, sizeof(pfh->pf_path), p, _TRUNCATE) != 0) {
+    free(pfh);
+    return NULL;
+  }
   pfh->pf_fd = -1;
-  (void)_sopen_s(&pfh->pf_fd, p, _O_WRONLY | _O_CREAT | _O_TRUNC, _SH_DENYNO,
-                 (int)((mode ? mode : 0600) & 0600));
+  if (_sopen_s(&pfh->pf_fd, p, _O_WRONLY | _O_CREAT | _O_TRUNC, _SH_DENYNO,
+               (int)((mode ? mode : 0600) & 0600)) != 0) {
+    pfh->pf_fd = -1;
+  }
 #else
   strncpy(pfh->pf_path, p, sizeof(pfh->pf_path) - 1);
   pfh->pf_path[sizeof(pfh->pf_path) - 1] = '\0';
@@ -375,6 +407,9 @@ int pidfile_write(struct pidfh *pfh) {
   }
 #if defined(_MSC_VER)
   len = sprintf_s(buf, sizeof(buf), "%d\012", (int)_getpid());
+  if (len < 0) {
+    return -1;
+  }
 #elif defined(_WIN32)
   len = sprintf(buf, "%d\012", (int)_getpid());
 #else
@@ -399,6 +434,7 @@ int pidfile_close(struct pidfh *pfh) {
 }
 
 int pidfile_remove(struct pidfh *pfh) {
+  int rm_rc;
   if (pfh == NULL) {
     return 0;
   }
@@ -409,9 +445,9 @@ int pidfile_remove(struct pidfh *pfh) {
     close(pfh->pf_fd);
 #endif
   }
-  (void)remove(pfh->pf_path);
+  rm_rc = remove(pfh->pf_path);
   free(pfh);
-  return 0;
+  return (rm_rc == 0) ? 0 : -1;
 }
 
 int pidfile_fileno(const struct pidfh *pfh) {
@@ -430,9 +466,15 @@ int flopen(const char *path, int flags, ...) {
     return -1;
   }
 #if defined(__WATCOMC__) && (defined(__DOS__) || defined(__MSDOS__))
-  if (libutil_dos1_has_subdir(path)) {
-    errno = ENOENT;
-    return -1;
+  {
+    int has_subdir = 0;
+    auto_win_msvc_error_t dos_rc = libutil_dos1_has_subdir(path, &has_subdir);
+    if (dos_rc != AUTO_WIN_MSVC_SUCCESS || has_subdir) {
+      errno = (dos_rc != AUTO_WIN_MSVC_SUCCESS)
+                  ? auto_win_msvc_error_to_errno(dos_rc)
+                  : ENOENT;
+      return -1;
+    }
   }
 #endif
   if (flags & O_CREAT) {
@@ -501,7 +543,9 @@ int realhostname(char *host, size_t hsize, const void *ip) {
   (void)ip;
   if (host != NULL && hsize > 0) {
 #if defined(_MSC_VER)
-    strncpy_s(host, hsize, "localhost", _TRUNCATE);
+    if (strncpy_s(host, hsize, "localhost", _TRUNCATE) != 0) {
+      host[0] = '\0';
+    }
 #else
     strncpy(host, "localhost", hsize - 1);
     host[hsize - 1] = '\0';

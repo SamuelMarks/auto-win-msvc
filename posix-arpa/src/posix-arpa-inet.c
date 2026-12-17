@@ -26,13 +26,9 @@
 
 /**
  * @brief Parses an IPv4 address in numbers-and-dots notation into binary form.
- * @param cp The input IP address string.
- * @param[out] out_addr Pointer to struct in_addr receiving the parsed binary
- * address.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t posix_arpa_inet_parse_ipv4(const char *cp,
-                                                 struct in_addr *out_addr) {
+NO_DISCARD auto_win_msvc_error_t
+posix_arpa_inet_parse_ipv4(const char *cp, struct in_addr *out_addr) {
   unsigned long val;
   int base;
   char c;
@@ -158,6 +154,7 @@ int posix_inet_aton(const char *cp, struct in_addr *inp) {
 /**
  * @brief Converts IPv4 numbers-and-dots notation into binary data in network
  * byte order.
+ * @return The IP address in network byte order, or INADDR_NONE if invalid.
  */
 unsigned long posix_inet_addr(const char *cp) {
   struct in_addr val;
@@ -178,16 +175,35 @@ unsigned long posix_inet_addr(const char *cp) {
 #define ENOSPC EINVAL
 #endif
 
-/** @brief Convert Internet host address to numbers-and-dots string. */
+/**
+ * @brief Convert Internet host address to numbers-and-dots string.
+ * @param[in] in IPv4 address in network byte order.
+ * @return Pointer to static string buffer, or NULL on formatting failure.
+ */
 char *posix_inet_ntoa(struct in_addr in) {
   static char buf[16];
   unsigned long a = ntohl(in.s_addr);
-  sprintf(buf, "%lu.%lu.%lu.%lu", (a >> 24) & 0xffUL, (a >> 16) & 0xffUL,
-          (a >> 8) & 0xffUL, a & 0xffUL);
+#if defined(_MSC_VER)
+  if (sprintf_s(buf, sizeof(buf), "%lu.%lu.%lu.%lu", (a >> 24) & 0xffUL,
+                (a >> 16) & 0xffUL, (a >> 8) & 0xffUL, a & 0xffUL) < 0) {
+    return NULL;
+  }
+#else
+  if (sprintf(buf, "%lu.%lu.%lu.%lu", (a >> 24) & 0xffUL, (a >> 16) & 0xffUL,
+              (a >> 8) & 0xffUL, a & 0xffUL) < 0) {
+    return NULL;
+  }
+#endif
   return buf;
 }
 
-/** @brief Convert IPv4 and IPv6 addresses from text to binary form. */
+/**
+ * @brief Convert IPv4 and IPv6 addresses from text to binary form.
+ * @param[in] af Address family.
+ * @param[in] src Source text representation.
+ * @param[out] dst Destination binary buffer.
+ * @return 1 on success, 0 if unparseable, or -1 on error with errno set.
+ */
 int posix_inet_pton(int af, const char *src, void *dst) {
   if (src == NULL || dst == NULL) {
     errno = EINVAL;
@@ -205,7 +221,14 @@ int posix_inet_pton(int af, const char *src, void *dst) {
   return -1;
 }
 
-/** @brief Convert IPv4 and IPv6 addresses from binary to text form. */
+/**
+ * @brief Convert IPv4 and IPv6 addresses from binary to text form.
+ * @param[in] af Address family.
+ * @param[in] src Binary network address structure.
+ * @param[out] dst Destination text buffer.
+ * @param[in] size Capacity of dst in bytes.
+ * @return Pointer to dst on success, or NULL on error with errno set.
+ */
 const char *posix_inet_ntop(int af, const void *src, char *dst, size_t size) {
   if (src == NULL || dst == NULL || size < 16) {
     errno = ENOSPC;
@@ -216,8 +239,19 @@ const char *posix_inet_ntop(int af, const void *src, char *dst, size_t size) {
     unsigned long a;
     memcpy(&in, src, sizeof(in));
     a = ntohl(in.s_addr);
-    sprintf(dst, "%lu.%lu.%lu.%lu", (a >> 24) & 0xffUL, (a >> 16) & 0xffUL,
-            (a >> 8) & 0xffUL, a & 0xffUL);
+#if defined(_MSC_VER)
+    if (sprintf_s(dst, size, "%lu.%lu.%lu.%lu", (a >> 24) & 0xffUL,
+                  (a >> 16) & 0xffUL, (a >> 8) & 0xffUL, a & 0xffUL) < 0) {
+      errno = ENOSPC;
+      return NULL;
+    }
+#else
+    if (sprintf(dst, "%lu.%lu.%lu.%lu", (a >> 24) & 0xffUL, (a >> 16) & 0xffUL,
+                (a >> 8) & 0xffUL, a & 0xffUL) < 0) {
+      errno = ENOSPC;
+      return NULL;
+    }
+#endif
     return dst;
   }
   errno = EAFNOSUPPORT;

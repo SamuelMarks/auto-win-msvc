@@ -1,5 +1,3 @@
-#ifdef _MSC_VER
-#endif /* _MSC_VER */
 /* clang-format off */
 #include "greatest.h"
 #include "linux-sys-syscall.h"
@@ -8,29 +6,27 @@
 /* clang-format on */
 
 TEST test_linux_sys_syscall_init(void) {
-  auto_win_msvc_error_t rc = AUTO_WIN_MSVC_SUCCESS;
   int status = 0;
-  (void)rc;
-  (void)status;
-  rc = linux_sys_syscall_init(NULL);
 
-  rc = linux_sys_syscall_init(&status);
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, linux_sys_syscall_init(NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, linux_sys_syscall_init(&status));
+  ASSERT_EQ(1, status);
 
   PASS();
 }
 
 TEST test_syscall_functions(void) {
 #if defined(_MSC_VER) && !defined(__clang__)
-  error_type_t err = 0;
   long tid = 0;
-  (void)err;
 
-  err = syscall(SYS_gettid, &tid);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, syscall(SYS_gettid, &tid));
+  ASSERT(tid != 0);
 
-  err = syscall(SYS_gettid, NULL);
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, syscall(SYS_gettid, NULL));
+  ASSERT_EQ(EINVAL, errno);
 
-  err = syscall(99999, &tid);
-
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED, syscall(99999, &tid));
+  ASSERT_EQ(ENOSYS, errno);
 #endif
   PASS();
 }

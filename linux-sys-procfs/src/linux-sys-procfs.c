@@ -37,6 +37,36 @@ extern int sysctl(int *, unsigned int, void *, size_t *, void *, size_t);
 #ifdef __cplusplus
 }
 #endif
+
+#ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
+static int (*g_procfs_clock_gettime)(clockid_t,
+                                     struct timespec *) = clock_gettime;
+static int (*g_procfs_sysctl)(int *, unsigned int, void *, size_t *, void *,
+                              size_t) = sysctl;
+
+/**
+ * @brief Sets custom macOS hooks for sysinfo unit testing (NULL restores
+ * defaults).
+ * @param[in] clk_fn Replacement clock_gettime callback, or NULL.
+ * @param[in] sc_fn Replacement sysctl callback, or NULL.
+ */
+void linux_sys_procfs_set_apple_hooks(int (*clk_fn)(clockid_t,
+                                                    struct timespec *),
+                                      int (*sc_fn)(int *, unsigned int, void *,
+                                                   size_t *, void *, size_t));
+void linux_sys_procfs_set_apple_hooks(int (*clk_fn)(clockid_t,
+                                                    struct timespec *),
+                                      int (*sc_fn)(int *, unsigned int, void *,
+                                                   size_t *, void *, size_t)) {
+  g_procfs_clock_gettime = (clk_fn != NULL) ? clk_fn : clock_gettime;
+  g_procfs_sysctl = (sc_fn != NULL) ? sc_fn : sysctl;
+}
+#define PROCFS_APPLE_CLOCK_GETTIME g_procfs_clock_gettime
+#define PROCFS_APPLE_SYSCTL g_procfs_sysctl
+#else
+#define PROCFS_APPLE_CLOCK_GETTIME clock_gettime
+#define PROCFS_APPLE_SYSCTL sysctl
+#endif
 #endif
 
 /**
@@ -89,13 +119,15 @@ int sysinfo(struct sysinfo *info) {
     int mib[2];
     unsigned long physmem = 0;
     size_t len = sizeof(physmem);
-    (void)clock_gettime(CLOCK_MONOTONIC, &ts);
-    info->uptime = (long)ts.tv_sec;
+    ts.tv_sec = 0;
+    ts.tv_nsec = 0;
+    if (PROCFS_APPLE_CLOCK_GETTIME(CLOCK_MONOTONIC, &ts) == 0) {
+      info->uptime = (long)ts.tv_sec;
+    }
     info->mem_unit = 4096U;
     mib[0] = 6;  /* CTL_HW */
     mib[1] = 24; /* HW_MEMSIZE */
-    (void)sysctl(mib, 2, &physmem, &len, NULL, 0);
-    {
+    if (PROCFS_APPLE_SYSCTL(mib, 2, &physmem, &len, NULL, 0) == 0) {
       unsigned long pages = physmem / 4096UL;
       info->totalram = pages;
       info->freeram = pages / 2UL;
@@ -118,7 +150,7 @@ int sysinfo(struct sysinfo *info) {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
 #ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
-auto_win_msvc_error_t linux_sys_procfs_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t linux_sys_procfs_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

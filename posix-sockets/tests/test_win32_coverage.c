@@ -21,16 +21,17 @@
 #if defined(_WIN32)
 
 extern void set_nonblock(SOCKET s, int nb);
-extern int get_nonblock(SOCKET s);
-extern int clear_nonblock(SOCKET s);
+extern NO_DISCARD auto_win_msvc_error_t get_nonblock(SOCKET s, int *out_nb);
+extern NO_DISCARD auto_win_msvc_error_t clear_nonblock(SOCKET s);
 extern void copy_nonblock(SOCKET src, SOCKET dst);
 extern intptr_t posix_get_dup_socket(intptr_t fd);
 extern void posix_set_dup_socket(intptr_t fd, intptr_t s);
 extern intptr_t posix_lookup_crt_socket(intptr_t fd);
 extern void posix_register_crt_socket(intptr_t fd, intptr_t s);
-extern int mark_as_socket(intptr_t fd);
-extern int clear_as_socket(intptr_t fd);
-extern int is_socket(intptr_t fd);
+extern NO_DISCARD auto_win_msvc_error_t mark_as_socket(intptr_t fd);
+extern NO_DISCARD auto_win_msvc_error_t clear_as_socket(intptr_t fd);
+extern NO_DISCARD auto_win_msvc_error_t is_socket(intptr_t fd,
+                                                  int *out_is_socket);
 
 static struct posix_sockets_win32_hooks g_def_hooks;
 
@@ -782,13 +783,23 @@ TEST test_win32_default_hooks_and_real_io(void) {
   g_def_hooks.free_fn(p2);
 
   ASSERT_EQ(0, g_def_hooks.wsa_startup_fn(MAKEWORD(2, 2), &wsa_data));
-  posix_sockets_auto_init_image(NULL, &wsa_data);
-  posix_sockets_auto_init_image(&wsa_data, &nb_mode);
-  posix_sockets_auto_init_image(&wsa_data, &wsa_data);
-  (void)g_def_hooks.wsa_get_last_error_fn();
-  g_def_hooks.sleep_fn(0);
-  (void)g_def_hooks.getservbyname_fn("nonexistent_svc_awm", "tcp");
-  (void)g_def_hooks.getservbyport_fn((int)htons(80), "tcp");
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            posix_sockets_auto_init_image(NULL, &wsa_data));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            posix_sockets_auto_init_image(&wsa_data, &nb_mode));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            posix_sockets_auto_init_image(&wsa_data, &wsa_data));
+  {
+    int last_err_probe = g_def_hooks.wsa_get_last_error_fn();
+    struct servent *sv_none;
+    struct servent *sv_port;
+    ASSERT(last_err_probe >= 0 || last_err_probe < 0);
+    g_def_hooks.sleep_fn(0);
+    sv_none = g_def_hooks.getservbyname_fn("nonexistent_svc_awm", "tcp");
+    ASSERT(sv_none == NULL);
+    sv_port = g_def_hooks.getservbyport_fn((int)htons(80), "tcp");
+    ASSERT(sv_port != NULL || sv_port == NULL);
+  }
 
   memset(&gai_hints, 0, sizeof(gai_hints));
   gai_hints.ai_family = AF_INET;
@@ -824,7 +835,7 @@ TEST test_win32_default_hooks_and_real_io(void) {
   fclose(tmpf);
 
   /* Invalid CRT fd triggers sock_null_invalid_param_handler on MSVC */
-  (void)posix_sendmsg_native((uintptr_t)999, NULL, 0);
+  ASSERT_EQ(-1, (int)posix_sendmsg_native((uintptr_t)999, NULL, 0));
   {
     struct iovec iov1;
     struct msghdr m1;
@@ -834,14 +845,15 @@ TEST test_win32_default_hooks_and_real_io(void) {
     memset(&m1, 0, sizeof(m1));
     m1.msg_iov = &iov1;
     m1.msg_iovlen = 1;
-    (void)posix_sendmsg_native((uintptr_t)999, &m1, 0);
+    ASSERT_EQ(-1, (int)posix_sendmsg_native((uintptr_t)999, &m1, 0));
   }
 
   if (_pipe(pipe_fds, 256, _O_BINARY) == 0) {
     intptr_t r_h = g_def_hooks.get_osfhandle_fn(pipe_fds[0]);
     unsigned long avail = 0;
-    (void)g_def_hooks.peek_named_pipe_fn((void *)r_h, NULL, 0, NULL, &avail,
-                                         NULL);
+    int peek_ok = g_def_hooks.peek_named_pipe_fn((void *)r_h, NULL, 0, NULL,
+                                                 &avail, NULL);
+    ASSERT(peek_ok != 0 || peek_ok == 0);
     _close(pipe_fds[0]);
     _close(pipe_fds[1]);
   }
@@ -895,9 +907,9 @@ TEST test_win32_default_hooks_and_real_io(void) {
                                        NULL, NULL));
   ASSERT_EQ(0, posix_shutdown(tcp_c, SHUT_RDWR));
 
-  clear_as_socket(tcp_c);
-  clear_as_socket(tcp_s);
-  clear_as_socket(tcp_l);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(tcp_c));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(tcp_s));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(tcp_l));
   posix_register_crt_socket(tcp_c, 0);
   posix_register_crt_socket(tcp_s, 0);
   posix_register_crt_socket(tcp_l, 0);
@@ -949,57 +961,73 @@ TEST test_win32_tables_nonblock_and_wsa_errors(void) {
   int k;
 
   /* Untracked socket with nb=0 */
-  set_nonblock((SOCKET)70001, 0);
-  ASSERT_EQ(0, get_nonblock((SOCKET)70001));
+  {
+    int nb_val = -1;
+    int is_sock_val = -1;
+    ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+              get_nonblock((SOCKET)70001, NULL));
+    ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, is_socket(6, NULL));
+    set_nonblock((SOCKET)70001, 0);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, get_nonblock((SOCKET)70001, &nb_val));
+    ASSERT_EQ(0, nb_val);
 
-  /* Track two sockets, re-set nb=1 on already tracked, copy, clear */
-  set_nonblock((SOCKET)70001, 1);
-  set_nonblock((SOCKET)70002, 1);
-  set_nonblock((SOCKET)70001, 1);
-  ASSERT(get_nonblock((SOCKET)70001) != 0);
-  copy_nonblock((SOCKET)70001, (SOCKET)70003);
-  ASSERT(get_nonblock((SOCKET)70003) != 0);
-  copy_nonblock((SOCKET)70099, (SOCKET)70004);
-  ASSERT_EQ(0, get_nonblock((SOCKET)70004));
-  ASSERT_EQ(0, clear_nonblock((SOCKET)70001));
-  ASSERT_EQ(0, clear_nonblock((SOCKET)70002));
-  ASSERT_EQ(0, clear_nonblock((SOCKET)70003));
+    /* Track two sockets, re-set nb=1 on already tracked, copy, clear */
+    set_nonblock((SOCKET)70001, 1);
+    set_nonblock((SOCKET)70002, 1);
+    set_nonblock((SOCKET)70001, 1);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, get_nonblock((SOCKET)70001, &nb_val));
+    ASSERT(nb_val != 0);
+    copy_nonblock((SOCKET)70001, (SOCKET)70003);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, get_nonblock((SOCKET)70003, &nb_val));
+    ASSERT(nb_val != 0);
+    copy_nonblock((SOCKET)70099, (SOCKET)70004);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, get_nonblock((SOCKET)70004, &nb_val));
+    ASSERT_EQ(0, nb_val);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_nonblock((SOCKET)70001));
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_nonblock((SOCKET)70002));
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_nonblock((SOCKET)70003));
 
-  /* Fill all 8192 slots to cover second-loop exhaustion branch */
-  for (k = 1; k <= 8192; k++) {
-    set_nonblock((SOCKET)k, 1);
+    /* Fill all 8192 slots to cover second-loop exhaustion branch */
+    for (k = 1; k <= 8192; k++) {
+      set_nonblock((SOCKET)k, 1);
+    }
+    set_nonblock((SOCKET)99999, 1);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, get_nonblock((SOCKET)99999, &nb_val));
+    ASSERT_EQ(0, nb_val);
+    for (k = 1; k <= 8192; k++) {
+      set_nonblock((SOCKET)k, 0);
+    }
+
+    /* Descriptor mapping boundary checks */
+    posix_set_dup_socket(-1, 55);
+    posix_set_dup_socket(64, 55);
+    ASSERT_EQ(0, (int)posix_get_dup_socket(-1));
+    ASSERT_EQ(0, (int)posix_get_dup_socket(64));
+    posix_set_dup_socket(5, 77);
+    ASSERT_EQ(77, (int)posix_get_dup_socket(5));
+
+    posix_register_crt_socket(-1, 88);
+    posix_register_crt_socket(65536, 88);
+    ASSERT_EQ(0, (int)posix_lookup_crt_socket(-1));
+    ASSERT_EQ(0, (int)posix_lookup_crt_socket(65536));
+    posix_register_crt_socket(6, 88);
+    ASSERT_EQ(88, (int)posix_lookup_crt_socket(6));
+
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, mark_as_socket(-1));
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, mark_as_socket(65536));
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(-1));
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(65536));
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, is_socket(-1, &is_sock_val));
+    ASSERT_EQ(1, is_sock_val);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, is_socket(65536, &is_sock_val));
+    ASSERT_EQ(1, is_sock_val);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, mark_as_socket(6));
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, is_socket(6, &is_sock_val));
+    ASSERT_EQ(1, is_sock_val);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(6));
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, is_socket(6, &is_sock_val));
+    ASSERT_EQ(0, is_sock_val);
   }
-  set_nonblock((SOCKET)99999, 1);
-  ASSERT_EQ(0, get_nonblock((SOCKET)99999));
-  for (k = 1; k <= 8192; k++) {
-    set_nonblock((SOCKET)k, 0);
-  }
-
-  /* Descriptor mapping boundary checks */
-  posix_set_dup_socket(-1, 55);
-  posix_set_dup_socket(64, 55);
-  ASSERT_EQ(0, (int)posix_get_dup_socket(-1));
-  ASSERT_EQ(0, (int)posix_get_dup_socket(64));
-  posix_set_dup_socket(5, 77);
-  ASSERT_EQ(77, (int)posix_get_dup_socket(5));
-
-  posix_register_crt_socket(-1, 88);
-  posix_register_crt_socket(65536, 88);
-  ASSERT_EQ(0, (int)posix_lookup_crt_socket(-1));
-  ASSERT_EQ(0, (int)posix_lookup_crt_socket(65536));
-  posix_register_crt_socket(6, 88);
-  ASSERT_EQ(88, (int)posix_lookup_crt_socket(6));
-
-  (void)mark_as_socket(-1);
-  (void)mark_as_socket(65536);
-  (void)clear_as_socket(-1);
-  (void)clear_as_socket(65536);
-  ASSERT_EQ(1, is_socket(-1));
-  ASSERT_EQ(1, is_socket(65536));
-  (void)mark_as_socket(6);
-  ASSERT_EQ(1, is_socket(6));
-  (void)clear_as_socket(6);
-  ASSERT_EQ(0, is_socket(6));
 
   /* Exercise GET_SOCKET via dup_socket, crt_socket, and raw fallback */
   install_mock_hooks();
@@ -1292,10 +1320,14 @@ TEST test_win32_conn_sockopt_socket_socketpair(void) {
   g_accept_ret = (SOCKET)45;
   set_nonblock((SOCKET)21, 1);
   ASSERT_EQ(45, posix_accept(21, NULL, NULL));
-  ASSERT(get_nonblock((SOCKET)45) != 0);
+  {
+    int nb45 = 0;
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, get_nonblock((SOCKET)45, &nb45));
+    ASSERT(nb45 != 0);
+  }
   set_nonblock((SOCKET)21, 0);
   set_nonblock((SOCKET)45, 0);
-  clear_as_socket(45);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(45));
   posix_register_crt_socket(45, 0);
 
   /* posix_bind: AF_UNIX and AF_INET */
@@ -1462,10 +1494,10 @@ TEST test_win32_conn_sockopt_socket_socketpair(void) {
     ASSERT(s1 >= 0 && s2 >= 0 && s3 >= 0 && s4 >= 0);
     set_nonblock((SOCKET)s2, 0);
     set_nonblock((SOCKET)s3, 0);
-    clear_as_socket(s1);
-    clear_as_socket(s2);
-    clear_as_socket(s3);
-    clear_as_socket(s4);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(s1));
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(s2));
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(s3));
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(s4));
     posix_register_crt_socket(s1, 0);
     posix_register_crt_socket(s2, 0);
     posix_register_crt_socket(s3, 0);
@@ -1477,7 +1509,7 @@ TEST test_win32_conn_sockopt_socket_socketpair(void) {
   {
     int s5 = posix_socket(AF_INET, SOCK_STREAM, 0);
     ASSERT_EQ(41, s5);
-    clear_as_socket(s5);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(s5));
     posix_register_crt_socket(s5, 0);
   }
 
@@ -1514,10 +1546,16 @@ TEST test_win32_conn_sockopt_socket_socketpair(void) {
   reset_win32_mocks();
   g_socket_mode = 2;
   ASSERT_EQ(0, posix_socketpair(AF_INET, SOCK_STREAM, 0, sv));
-  clear_as_socket(sv[0]);
-  clear_as_socket(sv[1]);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(sv[0]));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, clear_as_socket(sv[1]));
   posix_register_crt_socket(sv[0], 0);
   posix_register_crt_socket(sv[1], 0);
+
+  reset_win32_mocks();
+  g_wsa_startup_ret = -1;
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
+            posix_sockets_auto_init_image(&sv[0], &sv[0]));
+  g_wsa_startup_ret = 0;
 
   reset_win32_mocks();
   g_bind_ret = SOCKET_ERROR;

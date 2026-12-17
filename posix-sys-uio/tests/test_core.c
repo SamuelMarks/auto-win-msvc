@@ -23,7 +23,7 @@
 #endif
 /* clang-format on */
 
-extern int dummy_posix_sys_uio(void);
+extern NO_DISCARD auto_win_msvc_error_t dummy_posix_sys_uio(void);
 
 #if defined(_MSC_VER) || defined(_WIN32)
 typedef int(WSAAPI *test_uio_wsasend_fn)(SOCKET, LPWSABUF, DWORD, LPDWORD,
@@ -148,7 +148,7 @@ TEST test_posix_sys_uio_get_info(void) {
   auto_win_msvc_error_t rc;
   int info = 0;
 
-  ASSERT_EQ(0, dummy_posix_sys_uio());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, dummy_posix_sys_uio());
   rc = posix_sys_uio_get_info(NULL);
   ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, rc);
 
@@ -350,13 +350,18 @@ TEST test_posix_uio_win32_sockets_and_oom(void) {
                                 mock_wsagetlasterror, mock_uio_write,
                                 mock_uio_read, mock_uio_lseeki64);
 
-  /* Mode 1: _write / _read fail on 1st chunk (total == 0 -> -1) with fd=2048 */
+  /* Mode 1: _write / _read fail on 1st chunk (total == 0 -> -1) with fd=2048
+   * and closed fd=999 */
   g_mock_wsa_err = WSAENOTSOCK;
   g_mock_io_mode = 1;
   g_mock_io_calls = 0;
   ASSERT_EQ(-1, posix_writev(2048, iov, 2));
   g_mock_io_calls = 0;
   ASSERT_EQ(-1, posix_readv(2048, iov, 2));
+  g_mock_io_calls = 0;
+  ASSERT_EQ(-1, posix_writev(999, iov, 2));
+  g_mock_io_calls = 0;
+  ASSERT_EQ(-1, posix_readv(999, iov, 2));
 
   /* Mode 2: _write / _read succeed on 1st chunk, fail on 2nd (returns total) */
   g_mock_wsa_err = WSANOTINITIALISED;

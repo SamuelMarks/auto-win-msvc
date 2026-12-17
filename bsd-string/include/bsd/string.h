@@ -177,12 +177,6 @@ int strverscmp(const char *s1, const char *s2);
 
 #endif /* target guard */
 
-/**
- * @brief Coverage helper for bsd-string module.
- * @return Always 0.
- */
-int bsd_string_dummy_for_coverage(void);
-
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

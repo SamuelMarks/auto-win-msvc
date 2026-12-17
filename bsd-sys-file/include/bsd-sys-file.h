@@ -60,7 +60,7 @@ int posix_flock(int fd, int operation);
  * status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t bsd_sys_file_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t bsd_sys_file_init(int *out_status);
 
 #ifdef __cplusplus
 }

@@ -20,34 +20,89 @@
 
 #if defined(_M_AMD64) || defined(__x86_64__)
 #if defined(_MSC_VER)
-static void *win_get_current_fiber_raw(void) {
-  return (void *)__readgsqword(0x20);
+/**
+ * @brief Reads the active Win32 x64 TEB fiber slot using GS segment intrinsic.
+ * @param[out] out_fiber Receives the current TEB fiber slot pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+win_get_current_fiber_raw(void **out_fiber) {
+  *out_fiber = (void *)__readgsqword(0x20);
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 #elif defined(__GNUC__) || defined(__clang__)
-static void *win_get_current_fiber_raw(void) {
+/**
+ * @brief Reads the active Win32 x64 TEB fiber slot using GS inline assembly.
+ * @param[out] out_fiber Receives the current TEB fiber slot pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+win_get_current_fiber_raw(void **out_fiber) {
   void *res;
   __asm__("movq %%gs:0x20, %0" : "=r"(res));
-  return res;
+  *out_fiber = res;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 #else
-static void *win_get_current_fiber_raw(void) { return NULL; }
+/**
+ * @brief Fallback fiber slot reader on unsupported x64 compilers.
+ * @param[out] out_fiber Receives NULL.
+ * @return AUTO_WIN_MSVC_SUCCESS on success.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+win_get_current_fiber_raw(void **out_fiber) {
+  *out_fiber = NULL;
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 #endif
 #elif defined(_M_IX86) || defined(__i386__)
 #if defined(_MSC_VER)
-static void *win_get_current_fiber_raw(void) {
-  return (void *)(size_t)__readfsdword(0x10);
+/**
+ * @brief Reads the active Win32 x86 TEB fiber slot using FS segment intrinsic.
+ * @param[out] out_fiber Receives the current TEB fiber slot pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+win_get_current_fiber_raw(void **out_fiber) {
+  *out_fiber = (void *)(size_t)__readfsdword(0x10);
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 #elif defined(__GNUC__) || defined(__clang__)
-static void *win_get_current_fiber_raw(void) {
+/**
+ * @brief Reads the active Win32 x86 TEB fiber slot using FS inline assembly.
+ * @param[out] out_fiber Receives the current TEB fiber slot pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+win_get_current_fiber_raw(void **out_fiber) {
   void *res;
   __asm__("movl %%fs:0x10, %0" : "=r"(res));
-  return res;
+  *out_fiber = res;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 #else
-static void *win_get_current_fiber_raw(void) { return NULL; }
+/**
+ * @brief Fallback fiber slot reader on unsupported x86 compilers.
+ * @param[out] out_fiber Receives NULL.
+ * @return AUTO_WIN_MSVC_SUCCESS on success.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+win_get_current_fiber_raw(void **out_fiber) {
+  *out_fiber = NULL;
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 #endif
 #else
-static void *win_get_current_fiber_raw(void) { return NULL; }
+/**
+ * @brief Fallback fiber slot reader on non-x86/x64 Windows architectures.
+ * @param[out] out_fiber Receives NULL.
+ * @return AUTO_WIN_MSVC_SUCCESS on success.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+win_get_current_fiber_raw(void **out_fiber) {
+  *out_fiber = NULL;
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 #endif
 
 typedef void *WIN_LPVOID;
@@ -69,12 +124,21 @@ __declspec(dllimport) void
 __declspec(dllimport) void __stdcall ExitThread(unsigned long dwExitCode);
 #endif
 
+/** @brief Default allocator hook forwarding to CRT malloc. */
 static void *default_ucontext_malloc(size_t sz) { return malloc(sz); }
+/** @brief Default fiber-probe hook forwarding to win_get_current_fiber_raw. */
+static void *default_ucontext_get_fiber(void) {
+  void *fiber = NULL;
+  auto_win_msvc_error_t rc = win_get_current_fiber_raw(&fiber);
+  return (rc == AUTO_WIN_MSVC_SUCCESS) ? fiber : NULL;
+}
 static void *(*g_ucontext_malloc)(size_t) = default_ucontext_malloc;
-static void *(*g_ucontext_get_fiber)(void) = win_get_current_fiber_raw;
+static void *(*g_ucontext_get_fiber)(void) = default_ucontext_get_fiber;
 
 /**
  * @brief Sets custom allocator and fiber-probe hooks for unit testing.
+ * @param[in] malloc_fn Custom allocation hook.
+ * @param[in] get_fiber_fn Custom current-fiber retrieval hook.
  */
 void posix_ucontext_set_hooks(void *(*malloc_fn)(size_t),
                               void *(*get_fiber_fn)(void));
@@ -90,7 +154,7 @@ void posix_ucontext_set_hooks(void *(*malloc_fn)(size_t),
 void posix_ucontext_reset_hooks(void);
 void posix_ucontext_reset_hooks(void) {
   g_ucontext_malloc = default_ucontext_malloc;
-  g_ucontext_get_fiber = win_get_current_fiber_raw;
+  g_ucontext_get_fiber = default_ucontext_get_fiber;
 }
 
 #if defined(_MSC_VER) || defined(__INTEL_COMPILER)
@@ -276,14 +340,21 @@ void makecontext(ucontext_t *ucp, void (*func)(void), int argc, ...) {
 
 /**
  * @brief Saves current context in oucp and activates context ucp.
+ * @param[out] oucp Pointer to structure where current context is saved.
+ * @param[in] ucp Pointer to structure of context to activate.
+ * @return 0 on success, or -1 on error with errno set.
  */
 int swapcontext(ucontext_t *oucp, const ucontext_t *ucp) {
   void *fiber;
 
   cleanup_dead_fibers();
 
-  if (oucp == NULL || ucp == NULL) {
+  if (ucp == NULL) {
     errno = EINVAL;
+    return -1;
+  }
+
+  if (getcontext(oucp) != 0) {
     return -1;
   }
 
@@ -292,8 +363,6 @@ int swapcontext(ucontext_t *oucp, const ucontext_t *ucp) {
     errno = EINVAL;
     return -1;
   }
-
-  (void)getcontext(oucp);
 
   SwitchToFiber(fiber);
   return 0;
@@ -343,7 +412,7 @@ int swapcontext(ucontext_t *oucp, const ucontext_t *ucp) {
 /**
  * @brief Retrieves information on posix-ucontext availability.
  */
-auto_win_msvc_error_t posix_ucontext_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_ucontext_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

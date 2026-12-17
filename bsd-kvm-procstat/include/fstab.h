@@ -6,6 +6,9 @@
  * @brief BSD filesystem table (<fstab.h>) polyfill.
  */
 
+/* clang-format off */
+/* clang-format on */
+
 #ifdef __cplusplus
 extern "C" {
 #endif

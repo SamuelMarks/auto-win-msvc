@@ -25,7 +25,7 @@ extern "C" {
  * otherwise.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t bsd_sys_event_get_support(int *out_supported);
+NO_DISCARD auto_win_msvc_error_t bsd_sys_event_get_support(int *out_supported);
 
 #if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
     !defined(__NetBSD__)

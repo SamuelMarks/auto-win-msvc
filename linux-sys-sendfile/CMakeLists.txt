@@ -12,11 +12,11 @@ if(SOURCES)
         add_subdirectory("../posix-types" "${CMAKE_CURRENT_BINARY_DIR}/posix-types")
     endif()
     add_library(linux-sys-sendfile STATIC ${SOURCES})
-    target_include_directories(linux-sys-sendfile PUBLIC "include")
+    target_include_directories(linux-sys-sendfile PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>)
 
 else()
     add_library(linux-sys-sendfile INTERFACE)
-    target_include_directories(linux-sys-sendfile INTERFACE "include")
+    target_include_directories(linux-sys-sendfile INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>)
 
 endif()
 

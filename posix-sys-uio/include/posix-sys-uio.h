@@ -38,7 +38,7 @@ extern "C" {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_sys_uio_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_sys_uio_get_info(int *out_available);
 
 #if defined(_MSC_VER)
 /** @brief 64-bit file offset type for preadv/pwritev on MSVC. */

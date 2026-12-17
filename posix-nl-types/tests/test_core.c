@@ -1,9 +1,10 @@
 /* clang-format off */
 #include "greatest.h"
 #include <nl_types.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
-extern int posix_nl_types_dummy_for_coverage(void);
+extern NO_DISCARD auto_win_msvc_error_t posix_nl_types_dummy_for_coverage(void);
 
 TEST test_posix_nl_types_catalog(void) {
   nl_catd c = catopen("nonexistent", NL_CAT_LOCALE);
@@ -14,10 +15,10 @@ TEST test_posix_nl_types_catalog(void) {
   ASSERT_EQ(0, catclose(c));
 #else
   if (c != (nl_catd)-1 && c != (nl_catd)0) {
-    (void)catclose(c);
+    ASSERT_EQ(0, catclose(c));
   }
 #endif
-  ASSERT_EQ(0, posix_nl_types_dummy_for_coverage());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_nl_types_dummy_for_coverage());
   PASS();
 }
 

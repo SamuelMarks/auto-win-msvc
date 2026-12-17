@@ -258,21 +258,24 @@ TEST test_cfg_wsastartup_and_pipe(void) {
   /* 1. Failure paths before initialized becomes 1 */
   reset_cfg_mocks();
   g_fail_setvbuf_call = 1;
-  ASSERT_EQ(-1, auto_win_msvc_ensure_wsastartup());
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
+            auto_win_msvc_ensure_wsastartup());
 
   reset_cfg_mocks();
   g_fail_setvbuf_call = 2;
-  ASSERT_EQ(-1, auto_win_msvc_ensure_wsastartup());
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
+            auto_win_msvc_ensure_wsastartup());
 
   reset_cfg_mocks();
   g_fail_wsastartup = 1;
-  ASSERT_EQ(-1, auto_win_msvc_ensure_wsastartup());
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
+            auto_win_msvc_ensure_wsastartup());
   ASSERT_EQ(-1, auto_win_msvc_native_pipe(pfd));
 
   /* 2. Succeed once, then hit already-initialized branch */
   reset_cfg_mocks();
-  ASSERT_EQ(0, auto_win_msvc_ensure_wsastartup());
-  ASSERT_EQ(0, auto_win_msvc_ensure_wsastartup());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, auto_win_msvc_ensure_wsastartup());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, auto_win_msvc_ensure_wsastartup());
 
   /* 3. Every error path in auto_win_msvc_native_pipe */
   reset_cfg_mocks();
@@ -367,7 +370,9 @@ TEST test_cfg_pthread_once_and_dup2(void) {
   reset_cfg_mocks();
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   tmpf = NULL;
-  (void)tmpfile_s(&tmpf);
+  if (tmpfile_s(&tmpf) != 0) {
+    tmpf = NULL;
+  }
 #else
   tmpf = tmpfile();
 #endif
@@ -394,6 +399,7 @@ TEST test_cfg_kill_and_waitpid(void) {
   ASSERT_EQ(0, auto_win_msvc_kill((pid_t)0, 9));
   ASSERT_EQ(0, auto_win_msvc_kill(self_pid + 99999, 9));
   ASSERT_EQ(0, auto_win_msvc_kill(self_pid, SIGUSR1));
+  ASSERT_EQ(-1, auto_win_msvc_kill(self_pid, -999));
 
   /* External child PID termination (e.g. SIGUSR1 / SIGKILL) */
   reset_cfg_mocks();
@@ -668,11 +674,24 @@ TEST test_cfg_strrchr_slash(void) {
 }
 
 TEST test_cfg_dos_color_and_getenv(void) {
-  ASSERT_EQ(1, auto_win_msvc_dos_should_disable_color(NULL, NULL, NULL));
-  ASSERT_EQ(0, auto_win_msvc_dos_should_disable_color("1", NULL, NULL));
-  ASSERT_EQ(0, auto_win_msvc_dos_should_disable_color("", NULL, NULL));
-  ASSERT_EQ(0, auto_win_msvc_dos_should_disable_color(NULL, "1", NULL));
-  ASSERT_EQ(0, auto_win_msvc_dos_should_disable_color(NULL, NULL, "ansi"));
+  int disable = -1;
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            auto_win_msvc_dos_should_disable_color(NULL, NULL, NULL, NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            auto_win_msvc_dos_should_disable_color(NULL, NULL, NULL, &disable));
+  ASSERT_EQ(1, disable);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            auto_win_msvc_dos_should_disable_color("1", NULL, NULL, &disable));
+  ASSERT_EQ(0, disable);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            auto_win_msvc_dos_should_disable_color("", NULL, NULL, &disable));
+  ASSERT_EQ(0, disable);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            auto_win_msvc_dos_should_disable_color(NULL, "1", NULL, &disable));
+  ASSERT_EQ(0, disable);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, auto_win_msvc_dos_should_disable_color(
+                                       NULL, NULL, "ansi", &disable));
+  ASSERT_EQ(0, disable);
 #if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
     defined(__WATCOMC__)
   ASSERT_EQ(3, O_ACCMODE);
@@ -865,99 +884,129 @@ TEST test_cfg_getopt_return_in_order(void) {
   argv_ok[5] = NULL;
 
   /* optind <= 1 resets after_dd, normal option return c != -1 */
-  g_mock_optind = 1;
-  g_mock_optarg = NULL;
-  g_mock_ret = 'l';
-  g_mock_next_optind = 2;
-  ASSERT_EQ('l', auto_win_msvc_getopt_return_in_order(
-                     5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
-                     &g_mock_optarg, &after_dd));
-  ASSERT_EQ(0, after_dd);
+  {
+    int opt_out = 0;
+    ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+              auto_win_msvc_getopt_return_in_order(
+                  5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                  &g_mock_optarg, &after_dd, NULL));
+    g_mock_optind = 1;
+    g_mock_optarg = NULL;
+    g_mock_ret = 'l';
+    g_mock_next_optind = 2;
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+              auto_win_msvc_getopt_return_in_order(
+                  5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                  &g_mock_optarg, &after_dd, &opt_out));
+    ASSERT_EQ('l', opt_out);
+    ASSERT_EQ(0, after_dd);
 
-  /* Hits "--" at index 2 with trailing operands -> yields 1 & sets after_dd */
-  g_mock_ret = -1;
-  g_mock_next_optind = 3;
-  ASSERT_EQ(1, auto_win_msvc_getopt_return_in_order(
-                   5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
-                   &g_mock_optarg, &after_dd));
-  ASSERT_EQ(1, after_dd);
-  ASSERT_EQ(4, g_mock_optind);
-  ASSERT_STR_EQ("-dash.zip", g_mock_optarg);
+    /* Hits "--" at index 2 with trailing operands -> yields 1 & sets after_dd
+     */
+    g_mock_ret = -1;
+    g_mock_next_optind = 3;
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+              auto_win_msvc_getopt_return_in_order(
+                  5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                  &g_mock_optarg, &after_dd, &opt_out));
+    ASSERT_EQ(1, opt_out);
+    ASSERT_EQ(1, after_dd);
+    ASSERT_EQ(4, g_mock_optind);
+    ASSERT_STR_EQ("-dash.zip", g_mock_optarg);
 
-  /* Subsequent call in after_dd mode yields next non-NULL positional arg */
-  ASSERT_EQ(1, auto_win_msvc_getopt_return_in_order(
-                   5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
-                   &g_mock_optarg, &after_dd));
-  ASSERT_EQ(1, after_dd);
-  ASSERT_EQ(5, g_mock_optind);
-  ASSERT_STR_EQ("extra.txt", g_mock_optarg);
+    /* Subsequent call in after_dd mode yields next non-NULL positional arg */
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+              auto_win_msvc_getopt_return_in_order(
+                  5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                  &g_mock_optarg, &after_dd, &opt_out));
+    ASSERT_EQ(1, opt_out);
+    ASSERT_EQ(1, after_dd);
+    ASSERT_EQ(5, g_mock_optind);
+    ASSERT_STR_EQ("extra.txt", g_mock_optarg);
 
-  /* Exhausted argc in after_dd mode resets after_dd and returns -1 */
-  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
-                    5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
-                    &g_mock_optarg, &after_dd));
-  ASSERT_EQ(0, after_dd);
+    /* Exhausted argc in after_dd mode resets after_dd and returns -1 */
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+              auto_win_msvc_getopt_return_in_order(
+                  5, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                  &g_mock_optarg, &after_dd, &opt_out));
+    ASSERT_EQ(-1, opt_out);
+    ASSERT_EQ(0, after_dd);
 
-  /* NULL argv slot inside argc while in after_dd mode returns -1 */
-  argv_null_tail[0] = arg0;
-  argv_null_tail[1] = arg2;
-  argv_null_tail[2] = arg3;
-  argv_null_tail[3] = NULL;
-  argv_null_tail[4] = arg4;
-  after_dd = 1;
-  g_mock_optind = 3;
-  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
-                    4, argv_null_tail, "-d:l", mock_getopt_fn, &g_mock_optind,
-                    &g_mock_optarg, &after_dd));
-  ASSERT_EQ(0, after_dd);
+    /* NULL argv slot inside argc while in after_dd mode returns -1 */
+    argv_null_tail[0] = arg0;
+    argv_null_tail[1] = arg2;
+    argv_null_tail[2] = arg3;
+    argv_null_tail[3] = NULL;
+    argv_null_tail[4] = arg4;
+    after_dd = 1;
+    g_mock_optind = 3;
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+              auto_win_msvc_getopt_return_in_order(
+                  4, argv_null_tail, "-d:l", mock_getopt_fn, &g_mock_optind,
+                  &g_mock_optarg, &after_dd, &opt_out));
+    ASSERT_EQ(-1, opt_out);
+    ASSERT_EQ(0, after_dd);
 
-  /* Non-RETURN_IN_ORDER or NULL optstring or boundary guard branches */
-  g_mock_optind = 2;
-  g_mock_ret = -1;
-  g_mock_next_optind = 3;
-  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
-                    5, argv_ok, NULL, mock_getopt_fn, &g_mock_optind,
-                    &g_mock_optarg, &after_dd));
-  g_mock_optind = 2;
-  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
-                    5, argv_ok, "d:l", mock_getopt_fn, &g_mock_optind,
-                    &g_mock_optarg, &after_dd));
+    /* Non-RETURN_IN_ORDER or NULL optstring or boundary guard branches */
+    g_mock_optind = 2;
+    g_mock_ret = -1;
+    g_mock_next_optind = 3;
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+              auto_win_msvc_getopt_return_in_order(
+                  5, argv_ok, NULL, mock_getopt_fn, &g_mock_optind,
+                  &g_mock_optarg, &after_dd, &opt_out));
+    ASSERT_EQ(-1, opt_out);
+    g_mock_optind = 2;
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+              auto_win_msvc_getopt_return_in_order(
+                  5, argv_ok, "d:l", mock_getopt_fn, &g_mock_optind,
+                  &g_mock_optarg, &after_dd, &opt_out));
+    ASSERT_EQ(-1, opt_out);
 
-  /* optind < 2 when c == -1 */
-  g_mock_optind = 1;
-  g_mock_next_optind = 1;
-  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
-                    1, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
-                    &g_mock_optarg, &after_dd));
+    /* optind < 2 when c == -1 */
+    g_mock_optind = 1;
+    g_mock_next_optind = 1;
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+              auto_win_msvc_getopt_return_in_order(
+                  1, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                  &g_mock_optarg, &after_dd, &opt_out));
+    ASSERT_EQ(-1, opt_out);
 
-  /* optind >= argc when "--" has no trailing arguments */
-  g_mock_optind = 2;
-  g_mock_next_optind = 3;
-  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
-                    3, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
-                    &g_mock_optarg, &after_dd));
+    /* optind >= argc when "--" has no trailing arguments */
+    g_mock_optind = 2;
+    g_mock_next_optind = 3;
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+              auto_win_msvc_getopt_return_in_order(
+                  3, argv_ok, "-d:l", mock_getopt_fn, &g_mock_optind,
+                  &g_mock_optarg, &after_dd, &opt_out));
+    ASSERT_EQ(-1, opt_out);
 
-  /* argv[optind - 1] == NULL */
-  argv_null_prev[0] = arg0;
-  argv_null_prev[1] = NULL;
-  argv_null_prev[2] = arg3;
-  argv_null_prev[3] = NULL;
-  g_mock_optind = 2;
-  g_mock_next_optind = 2;
-  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
-                    3, argv_null_prev, "-d:l", mock_getopt_fn, &g_mock_optind,
-                    &g_mock_optarg, &after_dd));
+    /* argv[optind - 1] == NULL */
+    argv_null_prev[0] = arg0;
+    argv_null_prev[1] = NULL;
+    argv_null_prev[2] = arg3;
+    argv_null_prev[3] = NULL;
+    g_mock_optind = 2;
+    g_mock_next_optind = 2;
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+              auto_win_msvc_getopt_return_in_order(
+                  3, argv_null_prev, "-d:l", mock_getopt_fn, &g_mock_optind,
+                  &g_mock_optarg, &after_dd, &opt_out));
+    ASSERT_EQ(-1, opt_out);
 
-  /* argv[optind - 1] != "--" */
-  argv_not_dd[0] = arg0;
-  argv_not_dd[1] = arg1;
-  argv_not_dd[2] = arg3;
-  argv_not_dd[3] = NULL;
-  g_mock_optind = 2;
-  g_mock_next_optind = 2;
-  ASSERT_EQ(-1, auto_win_msvc_getopt_return_in_order(
-                    3, argv_not_dd, "-d:l", mock_getopt_fn, &g_mock_optind,
-                    &g_mock_optarg, &after_dd));
+    /* argv[optind - 1] != "--" */
+    argv_not_dd[0] = arg0;
+    argv_not_dd[1] = arg1;
+    argv_not_dd[2] = arg3;
+    argv_not_dd[3] = NULL;
+    g_mock_optind = 2;
+    g_mock_next_optind = 2;
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+              auto_win_msvc_getopt_return_in_order(
+                  3, argv_not_dd, "-d:l", mock_getopt_fn, &g_mock_optind,
+                  &g_mock_optarg, &after_dd, &opt_out));
+    ASSERT_EQ(-1, opt_out);
+  }
 
   PASS();
 }

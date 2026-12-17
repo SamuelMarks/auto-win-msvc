@@ -149,11 +149,20 @@ static void uio_null_invalid_param_handler(const wchar_t *expression,
   (void)pReserved;
 }
 #endif
-static ptrdiff_t safe_get_osfhandle(int fd) {
+/**
+ * @brief Safely retrieves the Win32 OS handle for a CRT file descriptor.
+ * @param[in] fd CRT file descriptor index.
+ * @param[out] out_handle Receives the underlying OS handle on success.
+ * @return AUTO_WIN_MSVC_SUCCESS on success,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if fd >= 2048, or
+ * AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED if _get_osfhandle fails.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+safe_get_osfhandle(int fd, ptrdiff_t *out_handle) {
   ptrdiff_t h = -1;
   int saved_err = errno;
   if (fd >= 2048) {
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   {
@@ -167,39 +176,49 @@ static ptrdiff_t safe_get_osfhandle(int fd) {
   h = (ptrdiff_t)_get_osfhandle(fd);
 #endif
   errno = saved_err;
-  return h;
+  if (h == (ptrdiff_t)-1) {
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+  }
+  *out_handle = h;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 #endif
 
-static int uio_wsa_err_to_errno(int wsaErr) {
+/**
+ * @brief Translates a Winsock error code into a POSIX errno value.
+ * @param[in] wsaErr Winsock error code returned by WSAGetLastError.
+ * @param[out] out_errno Receives the mapped POSIX errno value on socket error.
+ * @return AUTO_WIN_MSVC_SUCCESS if wsaErr is a socket error mapped into
+ * out_errno, or AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if the handle is not a
+ * socket or Winsock is uninitialized.
+ */
+static NO_DISCARD auto_win_msvc_error_t uio_wsa_err_to_errno(int wsaErr,
+                                                             int *out_errno) {
+  if (wsaErr == WSAENOTSOCK || wsaErr == WSANOTINITIALISED) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
   if (wsaErr == WSAEWOULDBLOCK || wsaErr == WSA_IO_PENDING) {
-    return EWOULDBLOCK;
+    *out_errno = EWOULDBLOCK;
+  } else if (wsaErr == WSAECONNRESET) {
+    *out_errno = 104;
+  } else if (wsaErr == WSAEINPROGRESS) {
+    *out_errno = 115;
+  } else if (wsaErr == WSAEALREADY) {
+    *out_errno = 114;
+  } else if (wsaErr == WSAEMSGSIZE) {
+    *out_errno = 90;
+  } else if (wsaErr == WSAEADDRINUSE) {
+    *out_errno = 98;
+  } else if (wsaErr == WSAEADDRNOTAVAIL) {
+    *out_errno = 99;
+  } else if (wsaErr == WSAECONNABORTED) {
+    *out_errno = 103;
+  } else if (wsaErr == WSAECONNREFUSED) {
+    *out_errno = 111;
+  } else {
+    *out_errno = wsaErr;
   }
-  if (wsaErr == WSAECONNRESET) {
-    return 104;
-  }
-  if (wsaErr == WSAEINPROGRESS) {
-    return 115;
-  }
-  if (wsaErr == WSAEALREADY) {
-    return 114;
-  }
-  if (wsaErr == WSAEMSGSIZE) {
-    return 90;
-  }
-  if (wsaErr == WSAEADDRINUSE) {
-    return 98;
-  }
-  if (wsaErr == WSAEADDRNOTAVAIL) {
-    return 99;
-  }
-  if (wsaErr == WSAECONNABORTED) {
-    return 103;
-  }
-  if (wsaErr == WSAECONNREFUSED) {
-    return 111;
-  }
-  return wsaErr;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -241,14 +260,18 @@ long posix_writev(int fd, const struct iovec *iov, int iovcnt) {
   ret = g_uio_wsasend((SOCKET)(size_t)fd, bufs, (DWORD)iovcnt, &bytesSent, 0,
                       NULL, NULL);
   if (ret == SOCKET_ERROR && g_uio_wsagetlasterror() == WSAENOTSOCK) {
-    ret = g_uio_wsasend((SOCKET)safe_get_osfhandle(fd), bufs, (DWORD)iovcnt,
-                        &bytesSent, 0, NULL, NULL);
+    ptrdiff_t osf_handle = -1;
+    if (safe_get_osfhandle(fd, &osf_handle) == AUTO_WIN_MSVC_SUCCESS) {
+      ret = g_uio_wsasend((SOCKET)osf_handle, bufs, (DWORD)iovcnt, &bytesSent,
+                          0, NULL, NULL);
+    }
   }
   free(bufs);
 
   if (ret == SOCKET_ERROR) {
     int wsaErr = g_uio_wsagetlasterror();
-    if (wsaErr == WSAENOTSOCK || wsaErr == WSANOTINITIALISED) {
+    int mapped_err = EINVAL;
+    if (uio_wsa_err_to_errno(wsaErr, &mapped_err) != AUTO_WIN_MSVC_SUCCESS) {
       long total = 0;
       for (i = 0; i < iovcnt; i++) {
         int written =
@@ -267,7 +290,7 @@ long posix_writev(int fd, const struct iovec *iov, int iovcnt) {
       return total;
     }
 
-    errno = uio_wsa_err_to_errno(wsaErr);
+    errno = mapped_err;
     return -1;
   }
 
@@ -314,14 +337,18 @@ long posix_readv(int fd, const struct iovec *iov, int iovcnt) {
   ret = g_uio_wsarecv((SOCKET)(size_t)fd, bufs, (DWORD)iovcnt, &bytesRecv,
                       &flags, NULL, NULL);
   if (ret == SOCKET_ERROR && g_uio_wsagetlasterror() == WSAENOTSOCK) {
-    ret = g_uio_wsarecv((SOCKET)safe_get_osfhandle(fd), bufs, (DWORD)iovcnt,
-                        &bytesRecv, &flags, NULL, NULL);
+    ptrdiff_t osf_handle = -1;
+    if (safe_get_osfhandle(fd, &osf_handle) == AUTO_WIN_MSVC_SUCCESS) {
+      ret = g_uio_wsarecv((SOCKET)osf_handle, bufs, (DWORD)iovcnt, &bytesRecv,
+                          &flags, NULL, NULL);
+    }
   }
   free(bufs);
 
   if (ret == SOCKET_ERROR) {
     int wsaErr = g_uio_wsagetlasterror();
-    if (wsaErr == WSAENOTSOCK || wsaErr == WSANOTINITIALISED) {
+    int mapped_err = EINVAL;
+    if (uio_wsa_err_to_errno(wsaErr, &mapped_err) != AUTO_WIN_MSVC_SUCCESS) {
       long total = 0;
       for (i = 0; i < iovcnt; i++) {
         int bytes_read =
@@ -340,7 +367,7 @@ long posix_readv(int fd, const struct iovec *iov, int iovcnt) {
       return total;
     }
 
-    errno = uio_wsa_err_to_errno(wsaErr);
+    errno = mapped_err;
     return -1;
   }
 
@@ -491,10 +518,15 @@ long posix_preadv(int fd, const struct iovec *iov, int iovcnt,
     return -1;
   }
   res = posix_readv(fd, iov, iovcnt);
-  (void)lseek(fd, old_pos, 0);
+  if (lseek(fd, old_pos, 0) < 0L) {
+    return -1;
+  }
   return res;
 }
 
+/**
+ * @brief Writes data from multiple buffers at a given file offset on DOS.
+ */
 long posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
                    posix_uio_off_t offset) {
   long old_pos;
@@ -511,7 +543,9 @@ long posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
     return -1;
   }
   res = posix_writev(fd, iov, iovcnt);
-  (void)lseek(fd, old_pos, 0);
+  if (lseek(fd, old_pos, 0) < 0L) {
+    return -1;
+  }
   return res;
 }
 
@@ -570,7 +604,7 @@ long posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_sys_uio_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_sys_uio_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -582,8 +616,10 @@ auto_win_msvc_error_t posix_sys_uio_get_info(int *out_available) {
  * @brief Dummy symbol ensuring non-empty translation unit across linkers.
  * @return Always returns 0.
  */
-int dummy_posix_sys_uio(void);
-int dummy_posix_sys_uio(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t dummy_posix_sys_uio(void);
+NO_DISCARD auto_win_msvc_error_t dummy_posix_sys_uio(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 /** @brief Typedef make_iso_compilers_happy_tu_posix_sys_uio. */
 typedef int make_iso_compilers_happy_tu_posix_sys_uio;

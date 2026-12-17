@@ -7,6 +7,7 @@
 /* clang-format off */
 #include "stropts.h"
 #include <errno.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 int posix_isastream(int fildes) {
@@ -18,12 +19,14 @@ int posix_isastream(int fildes) {
   return 0;
 }
 
-int dummy_posix_stropts(void);
+NO_DISCARD auto_win_msvc_error_t dummy_posix_stropts(void);
 /**
  * @brief Function dummy_posix_stropts.
  * @return Resulting status or value.
  */
-int dummy_posix_stropts(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t dummy_posix_stropts(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 #endif
 /** @brief Typedef make_iso_compilers_happy_mega_batch3_19. */

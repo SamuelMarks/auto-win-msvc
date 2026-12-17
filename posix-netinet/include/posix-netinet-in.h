@@ -126,7 +126,7 @@ struct sockaddr_in6 {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_netinet_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_netinet_get_info(int *out_available);
 
 /**
  * @brief Checks if an IPv4 address (in host byte order) is in the loopback
@@ -137,8 +137,8 @@ auto_win_msvc_error_t posix_netinet_get_info(int *out_available);
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_netinet_is_ipv4_loopback(unsigned long addr,
-                                                     int *out_is_loopback);
+NO_DISCARD auto_win_msvc_error_t
+posix_netinet_is_ipv4_loopback(unsigned long addr, int *out_is_loopback);
 
 #ifdef __cplusplus
 }

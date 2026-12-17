@@ -79,7 +79,7 @@ int mocked_win_statfs(const char *path, struct statfs *buf);
 int mocked_win_fstatfs(int fd, struct statfs *buf);
 int mocked_win_statvfs(const char *path, struct statvfs *buf);
 int mocked_win_fstatvfs(int fd, struct statvfs *buf);
-auto_win_msvc_error_t mocked_linux_sys_statfs_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t mocked_linux_sys_statfs_init(int *out_status);
 #define statfs(path, buf) mocked_win_statfs(path, buf)
 #define fstatfs(fd, buf) mocked_win_fstatfs(fd, buf)
 #define statvfs(path, buf) mocked_win_statvfs(path, buf)
@@ -108,6 +108,8 @@ TEST test_linux_sys_statfs_init(void) {
             mocked_linux_sys_statfs_init(NULL));
   ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, mocked_linux_sys_statfs_init(&status));
   ASSERT_EQ(1, status);
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            statfs_safe_get_osfhandle(0, NULL));
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   statfs_null_invalid_param_handler(NULL, NULL, NULL, 0, 0);
 #endif
@@ -119,9 +121,15 @@ TEST test_linux_sys_statfs_init(void) {
 TEST test_statfs_fstatfs(void) {
   struct statfs buf;
   FILE *tmp = NULL;
+  int call_rc;
 
-  (void)statfs("/", &buf);
-  (void)fstatfs(0, &buf);
+  call_rc = statfs("/", &buf);
+  ASSERT_EQ(0, call_rc);
+  ASSERT_EQ(-1, statfs(NULL, &buf));
+  ASSERT_EQ(-1, statfs("/", NULL));
+  ASSERT_EQ(-1, statfs("/nonexistent_statfs_path_999999", &buf));
+  call_rc = fstatfs(0, &buf);
+  ASSERT(call_rc == 0 || call_rc == -1);
 
 #if defined(_MSC_VER) || defined(_WIN32)
   /* Real linked calls including error paths and real file fd */
@@ -141,7 +149,8 @@ TEST test_statfs_fstatfs(void) {
   tmp = fopen("test_statfs_tmp.txt", "wb+");
 #endif
   if (tmp != NULL) {
-    (void)fstatfs(_fileno(tmp), &buf);
+    call_rc = fstatfs(_fileno(tmp), &buf);
+    ASSERT_EQ(0, call_rc);
     fclose(tmp);
     remove("test_statfs_tmp.txt");
   }
@@ -182,6 +191,32 @@ TEST test_statfs_fstatfs(void) {
 
   g_mock_finalpath_res = 3;
   ASSERT_EQ(0, mocked_win_fstatfs(3, &buf));
+
+  {
+    char p1[] = "\\\\?\\C:\\dir/sub\\file.txt";
+    char p2[] = "\\\\?\\C:\\dir\\sub/file.txt";
+    char p3[] = "plain/file.txt";
+    char p4[] = "relfile.txt";
+    char p5[] = "\\\\?\\";
+    char p6[] = "\\\\?\\UNC\\srv\\share";
+    const char *norm = NULL;
+    ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+              statfs_normalize_handle_dir(NULL, &norm));
+    ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+              statfs_normalize_handle_dir(p1, NULL));
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, statfs_normalize_handle_dir(p1, &norm));
+    ASSERT_STR_EQ("C:\\dir/sub\\", norm);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, statfs_normalize_handle_dir(p2, &norm));
+    ASSERT_STR_EQ("C:\\dir\\sub/", norm);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, statfs_normalize_handle_dir(p3, &norm));
+    ASSERT_STR_EQ("plain/", norm);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, statfs_normalize_handle_dir(p4, &norm));
+    ASSERT_STR_EQ("relfile.txt", norm);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, statfs_normalize_handle_dir(p5, &norm));
+    ASSERT_STR_EQ("\\\\?\\", norm);
+    ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, statfs_normalize_handle_dir(p6, &norm));
+    ASSERT_STR_EQ("\\\\?\\UNC\\srv\\", norm);
+  }
 #else
   (void)tmp;
 #endif
@@ -191,9 +226,12 @@ TEST test_statfs_fstatfs(void) {
 TEST test_statvfs_fstatvfs(void) {
   struct statvfs buf;
   FILE *tmp = NULL;
+  int call_rc;
 
-  (void)statvfs("/", &buf);
-  (void)fstatvfs(0, &buf);
+  call_rc = statvfs("/", &buf);
+  ASSERT_EQ(0, call_rc);
+  call_rc = fstatvfs(0, &buf);
+  ASSERT(call_rc == 0 || call_rc == -1);
 
 #if defined(_MSC_VER) || defined(_WIN32)
   ASSERT_EQ(-1, statvfs(NULL, &buf));
@@ -212,7 +250,8 @@ TEST test_statvfs_fstatvfs(void) {
   tmp = fopen("test_statvfs_tmp.txt", "wb+");
 #endif
   if (tmp != NULL) {
-    (void)fstatvfs(_fileno(tmp), &buf);
+    call_rc = fstatvfs(_fileno(tmp), &buf);
+    ASSERT_EQ(0, call_rc);
     fclose(tmp);
     remove("test_statvfs_tmp.txt");
   }
@@ -314,6 +353,16 @@ TEST test_mntent_branches(void) {
 
   memcpy(buf, "C:\\\\\\\0D:/\0E:\0F\0\\\\?\\Volume{0123456789}\\\0\0", 40);
 
+  /* Direct helper NULL out-parameter checks */
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            setmntent_win_impl("file", "r", NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            getmntent_win_impl((FILE *)(void *)buf, NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            endmntent_win_impl(NULL, NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            hasmntopt_win_impl(&s_mnt, "rw", NULL));
+
   /* NULLs */
   f = setmntent(NULL, "r");
   ASSERT(f == NULL);
@@ -347,6 +396,8 @@ TEST test_mntent_branches(void) {
     s_mnt.mnt_opts = rw_opts;
     opt = hasmntopt(&s_mnt, "rw");
     ASSERT(opt != NULL);
+    opt = hasmntopt(&s_mnt, "ro");
+    ASSERT(opt == NULL);
   }
 
   /* setmntent fail cases */
@@ -407,6 +458,7 @@ TEST test_native_mntent(void) {
   FILE *f;
   struct mntent *m;
   struct mntent empty_mnt;
+  char *opt;
 
   memset(&empty_mnt, 0, sizeof(empty_mnt));
 
@@ -421,7 +473,10 @@ TEST test_native_mntent(void) {
   if (f != NULL) {
     while ((m = getmntent(f)) != NULL) {
       ASSERT(m->mnt_dir != NULL);
-      (void)hasmntopt(m, "rw");
+      opt = hasmntopt(m, "rw");
+      ASSERT(opt == NULL || opt >= m->mnt_opts);
+      opt = hasmntopt(m, "nonexistent_opt_xyz");
+      ASSERT(opt == NULL);
     }
 #if !defined(__linux__) && !defined(__GLIBC__) && !defined(__CYGWIN__)
     ASSERT(getmntent(NULL) == NULL);

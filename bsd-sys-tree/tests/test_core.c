@@ -1,7 +1,10 @@
 /* clang-format off */
 #include "greatest.h"
 #include "sys/tree.h"
+#include "auto-win-msvc-error.h"
 /* clang-format on */
+
+extern NO_DISCARD auto_win_msvc_error_t sys_tree_dummy_for_coverage(void);
 
 struct t_node {
   int key;
@@ -55,7 +58,7 @@ TEST test_sys_tree_dummy(void) {
   SPLAY_REMOVE(sp_tree_t, &spt, &n2);
   ASSERT(SPLAY_EMPTY(&spt));
 
-  ASSERT_EQ(0, sys_tree_dummy_for_coverage());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, sys_tree_dummy_for_coverage());
   PASS();
 }
 

@@ -54,7 +54,17 @@ struct utsname {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_utsname_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_utsname_get_info(int *out_available);
+
+/**
+ * @brief Queries system identification and prints sysname to stdout.
+ * @param[in] uname_fn Optional custom uname callback for testing, or NULL to
+ * use uname().
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED if uname fails.
+ */
+NO_DISCARD auto_win_msvc_error_t
+posix_utsname_print_sysname(int (*uname_fn)(struct utsname *));
 
 /**
  * @brief Get system identification.

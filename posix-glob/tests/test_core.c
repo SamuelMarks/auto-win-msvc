@@ -45,8 +45,9 @@ extern void *(*posix_glob_mock_malloc_ptr)(size_t);
 extern void *(*posix_glob_mock_realloc_ptr)(void *, size_t);
 #endif
 
-extern int dummy_posix_glob(void);
-extern int posix_glob_compare_test_internal(const void *a, const void *b);
+extern NO_DISCARD auto_win_msvc_error_t dummy_posix_glob(void);
+extern NO_DISCARD auto_win_msvc_error_t
+posix_glob_compare_test_internal(const void *a, const void *b, int *out_cmp);
 
 static int errfunc_dummy(const char *epath, int eerrno) {
   (void)epath;
@@ -73,7 +74,7 @@ TEST test_posix_glob_init(void) {
 
   ASSERT_EQ(1, status);
 
-  dummy_posix_glob();
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, dummy_posix_glob());
 
   PASS();
 }
@@ -295,15 +296,29 @@ TEST test_posix_glob_compare_test_internal_branches(void) {
   const char *a = "apple";
   const char *b = "banana";
   const char *null_str = NULL;
+  int cmp = 0;
 
-  /* we will invoke the internal posix_glob_compare_test_internal directly since
-   * we included posix-glob.c */
-  ASSERT(posix_glob_compare_test_internal(&a, &b) < 0);
-  ASSERT(posix_glob_compare_test_internal(&b, &a) > 0);
-  /* ASSERT(posix_glob_compare_test_internal(NULL, &b) == 0); -> crashes */
-  ASSERT(posix_glob_compare_test_internal(&null_str, &null_str) == 0);
-  ASSERT(posix_glob_compare_test_internal(&null_str, &b) == 1);
-  ASSERT(posix_glob_compare_test_internal(&a, &null_str) == -1);
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix_glob_compare_test_internal(NULL, &b, &cmp));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix_glob_compare_test_internal(&a, NULL, &cmp));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            posix_glob_compare_test_internal(&a, &b, NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            posix_glob_compare_test_internal(&a, &b, &cmp));
+  ASSERT(cmp < 0);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            posix_glob_compare_test_internal(&b, &a, &cmp));
+  ASSERT(cmp > 0);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            posix_glob_compare_test_internal(&null_str, &null_str, &cmp));
+  ASSERT_EQ(0, cmp);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            posix_glob_compare_test_internal(&null_str, &b, &cmp));
+  ASSERT_EQ(1, cmp);
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            posix_glob_compare_test_internal(&a, &null_str, &cmp));
+  ASSERT_EQ(-1, cmp);
 
   PASS();
 }

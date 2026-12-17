@@ -83,7 +83,7 @@ extern "C" {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_stat_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_stat_get_info(int *out_available);
 
 #if !defined(_TIMESPEC_DEFINED) && !defined(HAVE_STRUCT_TIMESPEC) &&           \
     !defined(__timespec_defined) && !defined(_STRUCT_TIMESPEC) &&              \
@@ -544,8 +544,8 @@ int posix_lstat(const char *pathname, struct posix_stat *statbuf);
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT or POSIX_STAT_ERROR_INVALID_ARGUMENT on
  * failure.
  */
-auto_win_msvc_error_t posix_stat_safe_get_osfhandle(int fd,
-                                                    ptrdiff_t *out_handle);
+NO_DISCARD auto_win_msvc_error_t
+posix_stat_safe_get_osfhandle(int fd, ptrdiff_t *out_handle);
 
 /**
  * @brief Resolves a pathname relative to a directory file descriptor on
@@ -556,10 +556,8 @@ auto_win_msvc_error_t posix_stat_safe_get_osfhandle(int fd,
  * @param[in] out_size Size of output buffer in bytes.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or error code on failure.
  */
-auto_win_msvc_error_t posix_stat_resolve_at_path(int dirfd,
-                                                 const char *pathname,
-                                                 char *out_path,
-                                                 size_t out_size);
+NO_DISCARD auto_win_msvc_error_t posix_stat_resolve_at_path(
+    int dirfd, const char *pathname, char *out_path, size_t out_size);
 
 /**
  * @brief Converts timespec structure to Win32 FILETIME.
@@ -570,9 +568,8 @@ auto_win_msvc_error_t posix_stat_resolve_at_path(int dirfd,
  * omitted, 0 otherwise.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or error code on failure.
  */
-auto_win_msvc_error_t posix_stat_fill_filetime(const struct timespec *ts,
-                                               void *out_filetime,
-                                               int *out_omit);
+NO_DISCARD auto_win_msvc_error_t posix_stat_fill_filetime(
+    const struct timespec *ts, void *out_filetime, int *out_omit);
 
 /**
  * @brief Changes permissions of a file descriptor.

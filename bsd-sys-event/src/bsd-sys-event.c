@@ -33,7 +33,7 @@ int kevent(int kq, const struct kevent *changelist, int nchanges,
 
 /** @brief Retrieves whether kqueue is natively supported on the host platform.
  */
-auto_win_msvc_error_t bsd_sys_event_get_support(int *out_supported) {
+NO_DISCARD auto_win_msvc_error_t bsd_sys_event_get_support(int *out_supported) {
   if (out_supported == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

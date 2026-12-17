@@ -38,7 +38,11 @@ TEST test_pthread_mutexattr_getprioceiling(void) {
   ASSERT_EQ(-1, pthread_mutexattr_getprioceiling(NULL, &ceil_val));
   ASSERT_EQ(-1, pthread_mutexattr_getprioceiling(&attr, NULL));
 #elif defined(_POSIX_THREAD_PRIO_PROTECT) && _POSIX_THREAD_PRIO_PROTECT > 0
-  (void)pthread_mutexattr_getprioceiling(&attr, &ceil_val);
+  {
+    int prio_rc = pthread_mutexattr_getprioceiling(&attr, &ceil_val);
+    ASSERT(prio_rc == 0 || prio_rc == EINVAL || prio_rc == ENOSYS ||
+           prio_rc == ENOTSUP || prio_rc == EPERM);
+  }
 #else
   (void)ceil_val;
 #endif

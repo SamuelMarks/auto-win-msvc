@@ -59,31 +59,47 @@ static void convert_mask_to_cpuset(DWORD_PTR mask, cpuset_t *set) {
 
 /**
  * @brief Helper to convert a cpuset_t to a Windows affinity mask.
- * @param set Pointer to the cpuset_t.
- * @return The constructed Windows affinity mask.
+ * @param[in] set Pointer to the cpuset_t.
+ * @param[out] out_mask Receives the constructed Windows affinity mask.
+ * @return AUTO_WIN_MSVC_SUCCESS on non-zero mask, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if empty.
  */
-static DWORD_PTR convert_cpuset_to_mask(const cpuset_t *set) {
+static NO_DISCARD auto_win_msvc_error_t
+convert_cpuset_to_mask(const cpuset_t *set, DWORD_PTR *out_mask) {
+  DWORD_PTR m;
 #if defined(_WIN64)
-  return ((DWORD_PTR)set->__bits[0]) | (((DWORD_PTR)set->__bits[1]) << 32);
+  m = ((DWORD_PTR)set->__bits[0]) | (((DWORD_PTR)set->__bits[1]) << 32);
 #else
-  return (DWORD_PTR)set->__bits[0];
+  m = (DWORD_PTR)set->__bits[0];
 #endif
+  *out_mask = m;
+  return (m != 0) ? AUTO_WIN_MSVC_SUCCESS
+                  : AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
 }
 
 /**
  * @brief Get CPU affinity mask on Windows.
- * @return ERR_NONE on success, or -1 on failure with errno set.
+ * @param[in] level The cpulevel_t selector.
+ * @param[in] which The cpuwhich_t target selector.
+ * @param[in] id The target id_t.
+ * @param[in] setsize Size of mask in bytes.
+ * @param[out] mask Pointer to cpuset_t receiving the affinity mask.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code
+ *         with errno set on failure.
  */
-error_type_t cpuset_getaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
-                                size_t setsize, cpuset_t *mask) {
+NO_DISCARD auto_win_msvc_error_t cpuset_getaffinity(cpulevel_t level,
+                                                    cpuwhich_t which, id_t id,
+                                                    size_t setsize,
+                                                    cpuset_t *mask) {
   HANDLE hProcess = NULL;
   HANDLE hThread = NULL;
   DWORD_PTR processAffinityMask = 0;
   DWORD_PTR systemAffinityMask = 0;
+  auto_win_msvc_error_t rc;
 
   if (!mask || setsize < sizeof(cpuset_t)) {
     errno = EINVAL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 
   if (level == CPU_LEVEL_ROOT) {
@@ -91,10 +107,10 @@ error_type_t cpuset_getaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
             BSD_SYS_CPUSET_MOCK_GetCurrentProcess(), &processAffinityMask,
             &systemAffinityMask)) {
       convert_mask_to_cpuset(systemAffinityMask, mask);
-      return ERR_NONE;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
     errno = EINVAL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
   }
 
   if (level == CPU_LEVEL_CPUSET || level == CPU_LEVEL_WHICH) {
@@ -107,27 +123,25 @@ error_type_t cpuset_getaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
                                                    FALSE, (DWORD)id);
         if (!hProcess) {
           errno = ESRCH;
-          return -1;
+          return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
         }
       }
 
       if (BSD_SYS_CPUSET_MOCK_GetProcessAffinityMask(
               hProcess, &processAffinityMask, &systemAffinityMask)) {
         convert_mask_to_cpuset(processAffinityMask, mask);
-        if (hProcess != BSD_SYS_CPUSET_MOCK_GetCurrentProcess()) {
-          if (!BSD_SYS_CPUSET_MOCK_CloseHandle(hProcess)) {
-            errno = EINVAL;
-            return -1;
-          }
-        }
-        return ERR_NONE;
+        rc = AUTO_WIN_MSVC_SUCCESS;
       } else {
-        if (hProcess != BSD_SYS_CPUSET_MOCK_GetCurrentProcess()) {
-          (void)BSD_SYS_CPUSET_MOCK_CloseHandle(hProcess);
-        }
         errno = EINVAL;
-        return -1;
+        rc = AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
       }
+      if (hProcess != BSD_SYS_CPUSET_MOCK_GetCurrentProcess()) {
+        if (!BSD_SYS_CPUSET_MOCK_CloseHandle(hProcess)) {
+          errno = EINVAL;
+          rc = AUTO_WIN_MSVC_FIRST_ERR(rc, AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED);
+        }
+      }
+      return rc;
     } else if (which == CPU_WHICH_TID || which == CPU_WHICH_ITHREAD ||
                which == CPU_WHICH_IRQ || which == CPU_WHICH_INTRHANDLER) {
       if (id == -1 || id == 0) {
@@ -138,62 +152,71 @@ error_type_t cpuset_getaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
                                                  FALSE, (DWORD)id);
         if (!hThread) {
           errno = ESRCH;
-          return -1;
+          return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
         }
       }
 
       processAffinityMask =
           BSD_SYS_CPUSET_MOCK_SetThreadAffinityMask(hThread, 1);
       if (processAffinityMask == 0) {
-        if (hThread != BSD_SYS_CPUSET_MOCK_GetCurrentThread()) {
-          (void)BSD_SYS_CPUSET_MOCK_CloseHandle(hThread);
-        }
         errno = EINVAL;
-        return -1;
+        rc = AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+      } else if (BSD_SYS_CPUSET_MOCK_SetThreadAffinityMask(
+                     hThread, processAffinityMask) == 0) {
+        errno = EINVAL;
+        rc = AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+      } else {
+        convert_mask_to_cpuset(processAffinityMask, mask);
+        rc = AUTO_WIN_MSVC_SUCCESS;
       }
-      (void)BSD_SYS_CPUSET_MOCK_SetThreadAffinityMask(hThread,
-                                                      processAffinityMask);
-
-      convert_mask_to_cpuset(processAffinityMask, mask);
 
       if (hThread != BSD_SYS_CPUSET_MOCK_GetCurrentThread()) {
         if (!BSD_SYS_CPUSET_MOCK_CloseHandle(hThread)) {
           errno = EINVAL;
-          return -1;
+          rc = AUTO_WIN_MSVC_FIRST_ERR(rc, AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED);
         }
       }
-      return ERR_NONE;
+      return rc;
     }
   }
 
   errno = ENOSYS;
-  return -1;
+  return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
 }
 
 /**
  * @brief Set CPU affinity mask on Windows.
- * @return ERR_NONE on success, or -1 on failure with errno set.
+ * @param[in] level The cpulevel_t selector.
+ * @param[in] which The cpuwhich_t target selector.
+ * @param[in] id The target id_t.
+ * @param[in] setsize Size of mask in bytes.
+ * @param[in] mask Pointer to cpuset_t specifying the new affinity mask.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code
+ *         with errno set on failure.
  */
-error_type_t cpuset_setaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
-                                size_t setsize, const cpuset_t *mask) {
+NO_DISCARD auto_win_msvc_error_t cpuset_setaffinity(cpulevel_t level,
+                                                    cpuwhich_t which, id_t id,
+                                                    size_t setsize,
+                                                    const cpuset_t *mask) {
   HANDLE hProcess = NULL;
   HANDLE hThread = NULL;
   DWORD_PTR newAffinity = 0;
+  auto_win_msvc_error_t rc;
 
   if (!mask || setsize < sizeof(cpuset_t)) {
     errno = EINVAL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 
-  newAffinity = convert_cpuset_to_mask(mask);
-  if (newAffinity == 0) {
+  rc = convert_cpuset_to_mask(mask, &newAffinity);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
     errno = EINVAL;
-    return -1;
+    return rc;
   }
 
   if (level == CPU_LEVEL_ROOT) {
     errno = EPERM;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_PERMISSION_DENIED;
   }
 
   if (level == CPU_LEVEL_CPUSET || level == CPU_LEVEL_WHICH) {
@@ -206,25 +229,23 @@ error_type_t cpuset_setaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
                                                    FALSE, (DWORD)id);
         if (!hProcess) {
           errno = ESRCH;
-          return -1;
+          return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
         }
       }
 
       if (BSD_SYS_CPUSET_MOCK_SetProcessAffinityMask(hProcess, newAffinity)) {
-        if (hProcess != BSD_SYS_CPUSET_MOCK_GetCurrentProcess()) {
-          if (!BSD_SYS_CPUSET_MOCK_CloseHandle(hProcess)) {
-            errno = EINVAL;
-            return -1;
-          }
-        }
-        return ERR_NONE;
+        rc = AUTO_WIN_MSVC_SUCCESS;
       } else {
-        if (hProcess != BSD_SYS_CPUSET_MOCK_GetCurrentProcess()) {
-          (void)BSD_SYS_CPUSET_MOCK_CloseHandle(hProcess);
-        }
         errno = EINVAL;
-        return -1;
+        rc = AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
       }
+      if (hProcess != BSD_SYS_CPUSET_MOCK_GetCurrentProcess()) {
+        if (!BSD_SYS_CPUSET_MOCK_CloseHandle(hProcess)) {
+          errno = EINVAL;
+          rc = AUTO_WIN_MSVC_FIRST_ERR(rc, AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED);
+        }
+      }
+      return rc;
     } else if (which == CPU_WHICH_TID || which == CPU_WHICH_ITHREAD ||
                which == CPU_WHICH_IRQ || which == CPU_WHICH_INTRHANDLER) {
       if (id == -1 || id == 0) {
@@ -235,95 +256,105 @@ error_type_t cpuset_setaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
                                                  FALSE, (DWORD)id);
         if (!hThread) {
           errno = ESRCH;
-          return -1;
+          return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
         }
       }
 
       if (BSD_SYS_CPUSET_MOCK_SetThreadAffinityMask(hThread, newAffinity) !=
           0) {
-        if (hThread != BSD_SYS_CPUSET_MOCK_GetCurrentThread()) {
-          if (!BSD_SYS_CPUSET_MOCK_CloseHandle(hThread)) {
-            errno = EINVAL;
-            return -1;
-          }
-        }
-        return ERR_NONE;
+        rc = AUTO_WIN_MSVC_SUCCESS;
       } else {
-        if (hThread != BSD_SYS_CPUSET_MOCK_GetCurrentThread()) {
-          (void)BSD_SYS_CPUSET_MOCK_CloseHandle(hThread);
-        }
         errno = EINVAL;
-        return -1;
+        rc = AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
       }
+      if (hThread != BSD_SYS_CPUSET_MOCK_GetCurrentThread()) {
+        if (!BSD_SYS_CPUSET_MOCK_CloseHandle(hThread)) {
+          errno = EINVAL;
+          rc = AUTO_WIN_MSVC_FIRST_ERR(rc, AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED);
+        }
+      }
+      return rc;
     }
   }
 
   errno = ENOSYS;
-  return -1;
+  return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
 }
 
 #else
 
 /**
  * @brief Helper to convert a cpuset_t to a mask.
- * @param set Pointer to cpuset_t.
- * @return The affinity mask.
+ * @param[in] set Pointer to cpuset_t.
+ * @param[out] out_mask Receives the affinity mask.
+ * @return AUTO_WIN_MSVC_SUCCESS on non-zero mask, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if empty.
  */
-static unsigned long convert_cpuset_to_mask(const cpuset_t *set) {
-  return set->__bits[0];
+static NO_DISCARD auto_win_msvc_error_t
+convert_cpuset_to_mask(const cpuset_t *set, unsigned long *out_mask) {
+  *out_mask = set->__bits[0];
+  return (*out_mask != 0UL) ? AUTO_WIN_MSVC_SUCCESS
+                            : AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
 }
 
 /**
  * @brief Fallback cpuset_getaffinity for non-Windows platforms.
- * @return ERR_NONE on success, or -1 on failure with errno set.
  */
-error_type_t cpuset_getaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
-                                size_t setsize, cpuset_t *mask) {
+NO_DISCARD auto_win_msvc_error_t cpuset_getaffinity(cpulevel_t level,
+                                                    cpuwhich_t which, id_t id,
+                                                    size_t setsize,
+                                                    cpuset_t *mask) {
   if (which < 0 || id == (id_t)-2) {
     errno = EINVAL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   if (!mask || setsize < sizeof(cpuset_t)) {
     errno = EINVAL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   if (level == CPU_LEVEL_ROOT || level == CPU_LEVEL_CPUSET ||
       level == CPU_LEVEL_WHICH) {
     CPU_ZERO(mask);
     mask->__bits[0] |= 1UL;
-    return ERR_NONE;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   errno = ENOSYS;
-  return -1;
+  return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
 }
 
 /**
  * @brief Fallback cpuset_setaffinity for non-Windows platforms.
- * @return ERR_NONE on success, or -1 on failure with errno set.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an auto_win_msvc_error_t code
+ *         with errno set on failure.
  */
-error_type_t cpuset_setaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
-                                size_t setsize, const cpuset_t *mask) {
+NO_DISCARD auto_win_msvc_error_t cpuset_setaffinity(cpulevel_t level,
+                                                    cpuwhich_t which, id_t id,
+                                                    size_t setsize,
+                                                    const cpuset_t *mask) {
+  unsigned long mask_val = 0UL;
+  auto_win_msvc_error_t mrc;
   if (which < 0 || id == (id_t)-2) {
     errno = EINVAL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   if (!mask || setsize < sizeof(cpuset_t)) {
     errno = EINVAL;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
-  if (convert_cpuset_to_mask(mask) == 0) {
+  mrc = convert_cpuset_to_mask(mask, &mask_val);
+  if (mrc != AUTO_WIN_MSVC_SUCCESS) {
     errno = EINVAL;
-    return -1;
+    return mrc;
   }
   if (level == CPU_LEVEL_ROOT) {
     errno = EPERM;
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_PERMISSION_DENIED;
   }
   if (level == CPU_LEVEL_CPUSET || level == CPU_LEVEL_WHICH) {
-    return ERR_NONE;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   errno = ENOSYS;
-  return -1;
+  return AUTO_WIN_MSVC_ERROR_NOT_IMPLEMENTED;
 }
 
 #endif
@@ -332,9 +363,10 @@ error_type_t cpuset_setaffinity(cpulevel_t level, cpuwhich_t which, id_t id,
  * @brief Initializes and validates the bsd-sys-cpuset module.
  * @param[out] out_status Pointer to an integer receiving the initialized
  * status.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ *         AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_status is NULL.
  */
-auto_win_msvc_error_t bsd_sys_cpuset_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t bsd_sys_cpuset_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -343,7 +375,7 @@ auto_win_msvc_error_t bsd_sys_cpuset_init(int *out_status) {
 }
 
 /** @brief Typedef make_iso_compilers_happy_tu_bsd_sys_cpuset. */
-typedef error_type_t make_iso_compilers_happy_tu_bsd_sys_cpuset;
+typedef auto_win_msvc_error_t make_iso_compilers_happy_tu_bsd_sys_cpuset;
 
 #endif
 /** @brief Typedef make_iso_compilers_happy_mega_batch2_5. */

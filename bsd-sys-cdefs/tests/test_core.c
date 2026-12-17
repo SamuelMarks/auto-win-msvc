@@ -7,7 +7,10 @@
 #else
 typedef unsigned __int64 uint64_t;
 #endif
+#include "auto-win-msvc-error.h"
 /* clang-format on */
+
+extern NO_DISCARD auto_win_msvc_error_t sys_cdefs_dummy_for_coverage(void);
 
 __FBSDID("$FreeBSD$");
 __RCSID("$NetBSD$");
@@ -34,7 +37,7 @@ TEST test_bsd_sys_cdefs_dummy(void) {
   ASSERT_EQ(4, __bitcount64((((uint64_t)1UL << 32) | (uint64_t)7UL)));
   ASSERT(__predict_true(1));
   ASSERT(!__predict_false(0));
-  ASSERT_EQ(0, sys_cdefs_dummy_for_coverage());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, sys_cdefs_dummy_for_coverage());
   PASS();
 }
 

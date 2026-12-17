@@ -55,7 +55,7 @@ TEST test_memfd_create_fail(void) {
   pid_val = (unsigned long)getpid();
   rnd_val = (unsigned int)r;
 #if defined(_MSC_VER)
-  strcpy_s(buf, sizeof(buf), "/tmp/mfd_");
+  ASSERT_EQ(0, strcpy_s(buf, sizeof(buf), "/tmp/mfd_"));
 #else
   strcpy(buf, "/tmp/mfd_");
 #endif

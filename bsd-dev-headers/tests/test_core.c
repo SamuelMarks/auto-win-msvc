@@ -28,9 +28,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
-extern int bsd_dev_headers_dummy_for_coverage(void);
+extern NO_DISCARD auto_win_msvc_error_t
+bsd_dev_headers_dummy_for_coverage(void);
 extern void *(*g_bsd_dev_calloc)(size_t, size_t);
 extern void *(*g_bsd_dev_malloc)(size_t);
 extern void bsd_dev_headers_reset_alloc_hooks(void);
@@ -81,7 +83,7 @@ TEST test_bsd_dev_headers_ioctl(void) {
   ASSERT_EQ(MTREW, mo.mt_op);
   ASSERT_EQ(8, SARMAG);
   ASSERT_EQ(EM_X86_64, eh.e_machine);
-  ASSERT_EQ(0, bsd_dev_headers_dummy_for_coverage());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, bsd_dev_headers_dummy_for_coverage());
 
   ASSERT_EQ(NULL, cam_open_device("/dev/pass0", 0));
   ASSERT_EQ(NULL, cam_open_spec_device("da", 0, 0, NULL));
@@ -397,27 +399,30 @@ TEST test_fnv_hash_and_xlocale(void) {
 
 #if defined(_WIN32) || defined(__APPLE__) || defined(__DOS__) ||               \
     defined(__MSDOS__) || defined(__WATCOMC__)
-  (void)0;
   {
     locale_t loc1 = newlocale(LC_ALL_MASK, "C", (locale_t)0);
     locale_t loc2 = newlocale(LC_ALL_MASK, "C", loc1);
+    locale_t prev_loc;
     ASSERT(loc1 != (locale_t)0);
     ASSERT(loc2 != (locale_t)0);
     ASSERT(duplocale((locale_t)0) != (locale_t)0);
     {
-      locale_t dup2 = duplocale(loc1);
+      locale_t dup2 = duplocale(loc2);
       ASSERT(dup2 != (locale_t)0);
 #if defined(__APPLE__)
       freelocale(dup2);
 #endif
     }
-    (void)uselocale((locale_t)0);
-    (void)uselocale(loc1);
+    prev_loc = uselocale((locale_t)0);
+    ASSERT(prev_loc != (locale_t)0);
+    prev_loc = uselocale(loc2);
+    ASSERT(prev_loc != (locale_t)0);
 #if defined(_WIN32)
     freelocale((locale_t)0);
     freelocale(loc1);
 #else
-    (void)uselocale(LC_GLOBAL_LOCALE);
+    prev_loc = uselocale(LC_GLOBAL_LOCALE);
+    ASSERT(prev_loc != (locale_t)0);
     freelocale(loc2);
 #endif
   }

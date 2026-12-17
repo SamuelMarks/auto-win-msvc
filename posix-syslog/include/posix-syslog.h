@@ -113,7 +113,7 @@ extern "C" {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_syslog_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_syslog_get_info(int *out_available);
 
 /**
  * @brief Closes the descriptor being used to write to the system logger.

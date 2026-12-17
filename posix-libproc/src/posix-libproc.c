@@ -174,40 +174,51 @@ static void strip_exe_suffix(char *name) {
   }
 }
 
-void *posix_proc_open(void) {
-  struct win_proc_cursor *c = (struct win_proc_cursor *)g_libproc_malloc(
+NO_DISCARD auto_win_msvc_error_t posix_proc_open(void **out_cursor) {
+  struct win_proc_cursor *c;
+  if (out_cursor == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_cursor = NULL;
+  c = (struct win_proc_cursor *)g_libproc_malloc(
       sizeof(struct win_proc_cursor));
   if (c == NULL) {
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   memset(c, 0, sizeof(*c));
   c->snap = g_libproc_snapshot(LIBPROC_TH32CS_SNAPPROCESS, 0);
   if (c->snap == LIBPROC_INVALID_HANDLE_VALUE) {
     free(c);
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
   }
   c->pe.dwSize = sizeof(LIBPROC_PROCESSENTRY32);
   if (!g_libproc_first(c->snap, &c->pe)) {
     g_libproc_close(c->snap);
     free(c);
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
   }
   c->first = 1;
-  return c;
+  *out_cursor = c;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-int posix_proc_next(void *cursor, struct posix_proc_entry *out_entry) {
+NO_DISCARD auto_win_msvc_error_t posix_proc_next(
+    void *cursor, struct posix_proc_entry *out_entry, int *out_has_entry) {
   struct win_proc_cursor *c = (struct win_proc_cursor *)cursor;
   const char *base;
+  if (out_has_entry == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_has_entry = 0;
   if (c == NULL || out_entry == NULL) {
-    return 0;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   for (;;) {
     if (c->first) {
       c->first = 0;
     } else {
       if (!g_libproc_next(c->snap, &c->pe)) {
-        return 0;
+        return AUTO_WIN_MSVC_SUCCESS;
       }
     }
     if (c->pe.th32ProcessID != 0) {
@@ -258,7 +269,8 @@ int posix_proc_next(void *cursor, struct posix_proc_entry *out_entry) {
 #else
   memcpy(out_entry->cmdline, out_entry->comm, strlen(out_entry->comm) + 1);
 #endif
-  return 1;
+  *out_has_entry = 1;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 void posix_proc_close(void *cursor) {
@@ -334,12 +346,16 @@ struct generic_proc_cursor {
   size_t index;
 };
 
-void *posix_proc_open(void) {
-  struct generic_proc_cursor *c =
-      (struct generic_proc_cursor *)g_libproc_malloc(
-          sizeof(struct generic_proc_cursor));
+NO_DISCARD auto_win_msvc_error_t posix_proc_open(void **out_cursor) {
+  struct generic_proc_cursor *c;
+  if (out_cursor == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_cursor = NULL;
+  c = (struct generic_proc_cursor *)g_libproc_malloc(
+      sizeof(struct generic_proc_cursor));
   if (c == NULL) {
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   c->entries = NULL;
   c->count = 0;
@@ -388,7 +404,8 @@ void *posix_proc_open(void) {
     }
   }
   if (c->count > 0) {
-    return c;
+    *out_cursor = c;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   free(c->entries);
 #endif
@@ -396,7 +413,7 @@ void *posix_proc_open(void) {
       1, sizeof(struct posix_proc_entry));
   if (c->entries == NULL) {
     free(c);
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   c->count = 1;
   c->entries[0].pid = (unsigned int)getpid();
@@ -411,16 +428,26 @@ void *posix_proc_open(void) {
   c->entries[0].state[2] = ' ';
   memcpy(c->entries[0].comm, "busybox", 8);
   memcpy(c->entries[0].cmdline, "busybox", 8);
-  return c;
+  *out_cursor = c;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-int posix_proc_next(void *cursor, struct posix_proc_entry *out_entry) {
+NO_DISCARD auto_win_msvc_error_t posix_proc_next(
+    void *cursor, struct posix_proc_entry *out_entry, int *out_has_entry) {
   struct generic_proc_cursor *c = (struct generic_proc_cursor *)cursor;
-  if (c == NULL || out_entry == NULL || c->index >= c->count) {
-    return 0;
+  if (out_has_entry == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_has_entry = 0;
+  if (c == NULL || out_entry == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  if (c->index >= c->count) {
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   *out_entry = c->entries[c->index++];
-  return 1;
+  *out_has_entry = 1;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 void posix_proc_close(void *cursor) {
@@ -445,7 +472,7 @@ int proc_pidpath(int pid, void *buffer, unsigned int buffersize) {
 /**
  * @brief Retrieves information on posix-libproc availability.
  */
-auto_win_msvc_error_t posix_libproc_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_libproc_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

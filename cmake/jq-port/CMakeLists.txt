@@ -108,6 +108,7 @@ auto_win_msvc_transform_sources(
     OUTPUT_VAR JQ_TRANSFORMED_SOURCES
     SOURCES ${JQ_RAW_SOURCES}
     INCLUDE_DIRS "${JQ_SOURCE_DIR}/src" "${JQ_SOURCE_DIR}/vendor/decNumber"
+    EXTRA_ARGS "--passes=c_lowering"
 )
 
 add_executable(jq ${JQ_TRANSFORMED_SOURCES})

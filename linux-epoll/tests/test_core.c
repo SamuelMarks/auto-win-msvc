@@ -6,8 +6,8 @@
 #include <stdio.h>
 #include "auto-win-msvc-error.h"
 
-extern auto_win_msvc_error_t linux_epoll_init(int *out_status);
-extern int sys_epoll_dummy_for_coverage(void);
+extern NO_DISCARD auto_win_msvc_error_t linux_epoll_init(int *out_status);
+extern NO_DISCARD auto_win_msvc_error_t sys_epoll_dummy_for_coverage(void);
 /* clang-format on */
 
 TEST test_linux_epoll_init(void) {
@@ -141,7 +141,7 @@ TEST test_epoll_fallback_branches(void) {
 }
 
 TEST test_sys_epoll_dummy(void) {
-  ASSERT_EQ(0, sys_epoll_dummy_for_coverage());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, sys_epoll_dummy_for_coverage());
   PASS();
 }
 
@@ -239,7 +239,7 @@ int mocked_posix_epoll_ctl(int epfd, int op, int fd, struct epoll_event *event);
 int mocked_posix_epoll_wait(int epfd, struct epoll_event *events, int maxevents,
                             int timeout);
 int mocked_posix_epoll_close(int epfd);
-auto_win_msvc_error_t mocked_linux_epoll_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t mocked_linux_epoll_init(int *out_status);
 #define posix_epoll_create mocked_posix_epoll_create
 #define posix_epoll_create1 mocked_posix_epoll_create1
 #define posix_epoll_ctl mocked_posix_epoll_ctl
@@ -259,8 +259,16 @@ TEST test_epoll_wepoll_mocks(void) {
 #if (defined(_MSC_VER) && _MSC_VER >= 1600) || defined(__MINGW32__) ||         \
     defined(__MINGW64__)
   struct epoll_event ev;
+  ptrdiff_t resolved_h = -1;
   int status = 0;
   int mep;
+
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, safe_get_osfhandle(0, NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT,
+            safe_get_osfhandle(-1, &resolved_h));
+  g_mock_osfhandle_ret = -1;
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
+            safe_get_osfhandle(0, &resolved_h));
 
   ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, mocked_linux_epoll_init(0));
   ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, mocked_linux_epoll_init(&status));

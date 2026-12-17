@@ -4,6 +4,7 @@
 #include "posix-pthread.h"
 #include <errno.h>
 #include <stddef.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 static int g_shared_counter = 0;
@@ -84,7 +85,7 @@ TEST test_pthread(void) {
   int arg1 = 10;
   int arg2 = 25;
 
-  ASSERT_EQ(0, dummy_posix_pthread());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, dummy_posix_pthread());
   g_shared_counter = 0;
   ASSERT_EQ(0, pthread_mutex_init(&g_test_mutex, NULL));
 

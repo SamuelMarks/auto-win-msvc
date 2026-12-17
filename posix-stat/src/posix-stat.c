@@ -233,7 +233,7 @@ void posix_stat_set_win32_hooks(
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
 #ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
-auto_win_msvc_error_t posix_stat_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_stat_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -288,8 +288,8 @@ int posix_stat_has_executable_ext(const char *pathname) {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on failure.
  */
-auto_win_msvc_error_t posix_stat_safe_get_osfhandle(int fd,
-                                                    ptrdiff_t *out_handle) {
+NO_DISCARD auto_win_msvc_error_t
+posix_stat_safe_get_osfhandle(int fd, ptrdiff_t *out_handle) {
   ptrdiff_t h;
   if (out_handle == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
@@ -321,10 +321,8 @@ auto_win_msvc_error_t posix_stat_safe_get_osfhandle(int fd,
  * Windows.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or error code on failure.
  */
-auto_win_msvc_error_t posix_stat_resolve_at_path(int dirfd,
-                                                 const char *pathname,
-                                                 char *out_path,
-                                                 size_t out_size) {
+NO_DISCARD auto_win_msvc_error_t posix_stat_resolve_at_path(
+    int dirfd, const char *pathname, char *out_path, size_t out_size) {
   HANDLE hFile;
   void *hKernel32;
   typedef DWORD(WINAPI * GetFinalPathNameByHandleA_t)(HANDLE, LPSTR, DWORD,
@@ -407,9 +405,8 @@ auto_win_msvc_error_t posix_stat_resolve_at_path(int dirfd,
  * @brief Converts timespec structure to Win32 FILETIME.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or error code on failure.
  */
-auto_win_msvc_error_t posix_stat_fill_filetime(const struct timespec *ts,
-                                               void *out_filetime,
-                                               int *out_omit) {
+NO_DISCARD auto_win_msvc_error_t posix_stat_fill_filetime(
+    const struct timespec *ts, void *out_filetime, int *out_omit) {
   FILETIME *ft;
   if (out_filetime == NULL || out_omit == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
@@ -549,8 +546,19 @@ static void populate_posix_stat_extras(struct posix_stat *st, HANDLE hFile) {
   }
 }
 
-static int is_virtual_proc_stat(const char *pathname,
-                                struct posix_stat *statbuf) {
+/**
+ * @brief Checks whether pathname matches an emulated virtual /dev, /etc, or
+ * /proc entry on Windows and populates statbuf.
+ * @param[in] pathname Normalized file or directory path to inspect.
+ * @param[out] statbuf Output stat structure populated when matched.
+ * @param[out] out_matched Pointer receiving 1 on virtual path match, 0
+ * otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS when a virtual path matched, or
+ * AUTO_WIN_MSVC_ERROR_NOT_FOUND when pathname is not virtual.
+ */
+static NO_DISCARD auto_win_msvc_error_t is_virtual_proc_stat(
+    const char *pathname, struct posix_stat *statbuf, int *out_matched) {
+  *out_matched = 0;
   if (strcmp(pathname, "/dev/null") == 0 ||
       strcmp(pathname, "\\dev\\null") == 0 ||
       strcmp(pathname, "/dev/urandom") == 0 ||
@@ -563,7 +571,8 @@ static int is_virtual_proc_stat(const char *pathname,
     statbuf->st_nlink = 1;
     statbuf->st_ino = (_ino_t)0xFFFE;
     statbuf->st_blksize = 4096;
-    return 1;
+    *out_matched = 1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (strcmp(pathname, "/etc/services") == 0 ||
       strcmp(pathname, "\\etc\\services") == 0) {
@@ -573,7 +582,8 @@ static int is_virtual_proc_stat(const char *pathname,
     statbuf->st_ino = (_ino_t)0xFFFD;
     statbuf->st_size = 512;
     statbuf->st_blksize = 4096;
-    return 1;
+    *out_matched = 1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (strcmp(pathname, "/proc") == 0 || strcmp(pathname, "/proc/") == 0 ||
       strcmp(pathname, "\\proc") == 0 || strcmp(pathname, "\\proc\\") == 0 ||
@@ -612,19 +622,24 @@ static int is_virtual_proc_stat(const char *pathname,
         (is_dir ? S_IFDIR : S_IFREG) | S_IRUSR | S_IXUSR | S_IRGRP | S_IROTH;
     statbuf->st_nlink = 1;
     statbuf->st_blksize = 4096;
-    return 1;
+    *out_matched = 1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
-  return 0;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 }
 
 /**
  * @brief Obtains file status, supporting virtual /proc paths and Windows drive
  * paths.
+ * @param[in] pathname Path to file or directory.
+ * @param[out] st Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
 int posix_stat(const char *pathname, struct posix_stat *st) {
   struct _stat64 raw_st;
   int rc;
+  int is_virt = 0;
+  auto_win_msvc_error_t vrc;
   HANDLE hFile;
   if (pathname == NULL || st == NULL) {
     errno = EINVAL;
@@ -633,8 +648,9 @@ int posix_stat(const char *pathname, struct posix_stat *st) {
   while (pathname[0] == '/' && pathname[1] == '/') {
     pathname++;
   }
-  if (is_virtual_proc_stat(pathname, st)) {
-    return 0;
+  vrc = is_virtual_proc_stat(pathname, st, &is_virt);
+  if (vrc == AUTO_WIN_MSVC_SUCCESS) {
+    return 1 - is_virt;
   }
   memset(&raw_st, 0, sizeof(raw_st));
   rc = _stat64(pathname, &raw_st);
@@ -670,12 +686,15 @@ int posix_stat_func(const char *pathname, struct posix_stat *statbuf) {
 /**
  * @brief Obtains file status by file descriptor, synthesizing execute
  * permission bits (S_IXUSR | S_IXGRP | S_IXOTH) for executable and .dll files.
+ * @param[in] fd Open file descriptor.
+ * @param[out] st Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
 int posix_fstat(int fd, struct posix_stat *st) {
   struct _stat64 raw_st;
   int rc;
   ptrdiff_t osfh = -1;
+  auto_win_msvc_error_t osf_rc;
   HANDLE hFile = INVALID_HANDLE_VALUE;
   if (st == NULL) {
     errno = EINVAL;
@@ -698,8 +717,9 @@ int posix_fstat(int fd, struct posix_stat *st) {
   }
   memset(st, 0, sizeof(*st));
   memcpy(st, &raw_st, sizeof(raw_st));
-  (void)posix_stat_safe_get_osfhandle(fd, &osfh);
-  hFile = (HANDLE)(size_t)osfh;
+  osf_rc = posix_stat_safe_get_osfhandle(fd, &osfh);
+  hFile = (HANDLE)(size_t)((osf_rc == AUTO_WIN_MSVC_SUCCESS) ? osfh
+                                                             : (ptrdiff_t)-1);
   populate_posix_stat_extras(st, hFile);
   if (S_ISREG(st->st_mode)) {
     if ((st->st_mode & S_IXUSR) != 0) {
@@ -804,11 +824,15 @@ int futimens(int fd, const struct timespec times[2]) {
 
 /**
  * @brief Obtains file status without following symbolic links.
+ * @param[in] pathname Path to file or symbolic link.
+ * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
 int posix_lstat(const char *pathname, struct posix_stat *statbuf) {
   WIN32_FILE_ATTRIBUTE_DATA info;
   stat_u64 t;
+  int is_virt = 0;
+  auto_win_msvc_error_t vrc;
 
   if (pathname == NULL || statbuf == NULL) {
     errno = EINVAL;
@@ -818,8 +842,9 @@ int posix_lstat(const char *pathname, struct posix_stat *statbuf) {
     pathname++;
   }
 
-  if (is_virtual_proc_stat(pathname, statbuf)) {
-    return 0;
+  vrc = is_virtual_proc_stat(pathname, statbuf, &is_virt);
+  if (vrc == AUTO_WIN_MSVC_SUCCESS) {
+    return 1 - is_virt;
   }
 
   if (!g_stat_get_attrs_ex(pathname, &info)) {
@@ -1032,13 +1057,18 @@ int utimensat(int dirfd, const char *pathname, const struct timespec times[2],
 
 #if !defined(__linux__)
 /**
- * @brief Function is_virtual_proc_stat_posix.
- * @param pathname Parameter pathname.
- * @param statbuf Parameter statbuf.
- * @return Resulting status or value.
+ * @brief Checks whether pathname matches an emulated virtual /proc entry on
+ * non-Linux POSIX/DOS systems and populates statbuf.
+ * @param[in] pathname Normalized file or directory path to inspect.
+ * @param[out] statbuf Output stat structure populated when matched.
+ * @param[out] out_matched Pointer receiving 1 on virtual path match, 0
+ * otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS when a virtual path matched, or
+ * AUTO_WIN_MSVC_ERROR_NOT_FOUND when pathname is not virtual.
  */
-static int is_virtual_proc_stat_posix(const char *pathname,
-                                      struct stat *statbuf) {
+static NO_DISCARD auto_win_msvc_error_t is_virtual_proc_stat_posix(
+    const char *pathname, struct stat *statbuf, int *out_matched) {
+  *out_matched = 0;
 #if defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
   if (strncmp(pathname, "/proc/", 6) == 0) {
     const char *sub = pathname + 6;
@@ -1058,9 +1088,10 @@ static int is_virtual_proc_stat_posix(const char *pathname,
 #if !defined(__STRICT_ANSI__) && defined(_DARWIN_C_SOURCE)
     statbuf->st_blksize = 4096;
 #endif
-    return 1;
+    *out_matched = 1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
-  return 0;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 #else
   if (strcmp(pathname, "/proc") == 0 || strcmp(pathname, "/proc/") == 0 ||
       strncmp(pathname, "/proc/", 6) == 0) {
@@ -1096,47 +1127,71 @@ static int is_virtual_proc_stat_posix(const char *pathname,
 #if !defined(__STRICT_ANSI__) && defined(_DARWIN_C_SOURCE)
     statbuf->st_blksize = 4096;
 #endif
-    return 1;
+    *out_matched = 1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
-  return 0;
+  return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
 #endif
 }
 #endif /* !__linux__ */
 
 #if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
-static int dos_is_root_or_dot_dir(const char *p) {
+/**
+ * @brief Determines whether a DOS path denotes a root directory or `.` / `..`.
+ * @param[in] p Path string to evaluate.
+ * @param[out] out_is_dir Pointer receiving 1 if root/dot directory, 0
+ * otherwise.
+ * @return AUTO_WIN_MSVC_SUCCESS on valid path evaluation, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if p is NULL or empty.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+dos_is_root_or_dot_dir(const char *p, int *out_is_dir) {
+  *out_is_dir = 0;
   if (!p || p[0] == '\0') {
-    return 0;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   if (strcmp(p, ".") == 0 || strcmp(p, "..") == 0 || strcmp(p, "/") == 0 ||
       strcmp(p, "\\") == 0) {
-    return 1;
+    *out_is_dir = 1;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z')) &&
       p[1] == ':') {
     p += 2;
     if (p[0] == '\0' || ((p[0] == '/' || p[0] == '\\') && p[1] == '\0')) {
-      return 1;
+      *out_is_dir = 1;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
   }
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static int dos_native_stat(const char *pathname, struct stat *st) {
-  if (dos_is_root_or_dot_dir(pathname)) {
+/**
+ * @brief Obtains native DOS file status with DOS 1.x fallback support.
+ * @param[in] pathname File or directory path.
+ * @param[out] st Output stat structure.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or AUTO_WIN_MSVC_ERROR_NOT_FOUND on
+ * failure with errno set.
+ */
+static NO_DISCARD auto_win_msvc_error_t dos_native_stat(const char *pathname,
+                                                        struct stat *st) {
+  int is_root_dir = 0;
+  auto_win_msvc_error_t rc;
+  rc = dos_is_root_or_dot_dir(pathname, &is_root_dir);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    errno = ENOENT;
+    return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
+  }
+  if (is_root_dir) {
     memset(st, 0, sizeof(*st));
     st->st_mode = S_IFDIR | 0777;
     st->st_nlink = 1;
-    return 0;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 #if defined(__WATCOMC__)
   if (_osmajor < 2) {
     const char *p = pathname;
     FILE *fp;
-    if (p == NULL || p[0] == '\0') {
-      errno = ENOENT;
-      return -1;
-    }
     if (((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z')) &&
         p[1] == ':') {
       p += 2;
@@ -1152,12 +1207,19 @@ static int dos_native_stat(const char *pathname, struct stat *st) {
     }
     if (p[0] == '\0' || strchr(p, '/') != NULL || strchr(p, '\\') != NULL) {
       errno = ENOENT;
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
     }
+#if defined(_MSC_VER)
+    fp = NULL;
+    if (fopen_s(&fp, p, "rb") != 0) {
+      fp = NULL;
+    }
+#else
     fp = fopen(p, "rb");
+#endif
     if (!fp) {
       errno = ENOENT;
-      return -1;
+      return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
     }
     memset(st, 0, sizeof(*st));
     if (fseek(fp, 0L, SEEK_END) == 0) {
@@ -1169,10 +1231,13 @@ static int dos_native_stat(const char *pathname, struct stat *st) {
     fclose(fp);
     st->st_mode = S_IFREG | 0666;
     st->st_nlink = 1;
-    return 0;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 #endif
-  return (stat)(pathname, st);
+  if ((stat)(pathname, st) != 0) {
+    return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
+  }
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 static void dos_copy_raw_to_posix_stat(struct posix_stat *dst,
@@ -1220,10 +1285,14 @@ static void dos_copy_raw_to_posix_stat(struct posix_stat *dst,
 
 /**
  * @brief Obtains file status on DOS.
+ * @param[in] pathname Path to file or directory.
+ * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
 int posix_stat(const char *pathname, struct posix_stat *statbuf) {
   struct stat raw_st;
+  int is_virt = 0;
+  auto_win_msvc_error_t rc;
   if (pathname == NULL || statbuf == NULL) {
     errno = EINVAL;
     return -1;
@@ -1231,11 +1300,13 @@ int posix_stat(const char *pathname, struct posix_stat *statbuf) {
   while (pathname[0] == '/' && pathname[1] == '/') {
     pathname++;
   }
-  if (is_virtual_proc_stat_posix(pathname, &raw_st)) {
+  rc = is_virtual_proc_stat_posix(pathname, &raw_st, &is_virt);
+  if (rc == AUTO_WIN_MSVC_SUCCESS) {
     dos_copy_raw_to_posix_stat(statbuf, &raw_st);
-    return 0;
+    return 1 - is_virt;
   }
-  if (dos_native_stat(pathname, &raw_st) != 0) {
+  rc = dos_native_stat(pathname, &raw_st);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
     return -1;
   }
   dos_copy_raw_to_posix_stat(statbuf, &raw_st);
@@ -1261,6 +1332,8 @@ int posix_lstat(const char *pathname, struct posix_stat *statbuf) {
 
 /**
  * @brief Obtains file status by open file descriptor on DOS.
+ * @param[in] fd Open file descriptor.
+ * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
 int posix_fstat(int fd, struct posix_stat *statbuf) {
@@ -1282,11 +1355,15 @@ int posix_fstat(int fd, struct posix_stat *statbuf) {
     statbuf->st_blksize = (blksize_t)4096;
     if (cur_pos >= (off_t)0) {
       off_t end_pos = lseek(fd, (off_t)0, SEEK_END);
+      off_t restore_pos;
       if (end_pos > (off_t)0) {
         statbuf->st_size = end_pos;
         statbuf->st_blocks = (blkcnt_t)((end_pos + (off_t)511) / (off_t)512);
       }
-      (void)lseek(fd, cur_pos, SEEK_SET);
+      restore_pos = lseek(fd, cur_pos, SEEK_SET);
+      if (restore_pos < (off_t)0) {
+        return -1;
+      }
     }
     return 0;
   }
@@ -1305,9 +1382,15 @@ int posix_fstat(int fd, struct posix_stat *statbuf) {
 /**
  * @brief Obtains file status, supporting virtual /proc paths on non-Linux
  * POSIX systems.
+ * @param[in] pathname Path to file or directory.
+ * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
 int posix_stat(const char *pathname, struct stat *statbuf) {
+#if !defined(__linux__)
+  int is_virt = 0;
+  auto_win_msvc_error_t vrc;
+#endif
 #ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
   if (pathname == NULL || statbuf == NULL) {
     errno = EINVAL;
@@ -1318,8 +1401,9 @@ int posix_stat(const char *pathname, struct stat *statbuf) {
   }
 #endif
 #if !defined(__linux__)
-  if (is_virtual_proc_stat_posix(pathname, statbuf)) {
-    return 0;
+  vrc = is_virtual_proc_stat_posix(pathname, statbuf, &is_virt);
+  if (vrc == AUTO_WIN_MSVC_SUCCESS) {
+    return 1 - is_virt;
   }
 #endif
   return stat(pathname, statbuf);
@@ -1335,7 +1419,6 @@ int posix_stat_func(const char *pathname, struct stat *statbuf) {
 
 /**
  * @brief Obtains file status by open file descriptor.
- * @return 0 on success, -1 on failure with errno set.
  */
 int posix_fstat(int fd, struct stat *statbuf) {
   if (statbuf == NULL) {
@@ -1356,6 +1439,10 @@ int posix_fstat(int fd, struct stat *statbuf) {
  */
 int posix_lstat(const char *pathname, struct stat *statbuf) {
 #ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
+#if !defined(__linux__)
+  int is_virt = 0;
+  auto_win_msvc_error_t vrc;
+#endif
   if (pathname == NULL || statbuf == NULL) {
     errno = EINVAL;
     return -1;
@@ -1364,8 +1451,9 @@ int posix_lstat(const char *pathname, struct stat *statbuf) {
     pathname++;
   }
 #if !defined(__linux__)
-  if (is_virtual_proc_stat_posix(pathname, statbuf)) {
-    return 0;
+  vrc = is_virtual_proc_stat_posix(pathname, statbuf, &is_virt);
+  if (vrc == AUTO_WIN_MSVC_SUCCESS) {
+    return 1 - is_virt;
   }
 #endif
 #endif
@@ -1376,7 +1464,12 @@ int posix_lstat(const char *pathname, struct stat *statbuf) {
 
 #if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
 
-/** @brief DOS-1.x/2.x-safe chmod wrapper. */
+/**
+ * @brief DOS-1.x/2.x-safe chmod wrapper.
+ * @param[in] pathname Path to file or directory.
+ * @param[in] mode Target POSIX permission bits.
+ * @return 0 on success, -1 on failure with errno set.
+ */
 int posix_dos_chmod(const char *pathname, mode_t mode) {
   if (!pathname) {
     errno = EINVAL;
@@ -1385,7 +1478,8 @@ int posix_dos_chmod(const char *pathname, mode_t mode) {
 #if defined(__WATCOMC__)
   if (_osmajor < 2) {
     struct stat st;
-    if (dos_native_stat(pathname, &st) != 0) {
+    auto_win_msvc_error_t rc = dos_native_stat(pathname, &st);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
       return -1;
     }
     (void)mode;

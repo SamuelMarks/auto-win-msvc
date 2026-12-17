@@ -4,6 +4,8 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <winsock2.h>
+#elif defined(__APPLE__)
+#include <time.h>
 #endif
 #include "greatest.h"
 #include "linux-sys-procfs.h"
@@ -40,12 +42,45 @@ static BOOL mock_procfs_GlobalMemoryStatusEx(MEMORYSTATUSEX *st) {
 #define LINUX_SYS_PROCFS_MOCK_GlobalMemoryStatusEx                             \
   mock_procfs_GlobalMemoryStatusEx
 int mocked_sysinfo(struct sysinfo *info);
-auto_win_msvc_error_t mocked_linux_sys_procfs_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t mocked_linux_sys_procfs_init(int *out_status);
 #define sysinfo(x) mocked_sysinfo(x)
 #define linux_sys_procfs_init mocked_linux_sys_procfs_init
 #include "../src/linux-sys-procfs.c"
 #undef sysinfo
 #undef linux_sys_procfs_init
+#elif defined(__APPLE__)
+static int g_mock_apple_clock_fail = 0;
+static int g_mock_apple_sysctl_fail = 0;
+
+static int mock_procfs_clock_gettime(clockid_t clk_id, struct timespec *tp) {
+  (void)clk_id;
+  if (g_mock_apple_clock_fail) {
+    return -1;
+  }
+  tp->tv_sec = 42;
+  tp->tv_nsec = 0;
+  return 0;
+}
+
+static int mock_procfs_sysctl(int *name, unsigned int namelen, void *oldp,
+                              size_t *oldlenp, void *newp, size_t newlen) {
+  unsigned long *out_mem;
+  (void)name;
+  (void)namelen;
+  (void)oldlenp;
+  (void)newp;
+  (void)newlen;
+  if (g_mock_apple_sysctl_fail) {
+    return -1;
+  }
+  out_mem = (unsigned long *)oldp;
+  *out_mem = 4096UL * 2048UL;
+  return 0;
+}
+
+extern void linux_sys_procfs_set_apple_hooks(
+    int (*clk_fn)(clockid_t, struct timespec *),
+    int (*sc_fn)(int *, unsigned int, void *, size_t *, void *, size_t));
 #endif
 
 TEST test_linux_sys_procfs_init(void) {
@@ -97,6 +132,24 @@ TEST test_linux_sys_procfs_init(void) {
   ASSERT_EQ(0xFFFFFFFFUL, si.freeram);
   ASSERT_EQ(0xFFFFFFFFUL, si.totalswap);
   ASSERT_EQ(0xFFFFFFFFUL, si.freeswap);
+#elif defined(__APPLE__)
+  linux_sys_procfs_set_apple_hooks(mock_procfs_clock_gettime,
+                                   mock_procfs_sysctl);
+  g_mock_apple_clock_fail = 0;
+  g_mock_apple_sysctl_fail = 0;
+  ASSERT_EQ(0, sysinfo(&si));
+  ASSERT_EQ(42L, si.uptime);
+  ASSERT_EQ(2048UL, si.totalram);
+  ASSERT_EQ(1024UL, si.freeram);
+
+  g_mock_apple_clock_fail = 1;
+  g_mock_apple_sysctl_fail = 1;
+  ASSERT_EQ(0, sysinfo(&si));
+  ASSERT_EQ(0L, si.uptime);
+  ASSERT_EQ(0UL, si.totalram);
+  g_mock_apple_clock_fail = 0;
+  g_mock_apple_sysctl_fail = 0;
+  linux_sys_procfs_set_apple_hooks(NULL, NULL);
 #endif
 
   PASS();

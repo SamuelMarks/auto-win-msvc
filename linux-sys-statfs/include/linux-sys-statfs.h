@@ -28,7 +28,7 @@ extern "C" {
  * status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t linux_sys_statfs_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t linux_sys_statfs_init(int *out_status);
 
 #if defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__) ||            \
     defined(__MSDOS__) || defined(__DOS__)

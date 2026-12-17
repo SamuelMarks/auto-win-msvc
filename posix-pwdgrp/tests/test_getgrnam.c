@@ -22,7 +22,8 @@ TEST test_getgrnam(void) {
   gr = getgrent();
   if (gr != NULL && gr->gr_name != NULL) {
 #if defined(_MSC_VER)
-    strncpy_s(valid_name, sizeof(valid_name), gr->gr_name, _TRUNCATE);
+    ASSERT_EQ(
+        0, strncpy_s(valid_name, sizeof(valid_name), gr->gr_name, _TRUNCATE));
 #else
     strncpy(valid_name, gr->gr_name, sizeof(valid_name) - 1);
     valid_name[sizeof(valid_name) - 1] = '\0';
@@ -74,7 +75,8 @@ TEST test_getgrnam_r(void) {
   gr = getgrent();
   if (gr != NULL && gr->gr_name != NULL) {
 #if defined(_MSC_VER)
-    strncpy_s(valid_name, sizeof(valid_name), gr->gr_name, _TRUNCATE);
+    ASSERT_EQ(
+        0, strncpy_s(valid_name, sizeof(valid_name), gr->gr_name, _TRUNCATE));
 #else
     strncpy(valid_name, gr->gr_name, sizeof(valid_name) - 1);
     valid_name[sizeof(valid_name) - 1] = '\0';

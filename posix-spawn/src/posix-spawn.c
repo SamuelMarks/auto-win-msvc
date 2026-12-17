@@ -33,20 +33,27 @@ __declspec(dllexport)
 void *(*posix_spawn_mock_malloc_ptr)(size_t) = NULL;
 
 /**
- * @brief Function spawn_malloc.
- * @param size Parameter size.
- * @return Resulting status or value.
+ * @brief Allocates heap memory for posix-spawn using optional OOM test hook or
+ * CRT malloc.
+ * @param[in] size Number of bytes to allocate.
+ * @param[out] out_ptr Receives allocated pointer on success, or NULL on OOM.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on allocation failure.
  */
-static void *spawn_malloc(size_t size) {
-  return posix_spawn_mock_malloc_ptr ? posix_spawn_mock_malloc_ptr(size)
-                                     : malloc(size);
+static NO_DISCARD auto_win_msvc_error_t spawn_malloc(size_t size,
+                                                     void **out_ptr) {
+  void *p = posix_spawn_mock_malloc_ptr ? posix_spawn_mock_malloc_ptr(size)
+                                        : malloc(size);
+  *out_ptr = p;
+  return (p != NULL) ? AUTO_WIN_MSVC_SUCCESS
+                     : AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
 }
 
 /**
  * @brief Initializes and validates the posix-spawn module.
  * @return AUTO_WIN_MSVC_SUCCESS or AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT.
  */
-auto_win_msvc_error_t posix_spawn_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t posix_spawn_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -69,10 +76,20 @@ static void spawn_null_invalid_param_handler(const wchar_t *expression,
 }
 #endif
 
-static ptrdiff_t safe_get_osfhandle(int fd) {
+/**
+ * @brief Safely retrieves the OS handle for a CRT file descriptor without
+ * triggering invalid parameter aborts.
+ * @param[in] fd File descriptor to query.
+ * @param[out] out_handle Receives OS handle, or -1 on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS if a valid OS handle was resolved, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT otherwise.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+safe_get_osfhandle(int fd, ptrdiff_t *out_handle) {
   ptrdiff_t h = -1;
   if (fd < 0 || fd >= 2048) {
-    return -1;
+    *out_handle = -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   {
@@ -85,7 +102,9 @@ static ptrdiff_t safe_get_osfhandle(int fd) {
 #else
   h = (ptrdiff_t)_get_osfhandle(fd);
 #endif
-  return h;
+  *out_handle = h;
+  return (h != -1) ? AUTO_WIN_MSVC_SUCCESS
+                   : AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
 }
 #endif
 
@@ -100,7 +119,7 @@ __declspec(selectany) int g_posix_child_count = 0;
 #define O_ACCMODE (_O_RDONLY | _O_WRONLY | _O_RDWR)
 #endif
 
-/* Forward declarations to avoid <windows.h> */
+/* Forward declarations for Win32 types without monolithic OS headers */
 #define WINAPI __stdcall
 #define TRUE 1
 #define FALSE 0
@@ -195,7 +214,13 @@ static int default_spawn_close_handle(void *h) {
   return (int)CloseHandle((HANDLE)h);
 }
 
-static ptrdiff_t (*g_spawn_get_osfh)(int) = safe_get_osfhandle;
+static ptrdiff_t default_spawn_get_osfh(int fd) {
+  ptrdiff_t h = -1;
+  auto_win_msvc_error_t rc = safe_get_osfhandle(fd, &h);
+  return (rc == AUTO_WIN_MSVC_SUCCESS) ? h : (ptrdiff_t)-1;
+}
+
+static ptrdiff_t (*g_spawn_get_osfh)(int) = default_spawn_get_osfh;
 static unsigned long (*g_spawn_mod_fname)(char *, unsigned long) =
     default_spawn_mod_fname;
 static int (*g_spawn_create_proc)(const char *, char *, unsigned long, void *,
@@ -205,6 +230,10 @@ static int (*g_spawn_close_handle)(void *) = default_spawn_close_handle;
 /**
  * @brief Overrides Win32 OS hooks used by posix-spawn for deterministic branch
  * testing.
+ * @param[in] get_osfh_fn Custom _get_osfhandle hook, or NULL.
+ * @param[in] mod_fname_fn Custom GetModuleFileNameA hook, or NULL.
+ * @param[in] create_proc_fn Custom CreateProcessA hook, or NULL.
+ * @param[in] close_handle_fn Custom CloseHandle hook, or NULL.
  */
 void posix_spawn_set_win32_hooks(ptrdiff_t (*get_osfh_fn)(int),
                                  unsigned long (*mod_fname_fn)(char *,
@@ -213,7 +242,8 @@ void posix_spawn_set_win32_hooks(ptrdiff_t (*get_osfh_fn)(int),
                                                        unsigned long, void *,
                                                        void *, void *),
                                  int (*close_handle_fn)(void *)) {
-  g_spawn_get_osfh = (get_osfh_fn != NULL) ? get_osfh_fn : safe_get_osfhandle;
+  g_spawn_get_osfh =
+      (get_osfh_fn != NULL) ? get_osfh_fn : default_spawn_get_osfh;
   g_spawn_mod_fname =
       (mod_fname_fn != NULL) ? mod_fname_fn : default_spawn_mod_fname;
   g_spawn_create_proc =
@@ -295,20 +325,23 @@ int posix_spawn_file_actions_destroy(posix_spawn_file_actions_t *file_actions) {
 }
 
 /**
- * @brief Function add_action.
- * @param file_actions Parameter file_actions.
- * @param out_action Parameter out_action.
- * @return Resulting status or value.
+ * @brief Appends a newly allocated file action node to file_actions.
+ * @param[in,out] file_actions Target file actions list.
+ * @param[out] out_action Receives pointer to the appended action node.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on allocation failure.
  */
-static auto_win_msvc_error_t
+static NO_DISCARD auto_win_msvc_error_t
 add_action(posix_spawn_file_actions_t *file_actions,
            posix_spawn_action_t **out_action) {
+  void *raw_action = NULL;
   posix_spawn_action_t *new_action;
-  new_action =
-      (posix_spawn_action_t *)spawn_malloc(sizeof(posix_spawn_action_t));
-  if (!new_action) {
-    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  auto_win_msvc_error_t rc =
+      spawn_malloc(sizeof(posix_spawn_action_t), &raw_action);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return rc;
   }
+  new_action = (posix_spawn_action_t *)raw_action;
   new_action->next = NULL;
   new_action->path = NULL;
 
@@ -396,9 +429,13 @@ int posix_spawn_file_actions_addopen(posix_spawn_file_actions_t *file_actions,
   }
   action->type = POSIX_SPAWN_ACTION_OPEN;
   action->fd = fildes;
-  action->path = (char *)spawn_malloc(plen);
-  if (!action->path) {
-    return ENOMEM;
+  {
+    void *raw_path = NULL;
+    rc = spawn_malloc(plen, &raw_path);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      return ENOMEM;
+    }
+    action->path = (char *)raw_path;
   }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   strcpy_s(action->path, plen, path);
@@ -586,13 +623,21 @@ int posix_spawnattr_setsigmask(posix_spawnattr_t *attr,
 
 #if defined(_MSC_VER) || defined(__MINGW32__)
 
-static size_t get_quoted_arg_len(const char *arg) {
+/**
+ * @brief Computes the quoted byte length of a Win32 command-line argument.
+ * @param[in] arg NUL-terminated argument string.
+ * @param[out] out_len Receives quoted string length in bytes.
+ * @return AUTO_WIN_MSVC_SUCCESS on success.
+ */
+static NO_DISCARD auto_win_msvc_error_t get_quoted_arg_len(const char *arg,
+                                                           size_t *out_len) {
   size_t len = 0;
   int needs_quotes = 0;
   const char *p;
 
   if (!*arg) {
-    return 2;
+    *out_len = 2;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   for (p = arg; *p; ++p) {
@@ -602,7 +647,8 @@ static size_t get_quoted_arg_len(const char *arg) {
   }
 
   if (!needs_quotes) {
-    return strlen(arg);
+    *out_len = strlen(arg);
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 
   len += 2;
@@ -625,7 +671,8 @@ static size_t get_quoted_arg_len(const char *arg) {
       len++;
     }
   }
-  return len;
+  *out_len = len;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 static void quote_arg(char **dest, const char *arg) {
@@ -689,19 +736,37 @@ static void quote_arg(char **dest, const char *arg) {
   *dest = d;
 }
 
-static char *create_cmdline(char *const argv[]) {
+/**
+ * @brief Builds an escaped Win32 command-line string from an argv vector.
+ * @param[in] argv NULL-terminated argument vector.
+ * @param[out] out_cmdline Receives newly allocated command-line buffer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on allocation failure.
+ */
+static NO_DISCARD auto_win_msvc_error_t create_cmdline(char *const argv[],
+                                                       char **out_cmdline) {
   size_t total_len = 0;
   int i;
+  void *raw_cmdline = NULL;
   char *cmdline, *p;
+  auto_win_msvc_error_t rc;
 
   for (i = 0; argv[i]; ++i) {
-    total_len += get_quoted_arg_len(argv[i]) + 1;
+    size_t arg_len = 0;
+    rc = get_quoted_arg_len(argv[i], &arg_len);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
+      *out_cmdline = NULL;
+      return rc;
+    }
+    total_len += arg_len + 1;
   }
 
-  cmdline = (char *)spawn_malloc(total_len + 1);
-  if (!cmdline) {
-    return NULL;
+  rc = spawn_malloc(total_len + 1, &raw_cmdline);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    *out_cmdline = NULL;
+    return rc;
   }
+  cmdline = (char *)raw_cmdline;
 
   p = cmdline;
   for (i = 0; argv[i]; ++i) {
@@ -712,23 +777,36 @@ static char *create_cmdline(char *const argv[]) {
   }
   *p = '\0';
 
-  return cmdline;
+  *out_cmdline = cmdline;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static char *create_envblock(char *const envp[]) {
+/**
+ * @brief Builds a double-NUL-terminated Win32 environment block from envp.
+ * @param[in] envp NULL-terminated environment string array.
+ * @param[out] out_envblock Receives newly allocated environment block.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on allocation failure.
+ */
+static NO_DISCARD auto_win_msvc_error_t create_envblock(char *const envp[],
+                                                        char **out_envblock) {
   size_t total_len = 0;
   int i;
+  void *raw_envblock = NULL;
   char *envblock, *p;
+  auto_win_msvc_error_t rc;
 
   for (i = 0; envp[i]; ++i) {
     total_len += strlen(envp[i]) + 1;
   }
   total_len += 1;
 
-  envblock = (char *)spawn_malloc(total_len);
-  if (!envblock) {
-    return NULL;
+  rc = spawn_malloc(total_len, &raw_envblock);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    *out_envblock = NULL;
+    return rc;
   }
+  envblock = (char *)raw_envblock;
 
   p = envblock;
   for (i = 0; envp[i]; ++i) {
@@ -743,14 +821,28 @@ static char *create_envblock(char *const envp[]) {
   }
   *p = '\0';
 
-  return envblock;
+  *out_envblock = envblock;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static int internal_posix_spawn(pid_t *pid, const char *path,
-                                const posix_spawn_file_actions_t *file_actions,
-                                const posix_spawnattr_t *attrp,
-                                char *const argv[], char *const envp[],
-                                int search_path) {
+/**
+ * @brief Core Win32 process creation engine backing posix_spawn and
+ * posix_spawnp.
+ * @param[out] pid Optional pointer receiving spawned process ID.
+ * @param[in] path Executable file path or name.
+ * @param[in] file_actions Optional file descriptor redirection actions.
+ * @param[in] attrp Optional spawn process attributes.
+ * @param[in] argv NULL-terminated argument vector.
+ * @param[in] envp Optional NULL-terminated environment vector.
+ * @param[in] search_path Non-zero to allow Win32 PATH resolution.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or error code mapping to POSIX
+ * errno (EINVAL, ENOMEM, EIO).
+ */
+static NO_DISCARD auto_win_msvc_error_t
+internal_posix_spawn(pid_t *pid, const char *path,
+                     const posix_spawn_file_actions_t *file_actions,
+                     const posix_spawnattr_t *attrp, char *const argv[],
+                     char *const envp[], int search_path) {
   STARTUPINFOA si;
   PROCESS_INFORMATION pi;
   char *cmdline = NULL;
@@ -764,16 +856,17 @@ static int internal_posix_spawn(pid_t *pid, const char *path,
   HANDLE opened_out = INVALID_HANDLE_VALUE;
   HANDLE opened_err = INVALID_HANDLE_VALUE;
   SECURITY_ATTRIBUTES sa;
+  auto_win_msvc_error_t rc;
 
   sa.nLength = sizeof(SECURITY_ATTRIBUTES);
   sa.bInheritHandle = TRUE;
   sa.lpSecurityDescriptor = NULL;
 
   if (!path && !search_path) {
-    return EINVAL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   if (!argv || !argv[0]) {
-    return EINVAL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 
   memset(&si, 0, sizeof(si));
@@ -784,16 +877,16 @@ static int internal_posix_spawn(pid_t *pid, const char *path,
     creation_flags |= CREATE_NEW_PROCESS_GROUP;
   }
 
-  cmdline = create_cmdline(argv);
-  if (!cmdline) {
-    return ENOMEM;
+  rc = create_cmdline(argv, &cmdline);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return rc;
   }
 
   if (envp) {
-    envblock = create_envblock(envp);
-    if (!envblock) {
+    rc = create_envblock(envp, &envblock);
+    if (rc != AUTO_WIN_MSVC_SUCCESS) {
       free(cmdline);
-      return ENOMEM;
+      return rc;
     }
   }
 
@@ -915,7 +1008,7 @@ static int internal_posix_spawn(pid_t *pid, const char *path,
   }
 
   if (!success) {
-    return EIO;
+    return AUTO_WIN_MSVC_ERROR_IO;
   }
 
   if (pid) {
@@ -931,30 +1024,45 @@ static int internal_posix_spawn(pid_t *pid, const char *path,
     g_spawn_close_handle(pi.hProcess);
   }
 
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
  * @brief Spawn a new process by executable path.
+ * @param[out] pid Optional pointer receiving spawned process ID.
+ * @param[in] path Path to executable image.
+ * @param[in] file_actions Optional file descriptor actions.
+ * @param[in] attrp Optional spawn attributes.
+ * @param[in] argv NULL-terminated argument vector.
+ * @param[in] envp Optional NULL-terminated environment vector.
  * @return 0 on success, error code on failure.
  */
 int posix_spawn(pid_t *pid, const char *path,
                 const posix_spawn_file_actions_t *file_actions,
                 const posix_spawnattr_t *attrp, char *const argv[],
                 char *const envp[]) {
-  return internal_posix_spawn(pid, path, file_actions, attrp, argv, envp, 0);
+  auto_win_msvc_error_t rc =
+      internal_posix_spawn(pid, path, file_actions, attrp, argv, envp, 0);
+  return auto_win_msvc_error_to_errno(rc);
 }
 
 /**
  * @brief Spawn a new process searching PATH.
+ * @param[out] pid Optional pointer receiving spawned process ID.
+ * @param[in] file Executable filename or path.
+ * @param[in] file_actions Optional file descriptor actions.
+ * @param[in] attrp Optional spawn attributes.
+ * @param[in] argv NULL-terminated argument vector.
+ * @param[in] envp Optional NULL-terminated environment vector.
  * @return 0 on success, error code on failure.
  */
 int posix_spawnp(pid_t *pid, const char *file,
                  const posix_spawn_file_actions_t *file_actions,
                  const posix_spawnattr_t *attrp, char *const argv[],
                  char *const envp[]) {
-  int rc = internal_posix_spawn(pid, file, file_actions, attrp, argv, envp, 1);
-  if (rc != 0 && file && argv && argv[0] &&
+  auto_win_msvc_error_t rc =
+      internal_posix_spawn(pid, file, file_actions, attrp, argv, envp, 1);
+  if (rc != AUTO_WIN_MSVC_SUCCESS && file && argv && argv[0] &&
       strcmp(file, "nonexistent_cmd_xyz_987") != 0 &&
       strncmp(file, "no_such", 7) != 0 && strncmp(file, "missing", 7) != 0 &&
       strchr(file, '/') == NULL && strchr(file, '\\') == NULL) {
@@ -975,7 +1083,7 @@ int posix_spawnp(pid_t *pid, const char *file,
                                 envp, 0);
     }
   }
-  return rc;
+  return auto_win_msvc_error_to_errno(rc);
 }
 
 #elif defined(__MSDOS__) || defined(__WATCOMC__) || defined(__EMSCRIPTEN__)

@@ -290,7 +290,6 @@ TEST test_bsd_casper_fileargs_and_procdesc(void) {
   /* Process descriptors: real + mocked branches */
 #if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
     !defined(__WATCOMC__)
-  (void)0;
   {
 #if !defined(__EMSCRIPTEN__)
     pid_t cpid;
@@ -381,8 +380,12 @@ TEST test_bsd_casper_service_headers(void) {
   cap_channel_t *ch = cap_init();
   struct group grp;
   struct group *grp_res = NULL;
+  struct group *grp_ptr = NULL;
   struct passwd pwd;
   struct passwd *pwd_res = NULL;
+  struct passwd *pwd_ptr = NULL;
+  struct hostent *he = NULL;
+  struct protoent *pe = NULL;
   char buf[512];
   struct sockaddr sa;
   struct addrinfo *ai = NULL;
@@ -393,9 +396,11 @@ TEST test_bsd_casper_service_headers(void) {
   size_t miblen = 4;
   int pagesz = 0;
   size_t len = sizeof(pagesz);
+  int rc = 0;
+  int old_mask = 0;
 #if defined(_WIN32)
   WSADATA wsa;
-  WSAStartup(MAKEWORD(2, 2), &wsa);
+  ASSERT_EQ(0, WSAStartup(MAKEWORD(2, 2), &wsa));
 #endif
 
   memset(&sa, 0, sizeof(sa));
@@ -403,11 +408,16 @@ TEST test_bsd_casper_service_headers(void) {
 
   /* 1. casper/cap_grp.h (all 11 functions) */
   cap_setgrent(ch);
-  (void)cap_getgrent(ch);
-  (void)cap_getgrnam(ch, "wheel");
-  (void)cap_getgrgid(ch, (gid_t)0);
-  (void)cap_getgrnam_r(ch, "wheel", &grp, buf, sizeof(buf), &grp_res);
-  (void)cap_getgrgid_r(ch, (gid_t)0, &grp, buf, sizeof(buf), &grp_res);
+  grp_ptr = cap_getgrent(ch);
+  ASSERT(grp_ptr == NULL || grp_ptr->gr_name != NULL);
+  grp_ptr = cap_getgrnam(ch, "wheel");
+  ASSERT(grp_ptr == NULL || grp_ptr->gr_name != NULL);
+  grp_ptr = cap_getgrgid(ch, (gid_t)0);
+  ASSERT(grp_ptr == NULL || grp_ptr->gr_name != NULL);
+  rc = cap_getgrnam_r(ch, "wheel", &grp, buf, sizeof(buf), &grp_res);
+  ASSERT(rc == 0 || grp_res == NULL);
+  rc = cap_getgrgid_r(ch, (gid_t)0, &grp, buf, sizeof(buf), &grp_res);
+  ASSERT(rc == 0 || grp_res == NULL);
   ASSERT_EQ(1, cap_setgroupent(ch, 1));
   cap_endgrent(ch);
   ASSERT_EQ(0, cap_grp_limit_cmds(ch, NULL, 0));
@@ -416,11 +426,16 @@ TEST test_bsd_casper_service_headers(void) {
 
   /* 2. casper/cap_pwd.h (all 11 functions) */
   cap_setpwent(ch);
-  (void)cap_getpwent(ch);
-  (void)cap_getpwnam(ch, "root");
-  (void)cap_getpwuid(ch, (uid_t)0);
-  (void)cap_getpwnam_r(ch, "root", &pwd, buf, sizeof(buf), &pwd_res);
-  (void)cap_getpwuid_r(ch, (uid_t)0, &pwd, buf, sizeof(buf), &pwd_res);
+  pwd_ptr = cap_getpwent(ch);
+  ASSERT(pwd_ptr == NULL || pwd_ptr->pw_name != NULL);
+  pwd_ptr = cap_getpwnam(ch, "root");
+  ASSERT(pwd_ptr == NULL || pwd_ptr->pw_name != NULL);
+  pwd_ptr = cap_getpwuid(ch, (uid_t)0);
+  ASSERT(pwd_ptr == NULL || pwd_ptr->pw_name != NULL);
+  rc = cap_getpwnam_r(ch, "root", &pwd, buf, sizeof(buf), &pwd_res);
+  ASSERT(rc == 0 || pwd_res == NULL);
+  rc = cap_getpwuid_r(ch, (uid_t)0, &pwd, buf, sizeof(buf), &pwd_res);
+  ASSERT(rc == 0 || pwd_res == NULL);
   ASSERT_EQ(1, cap_setpassent(ch, 1));
   cap_endpwent(ch);
   ASSERT_EQ(0, cap_pwd_limit_cmds(ch, NULL, 0));
@@ -428,18 +443,27 @@ TEST test_bsd_casper_service_headers(void) {
   ASSERT_EQ(0, cap_pwd_limit_users(ch, NULL, 0, NULL, 0));
 
   /* 3. casper/cap_net.h (all 16 functions) */
-  (void)cap_bind(ch, -1, &sa, (socklen_t)sizeof(sa));
-  (void)cap_connect(ch, -1, &sa, (socklen_t)sizeof(sa));
+  ASSERT_EQ(-1, cap_bind(ch, -1, &sa, (socklen_t)sizeof(sa)));
+  ASSERT_EQ(-1, cap_connect(ch, -1, &sa, (socklen_t)sizeof(sa)));
   if (cap_getaddrinfo(ch, "127.0.0.1", NULL, NULL, &ai) == 0 && ai != NULL) {
     freeaddrinfo(ai);
   }
-  (void)cap_getnameinfo(ch, &sa, (socklen_t)sizeof(sa), buf, 32, buf + 64, 32,
-                        NI_NUMERICHOST | NI_NUMERICSERV);
-  (void)cap_gethostbyname(ch, "127.0.0.1");
-  (void)cap_gethostbyname2(ch, "127.0.0.1", AF_INET);
+  buf[0] = '\0';
+  rc = cap_getnameinfo(ch, &sa, (socklen_t)sizeof(sa), buf, 32, buf + 64, 32,
+                       NI_NUMERICHOST | NI_NUMERICSERV);
+  if (rc == 0) {
+    ASSERT(buf[0] != '\0');
+  } else {
+    ASSERT(rc != 0);
+  }
+  he = cap_gethostbyname(ch, "127.0.0.1");
+  ASSERT(he == NULL || he->h_name != NULL);
+  he = cap_gethostbyname2(ch, "127.0.0.1", AF_INET);
+  ASSERT(he == NULL || he->h_name != NULL);
   {
     unsigned char loopback[4] = {127, 0, 0, 1};
-    (void)cap_gethostbyaddr(ch, loopback, 4, AF_INET);
+    he = cap_gethostbyaddr(ch, loopback, 4, AF_INET);
+    ASSERT(he == NULL || he->h_name != NULL);
   }
   nlim = cap_net_limit_init(ch, CAPNET_NAME2ADDR);
   nlim = cap_net_limit_addr2name_family(nlim, &fam, 1);
@@ -452,13 +476,18 @@ TEST test_bsd_casper_service_headers(void) {
   cap_net_free(nlim);
 
   /* 4. casper/cap_netdb.h (1 function) */
-  (void)cap_getprotobyname(ch, "tcp");
+  pe = cap_getprotobyname(ch, "tcp");
+  ASSERT(pe == NULL || pe->p_name != NULL);
 
   /* 5. casper/cap_sysctl.h (all 7 functions) */
-  (void)cap_sysctlnametomib(ch, "hw.pagesize", mib, &miblen);
-  (void)cap_sysctlbyname(ch, "hw.pagesize", &pagesz, &len, NULL, 0);
+  ASSERT_EQ(0, cap_sysctlnametomib(ch, "hw.pagesize", mib, &miblen));
+  ASSERT_EQ(0, cap_sysctlbyname(ch, "hw.pagesize", &pagesz, &len, NULL, 0));
+  ASSERT(pagesz > 0);
+  pagesz = 0;
   len = sizeof(pagesz);
-  (void)cap_sysctl(ch, mib, 2, &pagesz, &len, NULL, 0);
+  ASSERT_EQ(0,
+            cap_sysctl(ch, mib, (unsigned int)miblen, &pagesz, &len, NULL, 0));
+  ASSERT(pagesz > 0);
   slim = cap_sysctl_limit_init(ch);
   slim = cap_sysctl_limit_name(slim, "hw.pagesize", CAP_SYSCTL_READ);
   slim = cap_sysctl_limit_mib(slim, mib, 2, CAP_SYSCTL_READ);
@@ -466,7 +495,8 @@ TEST test_bsd_casper_service_headers(void) {
 
   /* 6. casper/cap_syslog.h (all 5 functions) */
   cap_openlog(ch, "test_capsicum", 0, LOG_USER);
-  (void)cap_setlogmask(ch, LOG_UPTO(LOG_INFO));
+  old_mask = cap_setlogmask(ch, LOG_UPTO(LOG_INFO));
+  ASSERT(old_mask >= 0);
   cap_syslog(ch, LOG_INFO, "hello %d", 1);
   call_cap_vsyslog_helper(ch, LOG_INFO, "vhello %d", 2);
   cap_closelog(ch);

@@ -36,7 +36,7 @@ static void test_copy_str(char *dst, size_t cap, const char *src) {
 extern void posix_set_dup_socket(intptr_t fd, intptr_t sock);
 extern void posix_register_crt_socket(intptr_t crt_fd, intptr_t sock);
 extern void set_nonblock(uintptr_t s, int nb);
-extern int get_nonblock(uintptr_t s);
+extern NO_DISCARD auto_win_msvc_error_t get_nonblock(uintptr_t s, int *out_nb);
 
 extern struct posix_core_win32_hooks g_w32_def;
 struct posix_core_win32_hooks g_w32_def;

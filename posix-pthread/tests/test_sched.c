@@ -83,7 +83,9 @@ TEST test_sched_setparam(void) {
 #else
   ASSERT_EQ(0, rc);
 #endif
-  (void)sched_setparam(0, &sp);
+  rc = sched_setparam(0, &sp);
+  ASSERT(rc == 0 ||
+         (rc == -1 && (errno == EPERM || errno == ENOSYS || errno == EINVAL)));
   ASSERT_EQ(-1, sched_setparam(-1, &sp));
 #if !defined(__linux__) && !defined(__CYGWIN__) && !defined(__EMSCRIPTEN__)
   ASSERT_EQ(-1, sched_setparam(0, NULL));
@@ -103,7 +105,9 @@ TEST test_sched_setscheduler(void) {
 #else
   ASSERT_EQ(0, rc);
 #endif
-  (void)sched_setscheduler(0, SCHED_OTHER, &sp);
+  rc = sched_setscheduler(0, SCHED_OTHER, &sp);
+  ASSERT(rc == 0 ||
+         (rc == -1 && (errno == EPERM || errno == ENOSYS || errno == EINVAL)));
   ASSERT_EQ(-1, sched_setscheduler(-1, SCHED_OTHER, &sp));
   ASSERT_EQ(-1, sched_setscheduler(0, -1, &sp));
 #if !defined(__linux__) && !defined(__CYGWIN__) && !defined(__EMSCRIPTEN__)

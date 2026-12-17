@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <libcasper.h>
 #include <netdb.h>
 /* clang-format on */
@@ -21,8 +22,8 @@ extern "C" {
  * @param name Parameter name.
  * @return Resulting status or value.
  */
-static __inline struct protoent *cap_getprotobyname(cap_channel_t *chan,
-                                                    const char *name) {
+static AUTO_WIN_MSVC_ERROR_INLINE struct protoent *
+cap_getprotobyname(cap_channel_t *chan, const char *name) {
   (void)chan;
   return getprotobyname(name);
 }

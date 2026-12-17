@@ -22,7 +22,8 @@ TEST test_getpwnam(void) {
   pw = getpwent();
   if (pw != NULL && pw->pw_name != NULL) {
 #if defined(_MSC_VER)
-    strncpy_s(valid_name, sizeof(valid_name), pw->pw_name, _TRUNCATE);
+    ASSERT_EQ(
+        0, strncpy_s(valid_name, sizeof(valid_name), pw->pw_name, _TRUNCATE));
 #else
     strncpy(valid_name, pw->pw_name, sizeof(valid_name) - 1);
     valid_name[sizeof(valid_name) - 1] = '\0';
@@ -74,7 +75,8 @@ TEST test_getpwnam_r(void) {
   pw = getpwent();
   if (pw != NULL && pw->pw_name != NULL) {
 #if defined(_MSC_VER)
-    strncpy_s(valid_name, sizeof(valid_name), pw->pw_name, _TRUNCATE);
+    ASSERT_EQ(
+        0, strncpy_s(valid_name, sizeof(valid_name), pw->pw_name, _TRUNCATE));
 #else
     strncpy(valid_name, pw->pw_name, sizeof(valid_name) - 1);
     valid_name[sizeof(valid_name) - 1] = '\0';

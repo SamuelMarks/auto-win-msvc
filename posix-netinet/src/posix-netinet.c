@@ -13,7 +13,7 @@
 /**
  * @brief Retrieves information on posix-netinet availability.
  */
-auto_win_msvc_error_t posix_netinet_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_netinet_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -24,8 +24,8 @@ auto_win_msvc_error_t posix_netinet_get_info(int *out_available) {
 /**
  * @brief Checks if an IPv4 address is in the loopback range (127.0.0.0/8).
  */
-auto_win_msvc_error_t posix_netinet_is_ipv4_loopback(unsigned long addr,
-                                                     int *out_is_loopback) {
+NO_DISCARD auto_win_msvc_error_t
+posix_netinet_is_ipv4_loopback(unsigned long addr, int *out_is_loopback) {
   if (out_is_loopback == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

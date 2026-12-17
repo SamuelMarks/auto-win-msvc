@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <libcasper.h>
 #include <sys/capsicum.h>
 #include <sys/socket.h>
@@ -45,8 +46,9 @@ typedef struct cap_net_limit cap_net_limit_t;
  * @param addrlen Parameter addrlen.
  * @return Resulting status or value.
  */
-static __inline int cap_bind(cap_channel_t *chan, int s,
-                             const struct sockaddr *addr, socklen_t addrlen) {
+static AUTO_WIN_MSVC_ERROR_INLINE int cap_bind(cap_channel_t *chan, int s,
+                                               const struct sockaddr *addr,
+                                               socklen_t addrlen) {
   (void)chan;
   return bind(s, addr, addrlen);
 }
@@ -59,9 +61,9 @@ static __inline int cap_bind(cap_channel_t *chan, int s,
  * @param namelen Parameter namelen.
  * @return Resulting status or value.
  */
-static __inline int cap_connect(cap_channel_t *chan, int s,
-                                const struct sockaddr *name,
-                                socklen_t namelen) {
+static AUTO_WIN_MSVC_ERROR_INLINE int cap_connect(cap_channel_t *chan, int s,
+                                                  const struct sockaddr *name,
+                                                  socklen_t namelen) {
   (void)chan;
   return connect(s, name, namelen);
 }
@@ -75,10 +77,9 @@ static __inline int cap_connect(cap_channel_t *chan, int s,
  * @param res Parameter res.
  * @return Resulting status or value.
  */
-static __inline int cap_getaddrinfo(cap_channel_t *chan, const char *hostname,
-                                    const char *servname,
-                                    const struct addrinfo *hints,
-                                    struct addrinfo **res) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_getaddrinfo(cap_channel_t *chan, const char *hostname, const char *servname,
+                const struct addrinfo *hints, struct addrinfo **res) {
   (void)chan;
   return getaddrinfo(hostname, servname, hints, res);
 }
@@ -95,10 +96,10 @@ static __inline int cap_getaddrinfo(cap_channel_t *chan, const char *hostname,
  * @param flags Parameter flags.
  * @return Resulting status or value.
  */
-static __inline int cap_getnameinfo(cap_channel_t *chan,
-                                    const struct sockaddr *sa, socklen_t salen,
-                                    char *host, size_t hostlen, char *serv,
-                                    size_t servlen, int flags) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_getnameinfo(cap_channel_t *chan, const struct sockaddr *sa, socklen_t salen,
+                char *host, size_t hostlen, char *serv, size_t servlen,
+                int flags) {
   (void)chan;
   return getnameinfo(sa, salen, host, (socklen_t)hostlen, serv,
                      (socklen_t)servlen, flags);
@@ -110,8 +111,8 @@ static __inline int cap_getnameinfo(cap_channel_t *chan,
  * @param name Parameter name.
  * @return Resulting status or value.
  */
-static __inline struct hostent *cap_gethostbyname(cap_channel_t *chan,
-                                                  const char *name) {
+static AUTO_WIN_MSVC_ERROR_INLINE struct hostent *
+cap_gethostbyname(cap_channel_t *chan, const char *name) {
   (void)chan;
   return gethostbyname(name);
 }
@@ -123,8 +124,8 @@ static __inline struct hostent *cap_gethostbyname(cap_channel_t *chan,
  * @param af Parameter af.
  * @return Resulting status or value.
  */
-static __inline struct hostent *cap_gethostbyname2(cap_channel_t *chan,
-                                                   const char *name, int af) {
+static AUTO_WIN_MSVC_ERROR_INLINE struct hostent *
+cap_gethostbyname2(cap_channel_t *chan, const char *name, int af) {
   (void)chan;
   (void)af;
   return gethostbyname(name);
@@ -138,9 +139,9 @@ static __inline struct hostent *cap_gethostbyname2(cap_channel_t *chan,
  * @param af Parameter af.
  * @return Resulting status or value.
  */
-static __inline struct hostent *cap_gethostbyaddr(cap_channel_t *chan,
-                                                  const void *addr,
-                                                  socklen_t len, int af) {
+static AUTO_WIN_MSVC_ERROR_INLINE struct hostent *
+cap_gethostbyaddr(cap_channel_t *chan, const void *addr, socklen_t len,
+                  int af) {
   (void)chan;
   return gethostbyaddr((const char *)addr, len, af);
 }
@@ -151,8 +152,8 @@ static __inline struct hostent *cap_gethostbyaddr(cap_channel_t *chan,
  * @param mode Parameter mode.
  * @return Resulting status or value.
  */
-static __inline cap_net_limit_t *cap_net_limit_init(cap_channel_t *chan,
-                                                    uint64_t mode) {
+static AUTO_WIN_MSVC_ERROR_INLINE cap_net_limit_t *
+cap_net_limit_init(cap_channel_t *chan, uint64_t mode) {
   (void)chan;
   (void)mode;
   return (cap_net_limit_t *)chan;
@@ -163,7 +164,7 @@ static __inline cap_net_limit_t *cap_net_limit_init(cap_channel_t *chan,
  * @param limit Parameter limit.
  * @return Resulting status or value.
  */
-static __inline int cap_net_limit(cap_net_limit_t *limit) {
+static AUTO_WIN_MSVC_ERROR_INLINE int cap_net_limit(cap_net_limit_t *limit) {
   (void)limit;
   return 0;
 }
@@ -172,7 +173,9 @@ static __inline int cap_net_limit(cap_net_limit_t *limit) {
  * @brief Free network limit builder without applying.
  * @param limit Parameter limit.
  */
-static __inline void cap_net_free(cap_net_limit_t *limit) { (void)limit; }
+static AUTO_WIN_MSVC_ERROR_INLINE void cap_net_free(cap_net_limit_t *limit) {
+  (void)limit;
+}
 
 /**
  * @brief Restrict reverse DNS lookups to given address families.
@@ -181,7 +184,7 @@ static __inline void cap_net_free(cap_net_limit_t *limit) { (void)limit; }
  * @param size Parameter size.
  * @return Resulting status or value.
  */
-static __inline cap_net_limit_t *
+static AUTO_WIN_MSVC_ERROR_INLINE cap_net_limit_t *
 cap_net_limit_addr2name_family(cap_net_limit_t *limit, int *family,
                                size_t size) {
   (void)family;
@@ -196,7 +199,7 @@ cap_net_limit_addr2name_family(cap_net_limit_t *limit, int *family,
  * @param salen Parameter salen.
  * @return Resulting status or value.
  */
-static __inline cap_net_limit_t *
+static AUTO_WIN_MSVC_ERROR_INLINE cap_net_limit_t *
 cap_net_limit_addr2name(cap_net_limit_t *limit, const struct sockaddr *sa,
                         socklen_t salen) {
   (void)sa;
@@ -211,7 +214,7 @@ cap_net_limit_addr2name(cap_net_limit_t *limit, const struct sockaddr *sa,
  * @param size Parameter size.
  * @return Resulting status or value.
  */
-static __inline cap_net_limit_t *
+static AUTO_WIN_MSVC_ERROR_INLINE cap_net_limit_t *
 cap_net_limit_name2addr_family(cap_net_limit_t *limit, int *family,
                                size_t size) {
   (void)family;
@@ -226,9 +229,9 @@ cap_net_limit_name2addr_family(cap_net_limit_t *limit, int *family,
  * @param serv Parameter serv.
  * @return Resulting status or value.
  */
-static __inline cap_net_limit_t *cap_net_limit_name2addr(cap_net_limit_t *limit,
-                                                         const char *name,
-                                                         const char *serv) {
+static AUTO_WIN_MSVC_ERROR_INLINE cap_net_limit_t *
+cap_net_limit_name2addr(cap_net_limit_t *limit, const char *name,
+                        const char *serv) {
   (void)name;
   (void)serv;
   return limit;
@@ -241,7 +244,7 @@ static __inline cap_net_limit_t *cap_net_limit_name2addr(cap_net_limit_t *limit,
  * @param salen Parameter salen.
  * @return Resulting status or value.
  */
-static __inline cap_net_limit_t *
+static AUTO_WIN_MSVC_ERROR_INLINE cap_net_limit_t *
 cap_net_limit_connect(cap_net_limit_t *limit, const struct sockaddr *sa,
                       socklen_t salen) {
   (void)sa;
@@ -256,9 +259,9 @@ cap_net_limit_connect(cap_net_limit_t *limit, const struct sockaddr *sa,
  * @param salen Parameter salen.
  * @return Resulting status or value.
  */
-static __inline cap_net_limit_t *cap_net_limit_bind(cap_net_limit_t *limit,
-                                                    const struct sockaddr *sa,
-                                                    socklen_t salen) {
+static AUTO_WIN_MSVC_ERROR_INLINE cap_net_limit_t *
+cap_net_limit_bind(cap_net_limit_t *limit, const struct sockaddr *sa,
+                   socklen_t salen) {
   (void)sa;
   (void)salen;
   return limit;

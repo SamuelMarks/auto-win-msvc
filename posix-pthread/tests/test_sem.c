@@ -111,18 +111,23 @@ TEST test_sem_getvalue(void) {
 TEST test_sem_open(void) {
   sem_t *s1;
   sem_t *s2 = NULL;
+  int ul_rc;
 
-  (void)sem_unlink("/awm_test_sem");
+  ul_rc = sem_unlink("/awm_test_sem");
+  ASSERT(ul_rc == 0 || (ul_rc == -1 && (errno == ENOENT || errno == ENOSYS ||
+                                        errno == EINVAL)));
   s1 = sem_open("/awm_test_sem", O_CREAT, 0600, 1U);
 #if defined(__EMSCRIPTEN__)
   if (s1 != SEM_FAILED) {
     ASSERT_EQ(0, sem_close(s1));
-    (void)sem_unlink("/awm_test_sem");
+    ul_rc = sem_unlink("/awm_test_sem");
+    ASSERT(ul_rc == 0 || (ul_rc == -1 && errno == ENOENT));
   }
 #else
   ASSERT(s1 != SEM_FAILED);
   ASSERT_EQ(0, sem_close(s1));
-  (void)sem_unlink("/awm_test_sem");
+  ul_rc = sem_unlink("/awm_test_sem");
+  ASSERT(ul_rc == 0 || (ul_rc == -1 && errno == ENOENT));
 #endif
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -324,7 +329,11 @@ TEST test_sem_unlink(void) {
   ASSERT_EQ(-1, sem_unlink(""));
   ASSERT_EQ(0, sem_unlink("/awm_any"));
 #else
-  (void)sem_unlink("/awm_nonexistent_unlink");
+  {
+    int ul_rc = sem_unlink("/awm_nonexistent_unlink");
+    ASSERT(ul_rc == 0 || (ul_rc == -1 && (errno == ENOENT || errno == ENOSYS ||
+                                          errno == EACCES || errno == EINVAL)));
+  }
 #endif
   PASS();
 }

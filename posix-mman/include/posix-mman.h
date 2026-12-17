@@ -40,15 +40,6 @@
 extern "C" {
 #endif
 
-#ifndef _ERROR_TYPE_T_DEFINED
-/** @brief Macro _ERROR_TYPE_T_DEFINED. */
-#define _ERROR_TYPE_T_DEFINED
-/** @brief Error type representation for non-standard functions. */
-typedef int error_type_t;
-/** @brief Success indicator for error_type_t. */
-#define ERR_NONE 0
-#endif
-
 #if !defined(_WIN32) && !defined(_WIN64) && !defined(__MSDOS__) &&             \
     !defined(__WATCOMC__)
 

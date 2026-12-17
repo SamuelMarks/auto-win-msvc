@@ -16,7 +16,8 @@ TEST test_setpwent(void) {
   pw1 = getpwent();
   if (pw1 != NULL && pw1->pw_name != NULL) {
 #if defined(_MSC_VER)
-    strncpy_s(first_name, sizeof(first_name), pw1->pw_name, _TRUNCATE);
+    ASSERT_EQ(
+        0, strncpy_s(first_name, sizeof(first_name), pw1->pw_name, _TRUNCATE));
 #else
     strncpy(first_name, pw1->pw_name, sizeof(first_name) - 1);
     first_name[sizeof(first_name) - 1] = '\0';

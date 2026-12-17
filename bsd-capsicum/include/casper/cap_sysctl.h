@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <libcasper.h>
 #include <sys/sysctl.h>
 /* clang-format on */
@@ -38,10 +39,9 @@ typedef void cap_sysctl_limit_t;
  * @param newlen Parameter newlen.
  * @return Resulting status or value.
  */
-static __inline int cap_sysctl(cap_channel_t *chan, const int *name,
-                               unsigned int namelen, void *oldp,
-                               size_t *oldlenp, const void *newp,
-                               size_t newlen) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_sysctl(cap_channel_t *chan, const int *name, unsigned int namelen,
+           void *oldp, size_t *oldlenp, const void *newp, size_t newlen) {
   (void)chan;
 #if defined(__APPLE__)
   {
@@ -72,9 +72,9 @@ static __inline int cap_sysctl(cap_channel_t *chan, const int *name,
  * @param newlen Parameter newlen.
  * @return Resulting status or value.
  */
-static __inline int cap_sysctlbyname(cap_channel_t *chan, const char *name,
-                                     void *oldp, size_t *oldlenp,
-                                     const void *newp, size_t newlen) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_sysctlbyname(cap_channel_t *chan, const char *name, void *oldp,
+                 size_t *oldlenp, const void *newp, size_t newlen) {
   (void)chan;
 #if defined(__APPLE__)
   {
@@ -98,8 +98,10 @@ static __inline int cap_sysctlbyname(cap_channel_t *chan, const char *name,
  * @param sizep Parameter sizep.
  * @return Resulting status or value.
  */
-static __inline int cap_sysctlnametomib(cap_channel_t *chan, const char *name,
-                                        int *mibp, size_t *sizep) {
+static AUTO_WIN_MSVC_ERROR_INLINE int cap_sysctlnametomib(cap_channel_t *chan,
+                                                          const char *name,
+                                                          int *mibp,
+                                                          size_t *sizep) {
   (void)chan;
   return sysctlnametomib(name, mibp, sizep);
 }
@@ -109,7 +111,8 @@ static __inline int cap_sysctlnametomib(cap_channel_t *chan, const char *name,
  * @param chan Parameter chan.
  * @return Resulting status or value.
  */
-static __inline cap_sysctl_limit_t *cap_sysctl_limit_init(cap_channel_t *chan) {
+static AUTO_WIN_MSVC_ERROR_INLINE cap_sysctl_limit_t *
+cap_sysctl_limit_init(cap_channel_t *chan) {
   return (cap_sysctl_limit_t *)chan;
 }
 
@@ -120,7 +123,7 @@ static __inline cap_sysctl_limit_t *cap_sysctl_limit_init(cap_channel_t *chan) {
  * @param flags Parameter flags.
  * @return Resulting status or value.
  */
-static __inline cap_sysctl_limit_t *
+static AUTO_WIN_MSVC_ERROR_INLINE cap_sysctl_limit_t *
 cap_sysctl_limit_name(cap_sysctl_limit_t *limit, const char *name, int flags) {
   (void)name;
   (void)flags;
@@ -135,7 +138,7 @@ cap_sysctl_limit_name(cap_sysctl_limit_t *limit, const char *name, int flags) {
  * @param flags Parameter flags.
  * @return Resulting status or value.
  */
-static __inline cap_sysctl_limit_t *
+static AUTO_WIN_MSVC_ERROR_INLINE cap_sysctl_limit_t *
 cap_sysctl_limit_mib(cap_sysctl_limit_t *limit, const int *mibp,
                      unsigned int miblen, int flags) {
   (void)mibp;
@@ -149,7 +152,8 @@ cap_sysctl_limit_mib(cap_sysctl_limit_t *limit, const int *mibp,
  * @param limit Parameter limit.
  * @return Resulting status or value.
  */
-static __inline int cap_sysctl_limit(cap_sysctl_limit_t *limit) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_sysctl_limit(cap_sysctl_limit_t *limit) {
   (void)limit;
   return 0;
 }

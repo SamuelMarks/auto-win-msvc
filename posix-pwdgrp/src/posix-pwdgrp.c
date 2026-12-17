@@ -70,6 +70,9 @@
 #ifndef ENOMEM
 #define ENOMEM 12
 #endif
+#ifndef EIO
+#define EIO 5
+#endif
 
 #if defined(_MSC_VER)
 #define PWDGRP_THREAD_LOCAL __declspec(thread)
@@ -221,17 +224,30 @@ static PWDGRP_THREAD_LOCAL LPLOCALGROUP_INFO_0 current_grp_info = NULL;
 static PWDGRP_THREAD_LOCAL unsigned long current_grp_entries_read = 0;
 static PWDGRP_THREAD_LOCAL unsigned long current_grp_entry_index = 0;
 
-static error_type_t copy_string(char **buffer, size_t *bufsize, const char *src,
-                                char **out_res) {
+/**
+ * @brief Copies a NUL-terminated string into a caller-supplied scratch buffer.
+ * @param[in,out] buffer Pointer to current write cursor in scratch buffer.
+ * @param[in,out] bufsize Pointer to remaining byte capacity in scratch buffer.
+ * @param[in] src Source NUL-terminated string to copy.
+ * @param[out] out_res Receives pointer to copied string inside buffer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY if buffer is too small.
+ */
+static NO_DISCARD auto_win_msvc_error_t copy_string(char **buffer,
+                                                    size_t *bufsize,
+                                                    const char *src,
+                                                    char **out_res) {
   size_t len = strlen(src);
   char *res;
   if (len + 1 > *bufsize) {
-    return ERANGE;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   res = *buffer;
   if (len > 0) {
 #if defined(_MSC_VER)
-    memcpy_s(res, *bufsize, src, len);
+    if (memcpy_s(res, *bufsize, src, len) != 0) {
+      return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+    }
 #else
     memcpy(res, src, len);
 #endif
@@ -240,133 +256,203 @@ static error_type_t copy_string(char **buffer, size_t *bufsize, const char *src,
   *buffer += (len + 1);
   *bufsize -= (len + 1);
   *out_res = res;
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static error_type_t sid_to_rid(PSID sid, uid_t *out_rid) {
+/**
+ * @brief Extracts the Relative Identifier (RID) from a Windows SID.
+ * @param[in] sid Pointer to the Windows SID structure.
+ * @param[out] out_rid Receives the extracted numeric UID/GID RID.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if the SID is invalid.
+ */
+static NO_DISCARD auto_win_msvc_error_t sid_to_rid(PSID sid, uid_t *out_rid) {
   unsigned char *count;
   if (!g_is_valid_sid(sid)) {
-    return EINVAL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   count = g_sid_sub_auth_count(sid);
   if (count == NULL || *count == 0) {
-    return EINVAL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   *out_rid = (uid_t)(*g_sid_sub_auth(sid, (unsigned long)(*count - 1)));
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static error_type_t get_sid_from_name(const char *name, int *peUse,
-                                      PSID *out_sid) {
+/**
+ * @brief Resolves a Windows account name into a heap-allocated SID.
+ * @param[in] name Account name to look up.
+ * @param[out] peUse Receives the SID_NAME_USE account classification.
+ * @param[out] out_sid Receives the heap-allocated SID pointer on success.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, AUTO_WIN_MSVC_ERROR_NOT_FOUND if
+ * the account cannot be mapped, or AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on
+ * allocation failure.
+ */
+static NO_DISCARD auto_win_msvc_error_t get_sid_from_name(const char *name,
+                                                          int *peUse,
+                                                          PSID *out_sid) {
   unsigned long cbSid = 0;
   unsigned long cbDomain = 0;
   PSID sid = NULL;
   char *domain = NULL;
 
-  (void)g_lookup_account(name, NULL, &cbSid, NULL, &cbDomain, peUse);
-  if (g_get_last_error() != ERROR_INSUFFICIENT_BUFFER) {
-    return ENOENT;
+  if (!g_lookup_account(name, NULL, &cbSid, NULL, &cbDomain, peUse)) {
+    if (g_get_last_error() != ERROR_INSUFFICIENT_BUFFER) {
+      return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
+    }
   }
   sid = (PSID)g_pwdgrp_malloc((size_t)cbSid);
   if (sid == NULL) {
-    return ENOMEM;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   domain = (char *)g_pwdgrp_malloc((size_t)cbDomain);
   if (domain == NULL) {
     free(sid);
-    return ENOMEM;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   if (!g_lookup_account(name, sid, &cbSid, domain, &cbDomain, peUse)) {
     free(sid);
     free(domain);
-    return ENOENT;
+    return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
   }
   free(domain);
   *out_sid = sid;
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static error_type_t utf16_to_utf8(const unsigned short *wstr, char **out_str) {
+/**
+ * @brief Converts a UTF-16 string into a newly allocated UTF-8 string.
+ * @param[in] wstr Source NUL-terminated UTF-16 string.
+ * @param[out] out_str Receives the newly allocated UTF-8 string on success.
+ * @return AUTO_WIN_MSVC_SUCCESS on success,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if wstr is NULL or invalid,
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on allocation failure, or
+ * AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED if conversion fails.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+utf16_to_utf8(const unsigned short *wstr, char **out_str) {
   int size_needed;
   char *strTo;
   if (wstr == NULL) {
-    return EINVAL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   size_needed = g_wide_to_utf8(wstr, NULL, 0);
   if (size_needed <= 0) {
-    return EINVAL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   strTo = (char *)g_pwdgrp_malloc((size_t)size_needed);
   if (strTo == NULL) {
-    return ENOMEM;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
-  (void)g_wide_to_utf8(wstr, strTo, size_needed);
+  if (g_wide_to_utf8(wstr, strTo, size_needed) <= 0) {
+    free(strTo);
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+  }
   *out_str = strTo;
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static int populate_group_record(struct group *grp, gid_t gid, const char *name,
-                                 char *buffer, size_t bufsize,
-                                 struct group **result) {
+/**
+ * @brief Populates a POSIX group structure using a caller-provided scratch
+ * buffer.
+ * @param[out] grp Group structure to populate.
+ * @param[in] gid Numeric group identifier.
+ * @param[in] name Group name string.
+ * @param[out] buffer Scratch buffer for string and member-pointer storage.
+ * @param[in] bufsize Capacity of buffer in bytes.
+ * @param[out] result Receives grp on success.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY if buffer is too small.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+populate_group_record(struct group *grp, gid_t gid, const char *name,
+                      char *buffer, size_t bufsize, struct group **result) {
   size_t align_offset;
+  auto_win_msvc_error_t rc;
   grp->gr_gid = gid;
-  if (copy_string(&buffer, &bufsize, name, &grp->gr_name) != ERR_NONE) {
-    return ERANGE;
+  rc = copy_string(&buffer, &bufsize, name, &grp->gr_name);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return rc;
   }
-  if (copy_string(&buffer, &bufsize, "*", &grp->gr_passwd) != ERR_NONE) {
-    return ERANGE;
+  rc = copy_string(&buffer, &bufsize, "*", &grp->gr_passwd);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return rc;
   }
   align_offset = (size_t)buffer % sizeof(char *);
   if (align_offset != 0) {
     align_offset = sizeof(char *) - align_offset;
     if (bufsize < align_offset) {
-      return ERANGE;
+      return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
     }
     buffer += align_offset;
     bufsize -= align_offset;
   }
   if (bufsize < sizeof(char *)) {
-    return ERANGE;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   grp->gr_mem = (char **)buffer;
   grp->gr_mem[0] = NULL;
   *result = grp;
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static int populate_passwd_record(struct passwd *pwd, uid_t uid,
-                                  const char *name, const char *gecos,
-                                  const char *dir, char *buffer, size_t bufsize,
-                                  struct passwd **result) {
+/**
+ * @brief Populates a POSIX passwd structure using a caller-provided scratch
+ * buffer.
+ * @param[out] pwd Passwd structure to populate.
+ * @param[in] uid Numeric user identifier.
+ * @param[in] name Login name string.
+ * @param[in] gecos User full name or comment string.
+ * @param[in] dir Home directory path string.
+ * @param[out] buffer Scratch buffer for string storage.
+ * @param[in] bufsize Capacity of buffer in bytes.
+ * @param[out] result Receives pwd on success.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY if buffer is too small.
+ */
+static NO_DISCARD auto_win_msvc_error_t populate_passwd_record(
+    struct passwd *pwd, uid_t uid, const char *name, const char *gecos,
+    const char *dir, char *buffer, size_t bufsize, struct passwd **result) {
+  auto_win_msvc_error_t rc;
   pwd->pw_uid = uid;
   pwd->pw_gid = uid;
   pwd->pw_change = 0;
   pwd->pw_expire = 0;
   pwd->pw_fields = _PWF_NAME | _PWF_PASSWD | _PWF_UID | _PWF_GID | _PWF_DIR |
                    _PWF_GECOS | _PWF_SHELL | _PWF_FILES;
-  if (copy_string(&buffer, &bufsize, name, &pwd->pw_name) != ERR_NONE) {
-    return ERANGE;
+  rc = copy_string(&buffer, &bufsize, name, &pwd->pw_name);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return rc;
   }
-  if (copy_string(&buffer, &bufsize, "*", &pwd->pw_passwd) != ERR_NONE) {
-    return ERANGE;
+  rc = copy_string(&buffer, &bufsize, "*", &pwd->pw_passwd);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return rc;
   }
   pwd->pw_class = pwd->pw_passwd + 1;
-  if (copy_string(&buffer, &bufsize, dir, &pwd->pw_dir) != ERR_NONE) {
-    return ERANGE;
+  rc = copy_string(&buffer, &bufsize, dir, &pwd->pw_dir);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return rc;
   }
-  if (copy_string(&buffer, &bufsize, gecos, &pwd->pw_gecos) != ERR_NONE) {
-    return ERANGE;
+  rc = copy_string(&buffer, &bufsize, gecos, &pwd->pw_gecos);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return rc;
   }
-  if (copy_string(&buffer, &bufsize, "cmd.exe", &pwd->pw_shell) != ERR_NONE) {
-    return ERANGE;
+  rc = copy_string(&buffer, &bufsize, "cmd.exe", &pwd->pw_shell);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return rc;
   }
   *result = pwd;
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/**
+ * @brief Closes the group database and releases enumeration buffers.
+ */
 void endgrent(void) {
   if (current_grp_info != NULL) {
-    (void)g_net_buf_free(current_grp_info);
+    if (g_net_buf_free(current_grp_info) != NERR_Success) {
+      errno = EIO;
+    }
     current_grp_info = NULL;
   }
   current_grp_entries_read = 0;
@@ -374,19 +460,30 @@ void endgrent(void) {
   grp_enum_resume_handle = 0;
 }
 
+/**
+ * @brief Rewinds the group database enumeration cursor.
+ */
 void setgrent(void) { endgrent(); }
 
+/**
+ * @brief Reads the next entry from the group database.
+ * @return Pointer to a thread-local group structure, or NULL on EOF or error.
+ */
 struct group *getgrent(void) {
   unsigned long total_entries = 0;
   unsigned long nStatus;
   char *utf8_name = NULL;
   struct group *res;
-  error_type_t rc;
+  auto_win_msvc_error_t rc;
 
   if (current_grp_entry_index >= current_grp_entries_read) {
     if (current_grp_info != NULL) {
-      (void)g_net_buf_free(current_grp_info);
+      unsigned long free_st = g_net_buf_free(current_grp_info);
       current_grp_info = NULL;
+      if (free_st != NERR_Success) {
+        errno = EIO;
+        return NULL;
+      }
     }
     current_grp_entries_read = 0;
     current_grp_entry_index = 0;
@@ -407,7 +504,7 @@ struct group *getgrent(void) {
           .lgrpi0_name,
       &utf8_name);
   current_grp_entry_index++;
-  if (rc != ERR_NONE) {
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
     return NULL;
   }
   res = getgrnam(utf8_name);
@@ -415,6 +512,15 @@ struct group *getgrent(void) {
   return res;
 }
 
+/**
+ * @brief Thread-safe group lookup by name.
+ * @param[in] name Group name to search for.
+ * @param[out] grp Destination group structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Capacity of buffer in bytes.
+ * @param[out] result Receives grp on match or NULL on failure.
+ * @return 0 on success, or an errno value on error.
+ */
 int getgrnam_r(const char *name, struct group *grp, char *buffer,
                size_t bufsize, struct group **result) {
   int peUse = 0;
@@ -426,11 +532,14 @@ int getgrnam_r(const char *name, struct group *grp, char *buffer,
   }
   *result = NULL;
 
-  if (get_sid_from_name(name, &peUse, &sid) != ERR_NONE) {
+  if (get_sid_from_name(name, &peUse, &sid) != AUTO_WIN_MSVC_SUCCESS) {
     if (strcmp(name, "root") == 0 || strcmp(name, "wheel") == 0 ||
         strcmp(name, "users") == 0) {
       gid = (strcmp(name, "users") == 0) ? (gid_t)100 : (gid_t)0;
-      return populate_group_record(grp, gid, name, buffer, bufsize, result);
+      return (populate_group_record(grp, gid, name, buffer, bufsize, result) ==
+              AUTO_WIN_MSVC_SUCCESS)
+                 ? 0
+                 : ERANGE;
     }
     return ENOENT;
   }
@@ -440,14 +549,22 @@ int getgrnam_r(const char *name, struct group *grp, char *buffer,
     free(sid);
     return ENOENT;
   }
-  if (sid_to_rid(sid, &gid) != ERR_NONE) {
+  if (sid_to_rid(sid, &gid) != AUTO_WIN_MSVC_SUCCESS) {
     free(sid);
     return EINVAL;
   }
   free(sid);
-  return populate_group_record(grp, gid, name, buffer, bufsize, result);
+  return (populate_group_record(grp, gid, name, buffer, bufsize, result) ==
+          AUTO_WIN_MSVC_SUCCESS)
+             ? 0
+             : ERANGE;
 }
 
+/**
+ * @brief Searches the group database for a group with the given name.
+ * @param[in] name Group name to search for.
+ * @return Pointer to thread-local group structure, or NULL if not found.
+ */
 struct group *getgrnam(const char *name) {
   struct group *res = NULL;
   if (getgrnam_r(name, &static_grp, static_grp_buffer,
@@ -457,6 +574,15 @@ struct group *getgrnam(const char *name) {
   return NULL;
 }
 
+/**
+ * @brief Thread-safe group lookup by numeric GID.
+ * @param[in] gid Group ID to search for.
+ * @param[out] grp Destination group structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Capacity of buffer in bytes.
+ * @param[out] result Receives grp on match or NULL on failure.
+ * @return 0 on success, or an errno value on error.
+ */
 int getgrgid_r(gid_t gid, struct group *grp, char *buffer, size_t bufsize,
                struct group **result) {
   LPLOCALGROUP_INFO_0 groupInfo = NULL;
@@ -479,12 +605,14 @@ int getgrgid_r(gid_t gid, struct group *grp, char *buffer, size_t bufsize,
       for (i = 0; i < entriesRead && found_name == NULL; ++i) {
         char *utf8_name = NULL;
         if (utf16_to_utf8((const unsigned short *)groupInfo[i].lgrpi0_name,
-                          &utf8_name) == ERR_NONE) {
+                          &utf8_name) == AUTO_WIN_MSVC_SUCCESS) {
           int peUse = 0;
           PSID sid = NULL;
-          if (get_sid_from_name(utf8_name, &peUse, &sid) == ERR_NONE) {
+          if (get_sid_from_name(utf8_name, &peUse, &sid) ==
+              AUTO_WIN_MSVC_SUCCESS) {
             uid_t r_uid = 0;
-            if (sid_to_rid(sid, &r_uid) == ERR_NONE && r_uid == gid) {
+            if (sid_to_rid(sid, &r_uid) == AUTO_WIN_MSVC_SUCCESS &&
+                r_uid == gid) {
               found_name = utf8_name;
             }
             free(sid);
@@ -495,8 +623,14 @@ int getgrgid_r(gid_t gid, struct group *grp, char *buffer, size_t bufsize,
         }
       }
       if (groupInfo != NULL) {
-        (void)g_net_buf_free(groupInfo);
+        unsigned long free_st = g_net_buf_free(groupInfo);
         groupInfo = NULL;
+        if (free_st != NERR_Success) {
+          if (found_name != NULL) {
+            free(found_name);
+          }
+          return EIO;
+        }
       }
     }
   } while (nStatus == ERROR_MORE_DATA && found_name == NULL);
@@ -518,6 +652,11 @@ int getgrgid_r(gid_t gid, struct group *grp, char *buffer, size_t bufsize,
   return ENOENT;
 }
 
+/**
+ * @brief Searches the group database for a group with the given GID.
+ * @param[in] gid Numeric group ID to search for.
+ * @return Pointer to thread-local group structure, or NULL if not found.
+ */
 struct group *getgrgid(gid_t gid) {
   struct group *res = NULL;
   if (getgrgid_r(gid, &static_grp, static_grp_buffer, sizeof(static_grp_buffer),
@@ -527,9 +666,14 @@ struct group *getgrgid(gid_t gid) {
   return NULL;
 }
 
+/**
+ * @brief Closes the user database and releases enumeration buffers.
+ */
 void endpwent(void) {
   if (current_pwd_info != NULL) {
-    (void)g_net_buf_free(current_pwd_info);
+    if (g_net_buf_free(current_pwd_info) != NERR_Success) {
+      errno = EIO;
+    }
     current_pwd_info = NULL;
   }
   current_pwd_entries_read = 0;
@@ -537,19 +681,30 @@ void endpwent(void) {
   pwd_enum_resume_handle = 0;
 }
 
+/**
+ * @brief Rewinds the user database enumeration cursor.
+ */
 void setpwent(void) { endpwent(); }
 
+/**
+ * @brief Reads the next entry from the user database.
+ * @return Pointer to thread-local passwd structure, or NULL on EOF or error.
+ */
 struct passwd *getpwent(void) {
   unsigned long total_entries = 0;
   unsigned long nStatus;
   char *utf8_name = NULL;
   struct passwd *res;
-  error_type_t rc;
+  auto_win_msvc_error_t rc;
 
   if (current_pwd_entry_index >= current_pwd_entries_read) {
     if (current_pwd_info != NULL) {
-      (void)g_net_buf_free(current_pwd_info);
+      unsigned long free_st = g_net_buf_free(current_pwd_info);
       current_pwd_info = NULL;
+      if (free_st != NERR_Success) {
+        errno = EIO;
+        return NULL;
+      }
     }
     current_pwd_entries_read = 0;
     current_pwd_entry_index = 0;
@@ -570,7 +725,7 @@ struct passwd *getpwent(void) {
           .usri0_name,
       &utf8_name);
   current_pwd_entry_index++;
-  if (rc != ERR_NONE) {
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
     return NULL;
   }
   res = getpwnam(utf8_name);
@@ -578,6 +733,15 @@ struct passwd *getpwent(void) {
   return res;
 }
 
+/**
+ * @brief Thread-safe user lookup by login name.
+ * @param[in] name Login name to search for.
+ * @param[out] pwd Destination passwd structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Capacity of buffer in bytes.
+ * @param[out] result Receives pwd on match or NULL on failure.
+ * @return 0 on success, or an errno value on error.
+ */
 int getpwnam_r(const char *name, struct passwd *pwd, char *buffer,
                size_t bufsize, struct passwd **result) {
   int peUse = 0;
@@ -587,17 +751,20 @@ int getpwnam_r(const char *name, struct passwd *pwd, char *buffer,
   uid_t uid = 0;
   char *dir = NULL;
   char *gecos = NULL;
-  int rc;
+  auto_win_msvc_error_t pop_rc;
 
   if (!name || !pwd || !buffer || !result) {
     return EINVAL;
   }
   *result = NULL;
 
-  if (get_sid_from_name(name, &peUse, &sid) != ERR_NONE) {
+  if (get_sid_from_name(name, &peUse, &sid) != AUTO_WIN_MSVC_SUCCESS) {
     if (strcmp(name, "root") == 0) {
-      return populate_passwd_record(pwd, (uid_t)0, "root", "root", "C:", buffer,
-                                    bufsize, result);
+      return (populate_passwd_record(pwd, (uid_t)0, "root", "root",
+                                     "C:", buffer, bufsize,
+                                     result) == AUTO_WIN_MSVC_SUCCESS)
+                 ? 0
+                 : ERANGE;
     }
     return ENOENT;
   }
@@ -612,21 +779,24 @@ int getpwnam_r(const char *name, struct passwd *pwd, char *buffer,
     unsigned short *wname = (unsigned short *)g_pwdgrp_malloc(
         (size_t)wlen * sizeof(unsigned short));
     if (wname != NULL) {
-      unsigned long net_st;
-      (void)g_utf8_to_wide(name, wname, wlen);
-      net_st = g_net_user_get_info(wname, (unsigned char **)&userInfo);
-      free(wname);
-      if (net_st == NERR_UserNotFound) {
-        free(sid);
-        return ENOENT;
+      if (g_utf8_to_wide(name, wname, wlen) > 0) {
+        unsigned long net_st =
+            g_net_user_get_info(wname, (unsigned char **)&userInfo);
+        free(wname);
+        if (net_st == NERR_UserNotFound) {
+          free(sid);
+          return ENOENT;
+        }
+      } else {
+        free(wname);
       }
     }
   }
 
-  if (sid_to_rid(sid, &uid) != ERR_NONE) {
+  if (sid_to_rid(sid, &uid) != AUTO_WIN_MSVC_SUCCESS) {
     free(sid);
-    if (userInfo != NULL) {
-      (void)g_net_buf_free(userInfo);
+    if (userInfo != NULL && g_net_buf_free(userInfo) != NERR_Success) {
+      return EIO;
     }
     return EINVAL;
   }
@@ -635,34 +805,51 @@ int getpwnam_r(const char *name, struct passwd *pwd, char *buffer,
   if (userInfo != NULL) {
     if (userInfo->usri4_home_dir != NULL &&
         utf16_to_utf8((const unsigned short *)userInfo->usri4_home_dir, &dir) !=
-            ERR_NONE) {
-      (void)g_net_buf_free(userInfo);
+            AUTO_WIN_MSVC_SUCCESS) {
+      if (g_net_buf_free(userInfo) != NERR_Success) {
+        return EIO;
+      }
       return ENOMEM;
     }
     if (userInfo->usri4_full_name != NULL &&
         utf16_to_utf8((const unsigned short *)userInfo->usri4_full_name,
-                      &gecos) != ERR_NONE) {
+                      &gecos) != AUTO_WIN_MSVC_SUCCESS) {
       if (dir != NULL) {
         free(dir);
       }
-      (void)g_net_buf_free(userInfo);
+      if (g_net_buf_free(userInfo) != NERR_Success) {
+        return EIO;
+      }
       return ENOMEM;
     }
-    (void)g_net_buf_free(userInfo);
+    if (g_net_buf_free(userInfo) != NERR_Success) {
+      if (dir != NULL) {
+        free(dir);
+      }
+      if (gecos != NULL) {
+        free(gecos);
+      }
+      return EIO;
+    }
   }
 
-  rc = populate_passwd_record(pwd, uid, name, (gecos != NULL) ? gecos : "",
-                              (dir != NULL) ? dir : "C:", buffer, bufsize,
-                              result);
+  pop_rc = populate_passwd_record(pwd, uid, name, (gecos != NULL) ? gecos : "",
+                                  (dir != NULL) ? dir : "C:", buffer, bufsize,
+                                  result);
   if (dir != NULL) {
     free(dir);
   }
   if (gecos != NULL) {
     free(gecos);
   }
-  return rc;
+  return (pop_rc == AUTO_WIN_MSVC_SUCCESS) ? 0 : ERANGE;
 }
 
+/**
+ * @brief Searches the user database for a user with the given login name.
+ * @param[in] name Login name to search for.
+ * @return Pointer to thread-local passwd structure, or NULL if not found.
+ */
 struct passwd *getpwnam(const char *name) {
   struct passwd *res = NULL;
   if (getpwnam_r(name, &static_pwd, static_pwd_buffer,
@@ -672,6 +859,15 @@ struct passwd *getpwnam(const char *name) {
   return NULL;
 }
 
+/**
+ * @brief Thread-safe user lookup by numeric UID.
+ * @param[in] uid User ID to search for.
+ * @param[out] pwd Destination passwd structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Capacity of buffer in bytes.
+ * @param[out] result Receives pwd on match or NULL on failure.
+ * @return 0 on success, or an errno value on error.
+ */
 int getpwuid_r(uid_t uid, struct passwd *pwd, char *buffer, size_t bufsize,
                struct passwd **result) {
   LPUSER_INFO_0 userInfo = NULL;
@@ -694,12 +890,14 @@ int getpwuid_r(uid_t uid, struct passwd *pwd, char *buffer, size_t bufsize,
       for (i = 0; i < entriesRead && found_name == NULL; ++i) {
         char *utf8_name = NULL;
         if (utf16_to_utf8((const unsigned short *)userInfo[i].usri0_name,
-                          &utf8_name) == ERR_NONE) {
+                          &utf8_name) == AUTO_WIN_MSVC_SUCCESS) {
           int peUse = 0;
           PSID sid = NULL;
-          if (get_sid_from_name(utf8_name, &peUse, &sid) == ERR_NONE) {
+          if (get_sid_from_name(utf8_name, &peUse, &sid) ==
+              AUTO_WIN_MSVC_SUCCESS) {
             uid_t r_uid = 0;
-            if (sid_to_rid(sid, &r_uid) == ERR_NONE && r_uid == uid) {
+            if (sid_to_rid(sid, &r_uid) == AUTO_WIN_MSVC_SUCCESS &&
+                r_uid == uid) {
               found_name = utf8_name;
             }
             free(sid);
@@ -710,8 +908,14 @@ int getpwuid_r(uid_t uid, struct passwd *pwd, char *buffer, size_t bufsize,
         }
       }
       if (userInfo != NULL) {
-        (void)g_net_buf_free(userInfo);
+        unsigned long free_st = g_net_buf_free(userInfo);
         userInfo = NULL;
+        if (free_st != NERR_Success) {
+          if (found_name != NULL) {
+            free(found_name);
+          }
+          return EIO;
+        }
       }
     }
   } while (nStatus == ERROR_MORE_DATA && found_name == NULL);
@@ -770,24 +974,44 @@ static char s_dos_pwd_buf[256];
 static struct group s_dos_grp;
 static char s_dos_grp_buf[256];
 
-static int fill_dos_passwd(struct passwd *pwd, char *buffer, size_t bufsize,
-                           struct passwd **result) {
+/**
+ * @brief Populates a synthetic DOS passwd entry for root.
+ * @param[out] pwd Destination passwd structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Capacity of buffer in bytes.
+ * @param[out] result Receives pwd on success or NULL on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS on success,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if arguments are NULL, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY if bufsize is smaller than 64 bytes.
+ */
+static NO_DISCARD auto_win_msvc_error_t fill_dos_passwd(
+    struct passwd *pwd, char *buffer, size_t bufsize, struct passwd **result) {
   if (!pwd || !buffer || !result) {
-    return EINVAL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   *result = NULL;
   if (bufsize < 64) {
-    return ERANGE;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
+#if defined(_MSC_VER)
+  if (strcpy_s(buffer, bufsize, "root") != 0 ||
+      strcpy_s(buffer + 5, bufsize - 5U, "*") != 0 ||
+      strcpy_s(buffer + 7, bufsize - 7U, "root") != 0 ||
+      strcpy_s(buffer + 12, bufsize - 12U, "C:\134") != 0 ||
+      strcpy_s(buffer + 16, bufsize - 16U, "COMMAND.COM") != 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+#else
   strcpy(buffer, "root");
-  pwd->pw_name = buffer;
   strcpy(buffer + 5, "*");
-  pwd->pw_passwd = buffer + 5;
   strcpy(buffer + 7, "root");
-  pwd->pw_gecos = buffer + 7;
   strcpy(buffer + 12, "C:\134");
-  pwd->pw_dir = buffer + 12;
   strcpy(buffer + 16, "COMMAND.COM");
+#endif
+  pwd->pw_name = buffer;
+  pwd->pw_passwd = buffer + 5;
+  pwd->pw_gecos = buffer + 7;
+  pwd->pw_dir = buffer + 12;
   pwd->pw_shell = buffer + 16;
   pwd->pw_uid = 0;
   pwd->pw_gid = 0;
@@ -797,22 +1021,41 @@ static int fill_dos_passwd(struct passwd *pwd, char *buffer, size_t bufsize,
   pwd->pw_fields = _PWF_NAME | _PWF_PASSWD | _PWF_UID | _PWF_GID | _PWF_DIR |
                    _PWF_GECOS | _PWF_SHELL | _PWF_FILES;
   *result = pwd;
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static int fill_dos_group(struct group *grp, char *buffer, size_t bufsize,
-                          struct group **result) {
+/**
+ * @brief Populates a synthetic DOS group entry for root.
+ * @param[out] grp Destination group structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Capacity of buffer in bytes.
+ * @param[out] result Receives grp on success or NULL on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS on success,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if arguments are NULL, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY if bufsize is smaller than 64 bytes.
+ */
+static NO_DISCARD auto_win_msvc_error_t fill_dos_group(struct group *grp,
+                                                       char *buffer,
+                                                       size_t bufsize,
+                                                       struct group **result) {
   size_t align_off;
   if (!grp || !buffer || !result) {
-    return EINVAL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   *result = NULL;
   if (bufsize < 64) {
-    return ERANGE;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
+#if defined(_MSC_VER)
+  if (strcpy_s(buffer, bufsize, "root") != 0 ||
+      strcpy_s(buffer + 5, bufsize - 5U, "*") != 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+#else
   strcpy(buffer, "root");
-  grp->gr_name = buffer;
   strcpy(buffer + 5, "*");
+#endif
+  grp->gr_name = buffer;
   grp->gr_passwd = buffer + 5;
   grp->gr_gid = 0;
   align_off = ((size_t)(buffer + 8)) % sizeof(char *);
@@ -822,113 +1065,213 @@ static int fill_dos_group(struct group *grp, char *buffer, size_t bufsize,
   grp->gr_mem = (char **)(buffer + 8 + align_off);
   grp->gr_mem[0] = NULL;
   *result = grp;
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/** @brief Rewinds the DOS user database cursor. */
 void setpwent(void) { s_dos_pw_idx = 0; }
+/** @brief Closes the DOS user database cursor. */
 void endpwent(void) { s_dos_pw_idx = 0; }
+/**
+ * @brief Reads the next entry from the synthetic DOS user database.
+ * @return Pointer to static passwd record, or NULL on EOF.
+ */
 struct passwd *getpwent(void) {
   struct passwd *res = NULL;
   if (s_dos_pw_idx++ == 0) {
-    (void)fill_dos_passwd(&s_dos_pwd, s_dos_pwd_buf, sizeof(s_dos_pwd_buf),
-                          &res);
+    if (fill_dos_passwd(&s_dos_pwd, s_dos_pwd_buf, sizeof(s_dos_pwd_buf),
+                        &res) != AUTO_WIN_MSVC_SUCCESS) {
+      return NULL;
+    }
   }
   return res;
 }
 
+/**
+ * @brief Thread-safe DOS user lookup by login name.
+ * @param[in] name Login name to search for.
+ * @param[out] pwd Destination passwd structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Capacity of buffer in bytes.
+ * @param[out] result Receives pwd on match or NULL if not found.
+ * @return 0 on success, or an errno value on error.
+ */
 int getpwnam_r(const char *name, struct passwd *pwd, char *buffer,
                size_t bufsize, struct passwd **result) {
+  auto_win_msvc_error_t rc;
   if (!name || !pwd || !buffer || !result) {
     return EINVAL;
   }
   *result = NULL;
   if (strcmp(name, "root") == 0 || strcmp(name, "dos") == 0) {
-    return fill_dos_passwd(pwd, buffer, bufsize, result);
+    rc = fill_dos_passwd(pwd, buffer, bufsize, result);
+    if (rc == AUTO_WIN_MSVC_SUCCESS) {
+      return 0;
+    }
+    return (rc == AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY) ? ERANGE : EINVAL;
   }
   return 0;
 }
 
+/**
+ * @brief Searches the DOS user database by login name.
+ * @param[in] name Login name to search for.
+ * @return Pointer to static passwd structure, or NULL if not found.
+ */
 struct passwd *getpwnam(const char *name) {
   struct passwd *res = NULL;
   if (name && (strcmp(name, "root") == 0 || strcmp(name, "dos") == 0)) {
-    (void)fill_dos_passwd(&s_dos_pwd, s_dos_pwd_buf, sizeof(s_dos_pwd_buf),
-                          &res);
+    if (fill_dos_passwd(&s_dos_pwd, s_dos_pwd_buf, sizeof(s_dos_pwd_buf),
+                        &res) != AUTO_WIN_MSVC_SUCCESS) {
+      return NULL;
+    }
   }
   return res;
 }
 
+/**
+ * @brief Thread-safe DOS user lookup by numeric UID.
+ * @param[in] uid User ID to search for.
+ * @param[out] pwd Destination passwd structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Capacity of buffer in bytes.
+ * @param[out] result Receives pwd on match or NULL if not found.
+ * @return 0 on success, or an errno value on error.
+ */
 int getpwuid_r(uid_t uid, struct passwd *pwd, char *buffer, size_t bufsize,
                struct passwd **result) {
+  auto_win_msvc_error_t rc;
   if (!pwd || !buffer || !result) {
     return EINVAL;
   }
   *result = NULL;
   if (uid == 0) {
-    return fill_dos_passwd(pwd, buffer, bufsize, result);
+    rc = fill_dos_passwd(pwd, buffer, bufsize, result);
+    if (rc == AUTO_WIN_MSVC_SUCCESS) {
+      return 0;
+    }
+    return (rc == AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY) ? ERANGE : EINVAL;
   }
   return 0;
 }
 
+/**
+ * @brief Searches the DOS user database by numeric UID.
+ * @param[in] uid User ID to search for.
+ * @return Pointer to static passwd structure, or NULL if not found.
+ */
 struct passwd *getpwuid(uid_t uid) {
   struct passwd *res = NULL;
   if (uid == 0) {
-    (void)fill_dos_passwd(&s_dos_pwd, s_dos_pwd_buf, sizeof(s_dos_pwd_buf),
-                          &res);
+    if (fill_dos_passwd(&s_dos_pwd, s_dos_pwd_buf, sizeof(s_dos_pwd_buf),
+                        &res) != AUTO_WIN_MSVC_SUCCESS) {
+      return NULL;
+    }
   }
   return res;
 }
 
+/** @brief Rewinds the DOS group database cursor. */
 void setgrent(void) { s_dos_gr_idx = 0; }
+/** @brief Closes the DOS group database cursor. */
 void endgrent(void) { s_dos_gr_idx = 0; }
+/**
+ * @brief Reads the next entry from the synthetic DOS group database.
+ * @return Pointer to static group record, or NULL on EOF.
+ */
 struct group *getgrent(void) {
   struct group *res = NULL;
   if (s_dos_gr_idx++ == 0) {
-    (void)fill_dos_group(&s_dos_grp, s_dos_grp_buf, sizeof(s_dos_grp_buf),
-                         &res);
+    if (fill_dos_group(&s_dos_grp, s_dos_grp_buf, sizeof(s_dos_grp_buf),
+                       &res) != AUTO_WIN_MSVC_SUCCESS) {
+      return NULL;
+    }
   }
   return res;
 }
 
+/**
+ * @brief Thread-safe DOS group lookup by name.
+ * @param[in] name Group name to search for.
+ * @param[out] grp Destination group structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Capacity of buffer in bytes.
+ * @param[out] result Receives grp on match or NULL if not found.
+ * @return 0 on success, or an errno value on error.
+ */
 int getgrnam_r(const char *name, struct group *grp, char *buffer,
                size_t bufsize, struct group **result) {
+  auto_win_msvc_error_t rc;
   if (!name || !grp || !buffer || !result) {
     return EINVAL;
   }
   *result = NULL;
   if (strcmp(name, "root") == 0 || strcmp(name, "wheel") == 0 ||
       strcmp(name, "users") == 0) {
-    return fill_dos_group(grp, buffer, bufsize, result);
+    rc = fill_dos_group(grp, buffer, bufsize, result);
+    if (rc == AUTO_WIN_MSVC_SUCCESS) {
+      return 0;
+    }
+    return (rc == AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY) ? ERANGE : EINVAL;
   }
   return 0;
 }
 
+/**
+ * @brief Searches the DOS group database by name.
+ * @param[in] name Group name to search for.
+ * @return Pointer to static group structure, or NULL if not found.
+ */
 struct group *getgrnam(const char *name) {
   struct group *res = NULL;
   if (name && (strcmp(name, "root") == 0 || strcmp(name, "wheel") == 0 ||
                strcmp(name, "users") == 0)) {
-    (void)fill_dos_group(&s_dos_grp, s_dos_grp_buf, sizeof(s_dos_grp_buf),
-                         &res);
+    if (fill_dos_group(&s_dos_grp, s_dos_grp_buf, sizeof(s_dos_grp_buf),
+                       &res) != AUTO_WIN_MSVC_SUCCESS) {
+      return NULL;
+    }
   }
   return res;
 }
 
+/**
+ * @brief Thread-safe DOS group lookup by numeric GID.
+ * @param[in] gid Group ID to search for.
+ * @param[out] grp Destination group structure.
+ * @param[out] buffer Scratch string buffer.
+ * @param[in] bufsize Capacity of buffer in bytes.
+ * @param[out] result Receives grp on match or NULL if not found.
+ * @return 0 on success, or an errno value on error.
+ */
 int getgrgid_r(gid_t gid, struct group *grp, char *buffer, size_t bufsize,
                struct group **result) {
+  auto_win_msvc_error_t rc;
   if (!grp || !buffer || !result) {
     return EINVAL;
   }
   *result = NULL;
   if (gid == 0) {
-    return fill_dos_group(grp, buffer, bufsize, result);
+    rc = fill_dos_group(grp, buffer, bufsize, result);
+    if (rc == AUTO_WIN_MSVC_SUCCESS) {
+      return 0;
+    }
+    return (rc == AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY) ? ERANGE : EINVAL;
   }
   return 0;
 }
 
+/**
+ * @brief Searches the DOS group database by numeric GID.
+ * @param[in] gid Group ID to search for.
+ * @return Pointer to static group structure, or NULL if not found.
+ */
 struct group *getgrgid(gid_t gid) {
   struct group *res = NULL;
   if (gid == 0) {
-    (void)fill_dos_group(&s_dos_grp, s_dos_grp_buf, sizeof(s_dos_grp_buf),
-                         &res);
+    if (fill_dos_group(&s_dos_grp, s_dos_grp_buf, sizeof(s_dos_grp_buf),
+                       &res) != AUTO_WIN_MSVC_SUCCESS) {
+      return NULL;
+    }
   }
   return res;
 }
@@ -1127,6 +1470,13 @@ static char g_uid_num_buf[32];
 /** @brief Variable g_gid_num_buf. */
 static char g_gid_num_buf[32];
 
+/**
+ * @brief Return user name for a given UID.
+ * @param[in] uid User ID.
+ * @param[in] nouser If non-zero, return NULL if UID is unknown, otherwise
+ * numeric string.
+ * @return User name string or NULL.
+ */
 const char *user_from_uid(uid_t uid, int nouser) {
   struct passwd *pw = getpwuid(uid);
   if (pw != NULL) {
@@ -1136,14 +1486,25 @@ const char *user_from_uid(uid_t uid, int nouser) {
     return NULL;
   }
 #if defined(_MSC_VER)
-  sprintf_s(g_uid_num_buf, sizeof(g_uid_num_buf), PWDGRP_U_FMT,
-            (unsigned int)uid);
+  if (sprintf_s(g_uid_num_buf, sizeof(g_uid_num_buf), PWDGRP_U_FMT,
+                (unsigned int)uid) < 0) {
+    return NULL;
+  }
 #else
-  sprintf(g_uid_num_buf, PWDGRP_U_FMT, (unsigned int)uid);
+  if (sprintf(g_uid_num_buf, PWDGRP_U_FMT, (unsigned int)uid) < 0) {
+    return NULL;
+  }
 #endif
   return g_uid_num_buf;
 }
 
+/**
+ * @brief Return group name for a given GID.
+ * @param[in] gid Group ID.
+ * @param[in] nogroup If non-zero, return NULL if GID is unknown, otherwise
+ * numeric string.
+ * @return Group name string or NULL.
+ */
 const char *group_from_gid(gid_t gid, int nogroup) {
   struct group *gr = getgrgid(gid);
   if (gr != NULL) {
@@ -1153,10 +1514,14 @@ const char *group_from_gid(gid_t gid, int nogroup) {
     return NULL;
   }
 #if defined(_MSC_VER)
-  sprintf_s(g_gid_num_buf, sizeof(g_gid_num_buf), PWDGRP_U_FMT,
-            (unsigned int)gid);
+  if (sprintf_s(g_gid_num_buf, sizeof(g_gid_num_buf), PWDGRP_U_FMT,
+                (unsigned int)gid) < 0) {
+    return NULL;
+  }
 #else
-  sprintf(g_gid_num_buf, PWDGRP_U_FMT, (unsigned int)gid);
+  if (sprintf(g_gid_num_buf, PWDGRP_U_FMT, (unsigned int)gid) < 0) {
+    return NULL;
+  }
 #endif
   return g_gid_num_buf;
 }
@@ -1242,8 +1607,10 @@ int posix_initgroups(const char *user, gid_t group) {
  * @brief No-op helper preventing empty translation unit warnings.
  * @return Always 0.
  */
-int dummy_posix_pwdgrp(void);
-int dummy_posix_pwdgrp(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t dummy_posix_pwdgrp(void);
+NO_DISCARD auto_win_msvc_error_t dummy_posix_pwdgrp(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 /** @brief Typedef make_iso_compilers_happy_tu_posix_pwdgrp. */
 typedef int make_iso_compilers_happy_tu_posix_pwdgrp;
 

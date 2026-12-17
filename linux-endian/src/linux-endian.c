@@ -11,7 +11,8 @@
 /**
  * @brief Retrieves the current host byte order.
  */
-auto_win_msvc_error_t linux_endian_get_byte_order(int *out_byte_order) {
+NO_DISCARD auto_win_msvc_error_t
+linux_endian_get_byte_order(int *out_byte_order) {
   if (out_byte_order == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

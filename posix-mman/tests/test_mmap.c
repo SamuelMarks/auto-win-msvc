@@ -87,8 +87,9 @@ TEST test_mmap(void) {
 
   /* File-backed mapping */
 #if defined(_MSC_VER)
-  _sopen_s(&fd, tmp_filename, _O_CREAT | _O_TRUNC | _O_RDWR | _O_BINARY,
-           _SH_DENYNO, _S_IREAD | _S_IWRITE);
+  ASSERT_EQ(0, _sopen_s(&fd, tmp_filename,
+                        _O_CREAT | _O_TRUNC | _O_RDWR | _O_BINARY, _SH_DENYNO,
+                        _S_IREAD | _S_IWRITE));
   ASSERT(fd >= 0);
   rc = _write(fd, "1234567890abcdef", 16);
   ASSERT_EQ(16, rc);

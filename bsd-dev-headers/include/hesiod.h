@@ -6,6 +6,9 @@
  * @brief Hesiod name service (<hesiod.h>) compatibility interface.
  */
 
+/* clang-format off */
+/* clang-format on */
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -35,21 +38,19 @@ void hesiod_end(void *context);
 /**
  * @brief Convert Hesiod name and type into a DNS domain name.
  * @param context Parameter context.
+ * @param name Parameter name.
+ * @param type Parameter type.
  * @return Resulting status or value.
- * @param hesiod_name Parameter hesiod_name.
- * @param hesiod_type Parameter hesiod_type.
  */
-char *hesiod_to_bind(void *context, const char *hesiod_name,
-                     const char *hesiod_type);
+char *hesiod_to_bind(void *context, const char *name, const char *type);
 /**
  * @brief Resolve a Hesiod name and type into a NUL-terminated string array.
  * @param context Parameter context.
+ * @param name Parameter name.
+ * @param type Parameter type.
  * @return Resulting status or value.
- * @param hesiod_name Parameter hesiod_name.
- * @param hesiod_type Parameter hesiod_type.
  */
-char **hesiod_resolve(void *context, const char *hesiod_name,
-                      const char *hesiod_type);
+char **hesiod_resolve(void *context, const char *name, const char *type);
 /**
  * @brief Free a string array returned by hesiod_resolve.
  * @param context Parameter context.
@@ -64,18 +65,18 @@ void hesiod_free_list(void *context, char **list);
 int hes_init(void);
 /**
  * @brief Convert Hesiod name and type into a DNS name using global state.
+ * @param name Parameter name.
+ * @param type Parameter type.
  * @return Resulting status or value.
- * @param hesiod_name Parameter hesiod_name.
- * @param hesiod_type Parameter hesiod_type.
  */
-char *hes_to_bind(const char *hesiod_name, const char *hesiod_type);
+char *hes_to_bind(const char *name, const char *type);
 /**
  * @brief Resolve Hesiod name and type using global state.
+ * @param name Parameter name.
+ * @param type Parameter type.
  * @return Resulting status or value.
- * @param hesiod_name Parameter hesiod_name.
- * @param hesiod_type Parameter hesiod_type.
  */
-char **hes_resolve(const char *hesiod_name, const char *hesiod_type);
+char **hes_resolve(const char *name, const char *type);
 /**
  * @brief Return last error code from global Hesiod operations.
  * @return Resulting status or value.

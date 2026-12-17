@@ -322,8 +322,9 @@ TEST test_mman_win32_edge_cases(void) {
 
   /* Unaligned file offset mmap + munmap(unaligned) fallback */
 #if defined(_MSC_VER)
-  _sopen_s(&fd, tmp_filename, _O_CREAT | _O_TRUNC | _O_RDWR | _O_BINARY,
-           _SH_DENYNO, _S_IREAD | _S_IWRITE);
+  ASSERT_EQ(0, _sopen_s(&fd, tmp_filename,
+                        _O_CREAT | _O_TRUNC | _O_RDWR | _O_BINARY, _SH_DENYNO,
+                        _S_IREAD | _S_IWRITE));
 #else
   fd = _open(tmp_filename, _O_CREAT | _O_TRUNC | _O_RDWR | _O_BINARY,
              _S_IREAD | _S_IWRITE);

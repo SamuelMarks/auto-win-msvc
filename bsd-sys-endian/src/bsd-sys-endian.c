@@ -87,6 +87,7 @@ void le64enc(void *pp, uint64_t u) {
 
 #endif /* !__FreeBSD__ && !__OpenBSD__ && !__NetBSD__ */
 
+NO_DISCARD
 auto_win_msvc_error_t bsd_sys_endian_get_byte_order(int *out_byte_order) {
   if (out_byte_order == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;

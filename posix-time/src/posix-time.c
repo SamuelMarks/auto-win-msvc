@@ -214,9 +214,12 @@ static posix_time_i64_t posix_time_t_to_i64(time_t t) {
  * time.
  * @param[in] is_dst Daylight Saving Time flag from struct tm.
  * @param[in] gmtoff Computed seconds east of UTC.
- * @return Pointer to persistent NUL-terminated timezone abbreviation string.
+ * @param[out] out_abbr Receives pointer to persistent NUL-terminated timezone
+ * abbreviation string.
+ * @return AUTO_WIN_MSVC_SUCCESS on success.
  */
-static const char *posix_resolve_local_tz_abbr(int is_dst, long gmtoff) {
+static NO_DISCARD auto_win_msvc_error_t
+posix_resolve_local_tz_abbr(int is_dst, long gmtoff, const char **out_abbr) {
   int idx;
   char *dst_buf;
 
@@ -231,14 +234,16 @@ static const char *posix_resolve_local_tz_abbr(int is_dst, long gmtoff) {
     dst_buf[0] = '\0';
     if (_get_tzname(&converted, dst_buf, sizeof(s_posix_tz_std), idx) == 0 &&
         dst_buf[0] != '\0') {
-      return dst_buf;
+      *out_abbr = dst_buf;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
   }
 #else
   if (_tzname[idx] != NULL && _tzname[idx][0] != '\0') {
     strncpy(dst_buf, _tzname[idx], sizeof(s_posix_tz_std) - 1U);
     dst_buf[sizeof(s_posix_tz_std) - 1U] = '\0';
-    return dst_buf;
+    *out_abbr = dst_buf;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 #endif
 #elif defined(__WATCOMC__) || defined(__DOS__) || defined(__MSDOS__)
@@ -246,10 +251,12 @@ static const char *posix_resolve_local_tz_abbr(int is_dst, long gmtoff) {
   if (tzname[idx] != NULL && tzname[idx][0] != '\0') {
     strncpy(dst_buf, tzname[idx], sizeof(s_posix_tz_std) - 1U);
     dst_buf[sizeof(s_posix_tz_std) - 1U] = '\0';
-    return dst_buf;
+    *out_abbr = dst_buf;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
 #endif
-  return (gmtoff == 0L) ? "UTC" : "LMT";
+  *out_abbr = (gmtoff == 0L) ? "UTC" : "LMT";
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -263,11 +270,14 @@ static void posix_populate_local_bsd_fields(struct posix_tm *dst,
                                             time_t epoch_t) {
   posix_time_i64_t civil_sec;
   posix_time_i64_t epoch_sec;
+  const char *abbr = "UTC";
+  auto_win_msvc_error_t rc;
 
   civil_sec = posix_tm_civil_to_utc_sec(dst);
   epoch_sec = posix_time_t_to_i64(epoch_t);
   dst->tm_gmtoff = (long)(civil_sec - epoch_sec);
-  dst->tm_zone = posix_resolve_local_tz_abbr(dst->tm_isdst, dst->tm_gmtoff);
+  rc = posix_resolve_local_tz_abbr(dst->tm_isdst, dst->tm_gmtoff, &abbr);
+  dst->tm_zone = (rc == AUTO_WIN_MSVC_SUCCESS) ? abbr : "UTC";
 }
 
 /**
@@ -277,10 +287,15 @@ static void posix_populate_local_bsd_fields(struct posix_tm *dst,
  * @param[in] min_val Minimum valid integer value.
  * @param[in] max_val Maximum valid integer value.
  * @param[out] out_val Receives parsed integer on success.
- * @return Updated cursor after consumed digits, or NULL if invalid.
+ * @param[out] out_next Receives updated cursor after consumed digits on
+ * success.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if input digits are missing or out of
+ * range.
  */
-static const char *posix_parse_int(const char *s, int max_digits, int min_val,
-                                   int max_val, int *out_val) {
+static NO_DISCARD auto_win_msvc_error_t
+posix_parse_int(const char *s, int max_digits, int min_val, int max_val,
+                int *out_val, const char **out_next) {
   int val = 0;
   int count = 0;
   while (*s == ' ' || *s == (char)9) {
@@ -292,10 +307,11 @@ static const char *posix_parse_int(const char *s, int max_digits, int min_val,
     count++;
   }
   if (count == 0 || val < min_val || val > max_val) {
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   *out_val = val;
-  return s;
+  *out_next = s;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -303,20 +319,25 @@ static const char *posix_parse_int(const char *s, int max_digits, int min_val,
  * @param[in] buf Input string to parse.
  * @param[in] fmt Format specification string.
  * @param[in,out] tm_ptr Destination broken-down time structure.
- * @return Pointer to first unprocessed character in buf, or NULL on error.
+ * @param[out] out_end Receives pointer to first unprocessed character in buf on
+ * success.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on parse failure or NULL arguments.
  */
-static char *posix_strptime_impl(const char *buf, const char *fmt,
-                                 struct posix_tm *tm_ptr) {
+static NO_DISCARD auto_win_msvc_error_t posix_strptime_impl(
+    const char *buf, const char *fmt, struct posix_tm *tm_ptr, char **out_end) {
   const char *s = buf;
   const char *f = fmt;
+  char *sub_end = NULL;
   int val = 0;
   int hh = 0;
   int mm = 0;
   long sign = 1L;
+  auto_win_msvc_error_t rc;
 
   if (buf == NULL || fmt == NULL || tm_ptr == NULL) {
     errno = EINVAL;
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 
   while (*f != '\0') {
@@ -329,7 +350,7 @@ static char *posix_strptime_impl(const char *buf, const char *fmt,
     }
     if (*f != '%') {
       if (*s != *f) {
-        return NULL;
+        return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
       }
       s++;
       f++;
@@ -342,7 +363,7 @@ static char *posix_strptime_impl(const char *buf, const char *fmt,
     switch (*f) {
     case '%':
       if (*s != '%') {
-        return NULL;
+        return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
       }
       s++;
       break;
@@ -353,99 +374,103 @@ static char *posix_strptime_impl(const char *buf, const char *fmt,
       }
       break;
     case 'Y':
-      s = posix_parse_int(s, 4, 0, 9999, &val);
-      if (!s) {
-        return NULL;
+      rc = posix_parse_int(s, 4, 0, 9999, &val, &s);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
       tm_ptr->tm_year = val - 1900;
       break;
     case 'y':
-      s = posix_parse_int(s, 2, 0, 99, &val);
-      if (!s) {
-        return NULL;
+      rc = posix_parse_int(s, 2, 0, 99, &val, &s);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
       tm_ptr->tm_year = (val < 69) ? (val + 100) : val;
       break;
     case 'm':
-      s = posix_parse_int(s, 2, 1, 12, &val);
-      if (!s) {
-        return NULL;
+      rc = posix_parse_int(s, 2, 1, 12, &val, &s);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
       tm_ptr->tm_mon = val - 1;
       break;
     case 'd':
     case 'e':
-      s = posix_parse_int(s, 2, 1, 31, &val);
-      if (!s) {
-        return NULL;
+      rc = posix_parse_int(s, 2, 1, 31, &val, &s);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
       tm_ptr->tm_mday = val;
       break;
     case 'H':
-      s = posix_parse_int(s, 2, 0, 23, &val);
-      if (!s) {
-        return NULL;
+      rc = posix_parse_int(s, 2, 0, 23, &val, &s);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
       tm_ptr->tm_hour = val;
       break;
     case 'I':
-      s = posix_parse_int(s, 2, 1, 12, &val);
-      if (!s) {
-        return NULL;
+      rc = posix_parse_int(s, 2, 1, 12, &val, &s);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
       tm_ptr->tm_hour = val % 12;
       break;
     case 'M':
-      s = posix_parse_int(s, 2, 0, 59, &val);
-      if (!s) {
-        return NULL;
+      rc = posix_parse_int(s, 2, 0, 59, &val, &s);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
       tm_ptr->tm_min = val;
       break;
     case 'S':
-      s = posix_parse_int(s, 2, 0, 60, &val);
-      if (!s) {
-        return NULL;
+      rc = posix_parse_int(s, 2, 0, 60, &val, &s);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
       tm_ptr->tm_sec = val;
       break;
     case 'j':
-      s = posix_parse_int(s, 3, 1, 366, &val);
-      if (!s) {
-        return NULL;
+      rc = posix_parse_int(s, 3, 1, 366, &val, &s);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
       tm_ptr->tm_yday = val - 1;
       break;
     case 'w':
-      s = posix_parse_int(s, 1, 0, 6, &val);
-      if (!s) {
-        return NULL;
+      rc = posix_parse_int(s, 1, 0, 6, &val, &s);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
       tm_ptr->tm_wday = val;
       break;
     case 'F':
-      s = posix_strptime_impl(s, "%Y-%m-%d", tm_ptr);
-      if (!s) {
-        return NULL;
+      rc = posix_strptime_impl(s, "%Y-%m-%d", tm_ptr, &sub_end);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
+      s = sub_end;
       break;
     case 'T':
-      s = posix_strptime_impl(s, "%H:%M:%S", tm_ptr);
-      if (!s) {
-        return NULL;
+      rc = posix_strptime_impl(s, "%H:%M:%S", tm_ptr, &sub_end);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
+      s = sub_end;
       break;
     case 'R':
-      s = posix_strptime_impl(s, "%H:%M", tm_ptr);
-      if (!s) {
-        return NULL;
+      rc = posix_strptime_impl(s, "%H:%M", tm_ptr, &sub_end);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
+      s = sub_end;
       break;
     case 'D':
-      s = posix_strptime_impl(s, "%m/%d/%y", tm_ptr);
-      if (!s) {
-        return NULL;
+      rc = posix_strptime_impl(s, "%m/%d/%y", tm_ptr, &sub_end);
+      if (rc != AUTO_WIN_MSVC_SUCCESS) {
+        return rc;
       }
+      s = sub_end;
       break;
     case 'Z': {
       const char *zstart = s;
@@ -470,32 +495,33 @@ static char *posix_strptime_impl(const char *buf, const char *fmt,
       } else if (*s == '+' || *s == '-') {
         sign = (*s == '-') ? -1L : 1L;
         s++;
-        s = posix_parse_int(s, 2, 0, 23, &hh);
-        if (!s) {
-          return NULL;
+        rc = posix_parse_int(s, 2, 0, 23, &hh, &s);
+        if (rc != AUTO_WIN_MSVC_SUCCESS) {
+          return rc;
         }
         if (*s == ':') {
           s++;
         }
-        s = posix_parse_int(s, 2, 0, 59, &mm);
-        if (!s) {
-          return NULL;
+        rc = posix_parse_int(s, 2, 0, 59, &mm, &s);
+        if (rc != AUTO_WIN_MSVC_SUCCESS) {
+          return rc;
         }
         tm_ptr->tm_gmtoff = sign * ((long)hh * 3600L + (long)mm * 60L);
       } else {
-        return NULL;
+        return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
       }
       break;
     default:
-      return NULL;
+      return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
     }
     f++;
   }
 #if defined(__I86__)
-  return (char *)(unsigned long)s;
+  *out_end = (char *)(unsigned long)s;
 #else
-  return (char *)(size_t)s;
+  *out_end = (char *)(size_t)s;
 #endif
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -603,11 +629,9 @@ char *posix_ctime(const time_t *timep) {
  * @param[in,out] io_pos Current write offset in destination buffer.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or error code if buffer overflows.
  */
-static auto_win_msvc_error_t posix_strftime_one(char spec,
-                                                const posix_crt_tm_t *crt_tm,
-                                                const struct posix_tm *tm_ptr,
-                                                char *s, size_t maxsize,
-                                                size_t *io_pos) {
+static NO_DISCARD auto_win_msvc_error_t posix_strftime_one(
+    char spec, const posix_crt_tm_t *crt_tm, const struct posix_tm *tm_ptr,
+    char *s, size_t maxsize, size_t *io_pos) {
   char chunk[128];
   const char *piece = chunk;
   size_t n = 0U;
@@ -642,8 +666,8 @@ static auto_win_msvc_error_t posix_strftime_one(char spec,
     n = strftime(chunk, 128U, "%B", crt_tm);
     break;
   case 'c':
-    (void)posix_asctime_r(tm_ptr, chunk);
-    n = strlen(chunk) - 1U;
+    piece = posix_asctime_r(tm_ptr, chunk);
+    n = strlen(piece) - 1U;
     chunk[n] = '\0';
     break;
   case 'd':
@@ -919,11 +943,19 @@ time_t posix_timegm(struct posix_tm *tm_ptr) {
 
 /**
  * @brief Parses a formatted time string into a struct posix_tm.
+ * @param[in] buf Input character buffer to parse.
+ * @param[in] fmt Format string specification.
+ * @param[in,out] tm_ptr Destination broken-down time structure.
  * @return Pointer to first unprocessed character in buf, or NULL on error.
  */
 char *posix_strptime(const char *buf, const char *fmt,
                      struct posix_tm *tm_ptr) {
-  return posix_strptime_impl(buf, fmt, tm_ptr);
+  char *end_ptr = NULL;
+  auto_win_msvc_error_t rc = posix_strptime_impl(buf, fmt, tm_ptr, &end_ptr);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return NULL;
+  }
+  return end_ptr;
 }
 
 #endif /* _WIN32 || DOS || __WATCOMC__ */
@@ -1509,10 +1541,13 @@ struct posix_tm *gmtime_r(const time_t *timep, struct posix_tm *result) {
 
 /**
  * @brief Unprefixed POSIX strptime symbol forwarding to posix_strptime.
+ * @param[in] buf Input character buffer to parse.
+ * @param[in] fmt Format string specification.
+ * @param[in,out] tm_ptr Destination broken-down time structure.
  * @return Pointer to first unprocessed character in buf, or NULL on error.
  */
 char *strptime(const char *buf, const char *fmt, struct posix_tm *tm_ptr) {
-  return posix_strptime_impl(buf, fmt, tm_ptr);
+  return posix_strptime(buf, fmt, tm_ptr);
 }
 
 /**
@@ -1591,6 +1626,8 @@ int setitimer(int which, const struct itimerval *value,
 
 /**
  * @brief Validates file existence for utimes on MS-DOS.
+ * @param[in] filename Path to file to validate.
+ * @param[in] times Optional access and modification time array.
  * @return 0 if file exists, or -1 with errno set.
  */
 int utimes(const char *filename, const struct timeval times[2]) {
@@ -1600,7 +1637,14 @@ int utimes(const char *filename, const struct timeval times[2]) {
     return -1;
   }
   (void)times;
+#if defined(_MSC_VER)
+  f = NULL;
+  if (fopen_s(&f, filename, "rb") != 0) {
+    f = NULL;
+  }
+#else
   f = fopen(filename, "rb");
+#endif
   if (!f) {
     errno = ENOENT;
     return -1;
@@ -1729,10 +1773,13 @@ struct posix_tm *gmtime_r(const time_t *timep, struct posix_tm *result) {
 /**
  * @brief Unprefixed POSIX strptime symbol forwarding to posix_strptime on
  * DOS/Watcom.
+ * @param[in] buf Input character buffer to parse.
+ * @param[in] fmt Format string specification.
+ * @param[in,out] tm_ptr Destination broken-down time structure.
  * @return Pointer to first unprocessed character in buf, or NULL on error.
  */
 char *strptime(const char *buf, const char *fmt, struct posix_tm *tm_ptr) {
-  return posix_strptime_impl(buf, fmt, tm_ptr);
+  return posix_strptime(buf, fmt, tm_ptr);
 }
 
 #elif defined(__CYGWIN__)
@@ -1772,7 +1819,7 @@ int posix_settimeofday(const struct timeval *tv, const struct timezone *tz) {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_time_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_time_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -1784,8 +1831,10 @@ auto_win_msvc_error_t posix_time_get_info(int *out_available) {
  * @brief Dummy symbol ensuring non-empty translation unit across linkers.
  * @return Always returns 0.
  */
-int dummy_posix_time(void);
-int dummy_posix_time(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t dummy_posix_time(void);
+NO_DISCARD auto_win_msvc_error_t dummy_posix_time(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 /** @brief Translation unit sentinel typedef for strict ISO C89 compilers. */
 typedef int make_iso_compilers_happy_tu_posix_time;

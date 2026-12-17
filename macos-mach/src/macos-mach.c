@@ -51,9 +51,10 @@
 
 /**
  * @brief Initializes and validates the macos-mach module.
- * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_status is NULL.
  */
-auto_win_msvc_error_t macos_mach_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t macos_mach_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -61,11 +62,10 @@ auto_win_msvc_error_t macos_mach_init(int *out_status) {
   return AUTO_WIN_MSVC_SUCCESS;
 }
 
-/**
- * @brief Polyfill for mach_absolute_time
- * @return Absolute time in nanoseconds, or 0 on error.
- */
 #if !defined(__APPLE__)
+/**
+ * @brief Polyfill for mach_absolute_time.
+ */
 uint64_t mach_absolute_time(void) {
 #if defined(_WIN32)
   LARGE_INTEGER count;
@@ -84,7 +84,8 @@ uint64_t mach_absolute_time(void) {
 }
 
 /**
- * @brief Polyfill for task_info
+ * @brief Polyfill for task_info querying process memory and CPU times.
+ * @return KERN_SUCCESS on success, or -1 on error with errno set.
  */
 kern_return_t task_info(task_t target_task, task_flavor_t flavor,
                         task_info_t task_info_out,
@@ -145,8 +146,7 @@ kern_return_t task_info(task_t target_task, task_flavor_t flavor,
 }
 
 /**
- * @brief Polyfill for mach_task_self
- * @return The task port for the current process.
+ * @brief Polyfill for mach_task_self.
  */
 task_t mach_task_self(void) {
 #if defined(_WIN32)
@@ -157,7 +157,8 @@ task_t mach_task_self(void) {
 }
 
 /**
- * @brief Polyfill for task_for_pid
+ * @brief Polyfill for task_for_pid opening a process handle by PID.
+ * @return KERN_SUCCESS on success, or -1 on error with errno set.
  */
 kern_return_t task_for_pid(mach_port_t target_tport, int pid, mach_port_t *t) {
 #if defined(_WIN32)

@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 #if defined(_WIN32) || defined(__WATCOMC__) || defined(__DOS__) ||             \
@@ -1015,8 +1016,10 @@ enum clnt_stat rpc_broadcast(rpcprog_t prog, rpcvers_t vers, rpcproc_t proc,
  * @brief Coverage probe helper returning 0.
  * @return Resulting status or value.
  */
-int bsd_rpc_dummy_for_coverage(void);
-int bsd_rpc_dummy_for_coverage(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t bsd_rpc_dummy_for_coverage(void);
+NO_DISCARD auto_win_msvc_error_t bsd_rpc_dummy_for_coverage(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 /** @brief Dummy typedef preventing empty translation unit warnings. */
 typedef int make_iso_compilers_happy_tu_bsd_rpc;

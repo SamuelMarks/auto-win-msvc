@@ -27,8 +27,8 @@ TEST test_sendmsg_scatter_gather(void) {
   (void)r;
 
 #if defined(_MSC_VER)
-  strcpy_s(part1, sizeof(part1), "Hello ");
-  strcpy_s(part2, sizeof(part2), "World!");
+  ASSERT_EQ(0, strcpy_s(part1, sizeof(part1), "Hello "));
+  ASSERT_EQ(0, strcpy_s(part2, sizeof(part2), "World!"));
 #else
   strcpy(part1, "Hello ");
   strcpy(part2, "World!");
@@ -52,7 +52,7 @@ TEST test_sendmsg_scatter_gather(void) {
 }
 
 TEST test_sendmsg_null_arg(void) {
-  (void)posix_sendmsg(-1, NULL, 0);
+  ASSERT_EQ(-1, (int)posix_sendmsg(-1, NULL, 0));
   PASS();
 }
 
@@ -64,7 +64,7 @@ TEST test_sendmsg_native(void) {
   (void)sent;
 
 #if defined(_MSC_VER)
-  strcpy_s(buf, sizeof(buf), "NativeTest");
+  ASSERT_EQ(0, strcpy_s(buf, sizeof(buf), "NativeTest"));
 #else
   strcpy(buf, "NativeTest");
 #endif

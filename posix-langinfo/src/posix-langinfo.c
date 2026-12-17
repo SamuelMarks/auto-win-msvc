@@ -221,7 +221,7 @@ char *posix_langinfo(nl_item item) {
 /**
  * @brief Retrieves information on posix-langinfo availability.
  */
-auto_win_msvc_error_t posix_langinfo_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_langinfo_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

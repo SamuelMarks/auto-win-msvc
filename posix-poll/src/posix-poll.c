@@ -34,7 +34,7 @@
  * @brief Retrieves information on posix-poll availability.
  */
 #ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
-auto_win_msvc_error_t posix_poll_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_poll_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -177,7 +177,15 @@ void posix_poll_reset_hooks(void) {
   g_poll_select = default_poll_select;
 }
 
-static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
+/**
+ * @brief Safely retrieves the OS handle for a CRT file descriptor in poll.
+ * @param[in] fd File descriptor or socket value.
+ * @param[out] out_handle Receives OS handle, or -1 if invalid or unmapped.
+ * @return AUTO_WIN_MSVC_SUCCESS if a valid OS handle was resolved, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT otherwise.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+safe_get_osfhandle(intptr_t fd, ptrdiff_t *out_handle) {
   ptrdiff_t h = -1;
   int saved_err = errno;
 #if defined(_MSC_VER) && _MSC_VER >= 1400
@@ -192,32 +200,46 @@ static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
   h = (ptrdiff_t)g_poll_raw_osfhandle((int)fd);
 #endif
   errno = saved_err;
-  if (h == -2) {
-    return -1;
+  if (h == -2 || h == -1) {
+    *out_handle = -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
-  return h;
+  *out_handle = h;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static SOCKET resolve_socket_or_fd_poll(intptr_t fd) {
-  ptrdiff_t h;
+/**
+ * @brief Resolves a descriptor value to an active Winsock SOCKET or Win32
+ * HANDLE for polling.
+ * @param[in] fd Input file descriptor or SOCKET handle.
+ * @param[out] out_socket Receives resolved SOCKET or OS handle.
+ * @return AUTO_WIN_MSVC_SUCCESS if resolved to a valid handle/socket, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if descriptor maps to INVALID_SOCKET.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+resolve_socket_or_fd_poll(intptr_t fd, SOCKET *out_socket) {
+  ptrdiff_t h = -1;
   intptr_t s = g_poll_dup_sock(fd);
   if (s != 0) {
-    return (SOCKET)s;
+    *out_socket = (SOCKET)s;
+    return ((SOCKET)s != (SOCKET)-1) ? AUTO_WIN_MSVC_SUCCESS
+                                     : AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   s = g_poll_crt_sock(fd);
   if (s != 0) {
-    return (SOCKET)s;
+    *out_socket = (SOCKET)s;
+    return AUTO_WIN_MSVC_SUCCESS;
   }
   if (fd < 64) {
-    h = safe_get_osfhandle(fd);
-    if (h != -1) {
-      return (SOCKET)h;
+    auto_win_msvc_error_t hrc = safe_get_osfhandle(fd, &h);
+    if (hrc == AUTO_WIN_MSVC_SUCCESS) {
+      *out_socket = (SOCKET)h;
+      return AUTO_WIN_MSVC_SUCCESS;
     }
   }
-  return (SOCKET)fd;
+  *out_socket = (SOCKET)fd;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
-
-#define GET_SOCKET(fd) resolve_socket_or_fd_poll(fd)
 
 static void posix_fd_zero(fd_set *set) { set->fd_count = 0; }
 #undef FD_ZERO
@@ -265,26 +287,30 @@ int posix_poll(struct pollfd *fds, unsigned long nfds, int timeout) {
   FD_ZERO(&except_fds);
 
   for (i = 0; i < nfds; ++i) {
-    SOCKET s;
+    SOCKET s = (SOCKET)-1;
+    auto_win_msvc_error_t src;
     int optval = 0;
     int optlen = sizeof(optval);
     fds[i].revents = 0;
     if ((intptr_t)fds[i].fd < 0) {
       continue;
     }
-    s = GET_SOCKET((intptr_t)fds[i].fd);
-    if (s == (SOCKET)-1) {
+    src = resolve_socket_or_fd_poll((intptr_t)fds[i].fd, &s);
+    if (src != AUTO_WIN_MSVC_SUCCESS) {
       continue;
     }
     if (g_poll_getsockopt(s, (char *)&optval, &optlen) == SOCKET_ERROR) {
       /* Non-socket handle (pipe/file/console) */
-      void *h = ((intptr_t)fds[i].fd < 2048)
-                    ? (void *)safe_get_osfhandle((intptr_t)fds[i].fd)
-                    : (void *)s;
+      ptrdiff_t osfh = -1;
+      void *h = (void *)s;
       unsigned long ftype;
       short rev = 0;
-      if (h == (void *)(intptr_t)-1) {
-        h = (void *)s;
+      if ((intptr_t)fds[i].fd < 2048) {
+        auto_win_msvc_error_t hrc =
+            safe_get_osfhandle((intptr_t)fds[i].fd, &osfh);
+        if (hrc == AUTO_WIN_MSVC_SUCCESS) {
+          h = (void *)osfh;
+        }
       }
       ftype = g_poll_file_type(h);
       if (fds[i].events & POLLOUT) {
@@ -347,12 +373,13 @@ int posix_poll(struct pollfd *fds, unsigned long nfds, int timeout) {
 
   if (result > 0) {
     for (i = 0; i < nfds; ++i) {
-      SOCKET s;
+      SOCKET s = (SOCKET)-1;
+      auto_win_msvc_error_t src;
       if ((intptr_t)fds[i].fd < 0) {
         continue;
       }
-      s = GET_SOCKET((intptr_t)fds[i].fd);
-      if (s == (SOCKET)-1) {
+      src = resolve_socket_or_fd_poll((intptr_t)fds[i].fd, &s);
+      if (src != AUTO_WIN_MSVC_SUCCESS) {
         continue;
       }
       if (FD_ISSET(s, &read_fds)) {

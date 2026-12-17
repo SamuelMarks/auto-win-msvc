@@ -47,44 +47,82 @@ POSIX_GLOB_HOOK_EXPORT void *(*posix_glob_mock_malloc_ptr)(size_t) = NULL;
 /** @brief Optional test hook overriding realloc in posix-glob. */
 POSIX_GLOB_HOOK_EXPORT void *(*posix_glob_mock_realloc_ptr)(void *,
                                                             size_t) = NULL;
-static void *my_malloc(size_t size) {
-  return posix_glob_mock_malloc_ptr ? posix_glob_mock_malloc_ptr(size)
-                                    : malloc(size);
-}
-static void *my_realloc(void *ptr, size_t size) {
-  return posix_glob_mock_realloc_ptr ? posix_glob_mock_realloc_ptr(ptr, size)
-                                     : realloc(ptr, size);
-}
-/** @brief Redirect malloc to OOM-mockable wrapper. */
-#define malloc my_malloc
-/** @brief Redirect realloc to OOM-mockable wrapper. */
-#define realloc my_realloc
 #endif
 
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
-/* helper to append to glob_t */
 /**
- * @brief Function glob_append.
- * @param pglob Parameter pglob.
- * @param path Parameter path.
- * @return Resulting status or value.
+ * @brief Allocates heap memory using optional OOM test hook or CRT malloc.
+ * @param[in] size Number of bytes to allocate.
+ * @param[out] out_ptr Receives allocated pointer on success, or NULL on OOM.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on allocation failure.
  */
-static int glob_append(glob_t *pglob, const char *path) {
+static NO_DISCARD auto_win_msvc_error_t my_malloc(size_t size, void **out_ptr) {
+  void *p;
+#if defined(POSIX_GLOB_MOCK_MALLOC)
+  p = posix_glob_mock_malloc_ptr ? posix_glob_mock_malloc_ptr(size)
+                                 : malloc(size);
+#else
+  p = malloc(size);
+#endif
+  *out_ptr = p;
+  return (p != NULL) ? AUTO_WIN_MSVC_SUCCESS
+                     : AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
+}
+
+/**
+ * @brief Reallocates heap memory using optional OOM test hook or CRT realloc.
+ * @param[in] ptr Existing allocation pointer, or NULL.
+ * @param[in] size Requested allocation size in bytes.
+ * @param[out] out_ptr Receives reallocated pointer on success, or NULL on OOM.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on allocation failure.
+ */
+static NO_DISCARD auto_win_msvc_error_t my_realloc(void *ptr, size_t size,
+                                                   void **out_ptr) {
+  void *p;
+#if defined(POSIX_GLOB_MOCK_MALLOC)
+  p = posix_glob_mock_realloc_ptr ? posix_glob_mock_realloc_ptr(ptr, size)
+                                  : realloc(ptr, size);
+#else
+  p = realloc(ptr, size);
+#endif
+  *out_ptr = p;
+  return (p != NULL) ? AUTO_WIN_MSVC_SUCCESS
+                     : AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
+}
+
+/**
+ * @brief Appends a matched pathname to a glob_t result vector.
+ * @param[in,out] pglob Target glob_t structure.
+ * @param[in] path Matched pathname to duplicate and append.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on allocation failure.
+ */
+static NO_DISCARD auto_win_msvc_error_t glob_append(glob_t *pglob,
+                                                    const char *path) {
   size_t new_count = pglob->gl_pathc + 1;
   size_t alloc_count = pglob->gl_offs + new_count + 1;
-  char **new_pathv =
-      (char **)realloc(pglob->gl_pathv, alloc_count * sizeof(char *));
+  void *raw_pathv = NULL;
+  void *raw_str = NULL;
+  char **new_pathv;
   char *new_str;
   size_t len;
+  auto_win_msvc_error_t rc;
 
-  if (!new_pathv)
-    return GLOB_NOSPACE;
+  rc = my_realloc(pglob->gl_pathv, alloc_count * sizeof(char *), &raw_pathv);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return rc;
+  }
+  new_pathv = (char **)raw_pathv;
   pglob->gl_pathv = new_pathv;
 
   len = strlen(path) + 1;
-  new_str = (char *)malloc(len);
-  if (!new_str)
-    return GLOB_NOSPACE;
+  rc = my_malloc(len, &raw_str);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return rc;
+  }
+  new_str = (char *)raw_str;
 
 #if defined(_MSC_VER)
   strcpy_s(new_str, len, path);
@@ -96,7 +134,7 @@ static int glob_append(glob_t *pglob, const char *path) {
   pglob->gl_pathc++;
   pglob->gl_pathv[pglob->gl_offs + pglob->gl_pathc] = NULL;
 
-  return 0;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -204,9 +242,12 @@ int glob(const char *pattern, int flags,
     pglob->gl_pathc = 0;
     pglob->gl_pathv = NULL;
     if (flags & GLOB_DOOFFS) {
-      pglob->gl_pathv = (char **)malloc((pglob->gl_offs + 1) * sizeof(char *));
-      if (!pglob->gl_pathv)
+      void *raw_offs = NULL;
+      auto_win_msvc_error_t mrc =
+          my_malloc((pglob->gl_offs + 1) * sizeof(char *), &raw_offs);
+      if (mrc != AUTO_WIN_MSVC_SUCCESS)
         return GLOB_NOSPACE;
+      pglob->gl_pathv = (char **)raw_offs;
       memset(pglob->gl_pathv, 0, (pglob->gl_offs + 1) * sizeof(char *));
     } else {
       pglob->gl_offs = 0;
@@ -299,9 +340,13 @@ int glob(const char *pattern, int flags,
 #endif
       }
 
-      ret = glob_append(pglob, full_path);
-      if (ret != 0)
-        break;
+      {
+        auto_win_msvc_error_t arc = glob_append(pglob, full_path);
+        if (arc != AUTO_WIN_MSVC_SUCCESS) {
+          ret = GLOB_NOSPACE;
+          break;
+        }
+      }
       match_found = 1;
     } while (_findnext(handle, &fileinfo) == 0);
     _findclose(handle);
@@ -317,12 +362,16 @@ int glob(const char *pattern, int flags,
   if (!match_found) {
     int has_magic = (strpbrk(pattern, "*?[") != NULL);
     if ((flags & GLOB_NOCHECK) || ((flags & GLOB_NOMAGIC) && !has_magic)) {
+      auto_win_msvc_error_t arc;
       pglob->gl_flags |= GLOB_NOMAGIC;
-      ret = glob_append(pglob, pattern);
-      if (ret != 0 && !(flags & GLOB_APPEND)) {
-        globfree(pglob);
+      arc = glob_append(pglob, pattern);
+      if (arc != AUTO_WIN_MSVC_SUCCESS) {
+        if (!(flags & GLOB_APPEND)) {
+          globfree(pglob);
+        }
+        return GLOB_NOSPACE;
       }
-      return ret;
+      return 0;
     }
     if (!(flags & GLOB_APPEND)) {
       globfree(pglob);
@@ -361,9 +410,12 @@ int glob(const char *pattern, int flags,
     pglob->gl_pathc = 0;
     pglob->gl_pathv = NULL;
     if (flags & GLOB_DOOFFS) {
-      pglob->gl_pathv = (char **)malloc((pglob->gl_offs + 1) * sizeof(char *));
-      if (!pglob->gl_pathv)
+      void *raw_offs = NULL;
+      auto_win_msvc_error_t mrc =
+          my_malloc((pglob->gl_offs + 1) * sizeof(char *), &raw_offs);
+      if (mrc != AUTO_WIN_MSVC_SUCCESS)
         return GLOB_NOSPACE;
+      pglob->gl_pathv = (char **)raw_offs;
       memset(pglob->gl_pathv, 0, (pglob->gl_offs + 1) * sizeof(char *));
     } else {
       pglob->gl_offs = 0;
@@ -436,9 +488,13 @@ int glob(const char *pattern, int flags,
 #endif
         }
 
-        ret = glob_append(pglob, full_path);
-        if (ret != 0)
-          break;
+        {
+          auto_win_msvc_error_t arc = glob_append(pglob, full_path);
+          if (arc != AUTO_WIN_MSVC_SUCCESS) {
+            ret = GLOB_NOSPACE;
+            break;
+          }
+        }
         match_found = 1;
       }
     }
@@ -455,12 +511,16 @@ int glob(const char *pattern, int flags,
   if (!match_found) {
     int has_magic = (strpbrk(pattern, "*?[") != NULL);
     if ((flags & GLOB_NOCHECK) || ((flags & GLOB_NOMAGIC) && !has_magic)) {
+      auto_win_msvc_error_t arc;
       pglob->gl_flags |= GLOB_NOMAGIC;
-      ret = glob_append(pglob, pattern);
-      if (ret != 0 && !(flags & GLOB_APPEND)) {
-        globfree(pglob);
+      arc = glob_append(pglob, pattern);
+      if (arc != AUTO_WIN_MSVC_SUCCESS) {
+        if (!(flags & GLOB_APPEND)) {
+          globfree(pglob);
+        }
+        return GLOB_NOSPACE;
       }
-      return ret;
+      return 0;
     }
     if (!(flags & GLOB_APPEND)) {
       globfree(pglob);
@@ -490,8 +550,13 @@ void globfree(glob_t *pglob) {
   pglob->gl_pathc = 0;
 }
 
-/** \brief wordexp function. */
+/**
+ * @brief Performs shell-like word splitting and expansion.
+ * @return 0 on success, WRDE_NOSPACE on allocation failure, or WRDE_SYNTAX on
+ * invalid input.
+ */
 int wordexp(const char *words, wordexp_t *pwordexp, int flags) {
+  void *raw_copy = NULL;
   char *copy;
   char *token;
 #if defined(_MSC_VER) ||                                                       \
@@ -499,6 +564,7 @@ int wordexp(const char *words, wordexp_t *pwordexp, int flags) {
   char *context = NULL;
 #endif
   char **new_we_wordv;
+  auto_win_msvc_error_t mrc;
 
   if (!words || !pwordexp)
     return WRDE_SYNTAX;
@@ -507,19 +573,21 @@ int wordexp(const char *words, wordexp_t *pwordexp, int flags) {
     pwordexp->we_wordc = 0;
     pwordexp->we_wordv = NULL;
     if (flags & WRDE_DOOFFS) {
-      pwordexp->we_wordv =
-          (char **)malloc((pwordexp->we_offs + 1) * sizeof(char *));
-      if (!pwordexp->we_wordv)
+      void *raw_offs = NULL;
+      mrc = my_malloc((pwordexp->we_offs + 1) * sizeof(char *), &raw_offs);
+      if (mrc != AUTO_WIN_MSVC_SUCCESS)
         return WRDE_NOSPACE;
+      pwordexp->we_wordv = (char **)raw_offs;
       memset(pwordexp->we_wordv, 0, (pwordexp->we_offs + 1) * sizeof(char *));
     } else {
       pwordexp->we_offs = 0;
     }
   }
 
-  copy = (char *)malloc(strlen(words) + 1);
-  if (!copy)
+  mrc = my_malloc(strlen(words) + 1, &raw_copy);
+  if (mrc != AUTO_WIN_MSVC_SUCCESS)
     return WRDE_NOSPACE;
+  copy = (char *)raw_copy;
 
 #if defined(_MSC_VER)
   strcpy_s(copy, strlen(words) + 1, words);
@@ -535,25 +603,31 @@ int wordexp(const char *words, wordexp_t *pwordexp, int flags) {
 
   while (token) {
     size_t len = strlen(token) + 1;
-    char *word = (char *)malloc(len);
-    if (!word) {
+    void *raw_word = NULL;
+    void *raw_wordv = NULL;
+    char *word;
+    mrc = my_malloc(len, &raw_word);
+    if (mrc != AUTO_WIN_MSVC_SUCCESS) {
       free(copy);
       return WRDE_NOSPACE;
     }
+    word = (char *)raw_word;
 #if defined(_MSC_VER)
     strcpy_s(word, len, token);
 #else
     strcpy(word, token);
 #endif
 
-    new_we_wordv = (char **)realloc(
-        pwordexp->we_wordv,
-        (pwordexp->we_offs + pwordexp->we_wordc + 2) * sizeof(char *));
-    if (!new_we_wordv) {
+    mrc = my_realloc(pwordexp->we_wordv,
+                     (pwordexp->we_offs + pwordexp->we_wordc + 2) *
+                         sizeof(char *),
+                     &raw_wordv);
+    if (mrc != AUTO_WIN_MSVC_SUCCESS) {
       free(word);
       free(copy);
       return WRDE_NOSPACE;
     }
+    new_we_wordv = (char **)raw_wordv;
     pwordexp->we_wordv = new_we_wordv;
     pwordexp->we_wordv[pwordexp->we_offs + pwordexp->we_wordc] = word;
     pwordexp->we_wordc++;
@@ -590,7 +664,7 @@ void wordfree(wordexp_t *pwordexp) {
 /**
  * @brief Retrieves information on posix-glob module availability.
  */
-auto_win_msvc_error_t posix_glob_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_glob_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -603,21 +677,32 @@ typedef int make_iso_compilers_happy_tu;
 
 /**
  * @brief Dummy anchor symbol ensuring non-empty posix-glob archive.
- * @return Resulting status or value.
+ * @return AUTO_WIN_MSVC_SUCCESS.
  */
-int dummy_posix_glob(void);
-int dummy_posix_glob(void) { return 0; }
+NO_DISCARD auto_win_msvc_error_t dummy_posix_glob(void);
+NO_DISCARD auto_win_msvc_error_t dummy_posix_glob(void) {
+  return AUTO_WIN_MSVC_SUCCESS;
+}
 
 /**
  * @brief Internal qsort comparator exposed for unit testing.
- * @param a Parameter a.
- * @param b Parameter b.
- * @return Resulting status or value.
+ * @param[in] a Pointer to first string pointer.
+ * @param[in] b Pointer to second string pointer.
+ * @param[out] out_cmp Receives negative, zero, or positive comparison result.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if any argument is NULL.
  */
-int posix_glob_compare_test_internal(const void *a, const void *b);
+NO_DISCARD auto_win_msvc_error_t posix_glob_compare_test_internal(const void *a,
+                                                                  const void *b,
+                                                                  int *out_cmp);
 /** @brief Internal qsort comparator exposed for unit testing. */
-int posix_glob_compare_test_internal(const void *a, const void *b) {
-  return glob_compare(a, b);
+NO_DISCARD auto_win_msvc_error_t
+posix_glob_compare_test_internal(const void *a, const void *b, int *out_cmp) {
+  if (a == NULL || b == NULL || out_cmp == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_cmp = glob_compare(a, b);
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 #endif

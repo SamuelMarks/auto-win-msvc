@@ -5,6 +5,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include "mntent.h"
 #include <stddef.h>
 #include <stdio.h>
@@ -36,29 +37,59 @@ static char s_dir[16];
 static char s_type[16];
 static char s_opts[16];
 
-static FILE *setmntent_win_impl(const char *filename, const char *type) {
+/**
+ * @brief Enumerates logical drive strings on Windows to initialize mntent scan.
+ * @param[in] filename Path to mount table file (validated non-NULL).
+ * @param[in] type Open mode string (validated non-NULL).
+ * @param[out] out_stream Pointer receiving the sentinel FILE handle.
+ * @return AUTO_WIN_MSVC_SUCCESS on success,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL argument, or
+ * AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED if GetLogicalDriveStringsA fails.
+ */
+static NO_DISCARD auto_win_msvc_error_t setmntent_win_impl(const char *filename,
+                                                           const char *type,
+                                                           FILE **out_stream) {
+  static void *s_win_mnt_sentinel = NULL;
   WIN_DWORD len;
+  if (out_stream == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_stream = NULL;
   if (filename == NULL || type == NULL) {
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   len = GetLogicalDriveStringsA((WIN_DWORD)(sizeof(s_drives) - 2), s_drives);
   if (len == 0 || len >= sizeof(s_drives)) {
     s_drive_ptr = NULL;
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
   }
   s_drives[len] = '\0';
   s_drives[len + 1] = '\0';
   s_drive_ptr = s_drives;
-  {
-    static void *s_win_mnt_sentinel = NULL;
-    return (FILE *)(void *)&s_win_mnt_sentinel;
-  }
+  *out_stream = (FILE *)(void *)&s_win_mnt_sentinel;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static struct mntent *getmntent_win_impl(FILE *stream) {
+/**
+ * @brief Advances to the next mounted Windows drive entry.
+ * @param[in] stream Opaque sentinel stream returned by setmntent_win_impl.
+ * @param[out] out_mnt Pointer receiving the static mntent structure.
+ * @return AUTO_WIN_MSVC_SUCCESS on entry read,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if stream or out_mnt is NULL, or
+ * AUTO_WIN_MSVC_ERROR_NOT_FOUND when enumeration is exhausted.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+getmntent_win_impl(FILE *stream, struct mntent **out_mnt) {
   size_t len;
-  if (stream == NULL || s_drive_ptr == NULL || *s_drive_ptr == '\0') {
-    return NULL;
+  if (out_mnt == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  *out_mnt = NULL;
+  if (stream == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  if (s_drive_ptr == NULL || *s_drive_ptr == '\0') {
+    return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
   }
   len = strlen(s_drive_ptr);
   if (len >= sizeof(s_fsname)) {
@@ -74,8 +105,10 @@ static struct mntent *getmntent_win_impl(FILE *stream) {
   s_dir[len] = '\0';
 
 #if defined(_MSC_VER)
-  strcpy_s(s_type, sizeof(s_type), "ntfs");
-  strcpy_s(s_opts, sizeof(s_opts), "rw");
+  if (strcpy_s(s_type, sizeof(s_type), "ntfs") != 0 ||
+      strcpy_s(s_opts, sizeof(s_opts), "rw") != 0) {
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+  }
 #else
   strcpy(s_type, "ntfs");
   strcpy(s_opts, "rw");
@@ -89,22 +122,57 @@ static struct mntent *getmntent_win_impl(FILE *stream) {
   s_mnt.mnt_passno = 0;
 
   s_drive_ptr += strlen(s_drive_ptr) + 1;
-  return &s_mnt;
+  *out_mnt = &s_mnt;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static int endmntent_win_impl(FILE *stream) {
+/**
+ * @brief Resets Windows logical drive enumeration state.
+ * @param[in] stream Opaque sentinel stream (may be NULL).
+ * @param[out] out_result Pointer receiving the GNU endmntent return code (1).
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_result is NULL.
+ */
+static NO_DISCARD auto_win_msvc_error_t endmntent_win_impl(FILE *stream,
+                                                           int *out_result) {
+  if (out_result == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
   if (stream == NULL) {
-    return 1;
+    *out_result = 1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
   s_drive_ptr = NULL;
-  return 1;
+  *out_result = 1;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-static char *hasmntopt_win_impl(const struct mntent *mnt, const char *opt) {
-  if (mnt == NULL || opt == NULL || mnt->mnt_opts == NULL) {
-    return NULL;
+/**
+ * @brief Searches mnt->mnt_opts for a matching mount option substring.
+ * @param[in] mnt Mount table entry.
+ * @param[in] opt Option substring to search for.
+ * @param[out] out_match Pointer receiving the matching substring pointer (or
+ * NULL).
+ * @return AUTO_WIN_MSVC_SUCCESS if found,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if mnt, opt, mnt->mnt_opts, or out_match
+ * is NULL, or AUTO_WIN_MSVC_ERROR_NOT_FOUND if opt is absent.
+ */
+static NO_DISCARD auto_win_msvc_error_t hasmntopt_win_impl(
+    const struct mntent *mnt, const char *opt, char **out_match) {
+  const char *found;
+  if (out_match == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
-  return strstr(mnt->mnt_opts, opt);
+  *out_match = NULL;
+  if (mnt == NULL || opt == NULL || mnt->mnt_opts == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  found = strstr(mnt->mnt_opts, opt);
+  if (found == NULL) {
+    return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
+  }
+  *out_match = mnt->mnt_opts + (size_t)(found - mnt->mnt_opts);
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -114,7 +182,13 @@ static char *hasmntopt_win_impl(const struct mntent *mnt, const char *opt) {
  * @return Non-NULL opaque FILE pointer on success, or NULL on error.
  */
 FILE *setmntent(const char *filename, const char *type) {
-  return setmntent_win_impl(filename, type);
+  FILE *stream = NULL;
+  auto_win_msvc_error_t rc;
+  rc = setmntent_win_impl(filename, type, &stream);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return NULL;
+  }
+  return stream;
 }
 
 /**
@@ -122,14 +196,30 @@ FILE *setmntent(const char *filename, const char *type) {
  * @param[in] stream Stream returned by setmntent().
  * @return Pointer to static mntent structure, or NULL at EOF/error.
  */
-struct mntent *getmntent(FILE *stream) { return getmntent_win_impl(stream); }
+struct mntent *getmntent(FILE *stream) {
+  struct mntent *entry = NULL;
+  auto_win_msvc_error_t rc;
+  rc = getmntent_win_impl(stream, &entry);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return NULL;
+  }
+  return entry;
+}
 
 /**
  * @brief Closes the filesystem description table stream.
  * @param[in] stream Stream returned by setmntent().
  * @return Always 1.
  */
-int endmntent(FILE *stream) { return endmntent_win_impl(stream); }
+int endmntent(FILE *stream) {
+  int result = 1;
+  auto_win_msvc_error_t rc;
+  rc = endmntent_win_impl(stream, &result);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return 1;
+  }
+  return result;
+}
 
 /**
  * @brief Scans mnt_opts for a matching substring option.
@@ -138,7 +228,13 @@ int endmntent(FILE *stream) { return endmntent_win_impl(stream); }
  * @return Pointer to match within mnt_opts, or NULL if absent.
  */
 char *hasmntopt(const struct mntent *mnt, const char *opt) {
-  return hasmntopt_win_impl(mnt, opt);
+  char *match = NULL;
+  auto_win_msvc_error_t rc;
+  rc = hasmntopt_win_impl(mnt, opt, &match);
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
+    return NULL;
+  }
+  return match;
 }
 
 #elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) ||    \
@@ -218,10 +314,15 @@ int endmntent(FILE *stream) {
  * @return Pointer to match within mnt_opts, or NULL if absent.
  */
 char *hasmntopt(const struct mntent *mnt, const char *opt) {
+  const char *found;
   if (mnt == NULL || opt == NULL || mnt->mnt_opts == NULL) {
     return NULL;
   }
-  return strstr(mnt->mnt_opts, opt);
+  found = strstr(mnt->mnt_opts, opt);
+  if (found == NULL) {
+    return NULL;
+  }
+  return mnt->mnt_opts + (size_t)(found - mnt->mnt_opts);
 }
 #endif
 
@@ -234,10 +335,15 @@ char *hasmntopt(const struct mntent *mnt, const char *opt) {
  * @return Pointer to match within mnt_opts, or NULL if absent.
  */
 char *hasmntopt(const struct mntent *mnt, const char *opt) {
+  const char *found;
   if (mnt == NULL || opt == NULL || mnt->mnt_opts == NULL) {
     return NULL;
   }
-  return strstr(mnt->mnt_opts, opt);
+  found = strstr(mnt->mnt_opts, opt);
+  if (found == NULL) {
+    return NULL;
+  }
+  return mnt->mnt_opts + (size_t)(found - mnt->mnt_opts);
 }
 
 #endif

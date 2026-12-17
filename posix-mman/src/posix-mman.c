@@ -53,11 +53,20 @@ static void mman_null_invalid_param_handler(const wchar_t *expression,
   }
 }
 #endif
-static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
+/**
+ * @brief Safely retrieves the Win32 OS file handle for a CRT file descriptor.
+ * @param[in] fd CRT file descriptor index.
+ * @param[out] out_handle Receives the Win32 OS handle value on success.
+ * @return AUTO_WIN_MSVC_SUCCESS on success,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if fd is out of range, or
+ * AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED if _get_osfhandle fails.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+safe_get_osfhandle(intptr_t fd, ptrdiff_t *out_handle) {
   ptrdiff_t h = -1;
   int saved_err = errno;
   if (fd < 0 || fd >= 2048) {
-    return -1;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
   {
@@ -71,11 +80,15 @@ static ptrdiff_t safe_get_osfhandle(intptr_t fd) {
   h = (ptrdiff_t)_get_osfhandle((int)fd);
 #endif
   errno = saved_err;
-  return h;
+  if (h == (ptrdiff_t)-1) {
+    return AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED;
+  }
+  *out_handle = h;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 #endif
 
-/* Win32 Type Definitions to avoid windows.h inflating binary size */
+/* Win32 Type Definitions without monolithic OS headers inflating binary size */
 #if defined(_MSC_VER) && !defined(_WIN64)
 #define WIN_STDCALL __stdcall
 #else
@@ -566,15 +579,13 @@ void *mmap(void *addr, size_t length, int prot, int flags, int fd,
                              WIN_PAGE_EXECUTE_READWRITE, dwMaximumSizeHigh,
                              dwMaximumSizeLow, NULL);
   } else {
-    if (fd == -1) {
+    ptrdiff_t raw_handle = -1;
+    if (fd == -1 || safe_get_osfhandle((intptr_t)fd, &raw_handle) !=
+                        AUTO_WIN_MSVC_SUCCESS) {
       errno = EBADF;
       return MAP_FAILED;
     }
-    hFile = (WIN_HANDLE)(ptrdiff_t)safe_get_osfhandle(fd);
-    if (hFile == WIN_INVALID_HANDLE_VALUE) {
-      errno = EBADF;
-      return MAP_FAILED;
-    }
+    hFile = (WIN_HANDLE)raw_handle;
     hMap = g_mman_create_map(hFile, NULL, flProtect, dwMaximumSizeHigh,
                              dwMaximumSizeLow, NULL);
   }
@@ -757,26 +768,38 @@ int munmap(void *addr, size_t length) {
   return -1;
 }
 
-/* Helper to generate shm file path */
-static error_type_t generate_shm_path(const char *name, char *file_path,
-                                      size_t file_path_len) {
+/**
+ * @brief Generates the backing temporary file path for a POSIX shared memory
+ * object name.
+ * @param[in] name Shared memory object name.
+ * @param[out] file_path Destination buffer receiving the generated path.
+ * @param[in] file_path_len Capacity of file_path in bytes.
+ * @return AUTO_WIN_MSVC_SUCCESS on success,
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if name is NULL, or
+ * AUTO_WIN_MSVC_ERROR_NOT_FOUND if the temporary directory cannot be queried.
+ */
+static NO_DISCARD auto_win_msvc_error_t
+generate_shm_path(const char *name, char *file_path, size_t file_path_len) {
   char temp_path[WIN_MAX_PATH];
   size_t i;
   char buf[2];
 
   if (name == NULL) {
     errno = EINVAL;
-    return EINVAL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 
   if (g_mman_temp_path(WIN_MAX_PATH, temp_path) == 0) {
     errno = ENOENT;
-    return ENOENT;
+    return AUTO_WIN_MSVC_ERROR_NOT_FOUND;
   }
 
 #if defined(_MSC_VER)
-  strncpy_s(file_path, file_path_len, temp_path, _TRUNCATE);
-  strncat_s(file_path, file_path_len, "shm_", _TRUNCATE);
+  if (strncpy_s(file_path, file_path_len, temp_path, _TRUNCATE) != 0 ||
+      strncat_s(file_path, file_path_len, "shm_", _TRUNCATE) != 0) {
+    errno = EINVAL;
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
 #else
   strncpy(file_path, temp_path, file_path_len - 1);
   file_path[file_path_len - 1] = '\0';
@@ -788,41 +811,50 @@ static error_type_t generate_shm_path(const char *name, char *file_path,
     if (name[i] != '/') {
       buf[0] = name[i];
 #if defined(_MSC_VER)
-      strncat_s(file_path, file_path_len, buf, _TRUNCATE);
+      if (strncat_s(file_path, file_path_len, buf, _TRUNCATE) != 0) {
+        errno = EINVAL;
+        return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+      }
 #else
       strncat(file_path, buf, file_path_len - strlen(file_path) - 1);
 #endif
     }
   }
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-/*
- * shm_open - open a shared memory object
+/**
+ * @brief Opens a POSIX shared memory object backed by a temporary file.
+ * @param[in] name Name of the shared memory object.
+ * @param[in] oflag Open flags.
+ * @param[in] mode File mode permissions.
+ * @return File descriptor on success, or -1 on failure.
  */
 int shm_open(const char *name, int oflag, mode_t mode) {
   char file_path[WIN_MAX_PATH];
-  error_type_t rc;
+  auto_win_msvc_error_t rc;
 
   (void)mode;
 
   rc = generate_shm_path(name, file_path, WIN_MAX_PATH);
-  if (rc != ERR_NONE) {
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
     return -1;
   }
 
   return g_mman_open_file(file_path, oflag | _O_BINARY);
 }
 
-/*
- * shm_unlink - remove a shared memory object
+/**
+ * @brief Removes a POSIX shared memory object.
+ * @param[in] name Name of the shared memory object.
+ * @return 0 on success, or -1 on failure.
  */
 int shm_unlink(const char *name) {
   char file_path[WIN_MAX_PATH];
-  error_type_t rc;
+  auto_win_msvc_error_t rc;
 
   rc = generate_shm_path(name, file_path, WIN_MAX_PATH);
-  if (rc != ERR_NONE) {
+  if (rc != AUTO_WIN_MSVC_SUCCESS) {
     return -1;
   }
 
@@ -928,10 +960,17 @@ void *mmap(void *addr, size_t length, int prot, int flags, int fd,
   if (!(flags & MAP_ANONYMOUS) && fd >= 0) {
     long old_pos = lseek(fd, 0L, SEEK_CUR);
     if (lseek(fd, (long)offset, SEEK_SET) != -1L) {
-      (void)read(fd, buf, (unsigned int)length);
+      if (read(fd, buf, (unsigned int)length) < 0) {
+        if (old_pos != -1L && lseek(fd, old_pos, SEEK_SET) == -1L) {
+          errno = EIO;
+        }
+        free(buf);
+        return MAP_FAILED;
+      }
     }
-    if (old_pos != -1L) {
-      (void)lseek(fd, old_pos, SEEK_SET);
+    if (old_pos != -1L && lseek(fd, old_pos, SEEK_SET) == -1L) {
+      free(buf);
+      return MAP_FAILED;
     }
   }
   for (i = 0; i < DOS_MAX_MMAPS; ++i) {
@@ -972,13 +1011,22 @@ int msync(void *addr, size_t length, int flags) {
   for (i = 0; i < DOS_MAX_MMAPS; ++i) {
     if (g_dos_mmaps[i].ptr == addr) {
       if (g_dos_mmaps[i].is_shared && g_dos_mmaps[i].fd >= 0) {
+        int io_failed = 0;
         long old_pos = lseek(g_dos_mmaps[i].fd, 0L, SEEK_CUR);
         if (lseek(g_dos_mmaps[i].fd, (long)g_dos_mmaps[i].offset, SEEK_SET) !=
             -1L) {
-          (void)write(g_dos_mmaps[i].fd, addr, (unsigned int)length);
+          if (write(g_dos_mmaps[i].fd, addr, (unsigned int)length) < 0) {
+            io_failed = 1;
+          }
+        } else {
+          io_failed = 1;
         }
-        if (old_pos != -1L) {
-          (void)lseek(g_dos_mmaps[i].fd, old_pos, SEEK_SET);
+        if (old_pos != -1L &&
+            lseek(g_dos_mmaps[i].fd, old_pos, SEEK_SET) == -1L) {
+          io_failed = 1;
+        }
+        if (io_failed) {
+          return -1;
         }
       }
       return 0;
@@ -1007,14 +1055,25 @@ int munmap(void *addr, size_t length) {
   for (i = 0; i < DOS_MAX_MMAPS; ++i) {
     if (g_dos_mmaps[i].ptr == addr) {
       if (g_dos_mmaps[i].is_shared && g_dos_mmaps[i].fd >= 0) {
+        int io_failed = 0;
         long old_pos = lseek(g_dos_mmaps[i].fd, 0L, SEEK_CUR);
         if (lseek(g_dos_mmaps[i].fd, (long)g_dos_mmaps[i].offset, SEEK_SET) !=
             -1L) {
-          (void)write(g_dos_mmaps[i].fd, addr,
-                      (unsigned int)g_dos_mmaps[i].length);
+          if (write(g_dos_mmaps[i].fd, addr,
+                    (unsigned int)g_dos_mmaps[i].length) < 0) {
+            io_failed = 1;
+          }
+        } else {
+          io_failed = 1;
         }
-        if (old_pos != -1L) {
-          (void)lseek(g_dos_mmaps[i].fd, old_pos, SEEK_SET);
+        if (old_pos != -1L &&
+            lseek(g_dos_mmaps[i].fd, old_pos, SEEK_SET) == -1L) {
+          io_failed = 1;
+        }
+        if (io_failed) {
+          free(g_dos_mmaps[i].ptr);
+          g_dos_mmaps[i].ptr = NULL;
+          return -1;
         }
       }
       free(g_dos_mmaps[i].ptr);
@@ -1026,15 +1085,42 @@ int munmap(void *addr, size_t length) {
   return -1;
 }
 
-static void dos_shm_filename(const char *name, char *out) {
+/**
+ * @brief Formats a hashed 8.3 DOS temporary filename for a shared memory name.
+ * @param[in] name Shared memory object name.
+ * @param[out] out Destination filename buffer.
+ * @param[in] out_cap Capacity of out in bytes.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or AUTO_WIN_MSVC_ERROR_IO if
+ * formatting fails.
+ */
+static NO_DISCARD auto_win_msvc_error_t dos_shm_filename(const char *name,
+                                                         char *out,
+                                                         size_t out_cap) {
   unsigned int h = 5381U;
   const char *p = name;
   while (*p) {
     h = ((h << 5) + h) + (unsigned char)(*p++);
   }
-  sprintf(out, "shm%04x.tmp", h & 0xFFFFU);
+#if defined(_MSC_VER)
+  if (sprintf_s(out, out_cap, "shm%04x.tmp", h & 0xFFFFU) < 0) {
+    return AUTO_WIN_MSVC_ERROR_IO;
+  }
+#else
+  (void)out_cap;
+  if (sprintf(out, "shm%04x.tmp", h & 0xFFFFU) < 0) {
+    return AUTO_WIN_MSVC_ERROR_IO;
+  }
+#endif
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/**
+ * @brief Opens a shared memory object on DOS using a hashed temporary file.
+ * @param[in] name Shared memory object name.
+ * @param[in] oflag Open flags.
+ * @param[in] mode File mode permissions.
+ * @return File descriptor on success, or -1 on failure.
+ */
 int shm_open(const char *name, int oflag, mode_t mode) {
   char fname[32];
   (void)mode;
@@ -1042,17 +1128,28 @@ int shm_open(const char *name, int oflag, mode_t mode) {
     errno = EINVAL;
     return -1;
   }
-  dos_shm_filename(name, fname);
+  if (dos_shm_filename(name, fname, sizeof(fname)) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EIO;
+    return -1;
+  }
   return open(fname, oflag | O_BINARY, S_IREAD | S_IWRITE);
 }
 
+/**
+ * @brief Removes a shared memory object on DOS.
+ * @param[in] name Shared memory object name.
+ * @return 0 on success, or -1 on failure.
+ */
 int shm_unlink(const char *name) {
   char fname[32];
   if (!name) {
     errno = EINVAL;
     return -1;
   }
-  dos_shm_filename(name, fname);
+  if (dos_shm_filename(name, fname, sizeof(fname)) != AUTO_WIN_MSVC_SUCCESS) {
+    errno = EIO;
+    return -1;
+  }
   return unlink(fname);
 }
 
@@ -1140,6 +1237,9 @@ int posix_memfd_create(const char *name, unsigned int flags) {
 #endif
 }
 #elif defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
+/**
+ * @brief Creates an anonymous temporary file descriptor on DOS.
+ */
 int posix_memfd_create(const char *name, unsigned int flags) {
   static unsigned int s_dos_mfd_seq = 0;
   char temp_file[16];
@@ -1152,10 +1252,26 @@ int posix_memfd_create(const char *name, unsigned int flags) {
     errno = EINVAL;
     return -1;
   }
-  sprintf(temp_file, "mfd%u.tmp", (s_dos_mfd_seq++) & 3U);
+#if defined(_MSC_VER)
+  if (sprintf_s(temp_file, sizeof(temp_file), "mfd%u.tmp",
+                (s_dos_mfd_seq++) & 3U) < 0) {
+    errno = EIO;
+    return -1;
+  }
+#else
+  if (sprintf(temp_file, "mfd%u.tmp", (s_dos_mfd_seq++) & 3U) < 0) {
+    errno = EIO;
+    return -1;
+  }
+#endif
   return open(temp_file, O_RDWR | O_CREAT | O_TRUNC, S_IREAD | S_IWRITE);
 }
 #else
+/**
+ * @brief Creates an unlinked temporary file descriptor on POSIX platforms
+ * lacking native memfd_create.
+ * @return Open file descriptor on success, or -1 on failure.
+ */
 int posix_memfd_create(const char *name, unsigned int flags) {
   char temp_file[256];
   int fd;
@@ -1177,7 +1293,10 @@ int posix_memfd_create(const char *name, unsigned int flags) {
   pid_val = (unsigned long)getpid();
   rnd_val = (unsigned int)rand();
 #if defined(_MSC_VER)
-  strcpy_s(temp_file, sizeof(temp_file), "/tmp/mfd_");
+  if (strcpy_s(temp_file, sizeof(temp_file), "/tmp/mfd_") != 0) {
+    errno = EINVAL;
+    return -1;
+  }
   pos = 9;
 #else
   (memcpy)(temp_file, "/tmp/mfd_", 9);

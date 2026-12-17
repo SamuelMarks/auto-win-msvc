@@ -11,6 +11,7 @@
 #if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__)
 static int g_mock_asprintf_oom = 0;
 static int g_mock_vsclen_fail = 0;
+static int g_mock_vsnprintf_fail = 0;
 
 static void *mock_asprintf_malloc(size_t sz) {
   if (g_mock_asprintf_oom) {
@@ -33,6 +34,29 @@ static int mock_asprintf_vsclen(const char *fmt, va_list ap) {
 #endif
 }
 
+static int mock_asprintf_vsnprintf(char *buf, size_t cap, const char *fmt,
+                                   va_list ap) POSIX_CORE_PRINTF_FORMAT(3, 0);
+
+static int mock_asprintf_vsnprintf(char *buf, size_t cap, const char *fmt,
+                                   va_list ap) {
+  if (g_mock_vsnprintf_fail) {
+    return -1;
+  }
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+  return vsnprintf_s(buf, cap, _TRUNCATE, fmt, ap);
+#elif defined(_MSC_VER)
+  {
+    int written = _vsnprintf(buf, cap, fmt, ap);
+    if (cap > 0) {
+      buf[cap - 1] = '\0';
+    }
+    return written;
+  }
+#else
+  return vsnprintf(buf, cap, fmt, ap);
+#endif
+}
+
 int mocked_vasprintf(char **strp, const char *fmt, va_list ap)
     POSIX_CORE_PRINTF_FORMAT(2, 0);
 int mocked_asprintf(char **strp, const char *fmt, ...)
@@ -40,6 +64,7 @@ int mocked_asprintf(char **strp, const char *fmt, ...)
 
 #define POSIX_ASPRINTF_MOCK_malloc mock_asprintf_malloc
 #define POSIX_ASPRINTF_MOCK_vsclen mock_asprintf_vsclen
+#define POSIX_ASPRINTF_MOCK_vsnprintf mock_asprintf_vsnprintf
 #define vasprintf mocked_vasprintf
 #define asprintf mocked_asprintf
 
@@ -85,6 +110,12 @@ TEST test_asprintf_and_vasprintf(void) {
   ASSERT_EQ(-1, mocked_asprintf(&out, "oom %d", 9));
   ASSERT(out == NULL);
   g_mock_asprintf_oom = 0;
+
+  g_mock_vsnprintf_fail = 1;
+  out = (char *)(size_t)1;
+  ASSERT_EQ(-1, mocked_asprintf(&out, "vsnprintf fail %d", 5));
+  ASSERT(out == NULL);
+  g_mock_vsnprintf_fail = 0;
 
   len = mocked_asprintf(&out, "ok %d", 123);
   ASSERT_EQ(6, len);

@@ -12,7 +12,7 @@
 /**
  * @brief Retrieves information on alloca availability.
  */
-auto_win_msvc_error_t posix_alloca_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_alloca_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

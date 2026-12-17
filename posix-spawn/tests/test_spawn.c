@@ -209,7 +209,7 @@ TEST test_posix_spawn_win32_comprehensive(void) {
   /* Child table full branch (g_posix_child_count >= 1024) */
   saved_count = posix_spawn_set_child_count(1024);
   ASSERT_EQ(0, posix_spawn(&pid, "prog", NULL, NULL, argv_complex, NULL));
-  (void)posix_spawn_set_child_count(saved_count);
+  ASSERT_EQ(1024, posix_spawn_set_child_count(saved_count));
 
   /* File actions: empty initialized file_actions (actions == NULL) */
   posix_spawn_file_actions_init(&fa);

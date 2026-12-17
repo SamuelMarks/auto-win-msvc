@@ -7,7 +7,10 @@
 #include <string.h>
 #include <time.h>
 #include <wchar.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
+
+extern NO_DISCARD auto_win_msvc_error_t bsd_stdlib_dummy_for_coverage(void);
 
 #if defined(__GLIBC__) && defined(__GLIBC_PREREQ)
 #if __GLIBC_PREREQ(2, 34)
@@ -211,7 +214,7 @@ TEST test_bsd_stdlib_alloc_and_closefrom(void) {
 #endif
 
   bsd_stdlib_reset_state();
-  ASSERT_EQ(0, bsd_stdlib_dummy_for_coverage());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, bsd_stdlib_dummy_for_coverage());
   PASS();
 }
 
@@ -317,7 +320,7 @@ TEST test_bsd_stdlib_progname_strtonum_setmode(void) {
 
   ms = bsd_setmode("u+rwx,g-w,o=rx,a+st,+X");
   ASSERT(ms != NULL);
-  (void)getmode(ms, 0666);
+  ASSERT_EQ((mode_t)07755, getmode(ms, 0666));
   free(ms);
 
   ASSERT(bsd_setmode("u+x?bad") == NULL);
@@ -475,15 +478,19 @@ TEST test_bsd_stdlib_io_and_misc(void) {
 
 #if !defined(TEST_HAVE_GLIBC_ARC4RANDOM)
   {
+    uint32_t r1;
+    uint32_t r2;
     unsigned char rnd[7];
     bsd_stdlib_reset_state();
     /* Default time hook */
-    (void)arc4random();
+    r1 = arc4random();
+    ASSERT(r1 != 0U);
     /* Zero-seed fallback branch: time() ^ 0xa5a5a5a5 == 0 */
     bsd_stdlib_reset_state();
     bsd_stdlib_set_sys_hooks(NULL, NULL, mock_time_fn, NULL);
     g_mock_time_val = (time_t)0xa5a5a5a5UL;
-    (void)arc4random();
+    r2 = arc4random();
+    ASSERT(r2 != 0U);
     bsd_stdlib_set_sys_hooks(NULL, NULL, NULL, NULL);
 
     arc4random_buf(NULL, 4);

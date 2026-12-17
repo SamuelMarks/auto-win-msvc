@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <fts.h>
 #include <dirent.h>
 #include <errno.h>
@@ -90,23 +91,29 @@ static void fts_strip_trailing_sep(char *buf, size_t cap, const char *path) {
  * @param[in] name Entry basename string (non-NULL).
  * @param[in] level Traversal depth level.
  * @param[in] parent Parent FTSENT node, or NULL for root.
- * @return Allocated FTSENT pointer, or NULL on allocation failure.
+ * @param[out] out_ent Pointer receiving allocated FTSENT node.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY on allocation failure.
  */
-static FTSENT *fts_alloc_ent(FTS *sp, const char *path, const char *name,
-                             long level, FTSENT *parent) {
+static NO_DISCARD auto_win_msvc_error_t fts_alloc_ent(FTS *sp, const char *path,
+                                                      const char *name,
+                                                      long level,
+                                                      FTSENT *parent,
+                                                      FTSENT **out_ent) {
   FTSENT *e;
   size_t plen;
   char clean_path[512];
 
+  *out_ent = NULL;
   e = (FTSENT *)g_bsd_fts_calloc(1, sizeof(*e));
   if (e == NULL) {
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   plen = strlen(path);
   e->fts_path = (char *)g_bsd_fts_malloc(plen + 1u);
   if (e->fts_path == NULL) {
     free(e);
-    return NULL;
+    return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   memcpy(e->fts_path, path, plen + 1u);
   e->fts_fts = sp;
@@ -116,7 +123,9 @@ static FTSENT *fts_alloc_ent(FTS *sp, const char *path, const char *name,
   e->fts_statp = &e->fts_statbuf;
   e->fts_name = e->fts_namebuf;
 #if defined(_MSC_VER)
-  strncpy_s(e->fts_namebuf, sizeof(e->fts_namebuf), name, _TRUNCATE);
+  if (strncpy_s(e->fts_namebuf, sizeof(e->fts_namebuf), name, _TRUNCATE) != 0) {
+    e->fts_namebuf[0] = '\0';
+  }
 #else
   strncpy(e->fts_namebuf, name, sizeof(e->fts_namebuf) - 1);
   e->fts_namebuf[sizeof(e->fts_namebuf) - 1] = '\0';
@@ -141,7 +150,8 @@ static FTSENT *fts_alloc_ent(FTS *sp, const char *path, const char *name,
     e->fts_errno = errno;
     e->fts_info = FTS_NS;
   }
-  return e;
+  *out_ent = e;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
@@ -162,11 +172,12 @@ static void fts_free_ent(FTSENT *e) {
 static void fts_expand_dir(FTS *sp, FTSENT *dir_ent, FTSENT **tail_next) {
   DIR *dp;
   struct dirent *de;
-  FTSENT *dp_ent;
+  FTSENT *dp_ent = NULL;
   FTSENT *first = NULL;
   FTSENT *last = NULL;
   size_t count = 0;
   char clean_dir[512];
+  auto_win_msvc_error_t rc;
 
   fts_strip_trailing_sep(clean_dir, sizeof(clean_dir), dir_ent->fts_path);
   dp = g_bsd_fts_opendir(clean_dir);
@@ -201,10 +212,11 @@ static void fts_expand_dir(FTS *sp, FTSENT *dir_ent, FTSENT **tail_next) {
       childpath[plen] = '/';
     }
     memcpy(childpath + plen + need_sep, de->d_name, nlen + 1u);
-    ce = fts_alloc_ent(sp, childpath, de->d_name, dir_ent->fts_level + 1,
-                       dir_ent);
+    ce = NULL;
+    rc = fts_alloc_ent(sp, childpath, de->d_name, dir_ent->fts_level + 1,
+                       dir_ent, &ce);
     free(childpath);
-    if (ce != NULL) {
+    if (rc == AUTO_WIN_MSVC_SUCCESS) {
       if (first == NULL) {
         first = ce;
       } else {
@@ -212,6 +224,8 @@ static void fts_expand_dir(FTS *sp, FTSENT *dir_ent, FTSENT **tail_next) {
       }
       last = ce;
       count++;
+    } else {
+      errno = auto_win_msvc_error_to_errno(rc);
     }
   }
   closedir(dp);
@@ -245,9 +259,9 @@ static void fts_expand_dir(FTS *sp, FTSENT *dir_ent, FTSENT **tail_next) {
     }
   }
 
-  dp_ent = fts_alloc_ent(sp, dir_ent->fts_path, dir_ent->fts_name,
-                         dir_ent->fts_level, dir_ent->fts_parent);
-  if (dp_ent != NULL) {
+  rc = fts_alloc_ent(sp, dir_ent->fts_path, dir_ent->fts_name,
+                     dir_ent->fts_level, dir_ent->fts_parent, &dp_ent);
+  if (rc == AUTO_WIN_MSVC_SUCCESS) {
     dp_ent->fts_info = FTS_DP;
     if (last != NULL) {
       last->fts_link = dp_ent;
@@ -256,6 +270,8 @@ static void fts_expand_dir(FTS *sp, FTSENT *dir_ent, FTSENT **tail_next) {
       first = dp_ent;
       last = dp_ent;
     }
+  } else {
+    errno = auto_win_msvc_error_to_errno(rc);
   }
 
   if (first != NULL) {
@@ -296,7 +312,8 @@ FTS *fts_open(char *const *path_argv, int options,
     const char *base;
     const char *s1 = strrchr(*p, '/');
     const char *s2 = strrchr(*p, '\\');
-    FTSENT *e;
+    FTSENT *e = NULL;
+    auto_win_msvc_error_t rc;
     if (s1 != NULL && s2 != NULL) {
       base = (s1 > s2) ? (s1 + 1) : (s2 + 1);
     } else if (s1 != NULL) {
@@ -306,14 +323,16 @@ FTS *fts_open(char *const *path_argv, int options,
     } else {
       base = *p;
     }
-    e = fts_alloc_ent(sp, *p, base, FTS_ROOTLEVEL, NULL);
-    if (e != NULL) {
+    rc = fts_alloc_ent(sp, *p, base, FTS_ROOTLEVEL, NULL, &e);
+    if (rc == AUTO_WIN_MSVC_SUCCESS) {
       if (first == NULL) {
         first = e;
       } else {
         last->fts_link = e;
       }
       last = e;
+    } else {
+      errno = auto_win_msvc_error_to_errno(rc);
     }
   }
   sp->fts_child = first;

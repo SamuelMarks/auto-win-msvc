@@ -1,7 +1,10 @@
 /* clang-format off */
 #include "greatest.h"
 #include "sys/queue.h"
+#include "auto-win-msvc-error.h"
 /* clang-format on */
+
+extern NO_DISCARD auto_win_msvc_error_t sys_queue_dummy_for_coverage(void);
 
 struct q_node {
   int val;
@@ -48,7 +51,7 @@ TEST test_sys_queue_dummy(void) {
     ASSERT(np->val > 0);
   }
 
-  ASSERT_EQ(0, sys_queue_dummy_for_coverage());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, sys_queue_dummy_for_coverage());
   PASS();
 }
 

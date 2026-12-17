@@ -1,13 +1,13 @@
 /**
  * @file linux-sys-bitops.h
- * @brief Portability declarations for linux-sys-bitops.h (linux-sys-bitops).
+ * @brief Portability declarations for Linux bit manipulation operations.
  */
-/* linux-sys-bitops/include/linux-sys-bitops.h - Strict C89 Implementation */
 #ifndef LINUX_SYS_BITOPS_H
 #define LINUX_SYS_BITOPS_H
 
 /* clang-format off */
 #include "auto-win-msvc-error.h"
+#include <stddef.h>
 #if defined(_MSC_VER)
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -17,14 +17,6 @@
 #include <intrin.h>
 #endif
 /* clang-format on */
-
-#ifndef _ERROR_TYPE_T_DEFINED
-/** @brief Macro _ERROR_TYPE_T_DEFINED. */
-#define _ERROR_TYPE_T_DEFINED
-typedef int error_type_t;
-/** @brief Macro ERR_NONE. */
-#define ERR_NONE 0
-#endif
 
 #if defined(_MSC_VER)
 #pragma intrinsic(_BitScanForward)
@@ -37,110 +29,202 @@ typedef int error_type_t;
 #pragma intrinsic(_bittestandset)
 #pragma intrinsic(_bittestandreset)
 #pragma intrinsic(_bittestandcomplement)
+#endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+#if defined(_MSC_VER)
+
+/** @brief Portable inline specifier for bitops helpers. */
 #define LINUX_SYS_BITOPS_INLINE static __inline
 
+/**
+ * @brief Finds the first (least significant) bit set in an integer (1-based).
+ * @param[in] x Input integer value.
+ * @return 1-based bit position, or 0 if x is zero.
+ */
 LINUX_SYS_BITOPS_INLINE int posix_ffs(int x) {
-  unsigned long index;
-  if (!x)
+  unsigned long index = 0;
+  if (!x) {
     return 0;
-  if (_BitScanForward(&index, (unsigned long)x))
+  }
+  if (_BitScanForward(&index, (unsigned long)x)) {
     return (int)index + 1;
+  }
   return 0;
 }
 
+/**
+ * @brief Finds the last (most significant) bit set in an integer (1-based).
+ * @param[in] x Input integer value.
+ * @return 1-based bit position, or 0 if x is zero.
+ */
 LINUX_SYS_BITOPS_INLINE int posix_fls(int x) {
-  unsigned long index;
-  if (!x)
+  unsigned long index = 0;
+  if (!x) {
     return 0;
-  if (_BitScanReverse(&index, (unsigned long)x))
+  }
+  if (_BitScanReverse(&index, (unsigned long)x)) {
     return (int)index + 1;
+  }
   return 0;
 }
 
+/**
+ * @brief Finds the last (most significant) bit set in a 64-bit integer
+ * (1-based).
+ * @param[in] x Input 64-bit unsigned value.
+ * @return 1-based bit position, or 0 if x is zero.
+ */
 LINUX_SYS_BITOPS_INLINE int posix_fls64(unsigned __int64 x) {
-  unsigned long index;
-  if (!x)
+  unsigned long index = 0;
+  if (!x) {
     return 0;
+  }
 #if defined(_WIN64)
-  if (_BitScanReverse64(&index, x))
+  if (_BitScanReverse64(&index, x)) {
     return (int)index + 1;
+  }
 #else
   if ((unsigned long)(x >> 32)) {
-    if (_BitScanReverse(&index, (unsigned long)(x >> 32)))
+    if (_BitScanReverse(&index, (unsigned long)(x >> 32))) {
       return (int)index + 33;
+    }
   } else {
-    if (_BitScanReverse(&index, (unsigned long)x))
+    if (_BitScanReverse(&index, (unsigned long)x)) {
       return (int)index + 1;
+    }
   }
 #endif
   return 0;
 }
 
-LINUX_SYS_BITOPS_INLINE error_type_t posix___ffs(unsigned long word,
-                                                 unsigned long *out_index) {
-  unsigned long index;
-  unsigned char res = _BitScanForward(&index, word);
-  (void)res;
-  if (out_index) {
-    *out_index = index;
+/**
+ * @brief Finds the zero-based index of the first set bit in word.
+ * @param[in] word Input word to scan.
+ * @param[out] out_index Pointer receiving the 0-based index (0 if word is 0).
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_index is NULL.
+ */
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
+posix___ffs(unsigned long word, unsigned long *out_index) {
+  unsigned long index = 0;
+  if (out_index == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
-  return ERR_NONE;
+  if (word == 0UL) {
+    *out_index = 0UL;
+    return AUTO_WIN_MSVC_SUCCESS;
+  }
+  if (_BitScanForward(&index, word)) {
+    *out_index = index;
+  } else {
+    *out_index = 0UL;
+  }
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-LINUX_SYS_BITOPS_INLINE error_type_t posix_ffz(unsigned long word,
-                                               unsigned long *out_index) {
-  unsigned long index;
-  unsigned char res = _BitScanForward(&index, ~word);
-  (void)res;
-  if (out_index) {
-    *out_index = index;
-  }
-  return ERR_NONE;
+/**
+ * @brief Finds the zero-based index of the first zero bit in word.
+ * @param[in] word Input word to scan.
+ * @param[out] out_index Pointer receiving the 0-based index.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_index is NULL.
+ */
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
+posix_ffz(unsigned long word, unsigned long *out_index) {
+  return posix___ffs(~word, out_index);
 }
 
-LINUX_SYS_BITOPS_INLINE void posix_set_bit(int nr,
-                                           volatile unsigned long *addr) {
-  volatile long *p = (volatile long *)addr + (nr / 32);
-  long mask = 1L << (nr % 32);
-  long old, prev;
+/**
+ * @brief Atomically sets bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
+ */
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
+posix_set_bit(int nr, volatile unsigned long *addr) {
+  volatile long *p;
+  long mask;
+  long old;
+  long prev;
+  if (addr == NULL || nr < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  p = (volatile long *)addr + (nr / 32);
+  mask = (long)(1UL << (nr % 32));
   do {
     prev = *p;
     old = InterlockedCompareExchange(p, prev | mask, prev);
   } while (old != prev);
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-LINUX_SYS_BITOPS_INLINE void posix_clear_bit(int nr,
-                                             volatile unsigned long *addr) {
-  volatile long *p = (volatile long *)addr + (nr / 32);
-  long mask = ~(1L << (nr % 32));
-  long old, prev;
+/**
+ * @brief Atomically clears bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
+ */
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
+posix_clear_bit(int nr, volatile unsigned long *addr) {
+  volatile long *p;
+  long mask;
+  long old;
+  long prev;
+  if (addr == NULL || nr < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  p = (volatile long *)addr + (nr / 32);
+  mask = ~(long)(1UL << (nr % 32));
   do {
     prev = *p;
     old = InterlockedCompareExchange(p, prev & mask, prev);
   } while (old != prev);
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-LINUX_SYS_BITOPS_INLINE void posix_change_bit(int nr,
-                                              volatile unsigned long *addr) {
-  volatile long *p = (volatile long *)addr + (nr / 32);
-  long mask = 1L << (nr % 32);
-  long old, prev;
+/**
+ * @brief Atomically toggles bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
+ */
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
+posix_change_bit(int nr, volatile unsigned long *addr) {
+  volatile long *p;
+  long mask;
+  long old;
+  long prev;
+  if (addr == NULL || nr < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  p = (volatile long *)addr + (nr / 32);
+  mask = (long)(1UL << (nr % 32));
   do {
     prev = *p;
     old = InterlockedCompareExchange(p, prev ^ mask, prev);
   } while (old != prev);
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/**
+ * @brief Atomically sets bit nr and returns its previous value.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return Non-zero if the bit was previously set, 0 otherwise.
+ */
 LINUX_SYS_BITOPS_INLINE int
 posix_test_and_set_bit(int nr, volatile unsigned long *addr) {
   volatile long *p = (volatile long *)addr + (nr / 32);
-  long mask = 1L << (nr % 32);
-  long old, prev;
+  long mask = (long)(1UL << (nr % 32));
+  long old;
+  long prev;
   do {
     prev = *p;
     old = InterlockedCompareExchange(p, prev | mask, prev);
@@ -148,12 +232,19 @@ posix_test_and_set_bit(int nr, volatile unsigned long *addr) {
   return (old & mask) != 0;
 }
 
+/**
+ * @brief Atomically clears bit nr and returns its previous value.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return Non-zero if the bit was previously set, 0 otherwise.
+ */
 LINUX_SYS_BITOPS_INLINE int
 posix_test_and_clear_bit(int nr, volatile unsigned long *addr) {
   volatile long *p = (volatile long *)addr + (nr / 32);
-  long mask = ~(1L << (nr % 32));
-  long bit_mask = 1L << (nr % 32);
-  long old, prev;
+  long bit_mask = (long)(1UL << (nr % 32));
+  long mask = ~bit_mask;
+  long old;
+  long prev;
   do {
     prev = *p;
     old = InterlockedCompareExchange(p, prev & mask, prev);
@@ -161,11 +252,18 @@ posix_test_and_clear_bit(int nr, volatile unsigned long *addr) {
   return (old & bit_mask) != 0;
 }
 
+/**
+ * @brief Atomically toggles bit nr and returns its previous value.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return Non-zero if the bit was previously set, 0 otherwise.
+ */
 LINUX_SYS_BITOPS_INLINE int
 posix_test_and_change_bit(int nr, volatile unsigned long *addr) {
   volatile long *p = (volatile long *)addr + (nr / 32);
-  long mask = 1L << (nr % 32);
-  long old, prev;
+  long mask = (long)(1UL << (nr % 32));
+  long old;
+  long prev;
   do {
     prev = *p;
     old = InterlockedCompareExchange(p, prev ^ mask, prev);
@@ -173,42 +271,99 @@ posix_test_and_change_bit(int nr, volatile unsigned long *addr) {
   return (old & mask) != 0;
 }
 
-LINUX_SYS_BITOPS_INLINE error_type_t
+/**
+ * @brief Non-atomically sets bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
+ */
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
 posix___set_bit(int nr, volatile unsigned long *addr) {
-  unsigned char res = _bittestandset((long *)addr, nr);
-  (void)res;
-  return ERR_NONE;
+  unsigned char prev;
+  if (addr == NULL || nr < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  prev = _bittestandset((long *)addr, nr);
+  (void)prev;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-LINUX_SYS_BITOPS_INLINE error_type_t
+/**
+ * @brief Non-atomically clears bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
+ */
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
 posix___clear_bit(int nr, volatile unsigned long *addr) {
-  unsigned char res = _bittestandreset((long *)addr, nr);
-  (void)res;
-  return ERR_NONE;
+  unsigned char prev;
+  if (addr == NULL || nr < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  prev = _bittestandreset((long *)addr, nr);
+  (void)prev;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
-LINUX_SYS_BITOPS_INLINE error_type_t
+/**
+ * @brief Non-atomically toggles bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
+ */
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
 posix___change_bit(int nr, volatile unsigned long *addr) {
-  unsigned char res = _bittestandcomplement((long *)addr, nr);
-  (void)res;
-  return ERR_NONE;
+  unsigned char prev;
+  if (addr == NULL || nr < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  prev = _bittestandcomplement((long *)addr, nr);
+  (void)prev;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
+/**
+ * @brief Non-atomically sets bit nr and returns its previous value.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return Non-zero if the bit was previously set, 0 otherwise.
+ */
 LINUX_SYS_BITOPS_INLINE int
 posix___test_and_set_bit(int nr, volatile unsigned long *addr) {
   return _bittestandset((long *)addr, nr) != 0;
 }
 
+/**
+ * @brief Non-atomically clears bit nr and returns its previous value.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return Non-zero if the bit was previously set, 0 otherwise.
+ */
 LINUX_SYS_BITOPS_INLINE int
 posix___test_and_clear_bit(int nr, volatile unsigned long *addr) {
   return _bittestandreset((long *)addr, nr) != 0;
 }
 
+/**
+ * @brief Non-atomically toggles bit nr and returns its previous value.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return Non-zero if the bit was previously set, 0 otherwise.
+ */
 LINUX_SYS_BITOPS_INLINE int
 posix___test_and_change_bit(int nr, volatile unsigned long *addr) {
   return _bittestandcomplement((long *)addr, nr) != 0;
 }
 
+/**
+ * @brief Tests whether bit nr is set in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in] addr Target bitmap pointer.
+ * @return Non-zero if the bit is set, 0 otherwise.
+ */
 LINUX_SYS_BITOPS_INLINE int posix_test_bit(int nr,
                                            const volatile unsigned long *addr) {
   return _bittest((const long *)addr, nr) != 0;
@@ -217,8 +372,10 @@ LINUX_SYS_BITOPS_INLINE int posix_test_bit(int nr,
 #else /* !_MSC_VER */
 
 #if defined(__GNUC__) || defined(__clang__)
+/** @brief Portable inline specifier for bitops helpers. */
 #define LINUX_SYS_BITOPS_INLINE static __inline__
 #elif defined(__WATCOMC__)
+/** @brief Portable inline specifier for bitops helpers. */
 #define LINUX_SYS_BITOPS_INLINE static __inline
 #else
 /** @brief Macro LINUX_SYS_BITOPS_INLINE. */
@@ -226,49 +383,54 @@ LINUX_SYS_BITOPS_INLINE int posix_test_bit(int nr,
 #endif
 
 /**
- * @brief Function posix_ffs.
- * @param x Parameter x.
- * @return Resulting status or value.
+ * @brief Finds the first (least significant) bit set in an integer (1-based).
+ * @param[in] x Input integer value.
+ * @return 1-based bit position, or 0 if x is zero.
  */
 LINUX_SYS_BITOPS_INLINE int posix_ffs(int x) {
 #if defined(__GNUC__) || defined(__clang__)
-  /** \brief __builtin_ffs function. */
   return __builtin_ffs(x);
 #else
   int i;
-  if (!x)
+  if (!x) {
     return 0;
+  }
   for (i = 0; i < (int)(sizeof(unsigned int) * 8); i++) {
-    if ((unsigned int)x & (1U << i))
+    if ((unsigned int)x & (1U << i)) {
       return i + 1;
+    }
   }
   return 0;
 #endif
 }
 
 /**
- * @brief Function posix_fls.
- * @param x Parameter x.
- * @return Resulting status or value.
+ * @brief Finds the last (most significant) bit set in an integer (1-based).
+ * @param[in] x Input integer value.
+ * @return 1-based bit position, or 0 if x is zero.
  */
 LINUX_SYS_BITOPS_INLINE int posix_fls(int x) {
 #if defined(__GNUC__) || defined(__clang__)
-  if (!x)
+  if (!x) {
     return 0;
+  }
   return 32 - __builtin_clz((unsigned int)x);
 #else
   int i;
-  if (!x)
+  if (!x) {
     return 0;
+  }
   for (i = (int)(sizeof(unsigned int) * 8) - 1; i >= 0; i--) {
-    if ((unsigned int)x & (1U << i))
+    if ((unsigned int)x & (1U << i)) {
       return i + 1;
+    }
   }
   return 0;
 #endif
 }
 
 #if defined(__GNUC__) || defined(__clang__)
+/** @brief Extension specifier suppressing C89 long long pedantic warnings. */
 #define LINUX_SYS_BITOPS_EXTENSION __extension__
 #else
 /** @brief Macro LINUX_SYS_BITOPS_EXTENSION. */
@@ -276,131 +438,170 @@ LINUX_SYS_BITOPS_INLINE int posix_fls(int x) {
 #endif
 
 /**
- * @brief Function posix_fls64.
- * @param x Parameter x.
- * @return Resulting status or value.
+ * @brief Finds the last (most significant) bit set in a 64-bit integer
+ * (1-based).
+ * @param[in] x Input 64-bit unsigned value.
+ * @return 1-based bit position, or 0 if x is zero.
  */
 LINUX_SYS_BITOPS_EXTENSION LINUX_SYS_BITOPS_INLINE int
 posix_fls64(unsigned long long x) {
 #if defined(__GNUC__) || defined(__clang__)
-  if (!x)
+  if (!x) {
     return 0;
+  }
   return 64 - __builtin_clzll(x);
 #else
   int i;
-  if (!x)
+  if (!x) {
     return 0;
+  }
   for (i = 63; i >= 0; i--) {
-    if (x & (1ULL << i))
+    if (x & (1ULL << i)) {
       return i + 1;
+    }
   }
   return 0;
 #endif
 }
 
 /**
- * @brief Function posix___ffs.
- * @param word Parameter word.
- * @param out_index Parameter out_index.
- * @return Resulting status or value.
+ * @brief Finds the zero-based index of the first set bit in word.
+ * @param[in] word Input word to scan.
+ * @param[out] out_index Pointer receiving the 0-based index (0 if word is 0).
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_index is NULL.
  */
-LINUX_SYS_BITOPS_INLINE error_type_t posix___ffs(unsigned long word,
-                                                 unsigned long *out_index) {
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
+posix___ffs(unsigned long word, unsigned long *out_index) {
+  if (out_index == NULL) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  if (word == 0UL) {
+    *out_index = 0UL;
+    return AUTO_WIN_MSVC_SUCCESS;
+  }
 #if defined(__GNUC__) || defined(__clang__)
-  if (out_index)
-    *out_index = (unsigned long)__builtin_ctzl(word);
-  return ERR_NONE;
+  *out_index = (unsigned long)__builtin_ctzl(word);
+  return AUTO_WIN_MSVC_SUCCESS;
 #else
-  int i;
-  if (!out_index)
-    return -1;
-  for (i = 0; i < (int)(sizeof(unsigned long) * 8); i++) {
-    if (word & (1UL << i)) {
-      *out_index = (unsigned long)i;
-      return ERR_NONE;
+  {
+    int i;
+    for (i = 0; i < (int)(sizeof(unsigned long) * 8); i++) {
+      if (word & (1UL << i)) {
+        *out_index = (unsigned long)i;
+        return AUTO_WIN_MSVC_SUCCESS;
+      }
     }
   }
-  *out_index = 0;
-  return ERR_NONE;
+  *out_index = 0UL;
+  return AUTO_WIN_MSVC_SUCCESS;
 #endif
 }
 
 /**
- * @brief Function posix_ffz.
- * @param word Parameter word.
- * @param out_index Parameter out_index.
- * @return Resulting status or value.
+ * @brief Finds the zero-based index of the first zero bit in word.
+ * @param[in] word Input word to scan.
+ * @param[out] out_index Pointer receiving the 0-based index.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_index is NULL.
  */
-LINUX_SYS_BITOPS_INLINE error_type_t posix_ffz(unsigned long word,
-                                               unsigned long *out_index) {
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
+posix_ffz(unsigned long word, unsigned long *out_index) {
   return posix___ffs(~word, out_index);
 }
 
 /**
- * @brief Function posix_set_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Atomically sets bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
-LINUX_SYS_BITOPS_INLINE error_type_t
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
 posix_set_bit(int nr, volatile unsigned long *addr) {
-  unsigned long bit_idx = (unsigned long)nr;
-  unsigned long mask = 1UL << (bit_idx % (sizeof(unsigned long) * 8U));
-  volatile unsigned long *p = addr + (bit_idx / (sizeof(unsigned long) * 8U));
+  unsigned long bit_idx;
+  unsigned long mask;
+  volatile unsigned long *p;
+  if (addr == NULL || nr < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  bit_idx = (unsigned long)nr;
+  mask = 1UL << (bit_idx % (sizeof(unsigned long) * 8U));
+  p = addr + (bit_idx / (sizeof(unsigned long) * 8U));
 #if defined(__GNUC__) || defined(__clang__)
-  unsigned long old = __sync_fetch_and_or(p, mask);
-  (void)old;
+  {
+    unsigned long old = __sync_fetch_and_or(p, mask);
+    (void)old;
+  }
 #else
   *p |= mask;
 #endif
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
- * @brief Function posix_clear_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Atomically clears bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
-LINUX_SYS_BITOPS_INLINE error_type_t
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
 posix_clear_bit(int nr, volatile unsigned long *addr) {
-  unsigned long bit_idx = (unsigned long)nr;
-  unsigned long mask = ~(1UL << (bit_idx % (sizeof(unsigned long) * 8U)));
-  volatile unsigned long *p = addr + (bit_idx / (sizeof(unsigned long) * 8U));
+  unsigned long bit_idx;
+  unsigned long mask;
+  volatile unsigned long *p;
+  if (addr == NULL || nr < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  bit_idx = (unsigned long)nr;
+  mask = ~(1UL << (bit_idx % (sizeof(unsigned long) * 8U)));
+  p = addr + (bit_idx / (sizeof(unsigned long) * 8U));
 #if defined(__GNUC__) || defined(__clang__)
-  unsigned long old = __sync_fetch_and_and(p, mask);
-  (void)old;
+  {
+    unsigned long old = __sync_fetch_and_and(p, mask);
+    (void)old;
+  }
 #else
   *p &= mask;
 #endif
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
- * @brief Function posix_change_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Atomically toggles bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
-LINUX_SYS_BITOPS_INLINE error_type_t
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
 posix_change_bit(int nr, volatile unsigned long *addr) {
-  unsigned long bit_idx = (unsigned long)nr;
-  unsigned long mask = 1UL << (bit_idx % (sizeof(unsigned long) * 8U));
-  volatile unsigned long *p = addr + (bit_idx / (sizeof(unsigned long) * 8U));
+  unsigned long bit_idx;
+  unsigned long mask;
+  volatile unsigned long *p;
+  if (addr == NULL || nr < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  bit_idx = (unsigned long)nr;
+  mask = 1UL << (bit_idx % (sizeof(unsigned long) * 8U));
+  p = addr + (bit_idx / (sizeof(unsigned long) * 8U));
 #if defined(__GNUC__) || defined(__clang__)
-  unsigned long old = __sync_fetch_and_xor(p, mask);
-  (void)old;
+  {
+    unsigned long old = __sync_fetch_and_xor(p, mask);
+    (void)old;
+  }
 #else
   *p ^= mask;
 #endif
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
- * @brief Function posix_test_and_set_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Atomically sets bit nr and returns its previous value.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return Non-zero if the bit was previously set, 0 otherwise.
  */
 LINUX_SYS_BITOPS_INLINE int
 posix_test_and_set_bit(int nr, volatile unsigned long *addr) {
@@ -418,10 +619,10 @@ posix_test_and_set_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Function posix_test_and_clear_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Atomically clears bit nr and returns its previous value.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return Non-zero if the bit was previously set, 0 otherwise.
  */
 LINUX_SYS_BITOPS_INLINE int
 posix_test_and_clear_bit(int nr, volatile unsigned long *addr) {
@@ -439,10 +640,10 @@ posix_test_and_clear_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Function posix_test_and_change_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Atomically toggles bit nr and returns its previous value.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return Non-zero if the bit was previously set, 0 otherwise.
  */
 LINUX_SYS_BITOPS_INLINE int
 posix_test_and_change_bit(int nr, volatile unsigned long *addr) {
@@ -460,55 +661,76 @@ posix_test_and_change_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Function posix___set_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Non-atomically sets bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
-LINUX_SYS_BITOPS_INLINE error_type_t
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
 posix___set_bit(int nr, volatile unsigned long *addr) {
-  unsigned long bit_idx = (unsigned long)nr;
-  unsigned long mask = 1UL << (bit_idx % (sizeof(unsigned long) * 8U));
-  volatile unsigned long *p = addr + (bit_idx / (sizeof(unsigned long) * 8U));
+  unsigned long bit_idx;
+  unsigned long mask;
+  volatile unsigned long *p;
+  if (addr == NULL || nr < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  bit_idx = (unsigned long)nr;
+  mask = 1UL << (bit_idx % (sizeof(unsigned long) * 8U));
+  p = addr + (bit_idx / (sizeof(unsigned long) * 8U));
   *p |= mask;
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
- * @brief Function posix___clear_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Non-atomically clears bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
-LINUX_SYS_BITOPS_INLINE error_type_t
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
 posix___clear_bit(int nr, volatile unsigned long *addr) {
-  unsigned long bit_idx = (unsigned long)nr;
-  unsigned long mask = ~(1UL << (bit_idx % (sizeof(unsigned long) * 8U)));
-  volatile unsigned long *p = addr + (bit_idx / (sizeof(unsigned long) * 8U));
+  unsigned long bit_idx;
+  unsigned long mask;
+  volatile unsigned long *p;
+  if (addr == NULL || nr < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  bit_idx = (unsigned long)nr;
+  mask = ~(1UL << (bit_idx % (sizeof(unsigned long) * 8U)));
+  p = addr + (bit_idx / (sizeof(unsigned long) * 8U));
   *p &= mask;
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
- * @brief Function posix___change_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Non-atomically toggles bit nr in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or
+ * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if addr is NULL or nr < 0.
  */
-LINUX_SYS_BITOPS_INLINE error_type_t
+LINUX_SYS_BITOPS_INLINE NO_DISCARD auto_win_msvc_error_t
 posix___change_bit(int nr, volatile unsigned long *addr) {
-  unsigned long bit_idx = (unsigned long)nr;
-  unsigned long mask = 1UL << (bit_idx % (sizeof(unsigned long) * 8U));
-  volatile unsigned long *p = addr + (bit_idx / (sizeof(unsigned long) * 8U));
+  unsigned long bit_idx;
+  unsigned long mask;
+  volatile unsigned long *p;
+  if (addr == NULL || nr < 0) {
+    return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
+  }
+  bit_idx = (unsigned long)nr;
+  mask = 1UL << (bit_idx % (sizeof(unsigned long) * 8U));
+  p = addr + (bit_idx / (sizeof(unsigned long) * 8U));
   *p ^= mask;
-  return ERR_NONE;
+  return AUTO_WIN_MSVC_SUCCESS;
 }
 
 /**
- * @brief Function posix___test_and_set_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Non-atomically sets bit nr and returns its previous value.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return Non-zero if the bit was previously set, 0 otherwise.
  */
 LINUX_SYS_BITOPS_INLINE int
 posix___test_and_set_bit(int nr, volatile unsigned long *addr) {
@@ -521,10 +743,10 @@ posix___test_and_set_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Function posix___test_and_clear_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Non-atomically clears bit nr and returns its previous value.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return Non-zero if the bit was previously set, 0 otherwise.
  */
 LINUX_SYS_BITOPS_INLINE int
 posix___test_and_clear_bit(int nr, volatile unsigned long *addr) {
@@ -537,10 +759,10 @@ posix___test_and_clear_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Function posix___test_and_change_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Non-atomically toggles bit nr and returns its previous value.
+ * @param[in] nr Zero-based bit index.
+ * @param[in,out] addr Target bitmap pointer.
+ * @return Non-zero if the bit was previously set, 0 otherwise.
  */
 LINUX_SYS_BITOPS_INLINE int
 posix___test_and_change_bit(int nr, volatile unsigned long *addr) {
@@ -553,10 +775,10 @@ posix___test_and_change_bit(int nr, volatile unsigned long *addr) {
 }
 
 /**
- * @brief Function posix_test_bit.
- * @param nr Parameter nr.
- * @param addr Parameter addr.
- * @return Resulting status or value.
+ * @brief Tests whether bit nr is set in the bitmap at addr.
+ * @param[in] nr Zero-based bit index.
+ * @param[in] addr Target bitmap pointer.
+ * @return Non-zero if the bit is set, 0 otherwise.
  */
 LINUX_SYS_BITOPS_INLINE int posix_test_bit(int nr,
                                            const volatile unsigned long *addr) {
@@ -649,7 +871,7 @@ LINUX_SYS_BITOPS_INLINE int posix_test_bit(int nr,
  * status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t linux_sys_bitops_init(int *out_status);
+NO_DISCARD auto_win_msvc_error_t linux_sys_bitops_init(int *out_status);
 
 #ifdef __cplusplus
 }

@@ -14,7 +14,13 @@ static int mock_uname(struct utsname *name) {
 #if defined(_WIN32) || defined(__CYGWIN__)
   return uname(name);
 #else
+#if defined(_MSC_VER)
+  if (strcpy_s(name->sysname, sizeof(name->sysname), "MockOS") != 0) {
+    return -1;
+  }
+#else
   strcpy(name->sysname, "MockOS");
+#endif
   return 0;
 #endif
 }
@@ -37,6 +43,7 @@ static int g_mock_uts_comp_ok = 1;
 static int g_mock_uts_ntdll_ok = 1;
 static int g_mock_uts_rtl_present = 1;
 static long g_mock_uts_rtl_status = 0;
+static int g_mock_uts_ver_ex_ok = 1;
 static unsigned short g_mock_uts_arch = 9;
 
 static int MOCK_UTS_WINAPI mock_uts_GetComputerNameA(char *buf,
@@ -79,6 +86,9 @@ mock_uts_GetProcAddress(void *hMod, const char *proc) {
 
 static int MOCK_UTS_WINAPI mock_uts_GetVersionExA(void *osvi_ptr) {
   unsigned long *fields = (unsigned long *)osvi_ptr;
+  if (!g_mock_uts_ver_ex_ok) {
+    return 0;
+  }
   if (fields != NULL) {
     fields[1] = 6;
     fields[2] = 1;
@@ -102,14 +112,19 @@ static void MOCK_UTS_WINAPI mock_uts_GetSystemInfo(void *si_ptr) {
 #define UTS_MOCK_GetVersionExA mock_uts_GetVersionExA
 
 int mocked_win_uname(struct utsname *name);
-auto_win_msvc_error_t mocked_posix_utsname_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t
+mocked_posix_utsname_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t
+mocked_posix_utsname_print_sysname(int (*uname_fn)(struct utsname *));
 #define uname mocked_win_uname
 #define posix_utsname_get_info mocked_posix_utsname_get_info
+#define posix_utsname_print_sysname mocked_posix_utsname_print_sysname
 
 #include "../src/posix-utsname.c"
 
 #undef uname
 #undef posix_utsname_get_info
+#undef posix_utsname_print_sysname
 #endif
 
 TEST test_posix_utsname_get_info(void) {
@@ -150,17 +165,12 @@ TEST test_uname(void) {
 
   memset(&name, 0, sizeof(name));
   res = uname(&name);
-#if defined(_WIN32) || defined(__CYGWIN__) || defined(__DOS__) ||              \
-    defined(__MSDOS__) || defined(__WATCOMC__)
   ASSERT_EQ(0, res);
   ASSERT(strlen(name.sysname) > 0);
   ASSERT(strlen(name.nodename) > 0);
   ASSERT(strlen(name.release) > 0);
   ASSERT(strlen(name.version) > 0);
   ASSERT(strlen(name.machine) > 0);
-#else
-  ASSERT_EQ(-1, res);
-#endif
 
 #if defined(_WIN32) || defined(_WIN64) || defined(__CYGWIN__)
   /* 1. RtlGetVersion success + INTEL */
@@ -206,6 +216,14 @@ TEST test_uname(void) {
   g_mock_uts_arch = 999;
   ASSERT_EQ(0, mocked_win_uname(&name));
   ASSERT_STR_EQ("unknown", name.machine);
+
+  /* 6. Both RtlGetVersion and GetVersionExA fail */
+  g_mock_uts_rtl_status = -1;
+  g_mock_uts_ver_ex_ok = 0;
+  ASSERT_EQ(0, mocked_win_uname(&name));
+  ASSERT_STR_EQ("0.0", name.release);
+  g_mock_uts_ver_ex_ok = 1;
+  g_mock_uts_rtl_status = 0;
 #endif
 
   PASS();
@@ -217,11 +235,25 @@ TEST test_uname_main_func(void) {
   argv[0] = arg0;
   argv[1] = NULL;
 
-  uname_fail_mock = 0;
   ASSERT_EQ(0, uname_main(1, argv));
 
+  uname_fail_mock = 0;
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_utsname_print_sysname(NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, posix_utsname_print_sysname(mock_uname));
+
   uname_fail_mock = 1;
-  ASSERT_EQ(0, uname_main(1, argv));
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
+            posix_utsname_print_sysname(mock_uname));
+
+#if defined(_WIN32) || defined(_WIN64) || defined(__CYGWIN__)
+  uname_fail_mock = 0;
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, mocked_posix_utsname_print_sysname(NULL));
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS,
+            mocked_posix_utsname_print_sysname(mock_uname));
+  uname_fail_mock = 1;
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED,
+            mocked_posix_utsname_print_sysname(mock_uname));
+#endif
 
   uname_fail_mock = 0;
   PASS();

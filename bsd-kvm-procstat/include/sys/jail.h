@@ -6,6 +6,9 @@
  * @brief FreeBSD <sys/jail.h> definitions.
  */
 
+/* clang-format off */
+/* clang-format on */
+
 #ifdef __cplusplus
 extern "C" {
 #endif

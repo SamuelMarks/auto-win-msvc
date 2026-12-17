@@ -97,11 +97,14 @@ TEST test_posix_ioctl_operations(void) {
   ASSERT_EQ(-1, ioctl(0, TIOCSWINSZ, NULL));
   ASSERT_EQ(-1, ioctl(0, FIONREAD, NULL));
   ASSERT_EQ(-1, ioctl(0, FIONBIO, NULL));
-  (void)ioctl(9999, 0UL, NULL);
+  ret = ioctl(9999, 0UL, NULL);
+  ASSERT(ret == 0 || ret == -1);
 
   memset(&ws, 0, sizeof(ws));
-  (void)ioctl(0, TIOCGWINSZ, &ws);
-  (void)ioctl(0, FIONREAD, &val);
+  ret = ioctl(0, TIOCGWINSZ, &ws);
+  ASSERT(ret == 0 || ret == -1);
+  ret = ioctl(0, FIONREAD, &val);
+  ASSERT(ret == 0 || ret == -1);
 #if defined(_MSC_VER) || defined(_WIN32) || defined(__MSDOS__) ||              \
     defined(__DOS__) || defined(__WATCOMC__)
   ASSERT_EQ(0, ioctl(0, TIOCSCTTY, 0));
@@ -118,7 +121,8 @@ TEST test_posix_ioctl_operations(void) {
     const char *tmp_file = "test_ioctl_disk_tmp.dat";
 
     /* Uninitialized Winsock path (WSANOTINITIALISED) before WSAStartup */
-    (void)ioctl(3000, FIONREAD, &val);
+    ret = ioctl(3000, FIONREAD, &val);
+    ASSERT_EQ(-1, ret);
 
     ASSERT_EQ(0, WSAStartup(MAKEWORD(2, 2), &wsaData));
 
@@ -234,7 +238,8 @@ TEST test_posix_ioctl_operations(void) {
 
     /* Also test WSANOTINITIALISED explicitly after WSACleanup */
     WSACleanup();
-    (void)ioctl(-1, TIOCGWINSZ, &ws);
+    ret = ioctl(-1, TIOCGWINSZ, &ws);
+    ASSERT_EQ(-1, ret);
   }
 #endif
 

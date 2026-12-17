@@ -109,7 +109,7 @@ int ffsll(posix_strings_llong i) {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_available is NULL.
  */
-auto_win_msvc_error_t posix_strings_get_info(int *out_available) {
+NO_DISCARD auto_win_msvc_error_t posix_strings_get_info(int *out_available) {
   if (out_available == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
@@ -289,9 +289,15 @@ char *posix_strsignal(int sig) {
   }
   if (msg == NULL) {
 #if defined(_MSC_VER)
-    (void)sprintf_s(unknown_buf, sizeof(unknown_buf), "Unknown signal %d", sig);
+    if (sprintf_s(unknown_buf, sizeof(unknown_buf), "Unknown signal %d", sig) <
+        0) {
+      unknown_buf[0] = '\0';
+    }
 #else
-    (void)sprintf(unknown_buf, "Unknown signal %d", sig);
+    {
+      int n = sprintf(unknown_buf, "Unknown signal %d", sig);
+      unknown_buf[(unsigned int)n % sizeof(unknown_buf)] = '\0';
+    }
 #endif
     return unknown_buf;
   }

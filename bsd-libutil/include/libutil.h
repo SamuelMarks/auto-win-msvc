@@ -8,6 +8,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <sys/types.h>
 #if defined(__APPLE__) && defined(__has_include)
 #if __has_include(<sys/user.h>)
@@ -397,7 +398,8 @@ void pw_initpwd(struct passwd *pw);
  * @param[in] pw Source BSD passwd structure.
  * @return Allocated copy, or NULL on NULL input or allocation failure.
  */
-static __inline struct passwd *awm_bsd_pw_dup(const struct passwd *pw) {
+static AUTO_WIN_MSVC_ERROR_INLINE struct passwd *
+awm_bsd_pw_dup(const struct passwd *pw) {
   struct passwd *copy;
   if (pw == NULL) {
     return NULL;
@@ -413,7 +415,7 @@ static __inline struct passwd *awm_bsd_pw_dup(const struct passwd *pw) {
  * @brief Inline BSD struct passwd zero-initializer matching sizeof(*pw).
  * @param[out] pw Destination BSD passwd structure.
  */
-static __inline void awm_bsd_pw_initpwd(struct passwd *pw) {
+static AUTO_WIN_MSVC_ERROR_INLINE void awm_bsd_pw_initpwd(struct passwd *pw) {
   if (pw != NULL) {
     memset(pw, 0, sizeof(*pw));
   }

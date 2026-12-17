@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <sys/capsicum.h>
 /* clang-format on */
 
@@ -27,13 +28,13 @@ extern "C" {
  * @brief Enter capability mode helper (no-op).
  * @return Always 0.
  */
-static __inline int caph_enter(void) { return 0; }
+static AUTO_WIN_MSVC_ERROR_INLINE int caph_enter(void) { return 0; }
 
 /**
  * @brief Enter capability mode when Casper is active (no-op).
  * @return Always 0.
  */
-static __inline int caph_enter_casper(void) { return 0; }
+static AUTO_WIN_MSVC_ERROR_INLINE int caph_enter_casper(void) { return 0; }
 
 /**
  * @brief Limit descriptor rights helper (no-op).
@@ -41,7 +42,8 @@ static __inline int caph_enter_casper(void) { return 0; }
  * @param[in] rights Rights pointer.
  * @return Always 0.
  */
-static __inline int caph_rights_limit(int fd, const cap_rights_t *rights) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+caph_rights_limit(int fd, const cap_rights_t *rights) {
   (void)fd;
   (void)rights;
   return 0;
@@ -54,8 +56,8 @@ static __inline int caph_rights_limit(int fd, const cap_rights_t *rights) {
  * @param[in] ncmds Count of commands.
  * @return Always 0.
  */
-static __inline int caph_ioctls_limit(int fd, const unsigned long *cmds,
-                                      size_t ncmds) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+caph_ioctls_limit(int fd, const unsigned long *cmds, size_t ncmds) {
   (void)fd;
   (void)cmds;
   (void)ncmds;
@@ -68,7 +70,8 @@ static __inline int caph_ioctls_limit(int fd, const unsigned long *cmds,
  * @param[in] fcntlrights Allowed fcntl bitmask.
  * @return Always 0.
  */
-static __inline int caph_fcntls_limit(int fd, uint32_t fcntlrights) {
+static AUTO_WIN_MSVC_ERROR_INLINE int caph_fcntls_limit(int fd,
+                                                        uint32_t fcntlrights) {
   (void)fd;
   (void)fcntlrights;
   return 0;
@@ -80,7 +83,7 @@ static __inline int caph_fcntls_limit(int fd, uint32_t fcntlrights) {
  * @param[in] flags CAPH_* flags.
  * @return Always 0.
  */
-static __inline int caph_limit_stream(int fd, int flags) {
+static AUTO_WIN_MSVC_ERROR_INLINE int caph_limit_stream(int fd, int flags) {
   (void)fd;
   (void)flags;
   return 0;
@@ -90,35 +93,35 @@ static __inline int caph_limit_stream(int fd, int flags) {
  * @brief Limit stderr descriptor (no-op).
  * @return Always 0.
  */
-static __inline int caph_limit_stderr(void) { return 0; }
+static AUTO_WIN_MSVC_ERROR_INLINE int caph_limit_stderr(void) { return 0; }
 
 /**
  * @brief Limit stdin descriptor (no-op).
  * @return Always 0.
  */
-static __inline int caph_limit_stdin(void) { return 0; }
+static AUTO_WIN_MSVC_ERROR_INLINE int caph_limit_stdin(void) { return 0; }
 
 /**
  * @brief Limit stdout descriptor (no-op).
  * @return Always 0.
  */
-static __inline int caph_limit_stdout(void) { return 0; }
+static AUTO_WIN_MSVC_ERROR_INLINE int caph_limit_stdout(void) { return 0; }
 
 /**
  * @brief Limit stdin, stdout, and stderr descriptors (no-op).
  * @return Always 0.
  */
-static __inline int caph_limit_stdio(void) { return 0; }
+static AUTO_WIN_MSVC_ERROR_INLINE int caph_limit_stdio(void) { return 0; }
 
 /**
  * @brief Cache timezone data prior to entering capability mode (no-op).
  */
-static __inline void caph_cache_tzdata(void) {}
+static AUTO_WIN_MSVC_ERROR_INLINE void caph_cache_tzdata(void) {}
 
 /**
  * @brief Cache NLS catalog pages prior to entering capability mode (no-op).
  */
-static __inline void caph_cache_catpages(void) {}
+static AUTO_WIN_MSVC_ERROR_INLINE void caph_cache_catpages(void) {}
 
 #ifdef __cplusplus
 }

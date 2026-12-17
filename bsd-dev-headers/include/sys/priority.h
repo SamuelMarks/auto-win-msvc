@@ -6,6 +6,9 @@
  * @brief FreeBSD scheduler priority class definitions (<sys/priority.h>).
  */
 
+/* clang-format off */
+/* clang-format on */
+
 #ifdef __cplusplus
 extern "C" {
 #endif

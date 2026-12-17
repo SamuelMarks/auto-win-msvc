@@ -14,7 +14,7 @@
  * status.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-auto_win_msvc_error_t linux_sys_user_init(int *out_status) {
+NO_DISCARD auto_win_msvc_error_t linux_sys_user_init(int *out_status) {
   if (out_status == NULL) {
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }

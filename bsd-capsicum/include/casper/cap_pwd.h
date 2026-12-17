@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <libcasper.h>
 #include <pwd.h>
 /* clang-format on */
@@ -20,7 +21,8 @@ extern "C" {
  * @param chan Parameter chan.
  * @return Resulting status or value.
  */
-static __inline struct passwd *cap_getpwent(cap_channel_t *chan) {
+static AUTO_WIN_MSVC_ERROR_INLINE struct passwd *
+cap_getpwent(cap_channel_t *chan) {
   (void)chan;
   return getpwent();
 }
@@ -31,8 +33,8 @@ static __inline struct passwd *cap_getpwent(cap_channel_t *chan) {
  * @param login Parameter login.
  * @return Resulting status or value.
  */
-static __inline struct passwd *cap_getpwnam(cap_channel_t *chan,
-                                            const char *login) {
+static AUTO_WIN_MSVC_ERROR_INLINE struct passwd *
+cap_getpwnam(cap_channel_t *chan, const char *login) {
   (void)chan;
   return getpwnam(login);
 }
@@ -43,7 +45,8 @@ static __inline struct passwd *cap_getpwnam(cap_channel_t *chan,
  * @param uid Parameter uid.
  * @return Resulting status or value.
  */
-static __inline struct passwd *cap_getpwuid(cap_channel_t *chan, uid_t uid) {
+static AUTO_WIN_MSVC_ERROR_INLINE struct passwd *
+cap_getpwuid(cap_channel_t *chan, uid_t uid) {
   (void)chan;
   return getpwuid(uid);
 }
@@ -58,9 +61,9 @@ static __inline struct passwd *cap_getpwuid(cap_channel_t *chan, uid_t uid) {
  * @param result Parameter result.
  * @return Resulting status or value.
  */
-static __inline int cap_getpwnam_r(cap_channel_t *chan, const char *name,
-                                   struct passwd *pwd, char *buffer,
-                                   size_t bufsize, struct passwd **result) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_getpwnam_r(cap_channel_t *chan, const char *name, struct passwd *pwd,
+               char *buffer, size_t bufsize, struct passwd **result) {
   (void)chan;
   return getpwnam_r(name, pwd, buffer, bufsize, result);
 }
@@ -75,9 +78,9 @@ static __inline int cap_getpwnam_r(cap_channel_t *chan, const char *name,
  * @param result Parameter result.
  * @return Resulting status or value.
  */
-static __inline int cap_getpwuid_r(cap_channel_t *chan, uid_t uid,
-                                   struct passwd *pwd, char *buffer,
-                                   size_t bufsize, struct passwd **result) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_getpwuid_r(cap_channel_t *chan, uid_t uid, struct passwd *pwd, char *buffer,
+               size_t bufsize, struct passwd **result) {
   (void)chan;
   return getpwuid_r(uid, pwd, buffer, bufsize, result);
 }
@@ -87,7 +90,8 @@ static __inline int cap_getpwuid_r(cap_channel_t *chan, uid_t uid,
  * @param stayopen Parameter stayopen.
  * @return Resulting status or value.
  */
-static __inline int cap_setpassent(cap_channel_t *chan, int stayopen) {
+static AUTO_WIN_MSVC_ERROR_INLINE int cap_setpassent(cap_channel_t *chan,
+                                                     int stayopen) {
   (void)chan;
   (void)stayopen;
   setpwent();
@@ -98,7 +102,7 @@ static __inline int cap_setpassent(cap_channel_t *chan, int stayopen) {
  * @brief Rewind password database via Casper pwd channel.
  * @param chan Parameter chan.
  */
-static __inline void cap_setpwent(cap_channel_t *chan) {
+static AUTO_WIN_MSVC_ERROR_INLINE void cap_setpwent(cap_channel_t *chan) {
   (void)chan;
   setpwent();
 }
@@ -107,7 +111,7 @@ static __inline void cap_setpwent(cap_channel_t *chan) {
  * @brief Close password database via Casper pwd channel.
  * @param chan Parameter chan.
  */
-static __inline void cap_endpwent(cap_channel_t *chan) {
+static AUTO_WIN_MSVC_ERROR_INLINE void cap_endpwent(cap_channel_t *chan) {
   (void)chan;
   endpwent();
 }
@@ -119,8 +123,8 @@ static __inline void cap_endpwent(cap_channel_t *chan) {
  * @param ncmds Parameter ncmds.
  * @return Resulting status or value.
  */
-static __inline int cap_pwd_limit_cmds(cap_channel_t *chan,
-                                       const char *const *cmds, size_t ncmds) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_pwd_limit_cmds(cap_channel_t *chan, const char *const *cmds, size_t ncmds) {
   (void)chan;
   (void)cmds;
   (void)ncmds;
@@ -134,9 +138,9 @@ static __inline int cap_pwd_limit_cmds(cap_channel_t *chan,
  * @param nfields Parameter nfields.
  * @return Resulting status or value.
  */
-static __inline int cap_pwd_limit_fields(cap_channel_t *chan,
-                                         const char *const *fields,
-                                         size_t nfields) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_pwd_limit_fields(cap_channel_t *chan, const char *const *fields,
+                     size_t nfields) {
   (void)chan;
   (void)fields;
   (void)nfields;
@@ -151,9 +155,9 @@ static __inline int cap_pwd_limit_fields(cap_channel_t *chan,
  * @param nuids Parameter nuids.
  * @return Resulting status or value.
  */
-static __inline int cap_pwd_limit_users(cap_channel_t *chan,
-                                        const char *const *names, size_t nnames,
-                                        const uid_t *uids, size_t nuids) {
+static AUTO_WIN_MSVC_ERROR_INLINE int
+cap_pwd_limit_users(cap_channel_t *chan, const char *const *names,
+                    size_t nnames, const uid_t *uids, size_t nuids) {
   (void)chan;
   (void)names;
   (void)nnames;

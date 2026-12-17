@@ -7,6 +7,7 @@
  */
 
 /* clang-format off */
+#include "auto-win-msvc-error.h"
 #include <stddef.h>
 #if defined(_MSC_VER) && _MSC_VER < 1600
 #include <posix-stdint.h>
@@ -40,7 +41,8 @@ typedef uint64_t Fnv64_t;
  * @param hval Parameter hval.
  * @return Resulting status or value.
  */
-static __inline Fnv32_t fnv_32_buf(const void *buf, size_t len, Fnv32_t hval) {
+static AUTO_WIN_MSVC_ERROR_INLINE Fnv32_t fnv_32_buf(const void *buf,
+                                                     size_t len, Fnv32_t hval) {
   const uint8_t *s = (const uint8_t *)buf;
   while (len-- != 0) {
     hval *= FNV_32_PRIME;
@@ -55,7 +57,8 @@ static __inline Fnv32_t fnv_32_buf(const void *buf, size_t len, Fnv32_t hval) {
  * @param hval Parameter hval.
  * @return Resulting status or value.
  */
-static __inline Fnv32_t fnv_32_str(const char *str, Fnv32_t hval) {
+static AUTO_WIN_MSVC_ERROR_INLINE Fnv32_t fnv_32_str(const char *str,
+                                                     Fnv32_t hval) {
   const uint8_t *s = (const uint8_t *)str;
   Fnv32_t c;
   while ((c = *s++) != 0) {
@@ -72,7 +75,8 @@ static __inline Fnv32_t fnv_32_str(const char *str, Fnv32_t hval) {
  * @param hval Parameter hval.
  * @return Resulting status or value.
  */
-static __inline Fnv64_t fnv_64_buf(const void *buf, size_t len, Fnv64_t hval) {
+static AUTO_WIN_MSVC_ERROR_INLINE Fnv64_t fnv_64_buf(const void *buf,
+                                                     size_t len, Fnv64_t hval) {
   const uint8_t *s = (const uint8_t *)buf;
   while (len-- != 0) {
     hval *= FNV_64_PRIME;
@@ -87,7 +91,8 @@ static __inline Fnv64_t fnv_64_buf(const void *buf, size_t len, Fnv64_t hval) {
  * @param hval Parameter hval.
  * @return Resulting status or value.
  */
-static __inline Fnv64_t fnv_64_str(const char *str, Fnv64_t hval) {
+static AUTO_WIN_MSVC_ERROR_INLINE Fnv64_t fnv_64_str(const char *str,
+                                                     Fnv64_t hval) {
   const uint8_t *s = (const uint8_t *)str;
   Fnv64_t c;
   while ((c = *s++) != 0) {

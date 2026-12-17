@@ -13,6 +13,7 @@ static void *mock_bitstring_calloc(size_t nmemb, size_t size) {
 
 #define BSD_BITSTRING_CALLOC mock_bitstring_calloc
 #include <bitstring.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 TEST test_bsd_bitstring_macros(void) {
@@ -20,7 +21,7 @@ TEST test_bsd_bitstring_macros(void) {
   bitstr_t bit_decl(stack_bits, 16);
   int idx = -1;
 
-  ASSERT_EQ(0, bsd_bitstring_dummy_for_coverage());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, bsd_bitstring_dummy_for_coverage());
 
   /* OOM path for bit_alloc */
   g_mock_bitstring_oom = 1;

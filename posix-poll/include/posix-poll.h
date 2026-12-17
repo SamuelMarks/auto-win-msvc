@@ -121,7 +121,7 @@ typedef unsigned long sigset_t;
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT on NULL pointer.
  */
-auto_win_msvc_error_t posix_poll_get_info(int *out_available);
+NO_DISCARD auto_win_msvc_error_t posix_poll_get_info(int *out_available);
 
 /**
  * @brief Poll a set of file descriptors for I/O readiness.

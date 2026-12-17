@@ -7,17 +7,23 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "auto-win-msvc-error.h"
 /* clang-format on */
 
-extern int linux_err_dummy_for_coverage(void);
+extern NO_DISCARD auto_win_msvc_error_t linux_err_dummy_for_coverage(void);
 
 static int g_mock_exit_status = -1;
 static int g_custom_exit_called = 0;
+static int g_mock_null_stderr = 0;
 static char g_mock_stderr_buf[2048];
 
 static void mock_exit_return(int status) { g_mock_exit_status = status; }
 
 static void custom_exit_cb(int eval) { g_custom_exit_called = eval; }
+
+static FILE *mock_get_default_stderr(void) {
+  return g_mock_null_stderr ? NULL : stderr;
+}
 
 static int mock_vfprintf(FILE *stream, const char *format, va_list arg)
     LINUX_ERR_PRINTF(2, 0);
@@ -69,6 +75,7 @@ void my_errc(int eval, int code, const char *fmt, ...) LINUX_ERR_PRINTF(3, 4);
 #define ERR_DEFAULT_EXIT(status) mock_exit_return(status)
 #define ERR_MOCK_VFPRINTF mock_vfprintf
 #define ERR_MOCK_FPRINTF mock_fprintf
+#define ERR_MOCK_STDERR (mock_get_default_stderr())
 
 #define vwarn my_vwarn
 #define vwarnx my_vwarnx
@@ -84,7 +91,7 @@ void my_errc(int eval, int code, const char *fmt, ...) LINUX_ERR_PRINTF(3, 4);
 #define errc my_errc
 void my_err_set_file(void *vfp);
 void my_err_set_exit(void (*ef)(int));
-int my_linux_err_dummy_for_coverage(void);
+NO_DISCARD auto_win_msvc_error_t my_linux_err_dummy_for_coverage(void);
 void my_linux_err_set_terminate_for_test(linux_err_terminate_fn_t fn);
 void my_linux_err_reset_terminate_for_test(void);
 #define err_set_file my_err_set_file
@@ -98,6 +105,7 @@ void my_linux_err_reset_terminate_for_test(void);
 #undef ERR_DEFAULT_EXIT
 #undef ERR_MOCK_VFPRINTF
 #undef ERR_MOCK_FPRINTF
+#undef ERR_MOCK_STDERR
 #undef vwarn
 #undef vwarnx
 #undef verr
@@ -239,8 +247,18 @@ TEST test_warn_and_file_stream(void) {
   void (*fn_call_my_vwarnx)(const char *, ...) = call_my_vwarnx;
   void (*fn_call_my_vwarnc)(int, const char *, ...) = call_my_vwarnc;
 
-  ASSERT_EQ(0, linux_err_dummy_for_coverage());
-  ASSERT_EQ(0, my_linux_err_dummy_for_coverage());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, linux_err_dummy_for_coverage());
+  ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, my_linux_err_dummy_for_coverage());
+
+  /* Direct get_err_stream validation and unavailable stream error paths */
+  ASSERT_EQ(AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT, get_err_stream(NULL));
+  my_err_set_file(NULL);
+  g_mock_null_stderr = 1;
+  g_mock_stderr_buf[0] = '\0';
+  my_warn("suppressed %d", 1);
+  my_warnx("suppressed %d", 2);
+  ASSERT_STR_EQ("", g_mock_stderr_buf);
+  g_mock_null_stderr = 0;
 
   /* Default stderr stream (g_err_file == NULL) */
   my_err_set_file(NULL);
@@ -343,7 +361,6 @@ TEST test_linux_err_linked_library_symbols(void) {
 #if (!defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&  \
      !defined(__NetBSD__)) ||                                                  \
     defined(_MSC_VER) || defined(_WIN32)
-  (void)0;
   {
     void (*fn_warnc)(int, const char *, ...) = warnc;
 #if defined(_MSC_VER) || defined(_WIN32)
