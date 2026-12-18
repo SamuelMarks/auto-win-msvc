@@ -1314,6 +1314,10 @@ void posix_rw_reset_socket_streams(void) {
   memset(g_socket_streams, 0, sizeof(g_socket_streams));
 }
 
+/** @brief Drains and reaps any expired half-closed TCP sockets in the linger
+ * ring. */
+void posix_rw_poll_linger_sockets(void) { posix_reap_linger_sockets(0); }
+
 static void register_socket_stream(FILE *stream, SOCKET sock) {
   int i;
   for (i = 0; i < 64; i++) {

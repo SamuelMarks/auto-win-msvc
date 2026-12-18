@@ -284,8 +284,8 @@ struct posix_bsd_passwd {
   int pw_fields;    /**< Bitmask of populated fields. */
 };
 
-#if defined(AUTO_WIN_MSVC_BSD_PASSWD) && !defined(__APPLE__) &&                \
-    !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
+#if defined(AUTO_WIN_MSVC_BSD_PASSWD) && !defined(__FreeBSD__) &&              \
+    !defined(__OpenBSD__) && !defined(__NetBSD__)
 /**
  * @struct passwd
  * @brief BSD-compatible struct passwd definition active under

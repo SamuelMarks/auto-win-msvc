@@ -92,6 +92,32 @@
 /** @brief Macro LINUX_EPOLL_MOCK_wepoll_close. */
 #define LINUX_EPOLL_MOCK_wepoll_close epoll_close
 #endif
+#if (defined(_MSC_VER) && _MSC_VER >= 1600) || defined(__MINGW32__) ||         \
+    defined(__MINGW64__)
+#ifndef LINUX_EPOLL_MOCK_poll_linger
+extern void posix_rw_poll_linger_sockets(void);
+#if defined(_MSC_VER)
+/** @brief Fallback stub for posix_rw_poll_linger_sockets when posix-core is
+ * absent. */
+void posix_rw_poll_linger_sockets_stub(void) {}
+#if defined(_M_IX86)
+#pragma comment(                                                               \
+    linker,                                                                    \
+    "/alternatename:_posix_rw_poll_linger_sockets=_posix_rw_poll_linger_sockets_stub")
+#else
+#pragma comment(                                                               \
+    linker,                                                                    \
+    "/alternatename:posix_rw_poll_linger_sockets=posix_rw_poll_linger_sockets_stub")
+#endif
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief Weak fallback stub for posix_rw_poll_linger_sockets when posix-core
+ * is absent. */
+void __attribute__((weak)) posix_rw_poll_linger_sockets(void) {}
+#endif
+/** @brief Macro LINUX_EPOLL_MOCK_poll_linger. */
+#define LINUX_EPOLL_MOCK_poll_linger posix_rw_poll_linger_sockets
+#endif
+#endif
 
 #ifndef SAFE_GET_OSFHANDLE
 /** @brief Macro SAFE_GET_OSFHANDLE. */
@@ -256,13 +282,16 @@ int posix_epoll_ctl(int epfd, int op, int fd, struct epoll_event *event) {
 int posix_epoll_wait(int epfd, struct epoll_event *events, int maxevents,
                      int timeout) {
   HANDLE hephnd;
+  int rc;
+  LINUX_EPOLL_MOCK_poll_linger();
   if (epfd < 100 || epfd >= 1024) {
     errno = 9;
     return -1;
   }
   hephnd = epoll_handles[epfd];
-  return LINUX_EPOLL_MOCK_wepoll_wait(hephnd, (void *)events, maxevents,
-                                      timeout);
+  rc = LINUX_EPOLL_MOCK_wepoll_wait(hephnd, (void *)events, maxevents, timeout);
+  LINUX_EPOLL_MOCK_poll_linger();
+  return rc;
 }
 
 /**

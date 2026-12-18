@@ -1752,6 +1752,18 @@ TEST test_rw_win32_graceful_socket_close(void) {
       ASSERT_EQ(0, posix_close(ring_pairs[k][1]));
     }
   }
+  posix_rw_poll_linger_sockets();
+  {
+    intptr_t poll_pair[2] = {-1, -1};
+    g_mock_linger_tick = 3000UL;
+    ASSERT_EQ(0, posix_socketpair(AF_INET, SOCK_STREAM, 0, poll_pair));
+    ASSERT_EQ(0, posix_close(poll_pair[0]));
+    g_mock_linger_tick = 3100UL;
+    posix_rw_poll_linger_sockets();
+    g_mock_linger_tick = 4000UL;
+    posix_rw_poll_linger_sockets();
+    ASSERT_EQ(0, posix_close(poll_pair[1]));
+  }
   posix_rw_reset_socket_streams();
   reset_rw_mocks();
   PASS();

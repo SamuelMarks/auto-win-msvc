@@ -10,6 +10,10 @@
 #if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__DOS__) && !defined(__MSDOS__) && (defined(__GNUC__) || defined(__clang__))
 #pragma GCC system_header
 #include_next <protocols/talkd.h>
+#if !defined(__FreeBSD__) && !defined(tsockaddr)
+/** @brief Alias FreeBSD `struct tsockaddr` to 4.3BSD `struct osockaddr`. */
+#define tsockaddr osockaddr
+#endif
 #else
 #if defined(_MSC_VER) && _MSC_VER < 1600
 #include <posix-stdint.h>
@@ -87,18 +91,30 @@ typedef struct {
 #define LEAVE_INVITE 0
 /** @brief Macro LOOK_UP. */
 #define LOOK_UP 1
+#ifdef DELETE
+#undef DELETE
+#endif
 /** @brief Macro DELETE. */
 #define DELETE 2
 /** @brief Macro ANNOUNCE. */
 #define ANNOUNCE 3
+#ifdef SUCCESS
+#undef SUCCESS
+#endif
 /** @brief Macro SUCCESS. */
 #define SUCCESS 0
 /** @brief Macro NOT_HERE. */
 #define NOT_HERE 1
+#ifdef FAILED
+#undef FAILED
+#endif
 /** @brief Macro FAILED. */
 #define FAILED 2
 /** @brief Macro MACHINE_UNKNOWN. */
 #define MACHINE_UNKNOWN 3
+#ifdef PERMISSION_DENIED
+#undef PERMISSION_DENIED
+#endif
 /** @brief Macro PERMISSION_DENIED. */
 #define PERMISSION_DENIED 4
 /** @brief Macro UNKNOWN_REQUEST. */

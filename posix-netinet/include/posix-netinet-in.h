@@ -54,6 +54,14 @@ extern "C" {
 /** @brief Compute and insert IPv6 checksum offset socket option. */
 #define IPV6_CHECKSUM 7
 #endif
+#if defined(_MSC_VER) || defined(_WIN32) || defined(__MSDOS__) ||              \
+    defined(__WATCOMC__) || defined(__DOS__)
+#ifndef IP_BIND_ADDRESS_NO_PORT
+/** @brief Defer ephemeral port selection from bind() until connect() (synthetic
+ * value avoiding Winsock2 IP_RECVIF = 24). */
+#define IP_BIND_ADDRESS_NO_PORT 0x400018
+#endif
+#endif
 #ifndef INADDR_ANY
 /** @brief Bind to any incoming address. */
 #define INADDR_ANY ((unsigned long)0x00000000)

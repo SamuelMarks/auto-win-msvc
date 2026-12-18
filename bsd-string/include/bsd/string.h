@@ -10,7 +10,13 @@
 #include <sys/types.h>
 #include <stddef.h>
 #if defined(__GLIBC__)
+#if defined(__cplusplus) && !defined(basename)
+#define basename __awm_hide_glibc_cxx_basename
 #include <string.h>
+#undef basename
+#else
+#include <string.h>
+#endif
 #endif
 #if !defined(_MSC_VER) || _MSC_VER >= 1600
 #include <stdint.h>

@@ -1379,7 +1379,7 @@ awm_query_phys_avail_bytes(int flags, uint64_t *out_bytes) {
   }
 #elif (defined(__DOS__) || defined(__MSDOS__)) && defined(__WATCOMC__) &&      \
     defined(__386__)
-  {
+  do {
     /* Query 32-bit DPMI free memory information via Int 31h AX=0500h */
     union REGS regs;
     struct SREGS sregs;
@@ -1397,7 +1397,7 @@ awm_query_phys_avail_bytes(int flags, uint64_t *out_bytes) {
     }
     *out_bytes = (uint64_t)(16UL * 1024UL * 1024UL);
     return AUTO_WIN_MSVC_SUCCESS;
-  }
+  } while (0);
 #elif defined(__DOS__) || defined(__MSDOS__) || defined(__I86__)
   *out_bytes = (uint64_t)(640UL * 1024UL);
   return AUTO_WIN_MSVC_SUCCESS;

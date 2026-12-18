@@ -198,6 +198,15 @@ TEST test_bsd_casper_fileargs_and_procdesc(void) {
 #else
   char resolved[4096];
 #endif
+  pid_t got_pid = 0;
+  int wstatus = 0;
+#if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
+    !defined(__WATCOMC__)
+#if !defined(__EMSCRIPTEN__)
+  pid_t cpid;
+#endif
+  size_t idx;
+#endif
 
   /* Casper channel lifecycle & NULL branches */
   ch = cap_init();
@@ -290,87 +299,76 @@ TEST test_bsd_casper_fileargs_and_procdesc(void) {
   /* Process descriptors: real + mocked branches */
 #if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
     !defined(__WATCOMC__)
-  {
-#if !defined(__EMSCRIPTEN__)
-    pid_t cpid;
-#endif
-    pid_t got_pid = 0;
-    int wstatus = 0;
-    size_t idx;
-
-    ASSERT_EQ(-1, pdfork(NULL, 0));
-    ASSERT_EQ(-1, pdgetpid(0, &got_pid));
-    ASSERT_EQ(-1, pdgetpid(9999, NULL));
-    ASSERT_EQ(-1, pdgetpid(9999, &got_pid));
-    ASSERT_EQ(-1, pdkill(9999, 0));
-    ASSERT_EQ(-1, pdwait4(0, &wstatus, 0, NULL));
-    ASSERT_EQ(-1, pdwait4(9999, &wstatus, 0, NULL));
-    ASSERT_EQ(-1, pdwait(9999, &wstatus, 0, NULL, NULL));
+  ASSERT_EQ(-1, pdfork(NULL, 0));
+  ASSERT_EQ(-1, pdgetpid(0, &got_pid));
+  ASSERT_EQ(-1, pdgetpid(9999, NULL));
+  ASSERT_EQ(-1, pdgetpid(9999, &got_pid));
+  ASSERT_EQ(-1, pdkill(9999, 0));
+  ASSERT_EQ(-1, pdwait4(0, &wstatus, 0, NULL));
+  ASSERT_EQ(-1, pdwait4(9999, &wstatus, 0, NULL));
+  ASSERT_EQ(-1, pdwait(9999, &wstatus, 0, NULL, NULL));
 
 #if !defined(__EMSCRIPTEN__)
-    cpid = pdfork(&fd, 0);
-    if (cpid == 0) {
-      _exit(0);
-    }
-    ASSERT(cpid > 0);
-    ASSERT(fd > 0);
-    ASSERT_EQ(0, pdgetpid(fd, &got_pid));
-    ASSERT_EQ(cpid, got_pid);
-    ASSERT_EQ(0, pdkill(fd, 0));
-    ASSERT_EQ(0, pdwait(fd, &wstatus, WEXITED, NULL, NULL));
-    close(fd);
-#endif
-
-    /* Mocked POSIX pdfork/pdgetpid/pdkill/pdwait4 edge cases */
-    g_bsd_capsicum_pipe = mock_capsicum_pipe;
-    g_bsd_capsicum_fork = mock_capsicum_fork;
-    g_bsd_capsicum_waitpid = mock_capsicum_waitpid;
-    g_bsd_capsicum_kill = mock_capsicum_kill;
-    g_bsd_capsicum_close = mock_capsicum_close;
-
-    g_mock_pipe_fail = 1;
-    ASSERT_EQ(-1, pdfork(&fd, 0));
-    g_mock_pipe_fail = 0;
-
-    g_mock_fork_ret = -1;
-    ASSERT_EQ(-1, pdfork(&fd, 0));
-
-    g_mock_fork_ret = 0;
-    ASSERT_EQ(0, pdfork(&fd, 0));
-
-    /* Fill all 64 slots + 1 overflow call to test table-full loop completion */
-    g_mock_fork_ret = 4321;
-    g_mock_next_pipe_fd = 200;
-    for (idx = 0; idx < 65; ++idx) {
-      ASSERT_EQ(4321, pdfork(&fd, 0));
-    }
-
-    /* waitpid <= 0 (e.g. WNOHANG not ready) keeps table entry */
-    g_mock_waitpid_ret = 0;
-    ASSERT_EQ(-1, pdwait(200, &wstatus, 0, NULL, NULL));
-
-    /* Reap all 64 slots */
-    g_mock_waitpid_ret = 4321;
-    for (idx = 0; idx < 64; ++idx) {
-      ASSERT_EQ(4321, pdwait4(200 + (int)(idx * 2), &wstatus, WEXITED, NULL));
-    }
-
-    bsd_capsicum_reset_posix_hooks();
+  cpid = pdfork(&fd, 0);
+  if (cpid == 0) {
+    _exit(0);
   }
+  ASSERT(cpid > 0);
+  ASSERT(fd > 0);
+  ASSERT_EQ(0, pdgetpid(fd, &got_pid));
+  ASSERT_EQ(cpid, got_pid);
+  ASSERT_EQ(0, pdkill(fd, 0));
+  ASSERT_EQ(0, pdwait(fd, &wstatus, WEXITED, NULL, NULL));
+  close(fd);
+#endif
+
+  /* Mocked POSIX pdfork/pdgetpid/pdkill/pdwait4 edge cases */
+  g_bsd_capsicum_pipe = mock_capsicum_pipe;
+  g_bsd_capsicum_fork = mock_capsicum_fork;
+  g_bsd_capsicum_waitpid = mock_capsicum_waitpid;
+  g_bsd_capsicum_kill = mock_capsicum_kill;
+  g_bsd_capsicum_close = mock_capsicum_close;
+
+  g_mock_pipe_fail = 1;
+  ASSERT_EQ(-1, pdfork(&fd, 0));
+  g_mock_pipe_fail = 0;
+
+  g_mock_fork_ret = -1;
+  ASSERT_EQ(-1, pdfork(&fd, 0));
+
+  g_mock_fork_ret = 0;
+  ASSERT_EQ(0, pdfork(&fd, 0));
+
+  /* Fill all 64 slots + 1 overflow call to test table-full loop completion */
+  g_mock_fork_ret = 4321;
+  g_mock_next_pipe_fd = 200;
+  for (idx = 0; idx < 65; ++idx) {
+    ASSERT_EQ(4321, pdfork(&fd, 0));
+  }
+
+  /* waitpid <= 0 (e.g. WNOHANG not ready) keeps table entry */
+  g_mock_waitpid_ret = 0;
+  ASSERT_EQ(-1, pdwait(200, &wstatus, 0, NULL, NULL));
+
+  /* Reap all 64 slots */
+  g_mock_waitpid_ret = 4321;
+  for (idx = 0; idx < 64; ++idx) {
+    ASSERT_EQ(4321, pdwait4(200 + (int)(idx * 2), &wstatus, WEXITED, NULL));
+  }
+
+  bsd_capsicum_reset_posix_hooks();
 #else
-  {
-    pid_t got_pid = 99;
-    int wstatus = 0;
-    ASSERT_EQ(-1, pdfork(NULL, 0));
-    ASSERT_EQ(-1, pdfork(&fd, 0));
-    ASSERT_EQ(-1, fd);
-    ASSERT_EQ(-1, pdgetpid(0, NULL));
-    ASSERT_EQ(-1, pdgetpid(0, &got_pid));
-    ASSERT_EQ(0, got_pid);
-    ASSERT_EQ(-1, pdkill(0, 0));
-    ASSERT_EQ(-1, pdwait4(0, &wstatus, 0, NULL));
-    ASSERT_EQ(-1, pdwait(0, &wstatus, 0, NULL, NULL));
-  }
+  got_pid = 99;
+  wstatus = 0;
+  ASSERT_EQ(-1, pdfork(NULL, 0));
+  ASSERT_EQ(-1, pdfork(&fd, 0));
+  ASSERT_EQ(-1, fd);
+  ASSERT_EQ(-1, pdgetpid(0, NULL));
+  ASSERT_EQ(-1, pdgetpid(0, &got_pid));
+  ASSERT_EQ(0, got_pid);
+  ASSERT_EQ(-1, pdkill(0, 0));
+  ASSERT_EQ(-1, pdwait4(0, &wstatus, 0, NULL));
+  ASSERT_EQ(-1, pdwait(0, &wstatus, 0, NULL, NULL));
 #endif
 
   PASS();

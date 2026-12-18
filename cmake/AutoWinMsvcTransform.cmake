@@ -32,11 +32,24 @@ Public Commands
         [MULTICALL_PREFIX <prefix>]
         [MULTICALL_RENAME_STATICS]
         [REWRITE_ESCAPED_INCLUDES]
+        [BSD_COMPAT]
+        [LLP64_SAFE]
+        [NO_GLOBAL_INCLUDE_DIRS]
         [DLL_EXPORT_MACRO <macro>]
         [DLL_EXPORTS_GUARD <guard_macro>]
         [DLL_STATIC_GUARD <static_macro>]
         [DLL_DATA_SYMBOLS <sym1> [<sym2> ...]]
         [TARGET_PROFILE <modern|legacy|watcom|iso-c11|iso-c99|iso-c89>]
+        [MSVC_VER <1200..1999>]
+        [VLA_MODE <alloca|malloc|hybrid>]
+        [SAFE_CRT <off|guarded|msvc-only>]
+        [EMIT_RESET_FN <fn_name>]
+        [EMIT_TU_RESET]
+        [EMIT_TU_RESET_PREFIX <prefix>]
+        [RESET_HELPER_CALLS <tu_stem:helper_fn> ...]
+        [NULL_GUARD_FNS <cleanup_fn> ...]
+        [TRACK_LIFECYCLES <init_fn:free_fn:arg_ident> ...]
+        [HOOK_CALLS <orig_fn=hook_fn> ...]
         [TARGET_NAME <custom_target>]
         [EXTRA_ARGS <arg1> ...]
     )
@@ -265,7 +278,7 @@ function(_auto_win_msvc_is_bootstrapped_cdd_stale _bin_path _cdd_src _out_stale)
     endforeach()
 endfunction()
 
-function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
+function(_auto_win_msvc_resolve_cdd_c_transform_uncached _out_exe)
     _auto_win_msvc_find_local_cdd_c_source(_cdd_src)
     set(_force_rebuild_host_cdd FALSE)
 
@@ -420,6 +433,7 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
             -DCMAKE_BUILD_TYPE=Release
             -DCDD_C_TRANSFORMER_ONLY=ON
             -DBUILD_TESTING=OFF
+            -DC_CDD_BUILD_TESTS=OFF
             -DC_CDD_INSTALL=OFF
         RESULT_VARIABLE _cfg_rc
     )
@@ -476,6 +490,7 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
                     -DCMAKE_BUILD_TYPE=Release
                     -DCDD_C_TRANSFORMER_ONLY=ON
                     -DBUILD_TESTING=OFF
+                    -DC_CDD_BUILD_TESTS=OFF
                     -DC_CDD_INSTALL=OFF
                 RESULT_VARIABLE _cfg_rc
             )
@@ -510,22 +525,55 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
     message(FATAL_ERROR "Bootstrapped cdd-c-transform binary not runnable in ${_host_bld}")
 endfunction()
 
+function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
+    if(NOT CMAKE_SCRIPT_MODE_FILE)
+        get_property(_memo_cdd GLOBAL PROPERTY _AWM_RESOLVED_CDD_BIN)
+        if(NOT "${_memo_cdd}" STREQUAL "" AND EXISTS "${_memo_cdd}")
+            if(NOT DEFINED CDD_C_TRANSFORM_EXECUTABLE OR "${CDD_C_TRANSFORM_EXECUTABLE}" STREQUAL "" OR "${CDD_C_TRANSFORM_EXECUTABLE}" STREQUAL "${_memo_cdd}")
+                set(${_out_exe} "${_memo_cdd}" PARENT_SCOPE)
+                return()
+            endif()
+        endif()
+    endif()
+    _auto_win_msvc_resolve_cdd_c_transform_uncached(_resolved_cdd)
+    if(NOT CMAKE_SCRIPT_MODE_FILE AND NOT "${_resolved_cdd}" STREQUAL "")
+        set_property(GLOBAL PROPERTY _AWM_RESOLVED_CDD_BIN "${_resolved_cdd}")
+    endif()
+    set(${_out_exe} "${_resolved_cdd}" PARENT_SCOPE)
+endfunction()
+
 function(_auto_win_msvc_cdd_supports_flag _cdd_bin _needle _out_supported)
     set(${_out_supported} FALSE PARENT_SCOPE)
     if("${_cdd_bin}" STREQUAL "" OR NOT EXISTS "${_cdd_bin}")
         return()
     endif()
-    execute_process(
-        COMMAND "${_cdd_bin}" transform --help
-        OUTPUT_VARIABLE _help_out
-        ERROR_VARIABLE _help_err
-        RESULT_VARIABLE _help_rc
-    )
-    if(_help_rc EQUAL 0)
-        string(FIND "${_help_out}${_help_err}" "${_needle}" _found_pos)
-        if(NOT _found_pos EQUAL -1)
-            set(${_out_supported} TRUE PARENT_SCOPE)
+    set(_have_memo_help FALSE)
+    if(NOT CMAKE_SCRIPT_MODE_FILE)
+        get_property(_memo_bin GLOBAL PROPERTY _AWM_CDD_HELP_BIN)
+        if("${_memo_bin}" STREQUAL "${_cdd_bin}")
+            get_property(_help_combined GLOBAL PROPERTY _AWM_CDD_HELP_TEXT)
+            set(_have_memo_help TRUE)
         endif()
+    endif()
+    if(NOT _have_memo_help)
+        execute_process(
+            COMMAND "${_cdd_bin}" transform --help
+            OUTPUT_VARIABLE _help_out
+            ERROR_VARIABLE _help_err
+            RESULT_VARIABLE _help_rc
+        )
+        if(NOT _help_rc EQUAL 0)
+            return()
+        endif()
+        set(_help_combined "${_help_out}${_help_err}")
+        if(NOT CMAKE_SCRIPT_MODE_FILE)
+            set_property(GLOBAL PROPERTY _AWM_CDD_HELP_BIN "${_cdd_bin}")
+            set_property(GLOBAL PROPERTY _AWM_CDD_HELP_TEXT "${_help_combined}")
+        endif()
+    endif()
+    string(FIND "${_help_combined}" "${_needle}" _found_pos)
+    if(NOT _found_pos EQUAL -1)
+        set(${_out_supported} TRUE PARENT_SCOPE)
     endif()
 endfunction()
 
@@ -556,7 +604,7 @@ function(_auto_win_msvc_select_default_passes _target_flag _has_dll_opts _extra_
     set(${_out_passes_flag} "" PARENT_SCOPE)
     foreach(_arg IN LISTS _extra_args)
         string(FIND "${_arg}" "--passes" _passes_pos)
-        if(_passes_pos EQUAL 0)
+        if(_passes_pos EQUAL 0 OR "${_arg}" STREQUAL "--bsd-compat")
             return()
         endif()
     endforeach()
@@ -765,6 +813,62 @@ function(_auto_win_msvc_write_fallback_cdd_int128 _dest_hdr)
 "  if (!out) return CDD_C_ERROR_INVALID_ARGUMENT;\n"
 "  *out = (a.high != b.high) ? (a.high < b.high ? -1 : 1) : ((a.low != b.low) ? (a.low < b.low ? -1 : 1) : 0); return CDD_C_SUCCESS;\n"
 "}\n"
+"static CDD_INT128_INLINE cdd_c_error_t cdd_uint128_divmod(cdd_uint128_t num, cdd_uint128_t den, cdd_uint128_t *quot, cdd_uint128_t *rem) {\n"
+"  cdd_uint128_t q, r; int i; cdd_c_error_t rc = CDD_C_SUCCESS;\n"
+"  if (den.high == 0 && den.low == 0) return CDD_C_ERROR_INVALID_ARGUMENT;\n"
+"  q.high = 0; q.low = 0; r.high = 0; r.low = 0;\n"
+"  for (i = 127; i >= 0; i--) {\n"
+"    int bit = (i < 64) ? (int)((num.low >> i) & 1U) : (int)((num.high >> (i - 64)) & 1U);\n"
+"    rc = (cdd_c_error_t)((int)rc | (int)cdd_uint128_shl(r, 1U, &r));\n"
+"    r.low |= (uint64_t)bit;\n"
+"    if (r.high > den.high || (r.high == den.high && r.low >= den.low)) {\n"
+"      rc = (cdd_c_error_t)((int)rc | (int)cdd_uint128_sub(r, den, &r));\n"
+"      if (i < 64) q.low |= ((uint64_t)1 << i); else q.high |= ((uint64_t)1 << (i - 64));\n"
+"    }\n"
+"  }\n"
+"  if (quot) *quot = q;\n"
+"  if (rem) *rem = r;\n"
+"  return rc;\n"
+"}\n"
+"static CDD_INT128_INLINE cdd_c_error_t cdd_uint128_div(cdd_uint128_t a, cdd_uint128_t b, cdd_uint128_t *out) {\n"
+"  if (!out) return CDD_C_ERROR_INVALID_ARGUMENT;\n"
+"  return cdd_uint128_divmod(a, b, out, NULL);\n"
+"}\n"
+"static CDD_INT128_INLINE cdd_c_error_t cdd_uint128_mod(cdd_uint128_t a, cdd_uint128_t b, cdd_uint128_t *out) {\n"
+"  if (!out) return CDD_C_ERROR_INVALID_ARGUMENT;\n"
+"  return cdd_uint128_divmod(a, b, NULL, out);\n"
+"}\n"
+"static CDD_INT128_INLINE cdd_c_error_t cdd_int128_div(cdd_int128_t a, cdd_int128_t b, cdd_int128_t *out) {\n"
+"  cdd_uint128_t ua, ub, uq, z; int sa = (a.high < 0), sb = (b.high < 0); cdd_c_error_t rc;\n"
+"  if (!out) return CDD_C_ERROR_INVALID_ARGUMENT;\n"
+"  z.high = 0; z.low = 0; ua.high = (uint64_t)a.high; ua.low = a.low; ub.high = (uint64_t)b.high; ub.low = b.low;\n"
+"  if (sa) (void)cdd_uint128_sub(z, ua, &ua);\n"
+"  if (sb) (void)cdd_uint128_sub(z, ub, &ub);\n"
+"  rc = cdd_uint128_divmod(ua, ub, &uq, NULL);\n"
+"  if (rc != CDD_C_SUCCESS) return rc;\n"
+"  if (sa ^ sb) (void)cdd_uint128_sub(z, uq, &uq);\n"
+"  out->high = (int64_t)uq.high; out->low = uq.low; return CDD_C_SUCCESS;\n"
+"}\n"
+"static CDD_INT128_INLINE cdd_c_error_t cdd_int128_mod(cdd_int128_t a, cdd_int128_t b, cdd_int128_t *out) {\n"
+"  cdd_uint128_t ua, ub, ur, z; int sa = (a.high < 0), sb = (b.high < 0); cdd_c_error_t rc;\n"
+"  if (!out) return CDD_C_ERROR_INVALID_ARGUMENT;\n"
+"  z.high = 0; z.low = 0; ua.high = (uint64_t)a.high; ua.low = a.low; ub.high = (uint64_t)b.high; ub.low = b.low;\n"
+"  if (sa) (void)cdd_uint128_sub(z, ua, &ua);\n"
+"  if (sb) (void)cdd_uint128_sub(z, ub, &ub);\n"
+"  rc = cdd_uint128_divmod(ua, ub, NULL, &ur);\n"
+"  if (rc != CDD_C_SUCCESS) return rc;\n"
+"  if (sa) (void)cdd_uint128_sub(z, ur, &ur);\n"
+"  out->high = (int64_t)ur.high; out->low = ur.low; return CDD_C_SUCCESS;\n"
+"}\n"
+"#if defined(__SIZEOF_INT128__)\n"
+"__extension__ typedef __int128 cdd_native_int128_t;\n"
+"static CDD_INT128_INLINE cdd_c_error_t cdd_make_int128_from_native(cdd_native_int128_t val, cdd_int128_t *out) {\n"
+"  return cdd_make_int128((int64_t)(val >> 64), (uint64_t)val, out);\n"
+"}\n"
+"#define CDD_VA_ARG_INT128_INTO(ap, is_signed, out_ptr) cdd_make_int128_from_native(va_arg(ap, cdd_native_int128_t), (out_ptr))\n"
+"#else\n"
+"#define CDD_VA_ARG_INT128_INTO(ap, is_signed, out_ptr) (*(out_ptr) = va_arg(ap, cdd_int128_t), CDD_C_SUCCESS)\n"
+"#endif\n"
 "#ifdef __cplusplus\n"
 "}\n"
 "#endif /* __cplusplus */\n"
@@ -819,9 +923,9 @@ endfunction()
 
 function(auto_win_msvc_transform_sources)
     cmake_parse_arguments(TRANSFORM
-        "TRANSFORM_HEADERS;NORMALIZE_MAIN;MULTICALL_RENAME_STATICS;REWRITE_ESCAPED_INCLUDES"
-        "OUTPUT_DIR;OUTPUT_VAR;RENAME_MAIN;SOURCE_ROOT;ROOT_DIR;TARGET_NAME;DLL_EXPORT_MACRO;DLL_EXPORTS_GUARD;DLL_STATIC_GUARD;MULTICALL_PREFIX;TARGET_PROFILE"
-        "SOURCES;INCLUDE_DIRS;EXTRA_ARGS;DLL_DATA_SYMBOLS"
+        "TRANSFORM_HEADERS;NORMALIZE_MAIN;MULTICALL_RENAME_STATICS;REWRITE_ESCAPED_INCLUDES;BSD_COMPAT;LLP64_SAFE;EMIT_TU_RESET;NO_GLOBAL_INCLUDE_DIRS"
+        "OUTPUT_DIR;OUTPUT_VAR;RENAME_MAIN;SOURCE_ROOT;ROOT_DIR;TARGET_NAME;DLL_EXPORT_MACRO;DLL_EXPORTS_GUARD;DLL_STATIC_GUARD;MULTICALL_PREFIX;TARGET_PROFILE;MSVC_VER;VLA_MODE;SAFE_CRT;EMIT_RESET_FN;EMIT_TU_RESET_PREFIX"
+        "SOURCES;INCLUDE_DIRS;EXTRA_ARGS;DLL_DATA_SYMBOLS;RESET_HELPER_CALLS;NULL_GUARD_FNS;TRACK_LIFECYCLES;HOOK_CALLS"
         ${ARGN}
     )
 
@@ -896,6 +1000,21 @@ function(auto_win_msvc_transform_sources)
     endif()
 
     set(_opt_flags "")
+    if(MSVC AND NOT CMAKE_SCRIPT_MODE_FILE
+       AND "${_target_flag}" STREQUAL "--target-msvc=modern"
+       AND DEFINED CMAKE_C_STANDARD
+       AND (CMAKE_C_STANDARD EQUAL 90 OR CMAKE_C_STANDARD EQUAL 99))
+        set(_has_explicit_cstd FALSE)
+        foreach(_ea IN LISTS TRANSFORM_EXTRA_ARGS)
+            if("${_ea}" STREQUAL "--target-c89" OR "${_ea}" STREQUAL "--target-c99")
+                set(_has_explicit_cstd TRUE)
+                break()
+            endif()
+        endforeach()
+        if(NOT _has_explicit_cstd)
+            list(APPEND _opt_flags "--target-c99")
+        endif()
+    endif()
     if(TRANSFORM_RENAME_MAIN)
         list(APPEND _opt_flags "--rename-main" "${TRANSFORM_RENAME_MAIN}")
     endif()
@@ -928,6 +1047,45 @@ function(auto_win_msvc_transform_sources)
             list(APPEND _opt_flags "--dll-data-symbol" "${_dll_sym}")
         endif()
     endforeach()
+    if(TRANSFORM_BSD_COMPAT)
+        _auto_win_msvc_cdd_supports_flag("${_cdd_bin}" "--bsd-compat" _cdd_supports_bsd_compat)
+        if(_cdd_supports_bsd_compat)
+            list(APPEND _opt_flags "--bsd-compat")
+        endif()
+    endif()
+    if(TRANSFORM_LLP64_SAFE)
+        list(APPEND _opt_flags "--llp64-safe")
+    endif()
+    if(TRANSFORM_MSVC_VER)
+        list(APPEND _opt_flags "--msvc-ver=${TRANSFORM_MSVC_VER}")
+    endif()
+    if(TRANSFORM_VLA_MODE)
+        list(APPEND _opt_flags "--vla-mode=${TRANSFORM_VLA_MODE}")
+    endif()
+    if(TRANSFORM_SAFE_CRT)
+        list(APPEND _opt_flags "--safe-crt=${TRANSFORM_SAFE_CRT}")
+    endif()
+    if(TRANSFORM_EMIT_RESET_FN)
+        list(APPEND _opt_flags "--emit-reset-fn=${TRANSFORM_EMIT_RESET_FN}")
+    endif()
+    if(TRANSFORM_EMIT_TU_RESET)
+        list(APPEND _opt_flags "--emit-tu-reset")
+    endif()
+    if(TRANSFORM_EMIT_TU_RESET_PREFIX)
+        list(APPEND _opt_flags "--emit-tu-reset-prefix=${TRANSFORM_EMIT_TU_RESET_PREFIX}")
+    endif()
+    foreach(_rhc IN LISTS TRANSFORM_RESET_HELPER_CALLS)
+        list(APPEND _opt_flags "--reset-helper-call=${_rhc}")
+    endforeach()
+    foreach(_ngf IN LISTS TRANSFORM_NULL_GUARD_FNS)
+        list(APPEND _opt_flags "--null-guard-fn=${_ngf}")
+    endforeach()
+    foreach(_tlc IN LISTS TRANSFORM_TRACK_LIFECYCLES)
+        list(APPEND _opt_flags "--track-lifecycle=${_tlc}")
+    endforeach()
+    foreach(_hk IN LISTS TRANSFORM_HOOK_CALLS)
+        list(APPEND _opt_flags "--hook-calls=${_hk}")
+    endforeach()
     if(TRANSFORM_EXTRA_ARGS)
         list(APPEND _opt_flags ${TRANSFORM_EXTRA_ARGS})
     endif()
@@ -936,7 +1094,7 @@ function(auto_win_msvc_transform_sources)
     if(TRANSFORM_DLL_EXPORT_MACRO OR TRANSFORM_DLL_EXPORTS_GUARD OR TRANSFORM_DLL_STATIC_GUARD OR TRANSFORM_DLL_DATA_SYMBOLS)
         set(_has_dll_opts TRUE)
     endif()
-    _auto_win_msvc_select_default_passes("${_target_flag}" "${_has_dll_opts}" "${TRANSFORM_EXTRA_ARGS}" _default_passes_flag)
+    _auto_win_msvc_select_default_passes("${_target_flag}" "${_has_dll_opts}" "${_opt_flags}" _default_passes_flag)
 
     set(_common_args "${_target_flag}" "--with-auto-win-msvc")
     if(NOT "${_default_passes_flag}" STREQUAL "")
@@ -969,10 +1127,14 @@ function(auto_win_msvc_transform_sources)
                     list(APPEND _transformed_hdr_outputs "${_inc_gen_dir}/${_hdr}")
                 endforeach()
             endforeach()
-            include_directories(BEFORE "${_inc_gen_dir}")
+            if(NOT TRANSFORM_NO_GLOBAL_INCLUDE_DIRS)
+                include_directories(BEFORE "${_inc_gen_dir}")
+            endif()
         endif()
     elseif(TRANSFORM_TRANSFORM_HEADERS)
-        include_directories(BEFORE "${TRANSFORM_OUTPUT_DIR}")
+        if(NOT TRANSFORM_NO_GLOBAL_INCLUDE_DIRS)
+            include_directories(BEFORE "${TRANSFORM_OUTPUT_DIR}")
+        endif()
         foreach(_inc_abs IN LISTS _eff_inc_dirs)
             string(FIND "${_inc_abs}/" "${_root_dir}/" _in_root_pos)
             if(_in_root_pos EQUAL 0)
@@ -1045,18 +1207,14 @@ function(auto_win_msvc_transform_sources)
         if(NOT _src_is_generated)
             get_source_file_property(_src_is_generated "${src}" GENERATED)
         endif()
-        if(EXISTS "${src_abs}")
-            get_filename_component(src_abs "${src_abs}" REALPATH)
-        elseif(NOT _src_is_generated)
-            continue()
-        else()
-            set(_has_deferred_gen TRUE)
-            get_filename_component(_gen_dir "${src_abs}" DIRECTORY)
-            get_filename_component(_gen_name "${src_abs}" NAME)
-            if(EXISTS "${_gen_dir}")
-                get_filename_component(_gen_dir_real "${_gen_dir}" REALPATH)
-                set(src_abs "${_gen_dir_real}/${_gen_name}")
+        if(_src_is_generated)
+            if(NOT EXISTS "${src_abs}")
+                set(_has_deferred_gen TRUE)
             endif()
+        elseif(EXISTS "${src_abs}")
+            get_filename_component(src_abs "${src_abs}" REALPATH)
+        else()
+            continue()
         endif()
         if(src_abs IN_LIST _seen_src_abs)
             continue()
@@ -1171,7 +1329,9 @@ function(auto_win_msvc_transform_sources)
     endif()
     if(_needs_cdd_int128)
         _auto_win_msvc_stage_cdd_int128("${TRANSFORM_OUTPUT_DIR}" "${_cdd_bin}")
-        include_directories("${TRANSFORM_OUTPUT_DIR}")
+        if(NOT TRANSFORM_NO_GLOBAL_INCLUDE_DIRS)
+            include_directories("${TRANSFORM_OUTPUT_DIR}")
+        endif()
     endif()
 
     if(TRANSFORM_TARGET_NAME)

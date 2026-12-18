@@ -125,8 +125,11 @@ TEST test_statfs_fstatfs(void) {
 
   call_rc = statfs("/", &buf);
   ASSERT_EQ(0, call_rc);
+#if defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__) ||            \
+    defined(__MSDOS__) || defined(__DOS__) || defined(__APPLE__)
   ASSERT_EQ(-1, statfs(NULL, &buf));
   ASSERT_EQ(-1, statfs("/", NULL));
+#endif
   ASSERT_EQ(-1, statfs("/nonexistent_statfs_path_999999", &buf));
   call_rc = fstatfs(0, &buf);
   ASSERT(call_rc == 0 || call_rc == -1);

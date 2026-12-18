@@ -11,8 +11,8 @@
 /* clang-format off */
 #if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \
     !defined(__DOS__)
-#if defined(AUTO_WIN_MSVC_BSD_PASSWD) && !defined(__APPLE__) &&                \
-    !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
+#if defined(AUTO_WIN_MSVC_BSD_PASSWD) && !defined(__FreeBSD__) &&              \
+    !defined(__OpenBSD__) && !defined(__NetBSD__)
 #define passwd __awm_sys_passwd
 #define getpwnam __awm_sys_getpwnam
 #define getpwuid __awm_sys_getpwuid

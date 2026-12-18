@@ -47,6 +47,14 @@
 /** @brief Macro EINVAL. */
 #define EINVAL 38
 #endif
+#if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
+    defined(__DOS__)
+#ifndef IP_BIND_ADDRESS_NO_PORT
+/** @brief Defer ephemeral port selection from bind() until connect() (synthetic
+ * value avoiding Winsock2 IP_RECVIF = 24). */
+#define IP_BIND_ADDRESS_NO_PORT 0x400018
+#endif
+#endif
 
 #if defined(_WIN32)
 #undef freeaddrinfo
@@ -2249,6 +2257,13 @@ int posix_setsockopt(intptr_t socket, int level, int option_name,
   SOCKET s = INVALID_SOCKET;
   int ret;
   if (level == SOL_SOCKET && option_name == SO_REUSEADDR) {
+    return 0;
+  }
+  if (level == IPPROTO_IP && option_name == IP_BIND_ADDRESS_NO_PORT) {
+    if (option_value == NULL || option_len < (posix_socklen_t)sizeof(int)) {
+      errno = EINVAL;
+      return -1;
+    }
     return 0;
   }
   if (resolve_socket_or_fd_sock(socket, &s) != AUTO_WIN_MSVC_SUCCESS) {

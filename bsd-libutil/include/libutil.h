@@ -20,8 +20,7 @@
 #include <stddef.h>
 #if defined(AUTO_WIN_MSVC_BSD_PASSWD) && !defined(_WIN32) &&                   \
     !defined(__WATCOMC__) && !defined(__MSDOS__) && !defined(__DOS__) &&       \
-    !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
-    !defined(__NetBSD__)
+    !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
 #include <pwd.h>
 #include <stdlib.h>
 #include <string.h>
@@ -391,8 +390,7 @@ void pw_initpwd(struct passwd *pw);
 
 #if defined(AUTO_WIN_MSVC_BSD_PASSWD) && !defined(_WIN32) &&                   \
     !defined(__WATCOMC__) && !defined(__MSDOS__) && !defined(__DOS__) &&       \
-    !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
-    !defined(__NetBSD__)
+    !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
 /**
  * @brief Inline BSD struct passwd duplication matching sizeof(struct passwd).
  * @param[in] pw Source BSD passwd structure.

@@ -72,6 +72,12 @@ TEST test_posix_netinet_constants(void) {
 #else
   ASSERT(IPV6_CHECKSUM > 0);
 #endif
+#if defined(_WIN32) || defined(_MSC_VER) || defined(__DOS__) ||                \
+    defined(__MSDOS__) || defined(__WATCOMC__)
+  ASSERT_EQ(0x400018, IP_BIND_ADDRESS_NO_PORT);
+#elif defined(IP_BIND_ADDRESS_NO_PORT)
+  ASSERT(IP_BIND_ADDRESS_NO_PORT > 0);
+#endif
   ASSERT_EQ(0UL, INADDR_ANY);
   ASSERT_EQ(0x7F000001UL, INADDR_LOOPBACK);
   ASSERT_EQ(1, TCP_NODELAY);

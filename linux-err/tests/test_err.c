@@ -356,83 +356,85 @@ TEST test_err_and_exit_callbacks(void) {
 }
 
 TEST test_linux_err_linked_library_symbols(void) {
+#if (!defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&  \
+     !defined(__NetBSD__)) ||                                                  \
+    defined(_MSC_VER) || defined(_WIN32)
+  void (*fn_warnc)(int, const char *, ...) = warnc;
+#if defined(_MSC_VER) || defined(_WIN32)
+  void (*fn_warn)(const char *, ...) = warn;
+  void (*fn_warnx)(const char *, ...) = warnx;
+#endif
+  FILE *tmp = NULL;
+#endif
   linux_err_set_terminate_for_test(mock_exit_return);
   linux_err_reset_terminate_for_test();
 #if (!defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&  \
      !defined(__NetBSD__)) ||                                                  \
     defined(_MSC_VER) || defined(_WIN32)
-  {
-    void (*fn_warnc)(int, const char *, ...) = warnc;
-#if defined(_MSC_VER) || defined(_WIN32)
-    void (*fn_warn)(const char *, ...) = warn;
-    void (*fn_warnx)(const char *, ...) = warnx;
-#endif
-    FILE *tmp = NULL;
 #if defined(_MSC_VER)
-    if (tmpfile_s(&tmp) != 0) {
-      tmp = NULL;
-    }
+  if (tmpfile_s(&tmp) != 0) {
+    tmp = NULL;
+  }
 #else
-    tmp = tmpfile();
+  tmp = tmpfile();
 #endif
-    linux_err_set_terminate_for_test(mock_exit_return);
-    if (tmp != NULL) {
-      err_set_file(tmp);
-    }
-    warnc(ENOENT, "linked warnc %d", 1);
-    fn_warnc(ENOENT, NULL);
-    call_linked_vwarnc(ENOENT, "linked vwarnc %d", 2);
-    err_set_file(NULL);
-    fn_warnc(ENOENT, NULL);
-    if (tmp != NULL) {
-      err_set_file(tmp);
-    }
+  linux_err_set_terminate_for_test(mock_exit_return);
+  if (tmp != NULL) {
+    err_set_file(tmp);
+  }
+  warnc(ENOENT, "linked warnc %d", 1);
+  fn_warnc(ENOENT, NULL);
+  call_linked_vwarnc(ENOENT, "linked vwarnc %d", 2);
+  err_set_file(NULL);
+  fn_warnc(ENOENT, NULL);
+  if (tmp != NULL) {
+    err_set_file(tmp);
+  }
 
-    err_set_exit(custom_exit_cb);
-    g_custom_exit_called = 0;
-    g_mock_exit_status = -1;
-    errc(61, ENOENT, "linked errc");
-    ASSERT_EQ(61, g_custom_exit_called);
-    ASSERT_EQ(61, g_mock_exit_status);
+  err_set_exit(custom_exit_cb);
+  g_custom_exit_called = 0;
+  g_mock_exit_status = -1;
+  errc(61, ENOENT, "linked errc");
+  ASSERT_EQ(61, g_custom_exit_called);
+  ASSERT_EQ(61, g_mock_exit_status);
 
-    g_custom_exit_called = 0;
-    g_mock_exit_status = -1;
-    call_linked_verrc(62, ENOENT, "linked verrc");
-    ASSERT_EQ(62, g_custom_exit_called);
-    ASSERT_EQ(62, g_mock_exit_status);
+  g_custom_exit_called = 0;
+  g_mock_exit_status = -1;
+  call_linked_verrc(62, ENOENT, "linked verrc");
+  ASSERT_EQ(62, g_custom_exit_called);
+  ASSERT_EQ(62, g_mock_exit_status);
 
 #if defined(_MSC_VER) || defined(_WIN32)
-    errno = ENOENT;
-    warn("linked warn %d", 1);
-    fn_warn(NULL);
-    warnx("linked warnx %d", 2);
-    fn_warnx(NULL);
-    call_linked_vwarn("linked vwarn");
-    call_linked_vwarnx("linked vwarnx");
+  errno = ENOENT;
+  warn("linked warn %d", 1);
+  fn_warn(NULL);
+  warnx("linked warnx %d", 2);
+  fn_warnx(NULL);
+  call_linked_vwarn("linked vwarn");
+  call_linked_vwarnx("linked vwarnx");
 
-    g_custom_exit_called = 0;
-    err(63, "linked err");
-    ASSERT_EQ(63, g_custom_exit_called);
+  g_custom_exit_called = 0;
+  err(63, "linked err");
+  ASSERT_EQ(63, g_custom_exit_called);
 
-    g_custom_exit_called = 0;
-    errx(64, "linked errx");
-    ASSERT_EQ(64, g_custom_exit_called);
+  g_custom_exit_called = 0;
+  errx(64, "linked errx");
+  ASSERT_EQ(64, g_custom_exit_called);
 
-    g_custom_exit_called = 0;
-    call_linked_verr(65, "linked verr");
-    ASSERT_EQ(65, g_custom_exit_called);
+  g_custom_exit_called = 0;
+  call_linked_verr(65, "linked verr");
+  ASSERT_EQ(65, g_custom_exit_called);
 
-    g_custom_exit_called = 0;
-    call_linked_verrx(66, "linked verrx");
-    ASSERT_EQ(66, g_custom_exit_called);
+  g_custom_exit_called = 0;
+  call_linked_verrx(66, "linked verrx");
+  ASSERT_EQ(66, g_custom_exit_called);
 #endif
 
-    err_set_exit(NULL);
-    err_set_file(NULL);
-    linux_err_reset_terminate_for_test();
-    if (tmp != NULL) {
-      fclose(tmp);
-    }
+  err_set_exit(NULL);
+  err_set_file(NULL);
+  linux_err_reset_terminate_for_test();
+  if (tmp != NULL) {
+    fclose(tmp);
   }
 #endif
   PASS();

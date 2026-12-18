@@ -1472,6 +1472,18 @@ TEST test_win32_conn_sockopt_socket_socketpair(void) {
   opt_val = 1;
   ASSERT_EQ(0, posix_setsockopt(21, SOL_SOCKET, SO_REUSEADDR, &opt_val,
                                 (posix_socklen_t)sizeof(opt_val)));
+  ASSERT_EQ(0, posix_setsockopt(21, IPPROTO_IP, IP_BIND_ADDRESS_NO_PORT,
+                                &opt_val, (posix_socklen_t)sizeof(opt_val)));
+  errno = 0;
+  ASSERT_EQ(-1, posix_setsockopt(21, IPPROTO_IP, IP_BIND_ADDRESS_NO_PORT, NULL,
+                                 (posix_socklen_t)sizeof(opt_val)));
+  ASSERT_EQ(EINVAL, errno);
+  errno = 0;
+  ASSERT_EQ(-1, posix_setsockopt(21, IPPROTO_IP, IP_BIND_ADDRESS_NO_PORT,
+                                 &opt_val, 1));
+  ASSERT_EQ(EINVAL, errno);
+  ASSERT_EQ(0, posix_setsockopt(21, IPPROTO_IP, IP_TOS, &opt_val,
+                                (posix_socklen_t)sizeof(opt_val)));
   tv.tv_sec = 1;
   tv.tv_usec = 500000;
   ASSERT_EQ(0, posix_setsockopt(21, SOL_SOCKET, SO_SNDTIMEO, &tv,

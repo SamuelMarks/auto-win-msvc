@@ -24,6 +24,7 @@
 #include <semaphore.h>
 #include <bluetooth.h>
 #include <sdp.h>
+#include <protocols/talkd.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -399,7 +400,7 @@ TEST test_fnv_hash_and_xlocale(void) {
 
 #if defined(_WIN32) || defined(__APPLE__) || defined(__DOS__) ||               \
     defined(__MSDOS__) || defined(__WATCOMC__)
-  {
+  do {
     locale_t loc1 = newlocale(LC_ALL_MASK, "C", (locale_t)0);
     locale_t loc2 = newlocale(LC_ALL_MASK, "C", loc1);
     locale_t prev_loc;
@@ -425,8 +426,17 @@ TEST test_fnv_hash_and_xlocale(void) {
     ASSERT(prev_loc != (locale_t)0);
     freelocale(loc2);
 #endif
-  }
+  } while (0);
 #endif
+
+  {
+    CTL_MSG tmsg;
+    struct tsockaddr tsa;
+    memset(&tmsg, 0, sizeof(tmsg));
+    memset(&tsa, 0, sizeof(tsa));
+    tmsg.addr = tsa;
+    ASSERT_EQ(0, (int)tmsg.addr.sa_family);
+  }
 
   PASS();
 }

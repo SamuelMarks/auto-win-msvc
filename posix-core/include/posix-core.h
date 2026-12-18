@@ -79,6 +79,7 @@
 #include <../h/sys/types.h>
 #include <../h/sys/stat.h>
 #include <../h/io.h>
+#include <malloc.h>
 #undef gid_t
 #define gid_t uid_t
 #endif
@@ -2315,6 +2316,9 @@ void posix_rw_set_win32_hooks(const struct posix_rw_win32_hooks *hooks);
 void posix_rw_ensure_binary_stdio(int force_reinit);
 /** @brief Clears all registered socket stream entries for isolated testing. */
 void posix_rw_reset_socket_streams(void);
+/** @brief Drains and reaps any expired half-closed TCP sockets in the linger
+ * ring. */
+void posix_rw_poll_linger_sockets(void);
 #elif !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__) &&     \
     !defined(__linux__) && !defined(__CYGWIN__)
 /** @brief Hook table for mocking POSIX calls in posix_read_write. */
@@ -2831,17 +2835,43 @@ void posix_core_reset_process_state(int child_count, int vfork_depth,
 void my_exit_hook(int status);
 /** @brief Terminates the current process via Kernel32 TerminateProcess. */
 NO_DISCARD auto_win_msvc_error_t auto_win_exit(int code);
-/** @brief Pushes a simulated vfork state frame on Windows. */
+#endif
+
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
+/**
+ * @brief Pushes a simulated vfork state frame on Windows or DOS.
+ * @param[in,out] globals_slot Optional pointer to caller globals pointer slot
+ * saved and restored across simulated vfork, or NULL.
+ * @return 0 on success, or -1 with errno set on frame exhaustion.
+ */
 int awm_vfork_push(void **globals_slot);
-/** @brief Retrieves the active jmp_buf pointer for the current vfork frame. */
+/**
+ * @brief Retrieves the active jmp_buf pointer for the current vfork frame.
+ * @return Opaque pointer to the active frame's `jmp_buf`.
+ */
 void *awm_vfork_jb(void);
-/** @brief Returns the simulated child PID to the parent after vfork longjmp. */
+/**
+ * @brief Returns the simulated child PID to the parent after vfork longjmp.
+ * @return Simulated positive child process ID.
+ */
 int awm_vfork_parent_pid(void);
-/** @brief Returns current nesting depth of simulated vfork frames. */
+/**
+ * @brief Returns current nesting depth of simulated vfork frames.
+ * @return Non-negative active vfork frame depth.
+ */
 int awm_vfork_depth(void);
-/** @brief Exits a simulated vfork child frame and restores parent context. */
+/**
+ * @brief Exits a simulated vfork child frame and restores parent context.
+ * @param[in] status Child exit status code.
+ */
 void awm_vfork_exit(int status);
-/** @brief Reaps a completed simulated vfork child process. */
+/**
+ * @brief Reaps a completed simulated vfork child process.
+ * @param[in] pid Target process ID (`-1` or `0` for any simulated child).
+ * @param[out] stat_loc Optional pointer receiving encoded wait status, or NULL.
+ * @return Reaped child PID (> 0), or 0 if no matching simulated child exists.
+ */
 int awm_vfork_try_reap(int pid, int *stat_loc);
 #endif
 

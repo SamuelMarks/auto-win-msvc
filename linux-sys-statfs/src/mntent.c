@@ -12,6 +12,10 @@
 #include <string.h>
 #if !defined(_WIN32) && !defined(_MSC_VER)
 #include <sys/stat.h>
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__)
+#include <sys/param.h>
+#include <sys/mount.h>
+#endif
 #endif
 /* clang-format on */
 
@@ -244,10 +248,15 @@ char *hasmntopt(const struct mntent *mnt, const char *opt) {
 static int s_apple_mnt_idx = 0;
 static struct mntent s_apple_mnt;
 static void *s_apple_mnt_sentinel = NULL;
+static char s_apple_opts[] = "rw";
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__)
+static int s_apple_mnt_cnt = 0;
+static struct statfs *s_apple_mntbuf = NULL;
+#else
 static char s_apple_fsname[] = "/dev/disk0";
 static char s_apple_dir[] = "/";
 static char s_apple_type[] = "apfs";
-static char s_apple_opts[] = "rw";
+#endif
 
 /**
  * @brief Opens the filesystem description table on BSD/macOS/DOS.
@@ -265,6 +274,9 @@ FILE *setmntent(const char *filename, const char *type) {
   (void)type;
 #endif
   s_apple_mnt_idx = 0;
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__)
+  s_apple_mnt_cnt = getmntinfo(&s_apple_mntbuf, MNT_NOWAIT);
+#endif
   return (FILE *)(void *)&s_apple_mnt_sentinel;
 }
 
@@ -275,6 +287,26 @@ FILE *setmntent(const char *filename, const char *type) {
  * @return Pointer to static mntent structure, or NULL at EOF/error.
  */
 struct mntent *getmntent(FILE *stream) {
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__)
+#ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
+  if (stream == NULL || s_apple_mnt_idx >= s_apple_mnt_cnt) {
+    return NULL;
+  }
+#else
+  (void)stream;
+  if (s_apple_mnt_idx >= s_apple_mnt_cnt) {
+    return NULL;
+  }
+#endif
+  s_apple_mnt.mnt_fsname = s_apple_mntbuf[s_apple_mnt_idx].f_mntfromname;
+  s_apple_mnt.mnt_dir = s_apple_mntbuf[s_apple_mnt_idx].f_mntonname;
+  s_apple_mnt.mnt_type = s_apple_mntbuf[s_apple_mnt_idx].f_fstypename;
+  s_apple_mnt.mnt_opts = s_apple_opts;
+  s_apple_mnt.mnt_freq = 0;
+  s_apple_mnt.mnt_passno = 0;
+  s_apple_mnt_idx++;
+  return &s_apple_mnt;
+#else
 #ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
   if (stream == NULL || s_apple_mnt_idx > 0) {
     return NULL;
@@ -293,6 +325,7 @@ struct mntent *getmntent(FILE *stream) {
   s_apple_mnt.mnt_freq = 0;
   s_apple_mnt.mnt_passno = 0;
   return &s_apple_mnt;
+#endif
 }
 
 /**
@@ -303,6 +336,10 @@ struct mntent *getmntent(FILE *stream) {
 int endmntent(FILE *stream) {
   (void)stream;
   s_apple_mnt_idx = 0;
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__)
+  s_apple_mnt_cnt = 0;
+  s_apple_mntbuf = NULL;
+#endif
   return 1;
 }
 

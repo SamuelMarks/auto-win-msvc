@@ -197,6 +197,12 @@
 #define _DEFAULT_SOURCE 1
 #endif
 #endif
+#if defined(__cplusplus) && (defined(__GLIBC__) || defined(__linux__)) &&      \
+    !defined(basename)
+#define basename __awm_hide_glibc_cxx_basename
+#include <string.h>
+#undef basename
+#endif
 #include <stdlib.h>
 #if defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__)
 #ifdef itoa
@@ -631,13 +637,13 @@ static
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_opt is NULL.
  */
-static
+NO_DISCARD static
 #if defined(_MSC_VER) || defined(__WATCOMC__)
     __inline
 #elif defined(__GNUC__) || defined(__clang__)
     __inline__
 #endif
-    NO_DISCARD auto_win_msvc_error_t auto_win_msvc_getopt_return_in_order(
+    auto_win_msvc_error_t auto_win_msvc_getopt_return_in_order(
         int argc, char *const argv[], const char *optstring,
         int (*getopt_fn)(int, char *const *, const char *), int *optind_ptr,
         char **optarg_ptr, int *after_dd_ptr, int *out_opt) {
@@ -963,13 +969,13 @@ void __attribute__((weak)) __gcov_dump(void) {}
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT if out_disable is NULL.
  */
-static
+NO_DISCARD static
 #if defined(_MSC_VER) || defined(__WATCOMC__)
     __inline
 #elif defined(__GNUC__) || defined(__clang__)
     __inline__
 #endif
-    NO_DISCARD auto_win_msvc_error_t auto_win_msvc_dos_should_disable_color(
+    auto_win_msvc_error_t auto_win_msvc_dos_should_disable_color(
         const char *no_color_env, const char *ansicon_env, const char *term_env,
         int *out_disable) {
   if (out_disable == NULL) {
@@ -1241,7 +1247,7 @@ extern void awm_vfork_arm_parent_fork(int pid);
        ? -1                                                                    \
        : (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0 ? 0                          \
                                                   : awm_vfork_parent_pid()))
-#if !defined(BB_MMU) || BB_MMU
+#if (!defined(ENABLE_NOMMU) || !ENABLE_NOMMU) && (!defined(BB_MMU) || BB_MMU)
 #undef fork
 #define fork() vfork()
 #endif
@@ -1368,7 +1374,7 @@ typedef intptr_t ssize_t;
  * @return AUTO_WIN_MSVC_SUCCESS on success, or
  * AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED on failure.
  */
-static __inline NO_DISCARD auto_win_msvc_error_t
+NO_DISCARD static __inline auto_win_msvc_error_t
 auto_win_msvc_ensure_wsastartup(void) {
   static int initialized = 0;
   if (!initialized) {
@@ -1638,9 +1644,9 @@ static __inline int auto_win_msvc_dup2(int oldfd, int newfd) {
  * @param[in] sig Signal to send.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-extern NO_DISCARD auto_win_msvc_error_t
+NO_DISCARD extern auto_win_msvc_error_t
 posix_signal_simulate_signal(int signum, int *out_status);
-static __inline NO_DISCARD auto_win_msvc_error_t
+NO_DISCARD static __inline auto_win_msvc_error_t
 auto_win_msvc_kill_err(pid_t pid, int sig) {
   if (sig == SIGHUP || sig == 0 || pid <= 0) {
     return AUTO_WIN_MSVC_SUCCESS;
@@ -1692,7 +1698,7 @@ static __inline int auto_win_msvc_kill(pid_t pid, int sig) {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
 extern int awm_vfork_try_reap(int pid, int *stat_loc);
-static __inline NO_DISCARD auto_win_msvc_error_t
+NO_DISCARD static __inline auto_win_msvc_error_t
 auto_win_msvc_waitpid_err(pid_t pid, int *status, int options, pid_t *out_pid) {
   HANDLE h;
   int rpid = awm_vfork_try_reap((int)pid, status);
@@ -2395,7 +2401,7 @@ extern void awm_vfork_arm_parent_fork(int pid);
        ? -1                                                                    \
        : (setjmp(*(jmp_buf *)awm_vfork_jb()) == 0 ? 0                          \
                                                   : awm_vfork_parent_pid()))
-#if !defined(BB_MMU) || BB_MMU
+#if (!defined(ENABLE_NOMMU) || !ENABLE_NOMMU) && (!defined(BB_MMU) || BB_MMU)
 #undef fork
 #define fork() vfork()
 #endif

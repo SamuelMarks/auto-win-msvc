@@ -179,6 +179,10 @@
 /** @brief Compute and insert IPv6 checksum offset socket option. */
 #define IPV6_CHECKSUM 7
 #endif
+#ifndef IP_BIND_ADDRESS_NO_PORT
+/** @brief Defer ephemeral port selection from bind() until connect() (synthetic value avoiding Winsock2 IP_RECVIF = 24). */
+#define IP_BIND_ADDRESS_NO_PORT 0x400018
+#endif
 
 #elif defined(__WATCOMC__) || defined(__MSDOS__) || defined(__DOS__)
 #include <stddef.h>

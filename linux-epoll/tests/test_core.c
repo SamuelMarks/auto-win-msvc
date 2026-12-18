@@ -226,12 +226,15 @@ static int mock_wepoll_close(void *h) {
   return 0;
 }
 
+static void mock_epoll_poll_linger(void) {}
+
 #define LINUX_EPOLL_MOCK_get_osfhandle mock_epoll_get_osfhandle
 #define LINUX_EPOLL_MOCK_wepoll_create mock_wepoll_create
 #define LINUX_EPOLL_MOCK_wepoll_create1 mock_wepoll_create1
 #define LINUX_EPOLL_MOCK_wepoll_ctl mock_wepoll_ctl
 #define LINUX_EPOLL_MOCK_wepoll_wait mock_wepoll_wait
 #define LINUX_EPOLL_MOCK_wepoll_close mock_wepoll_close
+#define LINUX_EPOLL_MOCK_poll_linger mock_epoll_poll_linger
 
 int mocked_posix_epoll_create(int size);
 int mocked_posix_epoll_create1(int flags);
