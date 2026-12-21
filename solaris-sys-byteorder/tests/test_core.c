@@ -1,9 +1,9 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "solaris-sys-byteorder.h"
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_solaris_sys_byteorder_get_order(void) {
@@ -28,6 +28,10 @@ TEST test_solaris_sys_byteorder_get_order(void) {
 }
 
 TEST test_solaris_sys_byteorder_macros(void) {
+  ASSERT_EQ(0x3412, (int)BSWAP_16(0x1234));
+  ASSERT_EQ(0x78563412UL, (unsigned long)BSWAP_32(0x12345678UL));
+  ASSERT_EQ(0x1234, (int)BE_16(BE_16(0x1234)));
+  ASSERT_EQ(0x12345678UL, (unsigned long)BE_32(BE_32(0x12345678UL)));
   ASSERT_EQ(0x1234, LE_16(0x1234));
   ASSERT_EQ(0x12345678UL, LE_32(0x12345678UL));
   PASS();

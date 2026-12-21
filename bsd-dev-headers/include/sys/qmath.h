@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/qmath.h> */
 #ifndef SYS_QMATH_H
 #define SYS_QMATH_H
 
 /**
  * @file qmath.h
  * @brief FreeBSD fixed-point math (<sys/qmath.h>) compatibility header.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/qmath.h>`).
  */
 
 /* clang-format off */

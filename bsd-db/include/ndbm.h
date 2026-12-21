@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <ndbm.h> */
 #ifndef BSD_NDBM_H
 #define BSD_NDBM_H
 
 /**
  * @file ndbm.h
  * @brief POSIX/BSD <ndbm.h> database interface built on <db.h>.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<ndbm.h>`).
  */
 
 /* clang-format off */
@@ -19,12 +22,12 @@ extern "C" {
 /** @brief Macro DBM_REPLACE. */
 #define DBM_REPLACE 1
 
-/** @brief Datum structure for ndbm. */
+/** @brief Datum structure for POSIX.1-2008 / SUSv4 ndbm. */
 typedef struct {
   /** @brief Field dptr. */
-  char *dptr;
+  void *dptr;
   /** @brief Field dsize. */
-  int dsize;
+  size_t dsize;
 } datum;
 
 /** @brief Typedef DBM. */

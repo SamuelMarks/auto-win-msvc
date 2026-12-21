@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <libgen.h>
+ */
 #ifndef LIBGEN_H
 #define LIBGEN_H
 
 /**
  * @file libgen.h
  * @brief Forwarding header to posix-libgen.h.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<libgen.h>`).
  */
 
 /* clang-format off */

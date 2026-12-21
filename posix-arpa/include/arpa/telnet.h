@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <arpa/telnet.h> */
 /* arpa/telnet.h - Strict C89 Header */
 #ifndef POSIX_ARPA_TELNET_H
 #define POSIX_ARPA_TELNET_H
@@ -5,6 +6,8 @@
 /**
  * @file telnet.h
  * @brief Telnet protocol definitions for <arpa/telnet.h>.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<arpa/telnet.h>`).
  */
 
 /* clang-format off */

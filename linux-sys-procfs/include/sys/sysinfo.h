@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: Linux | Linux 6.12 UAPI / glibc 2.40 | <sys/sysinfo.h> */
 #ifndef SYS_SYSINFO_H
 #define SYS_SYSINFO_H
 
 /**
  * @file sysinfo.h
  * @brief Forwarding header to linux-sys-procfs.h for <sys/sysinfo.h>.
+ * @par Upstream Standard:
+ * Linux: Linux 6.12 UAPI / glibc 2.40 (`<sys/sysinfo.h>`).
  */
 
 /* clang-format off */

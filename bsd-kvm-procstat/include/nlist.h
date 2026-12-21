@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <nlist.h> */
 #ifndef BSD_NLIST_H
 #define BSD_NLIST_H
 
 /**
  * @file nlist.h
  * @brief BSD symbol table name list (<nlist.h>) structure.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<nlist.h>`).
  */
 
 /* clang-format off */
@@ -13,14 +16,14 @@
 extern "C" {
 #endif
 
-/** @brief Symbol table entry for kvm_nlist / nlist. */
+/** @brief Symbol table entry for FreeBSD 14.2 kvm_nlist / nlist. */
 struct nlist {
   /** @brief Field n_name. */
   const char *n_name;
   /** @brief Field n_value. */
   unsigned long n_value;
   /** @brief Field n_type. */
-  short n_type;
+  unsigned char n_type;
   /** @brief Field n_other. */
   char n_other;
   /** @brief Field n_desc. */

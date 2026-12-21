@@ -1,0 +1,34 @@
+{
+  "sys/sysinfo.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<sys/sysinfo.h>",
+    "__dependencies__": [],
+    "__structs__": {
+      "struct sysinfo": {
+        "complete": true,
+        "fields": {
+          "uptime": "long",
+          "loads": "unsigned long[3]",
+          "totalram": "unsigned long",
+          "freeram": "unsigned long",
+          "sharedram": "unsigned long",
+          "bufferram": "unsigned long",
+          "totalswap": "unsigned long",
+          "freeswap": "unsigned long",
+          "procs": "unsigned short",
+          "pad": "unsigned short",
+          "totalhigh": "unsigned long",
+          "freehigh": "unsigned long",
+          "mem_unit": "unsigned int"
+        },
+        "win32_extra_fields": {
+          "_f": "char[8]"
+        }
+      }
+    },
+    "sysinfo": {
+      "prototype": "int sysinfo(struct sysinfo *info);"
+    }
+  }
+}

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/priority.h> */
 #ifndef SYS_PRIORITY_H
 #define SYS_PRIORITY_H
 
 /**
  * @file priority.h
  * @brief FreeBSD scheduler priority class definitions (<sys/priority.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/priority.h>`).
  */
 
 /* clang-format off */

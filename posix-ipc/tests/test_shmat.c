@@ -1,9 +1,9 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-ipc.h"
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_shm_comprehensive(void) {

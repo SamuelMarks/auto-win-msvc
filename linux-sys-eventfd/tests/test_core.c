@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include <errno.h>
 
 #ifndef _WIN32
@@ -19,20 +18,52 @@
 #ifdef DEFINED_MSC_VER_FOR_TEST
 #undef _MSC_VER
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_eventfd(void) {
   int rc = 0;
+  eventfd_t val = 0;
   (void)rc;
 
   errno = 0;
   rc = eventfd(0, -1);
+  ASSERT_EQ(-1, rc);
+  ASSERT_EQ(EINVAL, errno);
 
   errno = 0;
   rc = eventfd(~0U, 0);
+  ASSERT_EQ(-1, rc);
+  ASSERT_EQ(EINVAL, errno);
 
   errno = 0;
-  rc = eventfd(0, 0);
+  rc = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK | EFD_SEMAPHORE);
+  ASSERT_EQ(-1, rc);
+  ASSERT_EQ(ENOSYS, errno);
+
+  errno = 0;
+  ASSERT_EQ(-1, eventfd_read(-1, &val));
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  ASSERT_EQ(-1, eventfd_read(0, NULL));
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  ASSERT_EQ(-1, eventfd_read(0, &val));
+  ASSERT_EQ(ENOSYS, errno);
+
+  errno = 0;
+  ASSERT_EQ(-1, eventfd_write(-1, (eventfd_t)1));
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  ASSERT_EQ(-1, eventfd_write(0, ~(eventfd_t)0));
+  ASSERT_EQ(EINVAL, errno);
+
+  errno = 0;
+  ASSERT_EQ(-1, eventfd_write(0, (eventfd_t)1));
+  ASSERT_EQ(ENOSYS, errno);
 
   PASS();
 }

@@ -29,17 +29,13 @@ endif()
 
 include(FetchContent)
 
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 FetchContent_Declare(
     greatest
     GIT_REPOSITORY "https://github.com/SamuelMarks/greatest.git"
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 
 endif()
 
@@ -86,7 +82,7 @@ endif()
 enable_testing()
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_macos-mach ${TEST_SOURCES})
-target_link_libraries(test_macos-mach PRIVATE macos-mach greatest)
+target_link_libraries(test_macos-mach PRIVATE macos-mach greatest::greatest)
 add_test(NAME test_macos-mach COMMAND test_macos-mach)
 
 if(MSVC)

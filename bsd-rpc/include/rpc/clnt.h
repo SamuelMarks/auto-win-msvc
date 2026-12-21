@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpc/clnt.h> */
 #ifndef RPC_CLNT_H
 #define RPC_CLNT_H
 
 /**
  * @file clnt.h
  * @brief SunRPC client interface (<rpc/clnt.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpc/clnt.h>`).
  */
 
 /* clang-format off */
@@ -18,6 +21,11 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): clntudp_create and clnttcp_create take u_long
+ * program/version arguments (32-bit on Win64 LLP64 vs 64-bit on LP64 FreeBSD).
+ */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): clnt_call, clnt_freeres, clnt_destroy,
+ * clnt_control, and clnt_geterr dispatch via vtable preprocessor macros. */
 /** @brief Macro CLSET_TIMEOUT. */
 #define CLSET_TIMEOUT 1
 /** @brief Macro CLGET_TIMEOUT. */
@@ -75,6 +83,7 @@ struct rpc_err {
 };
 
 struct netconfig;
+struct netbuf;
 
 /** @brief Type rpc_createerr. */
 struct rpc_createerr {
@@ -214,9 +223,9 @@ bool_t rpcb_unset(rpcprog_t program, rpcvers_t version,
  * @param host Parameter host.
  * @return Resulting status or value.
  */
-struct netbuf *rpcb_getaddr(rpcprog_t program, rpcvers_t version,
-                            const struct netconfig *nconf,
-                            struct sockaddr *address, const char *host);
+bool_t rpcb_getaddr(const rpcprog_t program, const rpcvers_t version,
+                    const struct netconfig *nconf, struct netbuf *address,
+                    const char *host);
 /**
  * @brief Function clntudp_create.
  * @param raddr Parameter raddr.

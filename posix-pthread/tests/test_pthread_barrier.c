@@ -1,10 +1,10 @@
 /* test_pthread_barrier.c - Strict C89 Barrier Synchronization Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <errno.h>
 #include <stddef.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if !defined(__APPLE__)

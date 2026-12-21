@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <hesiod.h> */
 #ifndef BSD_HESIOD_H
 #define BSD_HESIOD_H
 
 /**
  * @file hesiod.h
  * @brief Hesiod name service (<hesiod.h>) compatibility interface.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<hesiod.h>`).
  */
 
 /* clang-format off */

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpcsvc/rquota.h> */
 #ifndef RPCSVC_RQUOTA_H
 #define RPCSVC_RQUOTA_H
 
 /**
  * @file rquota.h
  * @brief Remote quota RPC protocol (<rpcsvc/rquota.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpcsvc/rquota.h>`).
  */
 
 /* clang-format off */

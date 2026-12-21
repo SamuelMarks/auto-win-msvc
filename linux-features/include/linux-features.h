@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: Linux | Linux 6.12 UAPI / glibc 2.40 | <linux-features.h>
+ */
 #ifndef LINUX_FEATURES_H
 #define LINUX_FEATURES_H
 
 /**
  * @file linux-features.h
  * @brief Polyfill for Linux <features.h>.
+ * @par Upstream Standard:
+ * Linux: Linux 6.12 UAPI / glibc 2.40 (`<linux-features.h>`).
  */
 
 /* clang-format off */

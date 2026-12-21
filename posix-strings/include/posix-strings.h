@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-strings.h> */
 #ifndef POSIX_STRINGS_H
 #define POSIX_STRINGS_H
 
 /**
  * @file posix-strings.h
  * @brief Polyfill for <strings.h> POSIX functions and string manipulation.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-strings.h>`).
  */
 
 /* clang-format off */

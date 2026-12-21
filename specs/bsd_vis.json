@@ -1,0 +1,71 @@
+{
+  "vis.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE / OpenBSD 7.6",
+    "__upstream_header__": "<vis.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stddef.h"
+    ],
+    "vis": {
+      "prototype": "char *vis(char *dst, int c, int flag, int nextc);"
+    },
+    "nvis": {
+      "prototype": "char *nvis(char *dst, size_t dlen, int c, int flag, int nextc);"
+    },
+    "svis": {
+      "prototype": "char *svis(char *dst, int c, int flag, int nextc, const char *extra);"
+    },
+    "snvis": {
+      "prototype": "char *snvis(char *dst, size_t dlen, int c, int flag, int nextc, const char *extra);"
+    },
+    "strvis": {
+      "prototype": "int strvis(char *dst, const char *src, int flag);"
+    },
+    "stravis": {
+      "prototype": "int stravis(char **outp, const char *src, int flag);"
+    },
+    "strnvis": {
+      "prototype": "int strnvis(char *dst, size_t dlen, const char *src, int flag);"
+    },
+    "strsvis": {
+      "prototype": "int strsvis(char *dst, const char *src, int flag, const char *extra);"
+    },
+    "strsnvis": {
+      "prototype": "int strsnvis(char *dst, size_t dlen, const char *src, int flag, const char *extra);"
+    },
+    "strvisx": {
+      "prototype": "int strvisx(char *dst, const char *src, size_t len, int flag);"
+    },
+    "strnvisx": {
+      "prototype": "int strnvisx(char *dst, size_t dlen, const char *src, size_t len, int flag);"
+    },
+    "strenvisx": {
+      "prototype": "int strenvisx(char *dst, size_t dlen, const char *src, size_t len, int flag, int *cerr_ptr);"
+    },
+    "strsvisx": {
+      "prototype": "int strsvisx(char *dst, const char *src, size_t len, int flag, const char *extra);"
+    },
+    "strsnvisx": {
+      "prototype": "int strsnvisx(char *dst, size_t dlen, const char *src, size_t len, int flag, const char *extra);"
+    },
+    "strsenvisx": {
+      "prototype": "int strsenvisx(char *dst, size_t dlen, const char *src, size_t len, int flag, const char *extra, int *cerr_ptr);"
+    },
+    "unvis": {
+      "prototype": "int unvis(char *cp, int c, int *astate, int flag);"
+    },
+    "strunvis": {
+      "prototype": "int strunvis(char *dst, const char *src);"
+    },
+    "strnunvis": {
+      "prototype": "int strnunvis(char *dst, size_t dlen, const char *src);"
+    },
+    "strunvisx": {
+      "prototype": "int strunvisx(char *dst, const char *src, int flag);"
+    },
+    "strnunvisx": {
+      "prototype": "int strnunvisx(char *dst, size_t dlen, const char *src, int flag);"
+    }
+  }
+}

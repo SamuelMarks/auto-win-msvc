@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: Linux | Linux 6.12 UAPI / glibc 2.40 |
+ * <linux-sys-procfs.h> */
 #ifndef LINUX_SYS_PROCFS_H
 #define LINUX_SYS_PROCFS_H
 
 /**
  * @file linux-sys-procfs.h
  * @brief Polyfill for Linux <sys/procfs.h> and <sys/sysinfo.h>.
+ * @par Upstream Standard:
+ * Linux: Linux 6.12 UAPI / glibc 2.40 (`<linux-sys-procfs.h>`).
  */
 
 /* clang-format off */
@@ -22,6 +26,11 @@ extern "C" {
 /** @brief Macro _SYSINFO_DEFINED. */
 #define _SYSINFO_DEFINED 1
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): long and unsigned long sysinfo fields are
+ * 32-bit on Win64 LLP64 vs 64-bit on LP64 Linux. */
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Tail _f padding array evaluates to char[8]
+ * on Win64 LLP64 (and char[1] in C89 LP64) rather than GNU zero-length char[0]
+ * on LP64 Linux. */
 /**
  * @brief Linux-compatible system statistics structure for non-Linux targets.
  */
@@ -35,11 +44,12 @@ struct sysinfo {
   unsigned long totalswap; /**< Total swap space size */
   unsigned long freeswap;  /**< Swap space still available */
   unsigned short procs;    /**< Number of current processes */
+  unsigned short pad;      /**< Explicit padding matching Linux UAPI */
   unsigned long totalhigh; /**< Total high memory size */
   unsigned long freehigh;  /**< Available high memory size */
   unsigned int mem_unit;   /**< Memory unit size in bytes */
-  char _f[20 - 2 * sizeof(long) - sizeof(int) > 0
-              ? 20 - 2 * sizeof(long) - sizeof(int)
+  char _f[(2 * sizeof(long) + sizeof(int) < 20)
+              ? (20 - 2 * sizeof(long) - sizeof(int))
               : 1]; /**< Padding for libc5 */
 };
 

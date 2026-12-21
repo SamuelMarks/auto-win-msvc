@@ -1,0 +1,697 @@
+{
+  "io.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<io.h>",
+    "__dependencies__": []
+  },
+  "sys/_types.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/_types.h>",
+    "__dependencies__": [],
+    "__typedefs__": {
+      "__off_t": {
+        "type": "any",
+        "min_bits": 64,
+        "signed": true
+      },
+      "__size_t": {
+        "type": "any",
+        "pointer_bits": true,
+        "signed": false
+      },
+      "__ssize_t": {
+        "type": "any",
+        "pointer_bits": true,
+        "signed": true
+      },
+      "__pid_t": {
+        "type": "any",
+        "signed": true
+      },
+      "__uid_t": "any",
+      "__gid_t": "any",
+      "__mode_t": "any",
+      "__time_t": {
+        "type": "any",
+        "min_bits": 64
+      },
+      "__suseconds_t": {
+        "type": "any",
+        "signed": true
+      },
+      "__socklen_t": {
+        "type": "any",
+        "exact_bits": 32
+      },
+      "__va_list": "any",
+      "__wchar_t": "any",
+      "__wint_t": "any"
+    }
+  },
+  "sys/types.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/types.h>",
+    "__dependencies__": [],
+    "__typedefs__": {
+      "off_t": {
+        "type": "any",
+        "min_bits": 64,
+        "signed": true
+      },
+      "ino_t": {
+        "type": "any",
+        "min_bits": 64,
+        "signed": false
+      },
+      "ssize_t": {
+        "type": "any",
+        "pointer_bits": true,
+        "signed": true
+      },
+      "size_t": {
+        "type": "any",
+        "pointer_bits": true,
+        "signed": false
+      },
+      "pid_t": {
+        "type": "any",
+        "signed": true
+      },
+      "uid_t": "any",
+      "gid_t": "any",
+      "id_t": "any",
+      "mode_t": "any",
+      "dev_t": "any",
+      "nlink_t": "any",
+      "blksize_t": "any",
+      "blkcnt_t": {
+        "type": "any",
+        "min_bits": 64,
+        "signed": true
+      },
+      "fsblkcnt_t": {
+        "type": "any",
+        "min_bits": 64,
+        "signed": false
+      },
+      "fsfilcnt_t": {
+        "type": "any",
+        "min_bits": 64,
+        "signed": false
+      },
+      "time_t": {
+        "type": "any",
+        "min_bits": 64
+      },
+      "clock_t": "any",
+      "useconds_t": {
+        "type": "any",
+        "signed": false
+      },
+      "suseconds_t": {
+        "type": "any",
+        "signed": true
+      },
+      "key_t": "any"
+    }
+  },
+  "sys/ioctl.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/ioctl.h>",
+    "__dependencies__": [],
+    "__structs__": {
+      "struct winsize": {
+        "complete": true,
+        "fields": {
+          "ws_row": "unsigned short",
+          "ws_col": "unsigned short",
+          "ws_xpixel": "unsigned short",
+          "ws_ypixel": "unsigned short"
+        }
+      }
+    },
+    "ioctl": {
+      "prototype": "int ioctl(int fildes, unsigned long request, ...);",
+      "win32_prototype": "int ioctl(intptr_t fildes, unsigned long request, ...);",
+      "variadic_call_probes": [
+        [
+          "void *"
+        ],
+        [
+          "int *"
+        ]
+      ]
+    }
+  },
+  "sys/select.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/select.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__typedefs__": {
+      "fd_set": "any"
+    },
+    "FD_ZERO": {
+      "prototype": "void FD_ZERO(fd_set *fdset);",
+      "allow_function_macro": true
+    },
+    "FD_SET": {
+      "prototype": "void FD_SET(int fd, fd_set *fdset);",
+      "allow_function_macro": true
+    },
+    "FD_CLR": {
+      "prototype": "void FD_CLR(int fd, fd_set *fdset);",
+      "allow_function_macro": true
+    },
+    "FD_ISSET": {
+      "prototype": "int FD_ISSET(int fd, fd_set *fdset);",
+      "allow_function_macro": true
+    },
+    "select": {
+      "prototype": "int select(int nfds, fd_set *restrict readfds, fd_set *restrict writefds, fd_set *restrict errorfds, struct timeval *restrict timeout);"
+    }
+  },
+  "sys/times.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/times.h>",
+    "__dependencies__": [],
+    "__structs__": {
+      "struct tms": {
+        "complete": true,
+        "fields": {
+          "tms_utime": "clock_t",
+          "tms_stime": "clock_t",
+          "tms_cutime": "clock_t",
+          "tms_cstime": "clock_t"
+        }
+      }
+    },
+    "times": {
+      "prototype": "clock_t times(struct tms *buffer);"
+    }
+  },
+  "sys/un.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/un.h>",
+    "__dependencies__": [
+      "sys/socket.h"
+    ],
+    "__structs__": {
+      "struct sockaddr_un": {
+        "fields": {
+          "sun_family": [
+            "sa_family_t",
+            "unsigned short"
+          ],
+          "sun_path": [
+            "char[]",
+            "char[108]"
+          ]
+        }
+      }
+    }
+  },
+  "net/if.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<net/if.h>",
+    "__dependencies__": [
+      "sys/socket.h"
+    ],
+    "__structs__": {
+      "struct if_nameindex": {
+        "complete": true,
+        "fields": {
+          "if_index": "unsigned int",
+          "if_name": "char *"
+        }
+      },
+      "struct ifreq": {
+        "fields": {
+          "ifr_name": "char[16]"
+        }
+      }
+    }
+  },
+  "netinet/in.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<netinet/in.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "sys/socket.h"
+    ],
+    "__typedefs__": {
+      "in_port_t": {
+        "type": "uint16_t",
+        "exact_bits": 16,
+        "signed": false
+      },
+      "in_addr_t": {
+        "type": "uint32_t",
+        "exact_bits": 32,
+        "signed": false
+      }
+    },
+    "__structs__": {
+      "struct in_addr": {
+        "nested_members": {
+          "s_addr": [
+            "in_addr_t",
+            "unsigned long"
+          ]
+        }
+      },
+      "struct sockaddr_in": {
+        "fields": {
+          "sin_family": [
+            "sa_family_t",
+            "short"
+          ],
+          "sin_port": "in_port_t",
+          "sin_addr": "struct in_addr"
+        }
+      },
+      "struct in6_addr": {
+        "nested_members": {
+          "s6_addr": "unsigned char[16]"
+        }
+      },
+      "struct sockaddr_in6": {
+        "fields": {
+          "sin6_family": [
+            "sa_family_t",
+            "short"
+          ],
+          "sin6_port": "in_port_t",
+          "sin6_flowinfo": [
+            "uint32_t",
+            "unsigned long"
+          ],
+          "sin6_addr": "struct in6_addr",
+          "sin6_scope_id": [
+            "uint32_t",
+            "unsigned long"
+          ]
+        }
+      }
+    }
+  },
+  "regex.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<regex.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__typedefs__": {
+      "regoff_t": {
+        "type": "any",
+        "signed": true
+      }
+    },
+    "__structs__": {
+      "regex_t": {
+        "fields": {
+          "re_nsub": "size_t"
+        }
+      },
+      "regmatch_t": {
+        "complete": true,
+        "fields": {
+          "rm_so": "regoff_t",
+          "rm_eo": "regoff_t"
+        }
+      }
+    },
+    "regcomp": {
+      "prototype": "int regcomp(regex_t *restrict preg, const char *restrict pattern, int cflags);"
+    },
+    "regexec": {
+      "prototype": "int regexec(const regex_t *restrict preg, const char *restrict string, size_t nmatch, regmatch_t pmatch[], int eflags);"
+    },
+    "regerror": {
+      "prototype": "size_t regerror(int errcode, const regex_t *restrict preg, char *restrict errbuf, size_t errbuf_size);"
+    },
+    "regfree": {
+      "prototype": "void regfree(regex_t *preg);"
+    }
+  },
+  "resolv.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<resolv.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "netinet/in.h"
+    ],
+    "__structs__": {
+      "struct __res_state": {
+        "fields": {
+          "retrans": "int",
+          "retry": "int",
+          "options": "unsigned long",
+          "nscount": "int"
+        }
+      }
+    },
+    "res_init": {
+      "prototype": "int res_init(void);"
+    }
+  },
+  "stropts.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<stropts.h>",
+    "__dependencies__": [],
+    "__structs__": {
+      "struct strbuf": {
+        "complete": true,
+        "fields": {
+          "maxlen": "int",
+          "len": "int",
+          "buf": "char *"
+        }
+      }
+    },
+    "isastream": {
+      "prototype": "int isastream(int fildes);"
+    }
+  },
+  "sys/syslog.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/syslog.h>",
+    "__dependencies__": [
+      "stdarg.h"
+    ],
+    "closelog": {
+      "prototype": "void closelog(void);"
+    },
+    "openlog": {
+      "prototype": "void openlog(const char *ident, int logopt, int facility);"
+    },
+    "setlogmask": {
+      "prototype": "int setlogmask(int maskpri);"
+    },
+    "syslog": {
+      "prototype": "void syslog(int priority, const char *message, ...);",
+      "variadic_call_probes": [
+        [
+          "int"
+        ]
+      ]
+    }
+  },
+  "time.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<time.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__typedefs__": {
+      "clockid_t": "any"
+    },
+    "__structs__": {
+      "struct timespec": {
+        "complete": true,
+        "fields": {
+          "tv_sec": "time_t",
+          "tv_nsec": "long"
+        }
+      },
+      "struct tm": {
+        "complete": true,
+        "fields": {
+          "tm_sec": "int",
+          "tm_min": "int",
+          "tm_hour": "int",
+          "tm_mday": "int",
+          "tm_mon": "int",
+          "tm_year": "int",
+          "tm_wday": "int",
+          "tm_yday": "int",
+          "tm_isdst": "int"
+        },
+        "win32_extra_fields": {
+          "tm_gmtoff": "long",
+          "tm_zone": "const char *"
+        }
+      }
+    },
+    "clock_gettime": {
+      "prototype": "int clock_gettime(clockid_t clock_id, struct timespec *tp);",
+      "param_aliases": {
+        "clock_id": [
+          "clk_id"
+        ]
+      }
+    },
+    "clock_settime": {
+      "prototype": "int clock_settime(clockid_t clock_id, const struct timespec *tp);",
+      "param_aliases": {
+        "clock_id": [
+          "clk_id"
+        ]
+      }
+    },
+    "nanosleep": {
+      "prototype": "int nanosleep(const struct timespec *rqtp, struct timespec *rmtp);",
+      "param_aliases": {
+        "rqtp": [
+          "req"
+        ]
+      }
+    },
+    "localtime_r": {
+      "prototype": "struct tm *localtime_r(const time_t *restrict timer, struct tm *restrict result);",
+      "param_aliases": {
+        "timer": [
+          "timep"
+        ]
+      }
+    },
+    "gmtime_r": {
+      "prototype": "struct tm *gmtime_r(const time_t *restrict timer, struct tm *restrict result);",
+      "param_aliases": {
+        "timer": [
+          "timep"
+        ]
+      }
+    },
+    "localtime": {
+      "prototype": "struct tm *localtime(const time_t *timer);",
+      "param_aliases": {
+        "timer": [
+          "timep"
+        ]
+      }
+    },
+    "gmtime": {
+      "prototype": "struct tm *gmtime(const time_t *timer);",
+      "param_aliases": {
+        "timer": [
+          "timep"
+        ]
+      }
+    },
+    "mktime": {
+      "prototype": "time_t mktime(struct tm *timeptr);",
+      "param_aliases": {
+        "timeptr": [
+          "tm_ptr"
+        ]
+      }
+    },
+    "timegm": {
+      "prototype": "time_t timegm(struct tm *timeptr);",
+      "param_aliases": {
+        "timeptr": [
+          "tm_ptr"
+        ]
+      }
+    },
+    "strftime": {
+      "prototype": "size_t strftime(char *restrict s, size_t maxsize, const char *restrict format, const struct tm *restrict timeptr);",
+      "param_aliases": {
+        "timeptr": [
+          "tm_ptr"
+        ]
+      }
+    },
+    "strptime": {
+      "prototype": "char *strptime(const char *restrict buf, const char *restrict format, struct tm *restrict tm);",
+      "param_aliases": {
+        "tm": [
+          "tm_ptr"
+        ]
+      }
+    },
+    "asctime": {
+      "prototype": "char *asctime(const struct tm *timeptr);",
+      "param_aliases": {
+        "timeptr": [
+          "tm_ptr"
+        ]
+      }
+    },
+    "asctime_r": {
+      "prototype": "char *asctime_r(const struct tm *restrict tm, char *restrict buf);",
+      "param_aliases": {
+        "tm": [
+          "tm_ptr"
+        ]
+      }
+    },
+    "ctime": {
+      "prototype": "char *ctime(const time_t *clock);",
+      "param_aliases": {
+        "clock": [
+          "timep"
+        ]
+      }
+    },
+    "ctime_r": {
+      "prototype": "char *ctime_r(const time_t *clock, char *buf);",
+      "param_aliases": {
+        "clock": [
+          "timep"
+        ]
+      }
+    },
+    "tzset": {
+      "prototype": "void tzset(void);"
+    }
+  },
+  "utime.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<utime.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__structs__": {
+      "struct utimbuf": {
+        "complete": true,
+        "fields": {
+          "actime": "time_t",
+          "modtime": "time_t"
+        }
+      }
+    },
+    "utime": {
+      "prototype": "int utime(const char *path, const struct utimbuf *times);"
+    }
+  },
+  "sys/ipc.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/ipc.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__structs__": {
+      "struct ipc_perm": {
+        "fields": {
+          "uid": "uid_t",
+          "gid": "gid_t",
+          "cuid": "uid_t",
+          "cgid": "gid_t",
+          "mode": "unsigned short"
+        }
+      }
+    },
+    "ftok": {
+      "prototype": "key_t ftok(const char *path, int id);"
+    }
+  },
+  "sys/shm.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/shm.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "sys/ipc.h"
+    ],
+    "__structs__": {
+      "struct shmid_ds": {
+        "fields": {
+          "shm_perm": "struct ipc_perm",
+          "shm_segsz": "size_t",
+          "shm_atime": "time_t",
+          "shm_dtime": "time_t",
+          "shm_ctime": "time_t",
+          "shm_cpid": "pid_t",
+          "shm_lpid": "pid_t"
+        }
+      }
+    },
+    "shmat": {
+      "prototype": "void *shmat(int shmid, const void *shmaddr, int shmflg);"
+    },
+    "shmctl": {
+      "prototype": "int shmctl(int shmid, int cmd, struct shmid_ds *buf);"
+    },
+    "shmdt": {
+      "prototype": "int shmdt(const void *shmaddr);"
+    },
+    "shmget": {
+      "prototype": "int shmget(key_t key, size_t size, int shmflg);"
+    }
+  },
+  "xlocale.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE / Darwin 24",
+    "__upstream_header__": "<xlocale.h>",
+    "__dependencies__": [
+      "locale.h"
+    ],
+    "__typedefs__": {
+      "locale_t": "any"
+    },
+    "newlocale": {
+      "prototype": "locale_t newlocale(int category_mask, const char *locale, locale_t base);",
+      "param_aliases": {
+        "category_mask": [
+          "mask"
+        ],
+        "locale": [
+          "loc"
+        ]
+      }
+    },
+    "duplocale": {
+      "prototype": "locale_t duplocale(locale_t locobj);",
+      "param_aliases": {
+        "locobj": [
+          "loc"
+        ]
+      }
+    },
+    "uselocale": {
+      "prototype": "locale_t uselocale(locale_t newloc);",
+      "param_aliases": {
+        "newloc": [
+          "loc"
+        ]
+      }
+    },
+    "freelocale": {
+      "prototype": "void freelocale(locale_t locobj);",
+      "param_aliases": {
+        "locobj": [
+          "loc"
+        ]
+      }
+    }
+  }
+}

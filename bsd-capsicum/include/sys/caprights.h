@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/caprights.h> */
 #ifndef SYS_CAPRIGHTS_H
 #define SYS_CAPRIGHTS_H
 
 /**
  * @file caprights.h
  * @brief FreeBSD Capsicum capability rights structure definition.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/caprights.h>`).
  */
 
 /* clang-format off */

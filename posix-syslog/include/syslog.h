@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <syslog.h>
+ */
 #ifndef POSIX_SYSLOG_SYSLOG_H
 #define POSIX_SYSLOG_SYSLOG_H
 
 /**
  * @file syslog.h
  * @brief POSIX syslog.h redirection header with BSD SYSLOG_NAMES support.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<syslog.h>`).
  */
 
 /* clang-format off */

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <casper/cap_net.h> */
 #ifndef CASPER_CAP_NET_H
 #define CASPER_CAP_NET_H
 
 /**
  * @file cap_net.h
  * @brief FreeBSD Casper system.net service passthrough shim.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<casper/cap_net.h>`).
  */
 
 /* clang-format off */

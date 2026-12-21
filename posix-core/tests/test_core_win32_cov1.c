@@ -4,7 +4,6 @@
  */
 
 /* clang-format off */
-#include "greatest.h"
 #include "posix-core.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -19,6 +18,7 @@
 #else
 #include <unistd.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32) && !defined(__CYGWIN__)

@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-sys-ioctl.h"
 #include "sys/ioctl.h"
 #include <errno.h>
@@ -19,6 +18,7 @@
 #else
 #include <unistd.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_MSC_VER) || defined(_WIN32)

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <fnmatch.h>
+ */
 #ifndef POSIX_GLOB_FNMATCH_H
 #if defined(__GNUC__)
 #endif
@@ -7,6 +9,8 @@
 /**
  * @file fnmatch.h
  * @brief POSIX fnmatch.h redirection header.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<fnmatch.h>`).
  */
 
 /* clang-format off */

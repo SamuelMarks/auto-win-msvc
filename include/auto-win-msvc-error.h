@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: AutoWinMSVC | Internal Runtime Bridge 1.0 |
+ * <auto-win-msvc-error.h> */
 #ifndef AUTO_WIN_MSVC_ERROR_H
 #define AUTO_WIN_MSVC_ERROR_H
 
 /**
  * @file auto-win-msvc-error.h
  * @brief Central error enumeration for auto-win-msvc.
+ * @par Upstream Standard:
+ * AutoWinMSVC: Internal Runtime Bridge 1.0 (`<auto-win-msvc-error.h>`).
  */
 
 /* clang-format off */
@@ -17,6 +21,7 @@
 extern "C" {
 #endif
 
+#ifndef NO_DISCARD
 #if defined(__cplusplus) && __cplusplus >= 201703L
 #define NO_DISCARD [[nodiscard]]
 #elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L
@@ -29,7 +34,9 @@ extern "C" {
 /** @brief Macro NO_DISCARD. */
 #define NO_DISCARD
 #endif
+#endif
 
+#ifndef NO_DISCARD_TYPE
 #if defined(__cplusplus) && __cplusplus >= 201703L
 /** @brief Type-level nodiscard attribute for C++17+. */
 #define NO_DISCARD_TYPE [[nodiscard]]
@@ -42,6 +49,7 @@ extern "C" {
 #else
 /** @brief Empty enum-level nodiscard attribute for GCC/MSVC/Watcom C89. */
 #define NO_DISCARD_TYPE
+#endif
 #endif
 
 #ifndef AUTO_WIN_MSVC_ERROR_INLINE

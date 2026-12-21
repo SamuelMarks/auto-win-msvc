@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <net/if_arp.h> */
 #ifndef NET_IF_ARP_H
 #define NET_IF_ARP_H
 
 /**
  * @file if_arp.h
  * @brief BSD Address Resolution Protocol (<net/if_arp.h>) definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<net/if_arp.h>`).
  */
 
 /* clang-format off */

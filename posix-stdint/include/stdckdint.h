@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: ISO-C | ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017 |
+ * <stdckdint.h> */
 #ifndef POSIX_STDCKDINT_H
 #define POSIX_STDCKDINT_H
 
@@ -5,6 +7,8 @@
  * @file stdckdint.h
  * @brief C23 checked integer arithmetic (<stdckdint.h>) polyfill for C89, MSVC,
  * and OpenWatcom.
+ * @par Upstream Standard:
+ * ISO-C: ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017 (`<stdckdint.h>`).
  */
 
 /* clang-format off */
@@ -15,6 +19,9 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): ckd_add, ckd_sub, and ckd_mul are
+ * type-generic preprocessor macros backed by static __inline C89 helpers rather
+ * than external C symbols. */
 #if defined(__GNUC__) || defined(__clang__)
 #if defined(__has_builtin)
 #if __has_builtin(__builtin_add_overflow)
@@ -137,27 +144,30 @@ POSIX_CKD_INL int posix_ckd_mul_fn(void *r, unsigned sz, int sg,
 /** @brief Checked addition storing (a + b) into *res and returning 1 on
  * overflow. */
 #define ckd_add(res, a, b)                                                     \
-  posix_ckd_add_fn((res), (unsigned)sizeof(*(res)), !POSIX_CKD_IS_U(*(res)),   \
-                   POSIX_CKD_MAG(a), POSIX_CKD_IS_NEG(a), POSIX_CKD_MAG(b),    \
-                   POSIX_CKD_IS_NEG(b))
+  ((unsigned char)posix_ckd_add_fn((res), (unsigned)sizeof(*(res)),            \
+                                   !POSIX_CKD_IS_U(*(res)), POSIX_CKD_MAG(a),  \
+                                   POSIX_CKD_IS_NEG(a), POSIX_CKD_MAG(b),      \
+                                   POSIX_CKD_IS_NEG(b)))
 #endif
 
 #ifndef ckd_sub
 /** @brief Checked subtraction storing (a - b) into *res and returning 1 on
  * overflow. */
 #define ckd_sub(res, a, b)                                                     \
-  posix_ckd_add_fn((res), (unsigned)sizeof(*(res)), !POSIX_CKD_IS_U(*(res)),   \
-                   POSIX_CKD_MAG(a), POSIX_CKD_IS_NEG(a), POSIX_CKD_MAG(b),    \
-                   (POSIX_CKD_MAG(b) ? !POSIX_CKD_IS_NEG(b) : 0))
+  ((unsigned char)posix_ckd_add_fn(                                            \
+      (res), (unsigned)sizeof(*(res)), !POSIX_CKD_IS_U(*(res)),                \
+      POSIX_CKD_MAG(a), POSIX_CKD_IS_NEG(a), POSIX_CKD_MAG(b),                 \
+      (POSIX_CKD_MAG(b) ? !POSIX_CKD_IS_NEG(b) : 0)))
 #endif
 
 #ifndef ckd_mul
 /** @brief Checked multiplication storing (a * b) into *res and returning 1 on
  * overflow. */
 #define ckd_mul(res, a, b)                                                     \
-  posix_ckd_mul_fn((res), (unsigned)sizeof(*(res)), !POSIX_CKD_IS_U(*(res)),   \
-                   POSIX_CKD_MAG(a), POSIX_CKD_IS_NEG(a), POSIX_CKD_MAG(b),    \
-                   POSIX_CKD_IS_NEG(b))
+  ((unsigned char)posix_ckd_mul_fn((res), (unsigned)sizeof(*(res)),            \
+                                   !POSIX_CKD_IS_U(*(res)), POSIX_CKD_MAG(a),  \
+                                   POSIX_CKD_IS_NEG(a), POSIX_CKD_MAG(b),      \
+                                   POSIX_CKD_IS_NEG(b)))
 #endif
 
 #ifdef __cplusplus

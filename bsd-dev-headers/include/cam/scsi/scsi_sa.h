@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <cam/scsi/scsi_sa.h> */
 #ifndef CAM_SCSI_SCSI_SA_H
 #define CAM_SCSI_SCSI_SA_H
 
 /**
  * @file scsi_sa.h
  * @brief FreeBSD CAM SCSI sequential access (<cam/scsi/scsi_sa.h>) header stub.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<cam/scsi/scsi_sa.h>`).
  */
 
 /* clang-format off */

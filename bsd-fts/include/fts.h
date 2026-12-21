@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <fts.h> */
 #ifndef BSD_FTS_H
 #define BSD_FTS_H
 
@@ -5,6 +6,8 @@
  * @file fts.h
  * @brief BSD file tree stream (<fts.h>) traversal API for Windows, DOS, and
  * POSIX.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<fts.h>`).
  */
 
 /* clang-format off */
@@ -115,7 +118,7 @@ typedef struct {
   /** @brief Field fts_options. */
   int fts_options; /* fts_open options */
   /** @brief Field fts_clientptr. */
-  void *fts_clientptr; /*的数据 pointer for application */
+  void *fts_clientptr; /* data pointer for application */
 } FTS;
 
 /** @brief Entry representing a single file or directory in FTS traversal. */
@@ -162,10 +165,6 @@ typedef struct _ftsent {
   char *fts_name; /* file name */
   /** @brief Field fts_fts. */
   FTS *fts_fts; /* backpointer to FTS */
-  /** @brief Field fts_statbuf. */
-  struct stat fts_statbuf; /* inline stat storage */
-  /** @brief Field fts_namebuf. */
-  char fts_namebuf[260]; /* inline name storage */
 } FTSENT;
 
 /**

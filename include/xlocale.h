@@ -1,23 +1,48 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE / Darwin 24 | <xlocale.h> */
 /* xlocale.h - Strict C89 Header */
 /**
  * @file xlocale.h
  * @brief Extended locale (<xlocale.h>) compatibility header for Windows and
  * OpenWatcom DOS.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE / Darwin 24 (`<xlocale.h>`).
  */
 
 /* clang-format off */
-#if defined(__APPLE__) && (defined(__GNUC__) || defined(__clang__))
+#if !defined(AUTO_WIN_MSVC_XLOCALE_H) && !defined(_WIN32) &&                   \
+    !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__)
+#if defined(__has_include_next)
+#if __has_include_next(<xlocale.h>)
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC system_header
+#endif
+#include_next <xlocale.h>
+#ifndef AUTO_WIN_MSVC_XLOCALE_H
+/** @brief Indicates the host provides a native <xlocale.h> header. */
+#define AUTO_WIN_MSVC_HAS_NEXT_XLOCALE_H 1
+#endif
+#endif
+#elif (defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) ||    \
+       defined(__CYGWIN__)) &&                                                 \
+    (defined(__GNUC__) || defined(__clang__))
 #pragma GCC system_header
 #include_next <xlocale.h>
+#ifndef AUTO_WIN_MSVC_XLOCALE_H
+/** @brief Indicates the host provides a native <xlocale.h> header. */
+#define AUTO_WIN_MSVC_HAS_NEXT_XLOCALE_H 1
+#endif
+#endif
 #endif
 
 #ifndef AUTO_WIN_MSVC_XLOCALE_H
+/** @brief Header guard for <xlocale.h>. */
 #define AUTO_WIN_MSVC_XLOCALE_H
 
-#if !(defined(__APPLE__) && (defined(__GNUC__) || defined(__clang__)))
+#if !defined(AUTO_WIN_MSVC_HAS_NEXT_XLOCALE_H)
 #include <ctype.h>
 #include <locale.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #endif
@@ -27,7 +52,7 @@
 extern "C" {
 #endif
 
-#if !(defined(__APPLE__) && (defined(__GNUC__) || defined(__clang__)))
+#if !defined(AUTO_WIN_MSVC_HAS_NEXT_XLOCALE_H)
 #if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
     defined(__WATCOMC__)
 
@@ -42,6 +67,11 @@ extern "C" {
 #define AWM_XLOCALE_INLINE static
 #endif
 
+/* ABI_INCOMPATIBLE(CONSTANT_VALUE): LC_*_MASK bitmasks are synthetic polyfill
+ * constants on Windows and DOS. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): newlocale, duplocale, uselocale,
+ * freelocale, and *_l helpers are provided as static __inline shims and macros
+ * on Windows/DOS rather than external libc symbols. */
 #ifndef _AUTO_WIN_MSVC_LOCALE_T_DEFINED
 #define _AUTO_WIN_MSVC_LOCALE_T_DEFINED
 /** @brief Opaque extended locale handle. */
@@ -124,39 +154,48 @@ AWM_XLOCALE_INLINE void freelocale(locale_t loc) { (void)loc; }
 
 #ifndef isalnum_l
 /** @brief Locale-aware isalnum. */
-#define isalnum_l(c, l) ((void)(l), isalnum((unsigned char)(c)))
+#define isalnum_l(c, l)                                                        \
+  ((void)(l), ((c) == EOF ? 0 : isalnum((unsigned char)(c))))
 #endif
 #ifndef isalpha_l
 /** @brief Locale-aware isalpha. */
-#define isalpha_l(c, l) ((void)(l), isalpha((unsigned char)(c)))
+#define isalpha_l(c, l)                                                        \
+  ((void)(l), ((c) == EOF ? 0 : isalpha((unsigned char)(c))))
 #endif
 #ifndef isdigit_l
 /** @brief Locale-aware isdigit. */
-#define isdigit_l(c, l) ((void)(l), isdigit((unsigned char)(c)))
+#define isdigit_l(c, l)                                                        \
+  ((void)(l), ((c) == EOF ? 0 : isdigit((unsigned char)(c))))
 #endif
 #ifndef isxdigit_l
 /** @brief Locale-aware isxdigit. */
-#define isxdigit_l(c, l) ((void)(l), isxdigit((unsigned char)(c)))
+#define isxdigit_l(c, l)                                                       \
+  ((void)(l), ((c) == EOF ? 0 : isxdigit((unsigned char)(c))))
 #endif
 #ifndef isspace_l
 /** @brief Locale-aware isspace. */
-#define isspace_l(c, l) ((void)(l), isspace((unsigned char)(c)))
+#define isspace_l(c, l)                                                        \
+  ((void)(l), ((c) == EOF ? 0 : isspace((unsigned char)(c))))
 #endif
 #ifndef isupper_l
 /** @brief Locale-aware isupper. */
-#define isupper_l(c, l) ((void)(l), isupper((unsigned char)(c)))
+#define isupper_l(c, l)                                                        \
+  ((void)(l), ((c) == EOF ? 0 : isupper((unsigned char)(c))))
 #endif
 #ifndef islower_l
 /** @brief Locale-aware islower. */
-#define islower_l(c, l) ((void)(l), islower((unsigned char)(c)))
+#define islower_l(c, l)                                                        \
+  ((void)(l), ((c) == EOF ? 0 : islower((unsigned char)(c))))
 #endif
 #ifndef tolower_l
 /** @brief Locale-aware tolower. */
-#define tolower_l(c, l) ((void)(l), tolower((unsigned char)(c)))
+#define tolower_l(c, l)                                                        \
+  ((void)(l), ((c) == EOF ? EOF : tolower((unsigned char)(c))))
 #endif
 #ifndef toupper_l
 /** @brief Locale-aware toupper. */
-#define toupper_l(c, l) ((void)(l), toupper((unsigned char)(c)))
+#define toupper_l(c, l)                                                        \
+  ((void)(l), ((c) == EOF ? EOF : toupper((unsigned char)(c))))
 #endif
 #ifndef strtol_l
 /** @brief Locale-aware strtol. */

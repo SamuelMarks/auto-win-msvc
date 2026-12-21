@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE / NetBSD 10.1 | <stringlist.h>
+ */
 #ifndef BSD_STRINGLIST_H
 #define BSD_STRINGLIST_H
 
 /**
  * @file stringlist.h
  * @brief BSD dynamic string list (<stringlist.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE / NetBSD 10.1 (`<stringlist.h>`).
  */
 
 /* clang-format off */

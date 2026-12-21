@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/queue.h> */
 /* clang-format off */
 #ifndef SYS_QUEUE_H_
 #define SYS_QUEUE_H_
@@ -6,6 +7,8 @@
  * @file queue.h
  * @brief FreeBSD/BSD singly-linked, doubly-linked, and tail-queue macro
  * definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/queue.h>`).
  */
 
 #include <stddef.h>

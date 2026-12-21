@@ -1232,7 +1232,8 @@ static void posix_get_system_time(FILETIME *ft) {
  * @brief Gets the current time of day and optional timezone information.
  * @return Always 0.
  */
-int gettimeofday(struct timeval *tv, struct timezone *tz) {
+int gettimeofday(struct timeval *tv, void *tz) {
+  struct timezone *tzp = (struct timezone *)tz;
   if (tv) {
     FILETIME ft;
     ULARGE_INTEGER uli;
@@ -1244,12 +1245,12 @@ int gettimeofday(struct timeval *tv, struct timezone *tz) {
     tv->tv_usec = (long)((uli.QuadPart % POSIX_TIME_10M) / POSIX_TIME_10);
   }
 
-  if (tz) {
+  if (tzp) {
     TIME_ZONE_INFORMATION tzi;
     DWORD res;
     res = g_time_get_tz(&tzi);
-    tz->tz_minuteswest = tzi.Bias;
-    tz->tz_dsttime = (res == TIME_ZONE_ID_DAYLIGHT) ? 1 : 0;
+    tzp->tz_minuteswest = tzi.Bias;
+    tzp->tz_dsttime = (res == TIME_ZONE_ID_DAYLIGHT) ? 1 : 0;
   }
 
   return 0;
@@ -1586,15 +1587,16 @@ int getitimer(int which, struct itimerval *value) {
  * @brief Gets the current time of day on MS-DOS using time() and clock().
  * @return Always 0.
  */
-int gettimeofday(struct timeval *tv, struct timezone *tz) {
+int gettimeofday(struct timeval *tv, void *tz) {
+  struct timezone *tzp = (struct timezone *)tz;
   if (tv) {
     clock_t c = clock();
     tv->tv_sec = (long)time(NULL);
     tv->tv_usec = (long)((c % CLOCKS_PER_SEC) * (1000000L / CLOCKS_PER_SEC));
   }
-  if (tz) {
-    tz->tz_minuteswest = 0;
-    tz->tz_dsttime = 0;
+  if (tzp) {
+    tzp->tz_minuteswest = 0;
+    tzp->tz_dsttime = 0;
   }
   return 0;
 }

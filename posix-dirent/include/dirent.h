@@ -1,6 +1,10 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <dirent.h>
+ */
 /**
  * @file dirent.h
  * @brief Portability declarations for dirent.h (posix-dirent).
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<dirent.h>`).
  */
 #ifndef POSIX_DIRENT_DIRENT_H
 #if defined(__GNUC__) || defined(__clang__)

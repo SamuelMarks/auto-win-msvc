@@ -3,8 +3,8 @@
 /* clang-format off */
 #include "posix-stdint.h"
 #include "stdckdint.h"
-#include "greatest.h"
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_posix_stdint_get_info(void) {

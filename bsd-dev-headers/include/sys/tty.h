@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/tty.h> */
 #ifndef SYS_TTY_H
 #define SYS_TTY_H
 
 /**
  * @file tty.h
  * @brief FreeBSD kernel/user tty structure (<sys/tty.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/tty.h>`).
  */
 
 /* clang-format off */

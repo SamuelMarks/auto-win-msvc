@@ -1,0 +1,116 @@
+{
+  "libutil.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<libutil.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct pidfh": {
+        "fields": {
+          "pf_fd": "int",
+          "pf_path": "char[1024]"
+        }
+      }
+    },
+    "humanize_number": {
+      "prototype": "int humanize_number(char *buf, size_t len, int64_t bytes, const char *suffix, int scale, int flags);"
+    },
+    "expand_number": {
+      "prototype": "int expand_number(const char *buf, uint64_t *num);"
+    },
+    "hexdump": {
+      "prototype": "void hexdump(const void *ptr, int length, const char *hdr, int flags);"
+    },
+    "pidfile_open": {
+      "prototype": "struct pidfh *pidfile_open(const char *path, mode_t mode, pid_t *pidptr);"
+    },
+    "pidfile_write": {
+      "prototype": "int pidfile_write(struct pidfh *pfh);"
+    },
+    "pidfile_close": {
+      "prototype": "int pidfile_close(struct pidfh *pfh);"
+    },
+    "pidfile_remove": {
+      "prototype": "int pidfile_remove(struct pidfh *pfh);"
+    },
+    "pidfile_fileno": {
+      "prototype": "int pidfile_fileno(const struct pidfh *pfh);"
+    },
+    "flopen": {
+      "prototype": "int flopen(const char *path, int flags, ...);",
+      "variadic_call_probes": [
+        [
+          "mode_t"
+        ]
+      ]
+    },
+    "flopenat": {
+      "prototype": "int flopenat(int dirfd, const char *path, int flags, ...);",
+      "variadic_call_probes": [
+        [
+          "mode_t"
+        ]
+      ]
+    }
+  },
+  "login_cap.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<login_cap.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "sys/resource.h"
+    ],
+    "__structs__": {
+      "login_cap_t": {
+        "fields": {
+          "lc_class": "char *",
+          "lc_cap": "char *",
+          "lc_style": "char *"
+        }
+      }
+    },
+    "login_getclass": {
+      "prototype": "login_cap_t *login_getclass(const char *name);"
+    },
+    "login_getclassbyname": {
+      "prototype": "login_cap_t *login_getclassbyname(const char *name, const struct passwd *pwd);"
+    },
+    "login_getpwclass": {
+      "prototype": "login_cap_t *login_getpwclass(const struct passwd *pwd);"
+    },
+    "login_getuserclass": {
+      "prototype": "login_cap_t *login_getuserclass(const struct passwd *pwd);"
+    },
+    "login_close": {
+      "prototype": "void login_close(login_cap_t *lc);"
+    },
+    "login_getcapbool": {
+      "prototype": "int login_getcapbool(login_cap_t *lc, const char *cap, int def);"
+    },
+    "login_getcapnum": {
+      "prototype": "rlim_t login_getcapnum(login_cap_t *lc, const char *cap, rlim_t def, rlim_t err);"
+    },
+    "login_getcapsize": {
+      "prototype": "rlim_t login_getcapsize(login_cap_t *lc, const char *cap, rlim_t def, rlim_t err);"
+    },
+    "login_getcapstr": {
+      "prototype": "const char *login_getcapstr(login_cap_t *lc, const char *cap, const char *def, const char *err);"
+    },
+    "login_getcaptime": {
+      "prototype": "rlim_t login_getcaptime(login_cap_t *lc, const char *cap, rlim_t def, rlim_t err);"
+    },
+    "setclasscontext": {
+      "prototype": "int setclasscontext(const char *lcname, unsigned int flags);"
+    },
+    "setusercontext": {
+      "prototype": "int setusercontext(login_cap_t *lc, const struct passwd *pwd, uid_t uid, unsigned int flags);"
+    },
+    "setclassenvironment": {
+      "prototype": "int setclassenvironment(login_cap_t *lc, const struct passwd *pwd, int paths);"
+    }
+  }
+}

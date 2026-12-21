@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <elf.h> */
 #ifndef BSD_ELF_H
 #define BSD_ELF_H
 
 /**
  * @file elf.h
  * @brief Standard ELF32 and ELF64 structures (<elf.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<elf.h>`).
  */
 
 /* clang-format off */

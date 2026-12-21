@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <ufs/ufs/quota.h> */
 #ifndef UFS_UFS_QUOTA_H
 #define UFS_UFS_QUOTA_H
 
 /**
  * @file quota.h
  * @brief FreeBSD UFS disk quota (<ufs/ufs/quota.h>) definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<ufs/ufs/quota.h>`).
  */
 
 /* clang-format off */

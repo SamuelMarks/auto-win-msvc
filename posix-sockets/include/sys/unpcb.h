@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/unpcb.h> */
 #ifndef SYS_UNPCB_H
 #define SYS_UNPCB_H
 
 /**
  * @file unpcb.h
  * @brief FreeBSD UNIX domain protocol control block (<sys/unpcb.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/unpcb.h>`).
  */
 
 /* clang-format off */

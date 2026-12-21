@@ -94,7 +94,7 @@ target_include_directories(posix-mman PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_S
 
 enable_testing()
 
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 include(FetchContent)
 FetchContent_Declare(
     greatest
@@ -102,16 +102,12 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 
 
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_posix-mman ${TEST_SOURCES})
-target_include_directories(test_posix-mman PRIVATE ${greatest_SOURCE_DIR})
+target_link_libraries(test_posix-mman PRIVATE greatest::greatest)
 target_link_libraries(test_posix-mman PRIVATE posix-mman)
 
 if(MSVC)

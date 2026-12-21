@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <bsd-sys-param.h> */
 #ifndef BSD_SYS_PARAM_H
 #define BSD_SYS_PARAM_H
 
 /**
  * @file bsd-sys-param.h
  * @brief Polyfill for BSD <sys/param.h> macros and utilities.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<bsd-sys-param.h>`).
  */
 
 /* clang-format off */
@@ -29,8 +32,10 @@
 extern "C" {
 #endif
 
+#if defined(__FreeBSD__)
 #ifndef __FreeBSD_version
 #define __FreeBSD_version 1500000
+#endif
 #endif
 #ifndef BSD
 #define BSD 199506

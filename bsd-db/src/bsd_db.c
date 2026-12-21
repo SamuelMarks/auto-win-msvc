@@ -397,10 +397,10 @@ datum dbm_fetch(DBM *db, datum key) {
     return res;
   }
   k.data = key.dptr;
-  k.size = (size_t)key.dsize;
+  k.size = key.dsize;
   if (db->get(db, &k, &v, 0) == RET_SUCCESS) {
     res.dptr = (char *)v.data;
-    res.dsize = (int)v.size;
+    res.dsize = v.size;
   }
   return res;
 }
@@ -418,7 +418,7 @@ datum dbm_firstkey(DBM *db) {
   res.dsize = 0;
   if (db != NULL && db->seq(db, &k, &v, R_FIRST) == RET_SUCCESS) {
     res.dptr = (char *)k.data;
-    res.dsize = (int)k.size;
+    res.dsize = k.size;
   }
   return res;
 }
@@ -436,7 +436,7 @@ datum dbm_nextkey(DBM *db) {
   res.dsize = 0;
   if (db != NULL && db->seq(db, &k, &v, R_NEXT) == RET_SUCCESS) {
     res.dptr = (char *)k.data;
-    res.dsize = (int)k.size;
+    res.dsize = k.size;
   }
   return res;
 }
@@ -453,7 +453,7 @@ int dbm_delete(DBM *db, datum key) {
     return -1;
   }
   k.data = key.dptr;
-  k.size = (size_t)key.dsize;
+  k.size = key.dsize;
   return (db->del(db, &k, 0) == RET_SUCCESS) ? 0 : -1;
 }
 
@@ -472,9 +472,9 @@ int dbm_store(DBM *db, datum key, datum content, int store_mode) {
     return -1;
   }
   k.data = key.dptr;
-  k.size = (size_t)key.dsize;
+  k.size = key.dsize;
   v.data = content.dptr;
-  v.size = (size_t)content.dsize;
+  v.size = content.dsize;
   return db->put(db, &k, &v, (store_mode == DBM_INSERT) ? R_NOOVERWRITE : 0);
 }
 

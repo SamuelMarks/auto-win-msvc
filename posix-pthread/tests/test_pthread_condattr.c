@@ -1,9 +1,9 @@
 /* test_pthread_condattr.c - Strict C89 Condition Variable Attribute Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <errno.h>
 #include <stddef.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_pthread_condattr_init(void) {

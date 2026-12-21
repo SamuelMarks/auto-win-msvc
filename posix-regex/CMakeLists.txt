@@ -95,7 +95,7 @@ elseif(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     set(STRICT_CFLAGS -Wall -Wextra -Werror -pedantic -Wformat=2 -Wshadow -Wcast-qual -Wvla -Wpointer-arith -Wundef)
 endif()
 
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 include(FetchContent)
 FetchContent_Declare(
     greatest
@@ -103,10 +103,6 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 
 if((MSVC OR MINGW) AND NOT CMAKE_SYSTEM_NAME STREQUAL "DOS" AND NOT (CMAKE_C_COMPILER_ID MATCHES "Watcom"))
@@ -170,7 +166,7 @@ endif()
 file(GLOB TEST_SOURCES "tests/*.c")
 enable_testing()
 add_executable(test_posix-regex ${TEST_SOURCES})
-target_link_libraries(test_posix-regex PRIVATE posix-regex greatest)
+target_link_libraries(test_posix-regex PRIVATE posix-regex greatest::greatest)
 add_test(NAME test_posix-regex COMMAND test_posix-regex)
 
 if(DEFINED STRICT_CFLAGS)

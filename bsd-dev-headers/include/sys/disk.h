@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/disk.h> */
 #ifndef SYS_DISK_H
 #define SYS_DISK_H
 
 /**
  * @file disk.h
  * @brief FreeBSD disk device ioctl commands (<sys/disk.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/disk.h>`).
  */
 
 /* clang-format off */

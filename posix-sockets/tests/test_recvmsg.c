@@ -1,7 +1,6 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-sockets.h"
 #include <string.h>
 #if defined(_WIN32)
@@ -13,6 +12,7 @@
 #else
 #include <unistd.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_recvmsg_scatter_gather(void) {

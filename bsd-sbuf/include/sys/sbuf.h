@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/sbuf.h> */
 #ifndef SYS_SBUF_H
 #define SYS_SBUF_H
 
 /**
  * @file sbuf.h
  * @brief FreeBSD safe string buffer (<sys/sbuf.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/sbuf.h>`).
  */
 
 /* clang-format off */

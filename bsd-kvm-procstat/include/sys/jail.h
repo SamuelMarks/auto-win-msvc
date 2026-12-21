@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/jail.h> */
 #ifndef SYS_JAIL_H
 #define SYS_JAIL_H
 
 /**
  * @file jail.h
  * @brief FreeBSD <sys/jail.h> definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/jail.h>`).
  */
 
 /* clang-format off */

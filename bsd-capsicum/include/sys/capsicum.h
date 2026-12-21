@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/capsicum.h> */
 #ifndef SYS_CAPSICUM_H
 #define SYS_CAPSICUM_H
 
@@ -5,6 +6,8 @@
  * @file capsicum.h
  * @brief FreeBSD Capsicum capability mode and rights polyfill for Windows and
  * DOS.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/capsicum.h>`).
  */
 
 /* clang-format off */
@@ -266,7 +269,7 @@ extern "C" {
 #define CAP_KQUEUE (CAP_KQUEUE_EVENT | CAP_KQUEUE_CHANGE)
 /** @brief All defined rights in capability word 1. */
 #define CAP_ALL1                                                               \
-  CAPRIGHT(1, (((uint64_t)0x00000000UL << 32) | (uint64_t)0x001FFFFFUL))
+  CAPRIGHT(1, (((uint64_t)0x00000000UL << 32) | (uint64_t)0x00FFFFFFUL))
 /** @brief Convenience mask for openat() read/write lookup. */
 #define CAP_OPENAT (CAP_LOOKUP | CAP_READ | CAP_WRITE)
 
@@ -283,10 +286,10 @@ extern "C" {
   (CAP_FCNTL_GETFL | CAP_FCNTL_SETFL | CAP_FCNTL_GETOWN | CAP_FCNTL_SETOWN)
 
 /** @brief Sentinel indicating all ioctl commands are permitted. */
-#if defined(__I86__)
-#define CAP_IOCTLS_ALL 32767
+#ifdef SSIZE_MAX
+#define CAP_IOCTLS_ALL SSIZE_MAX
 #else
-#define CAP_IOCTLS_ALL 2147483647L
+#define CAP_IOCTLS_ALL ((ssize_t)((~(size_t)0) >> 1))
 #endif
 
 /**
@@ -453,13 +456,16 @@ int cap_fcntls_get(int fd, uint32_t *fcntlrightsp);
 
 #ifndef CAP_FCHROOT
 /** @brief Capability right for fchroot(). */
-#define CAP_FCHROOT ((uint64_t)0x200UL)
+#define CAP_FCHROOT                                                            \
+  CAPRIGHT(1, (((uint64_t)0x00000000UL << 32) | (uint64_t)0x00200000UL))
 #endif
 #ifndef CAP_INOTIFY_ADD
 /** @brief Capability right for inotify_add_watch(). */
-#define CAP_INOTIFY_ADD ((uint64_t)0x400UL)
+#define CAP_INOTIFY_ADD                                                        \
+  CAPRIGHT(1, (((uint64_t)0x00000000UL << 32) | (uint64_t)0x00400000UL))
 /** @brief Capability right for inotify_rm_watch(). */
-#define CAP_INOTIFY_RM ((uint64_t)0x800UL)
+#define CAP_INOTIFY_RM                                                         \
+  CAPRIGHT(1, (((uint64_t)0x00000000UL << 32) | (uint64_t)0x00800000UL))
 #endif
 
 #ifdef __cplusplus

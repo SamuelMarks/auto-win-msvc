@@ -85,6 +85,19 @@ static void fts_strip_trailing_sep(char *buf, size_t cap, const char *path) {
 }
 
 /**
+ * @brief Internal allocation wrapper pairing public FTSENT with inline stat and
+ * name storage.
+ */
+struct bsd_ftsent_storage {
+  /** @brief Public FTSENT node (must remain at offset 0). */
+  FTSENT ent;
+  /** @brief Inline stat buffer pointed to by ent.fts_statp. */
+  struct stat statbuf;
+  /** @brief Inline filename buffer pointed to by ent.fts_name. */
+  char namebuf[260];
+};
+
+/**
  * @brief Allocate and populate a single FTSENT traversal node.
  * @param[in] sp Owning FTS stream.
  * @param[in] path Full traversal path string (non-NULL).
@@ -100,19 +113,21 @@ static NO_DISCARD auto_win_msvc_error_t fts_alloc_ent(FTS *sp, const char *path,
                                                       long level,
                                                       FTSENT *parent,
                                                       FTSENT **out_ent) {
+  struct bsd_ftsent_storage *st;
   FTSENT *e;
   size_t plen;
   char clean_path[512];
 
   *out_ent = NULL;
-  e = (FTSENT *)g_bsd_fts_calloc(1, sizeof(*e));
-  if (e == NULL) {
+  st = (struct bsd_ftsent_storage *)g_bsd_fts_calloc(1, sizeof(*st));
+  if (st == NULL) {
     return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
+  e = &st->ent;
   plen = strlen(path);
   e->fts_path = (char *)g_bsd_fts_malloc(plen + 1u);
   if (e->fts_path == NULL) {
-    free(e);
+    free(st);
     return AUTO_WIN_MSVC_ERROR_OUT_OF_MEMORY;
   }
   memcpy(e->fts_path, path, plen + 1u);
@@ -120,28 +135,28 @@ static NO_DISCARD auto_win_msvc_error_t fts_alloc_ent(FTS *sp, const char *path,
   e->fts_level = level;
   e->fts_parent = parent;
   e->fts_instr = FTS_NOINSTR;
-  e->fts_statp = &e->fts_statbuf;
-  e->fts_name = e->fts_namebuf;
+  e->fts_statp = &st->statbuf;
+  e->fts_name = st->namebuf;
 #if defined(_MSC_VER)
-  if (strncpy_s(e->fts_namebuf, sizeof(e->fts_namebuf), name, _TRUNCATE) != 0) {
-    e->fts_namebuf[0] = '\0';
+  if (strncpy_s(st->namebuf, sizeof(st->namebuf), name, _TRUNCATE) != 0) {
+    st->namebuf[0] = '\0';
   }
 #else
-  strncpy(e->fts_namebuf, name, sizeof(e->fts_namebuf) - 1);
-  e->fts_namebuf[sizeof(e->fts_namebuf) - 1] = '\0';
+  strncpy(st->namebuf, name, sizeof(st->namebuf) - 1);
+  st->namebuf[sizeof(st->namebuf) - 1] = '\0';
 #endif
-  e->fts_namelen = strlen(e->fts_namebuf);
+  e->fts_namelen = strlen(st->namebuf);
   e->fts_accpath = e->fts_path;
   e->fts_pathlen = plen;
 
   fts_strip_trailing_sep(clean_path, sizeof(clean_path), e->fts_path);
   if ((sp->fts_options & FTS_NOSTAT) != 0) {
     e->fts_info = FTS_NSOK;
-  } else if (stat(clean_path, &e->fts_statbuf) == 0) {
-    e->fts_ino = e->fts_statbuf.st_ino;
-    e->fts_dev = e->fts_statbuf.st_dev;
-    e->fts_nlink = e->fts_statbuf.st_nlink;
-    if ((e->fts_statbuf.st_mode & S_IFMT) == S_IFDIR) {
+  } else if (stat(clean_path, &st->statbuf) == 0) {
+    e->fts_ino = st->statbuf.st_ino;
+    e->fts_dev = st->statbuf.st_dev;
+    e->fts_nlink = st->statbuf.st_nlink;
+    if ((st->statbuf.st_mode & S_IFMT) == S_IFDIR) {
       e->fts_info = FTS_D;
     } else {
       e->fts_info = FTS_F;

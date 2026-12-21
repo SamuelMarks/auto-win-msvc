@@ -1,9 +1,9 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "stropts.h"
 #include "auto-win-msvc-error.h"
+#include "greatest.h"
 /* clang-format on */
 
 extern NO_DISCARD auto_win_msvc_error_t dummy_posix_stropts(void);

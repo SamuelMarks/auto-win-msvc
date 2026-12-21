@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/mount.h> */
 #ifndef SYS_MOUNT_H
 #define SYS_MOUNT_H
 
 /**
  * @file mount.h
  * @brief FreeBSD filesystem mount and statfs (<sys/mount.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/mount.h>`).
  */
 
 /* clang-format off */
@@ -253,6 +256,13 @@ awm_bsd_fstatfs(int fd, struct awm_bsd_statfs *buf) {
 #endif
 /** @endcond */
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): getfsstat uses 32-bit long bufsize on Win64
+ * LLP64 vs 64-bit long on LP64 FreeBSD. */
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): fhandle_t uses a compact 32-byte raw buffer
+ * on non-FreeBSD hosts, and Linux bridges struct statfs via awm_bsd_statfs. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): On Linux, statfs and fstatfs redirect via
+ * #define macros to static inline awm_bsd_statfs and awm_bsd_fstatfs helpers.
+ */
 /** @brief FreeBSD virtual filesystem configuration descriptor. */
 struct xvfsconf {
   void *vfc_vfsops;          /**< Filesystem operations vector pointer. */

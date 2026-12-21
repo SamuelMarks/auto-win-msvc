@@ -1093,7 +1093,7 @@ void posix_setservent(int stayopen) {
 /** @brief Monitors file descriptor sets with timespec and signal mask (stub).
  */
 int posix_pselect(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds,
-                  const struct timespec *timeout, const void *sigmask) {
+                  const struct timespec *timeout, const sigset_t *sigmask) {
   if (!readfds || !writefds || !errorfds || !timeout || !sigmask) {
     errno = EINVAL;
     return -1;
@@ -1579,13 +1579,13 @@ int socket(int domain, int type, int protocol) {
 #endif
 /**
  * @brief Binds a socket to an address on DOS.
- * @param[in] sock Socket descriptor.
+ * @param[in] socket Socket descriptor.
  * @param[in] address Local socket address.
  * @param[in] address_len Address structure length.
  * @return 0 on success, or -1 on error.
  */
-int bind(int sock, const struct sockaddr *address, socklen_t address_len) {
-  return posix_bind((intptr_t)sock, address, (posix_socklen_t)address_len);
+int bind(int socket, const struct sockaddr *address, socklen_t address_len) {
+  return posix_bind((intptr_t)socket, address, (posix_socklen_t)address_len);
 }
 
 #ifdef connect
@@ -1593,13 +1593,13 @@ int bind(int sock, const struct sockaddr *address, socklen_t address_len) {
 #endif
 /**
  * @brief Initiates a connection on a socket on DOS.
- * @param[in] sock Socket descriptor.
+ * @param[in] socket Socket descriptor.
  * @param[in] address Peer socket address.
  * @param[in] address_len Address structure length.
  * @return 0 on success, or -1 on error.
  */
-int connect(int sock, const struct sockaddr *address, socklen_t address_len) {
-  return posix_connect((intptr_t)sock, address, (posix_socklen_t)address_len);
+int connect(int socket, const struct sockaddr *address, socklen_t address_len) {
+  return posix_connect((intptr_t)socket, address, (posix_socklen_t)address_len);
 }
 #endif
 
@@ -2396,14 +2396,14 @@ int posix_socket(int domain, int type, int protocol) {
  * @param[out] socket_vector Two-element array receiving connected descriptors.
  * @return 0 on success, or -1 on error.
  */
-int posix_socketpair(int domain, int type, int protocol,
-                     intptr_t socket_vector[2]) {
+int posix_socketpair(int domain, int type, int protocol, int socket_vector[2]) {
 #if defined(_WIN32)
   SOCKET listener, client, server;
   struct sockaddr_in addr;
   int addrlen = sizeof(addr);
 
-  if (domain != AF_INET && domain != AF_UNSPEC && domain != AF_UNIX) {
+  if (socket_vector == NULL ||
+      (domain != AF_INET && domain != AF_UNSPEC && domain != AF_UNIX)) {
     return -1;
   }
 
@@ -2495,18 +2495,14 @@ err:
   errno = ENOSYS;
   return -1;
 #else
-  int fds[2];
-  int rc;
+  if (socket_vector == NULL) {
+    errno = EFAULT;
+    return -1;
+  }
   if (domain == AF_INET || domain == AF_UNSPEC) {
     domain = AF_UNIX;
   }
-  rc = socketpair(domain, type, protocol, fds);
-  if (rc == 0) {
-    socket_vector[0] = (intptr_t)fds[0];
-    socket_vector[1] = (intptr_t)fds[1];
-    return 0;
-  }
-  return -1;
+  return socketpair(domain, type, protocol, socket_vector);
 #endif
 }
 

@@ -1,4 +1,5 @@
-
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-libgen.h> */
 #ifndef POSIX_LIBGEN_H
 #define POSIX_LIBGEN_H
 
@@ -8,6 +9,8 @@
  *
  * This header provides the POSIX basename() and dirname() functions,
  * implemented using safe Microsoft CRT extensions when available.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-libgen.h>`).
  */
 
 /* clang-format off */

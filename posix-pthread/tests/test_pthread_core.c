@@ -1,9 +1,9 @@
 /* test_pthread_core.c - Strict C89 Core Pthread Lifecycle & Mock Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <errno.h>
 #include <stddef.h>
+#include "greatest.h"
 /* clang-format on */
 
 struct detach_ctx {

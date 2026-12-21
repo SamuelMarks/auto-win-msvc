@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <net/if.h>
+ */
 /* net/if.h - Strict C89 Header */
 #ifndef POSIX_NET_IF_H
 #if defined(__GNUC__)
@@ -7,6 +9,8 @@
 /**
  * @file if.h
  * @brief POSIX net/if.h implementation for MSVC
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<net/if.h>`).
  */
 
 /* clang-format off */
@@ -56,6 +60,9 @@ struct if_nameindex {
   char *if_name;         /**< Null-terminated interface name. */
 };
 
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Windows polyfill struct ifreq exposes a
+ * portable subset of ioctl union members differing in total size from Linux and
+ * BSD kernel struct ifreq. */
 /**
  * @struct ifreq
  * @brief Interface request structure used for socket ioctls.

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netinet/in_pcb.h> */
 #ifndef NETINET_IN_PCB_H
 #define NETINET_IN_PCB_H
 
 /**
  * @file in_pcb.h
  * @brief FreeBSD Internet Protocol Control Block (<netinet/in_pcb.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netinet/in_pcb.h>`).
  */
 
 /* clang-format off */

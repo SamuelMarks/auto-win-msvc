@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <glob.h> */
 #ifndef POSIX_GLOB_GLOB_H
 #if defined(__GNUC__)
 #endif
@@ -7,6 +8,8 @@
 /**
  * @file glob.h
  * @brief POSIX glob.h redirection header.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<glob.h>`).
  */
 
 /* clang-format off */

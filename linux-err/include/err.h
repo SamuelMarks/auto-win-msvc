@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <err.h> */
 #ifndef ERR_H_
 #define ERR_H_
 
 /**
  * @file err.h
  * @brief BSD/Linux formatted error and warning message functions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<err.h>`).
  */
 
 /* clang-format off */

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <jail.h> */
 #ifndef BSD_JAIL_H
 #define BSD_JAIL_H
 
 /**
  * @file jail.h
  * @brief FreeBSD userland jail library (<jail.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<jail.h>`).
  */
 
 /* clang-format off */

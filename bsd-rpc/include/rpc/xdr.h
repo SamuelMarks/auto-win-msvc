@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpc/xdr.h> */
 #ifndef RPC_XDR_H
 #define RPC_XDR_H
 
 /**
  * @file xdr.h
  * @brief SunRPC External Data Representation (<rpc/xdr.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpc/xdr.h>`).
  */
 
 /* clang-format off */

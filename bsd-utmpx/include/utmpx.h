@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <utmpx.h> */
 #ifndef BSD_UTMPX_H
 #define BSD_UTMPX_H
 
 /**
  * @file utmpx.h
  * @brief FreeBSD/POSIX user accounting database (<utmpx.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<utmpx.h>`).
  */
 
 /* clang-format off */

@@ -1,9 +1,9 @@
 /* test_pthread_rwlock.c - Strict C89 Read-Write Lock Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <errno.h>
 #include <stddef.h>
+#include "greatest.h"
 /* clang-format on */
 
 struct rw_contend_ctx {

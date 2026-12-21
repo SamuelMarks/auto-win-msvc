@@ -1,9 +1,9 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "bsd-machine-endian.h"
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_bsd_machine_endian_byte_order(void) {
@@ -31,6 +31,10 @@ TEST test_bsd_machine_endian_macros(void) {
   ASSERT_NEQ(0, _BYTE_ORDER);
   ASSERT_EQ(0x1234, letoh16(0x1234));
   ASSERT_EQ(0x12345678UL, letoh32(0x12345678UL));
+#if _BYTE_ORDER == _LITTLE_ENDIAN
+  ASSERT_EQ(0x3412, (int)betoh16(0x1234));
+  ASSERT_EQ(0x78563412UL, (unsigned long)betoh32(0x12345678UL));
+#endif
   PASS();
 }
 

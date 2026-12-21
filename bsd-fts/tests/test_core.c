@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include <fts.h>
 #include <dirent.h>
 #include <errno.h>
@@ -17,6 +16,7 @@
 #define FTS_TEST_MKDIR(p) mkdir((p), 0755)
 #define FTS_TEST_RMDIR(p) rmdir(p)
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 static char g_fts_p0[] = "";

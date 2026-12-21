@@ -2,12 +2,12 @@
 #endif /* _MSC_VER */
 
 /* clang-format off */
-#include "greatest.h"
 #include "posix-signal.h"
 #include <errno.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 typedef char

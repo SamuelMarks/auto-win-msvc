@@ -84,6 +84,19 @@ uint64_t mach_absolute_time(void) {
 }
 
 /**
+ * @brief Polyfill for mach_timebase_info (1:1 nanosecond ticks).
+ */
+kern_return_t mach_timebase_info(mach_timebase_info_t info) {
+  if (info == NULL) {
+    errno = EINVAL;
+    return -1;
+  }
+  info->numer = 1U;
+  info->denom = 1U;
+  return KERN_SUCCESS;
+}
+
+/**
  * @brief Polyfill for task_info querying process memory and CPU times.
  * @return KERN_SUCCESS on success, or -1 on error with errno set.
  */
@@ -91,26 +104,28 @@ kern_return_t task_info(task_t target_task, task_flavor_t flavor,
                         task_info_t task_info_out,
                         mach_msg_type_number_t *task_info_outCnt) {
 #if defined(_WIN32)
-  if (target_task == 0 || flavor < 0 || task_info_out == NULL ||
-      task_info_outCnt == NULL) {
+  if (target_task == 0 || task_info_out == NULL || task_info_outCnt == NULL) {
     errno = EINVAL;
     return -1;
   }
 
-  if (flavor == TASK_BASIC_INFO &&
-      *task_info_outCnt >= sizeof(struct task_basic_info) / sizeof(int)) {
-    struct task_basic_info *info =
-        (struct task_basic_info *)(void *)task_info_out;
+  if ((flavor == TASK_BASIC_INFO &&
+       *task_info_outCnt >= TASK_BASIC_INFO_COUNT) ||
+      (flavor == MACH_TASK_BASIC_INFO &&
+       *task_info_outCnt >= MACH_TASK_BASIC_INFO_COUNT)) {
     HANDLE hProcess;
     PROCESS_MEMORY_COUNTERS pmc;
     FILETIME creation_time, exit_time, kernel_time, user_time;
+    uint64_t virt_bytes = 0;
+    uint64_t res_bytes = 0;
+    uint64_t res_max_bytes = 0;
+    time_value_t utv;
+    time_value_t stv;
 
-    info->virtual_size = 0;
-    info->resident_size = 0;
-    info->user_time = 0;
-    info->system_time = 0;
-    info->policy = 0;
-    info->suspend_count = 0;
+    utv.seconds = 0;
+    utv.microseconds = 0;
+    stv.seconds = 0;
+    stv.microseconds = 0;
 
     if (target_task == (task_t)-1) {
       hProcess = MACOS_MACH_MOCK_GetCurrentProcess();
@@ -119,19 +134,48 @@ kern_return_t task_info(task_t target_task, task_flavor_t flavor,
     }
 
     if (MACOS_MACH_MOCK_GetProcessMemoryInfo(hProcess, &pmc, sizeof(pmc))) {
-      info->resident_size = (int)pmc.WorkingSetSize;
-      info->virtual_size = (int)pmc.PagefileUsage;
+      res_bytes = (uint64_t)pmc.WorkingSetSize;
+      res_max_bytes = (uint64_t)pmc.PeakWorkingSetSize;
+      virt_bytes = (uint64_t)pmc.PagefileUsage;
     }
 
     if (MACOS_MACH_MOCK_GetProcessTimes(hProcess, &creation_time, &exit_time,
                                         &kernel_time, &user_time)) {
       ULARGE_INTEGER ku, uu;
+      uint64_t k_usec, u_usec;
       ku.LowPart = kernel_time.dwLowDateTime;
       ku.HighPart = kernel_time.dwHighDateTime;
       uu.LowPart = user_time.dwLowDateTime;
       uu.HighPart = user_time.dwHighDateTime;
-      info->system_time = (int)(ku.QuadPart / (uint64_t)10000000);
-      info->user_time = (int)(uu.QuadPart / (uint64_t)10000000);
+      k_usec = (uint64_t)(ku.QuadPart / (uint64_t)10);
+      u_usec = (uint64_t)(uu.QuadPart / (uint64_t)10);
+      stv.seconds = (integer_t)(k_usec / (uint64_t)1000000);
+      stv.microseconds = (integer_t)(k_usec % (uint64_t)1000000);
+      utv.seconds = (integer_t)(u_usec / (uint64_t)1000000);
+      utv.microseconds = (integer_t)(u_usec % (uint64_t)1000000);
+    }
+
+    if (flavor == TASK_BASIC_INFO) {
+      struct task_basic_info *info =
+          (struct task_basic_info *)(void *)task_info_out;
+      info->suspend_count = 0;
+      info->virtual_size = (vm_size_t)virt_bytes;
+      info->resident_size = (vm_size_t)res_bytes;
+      info->user_time = utv;
+      info->system_time = stv;
+      info->policy = 0;
+      *task_info_outCnt = TASK_BASIC_INFO_COUNT;
+    } else {
+      struct mach_task_basic_info *minfo =
+          (struct mach_task_basic_info *)(void *)task_info_out;
+      minfo->virtual_size = (mach_vm_size_t)virt_bytes;
+      minfo->resident_size = (mach_vm_size_t)res_bytes;
+      minfo->resident_size_max = (mach_vm_size_t)res_max_bytes;
+      minfo->user_time = utv;
+      minfo->system_time = stv;
+      minfo->policy = 0;
+      minfo->suspend_count = 0;
+      *task_info_outCnt = MACH_TASK_BASIC_INFO_COUNT;
     }
     return KERN_SUCCESS;
   }

@@ -1,0 +1,82 @@
+{
+  "fts.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<fts.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "sys/stat.h"
+    ],
+    "__typedefs__": {
+      "FTS": "any"
+    },
+    "__structs__": {
+      "FTS": {
+        "complete": true,
+        "fields": {
+          "fts_cur": "struct _ftsent *",
+          "fts_child": "struct _ftsent *",
+          "fts_array": "struct _ftsent **",
+          "fts_dev": "dev_t",
+          "fts_path": "char *",
+          "fts_rfd": "int",
+          "fts_pathlen": "size_t",
+          "fts_nitems": "size_t",
+          "fts_compar": "int (*)(const struct _ftsent *const *, const struct _ftsent *const *)",
+          "fts_options": "int",
+          "fts_clientptr": "void *"
+        }
+      },
+      "FTSENT": {
+        "complete": true,
+        "fields": {
+          "fts_cycle": "struct _ftsent *",
+          "fts_parent": "struct _ftsent *",
+          "fts_link": "struct _ftsent *",
+          "fts_number": "int64_t",
+          "fts_pointer": "void *",
+          "fts_accpath": "char *",
+          "fts_path": "char *",
+          "fts_errno": "int",
+          "fts_symfd": "int",
+          "fts_pathlen": "size_t",
+          "fts_namelen": "size_t",
+          "fts_ino": "ino_t",
+          "fts_dev": "dev_t",
+          "fts_nlink": "nlink_t",
+          "fts_level": "long",
+          "fts_info": "unsigned short",
+          "fts_flags": "unsigned short",
+          "fts_instr": "unsigned short",
+          "fts_statp": "struct stat *",
+          "fts_name": "char *",
+          "fts_fts": "FTS *"
+        }
+      }
+    },
+    "fts_open": {
+      "prototype": "FTS *fts_open(char *const *path_argv, int options, int (*compar)(const FTSENT *const *, const FTSENT *const *));"
+    },
+    "fts_read": {
+      "prototype": "FTSENT *fts_read(FTS *sp);"
+    },
+    "fts_children": {
+      "prototype": "FTSENT *fts_children(FTS *sp, int instr);"
+    },
+    "fts_set": {
+      "prototype": "int fts_set(FTS *sp, FTSENT *p, int instr);"
+    },
+    "fts_close": {
+      "prototype": "int fts_close(FTS *sp);"
+    },
+    "fts_get_clientptr": {
+      "prototype": "void *fts_get_clientptr(FTS *sp);"
+    },
+    "fts_get_stream": {
+      "prototype": "FTS *fts_get_stream(FTSENT *p);"
+    },
+    "fts_set_clientptr": {
+      "prototype": "void fts_set_clientptr(FTS *sp, void *clientptr);"
+    }
+  }
+}

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netinet/udp_var.h> */
 #ifndef NETINET_UDP_VAR_H
 #define NETINET_UDP_VAR_H
 
 /**
  * @file udp_var.h
  * @brief FreeBSD kernel UDP statistics (<netinet/udp_var.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netinet/udp_var.h>`).
  */
 
 /* clang-format off */

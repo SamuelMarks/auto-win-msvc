@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include "poll.h"
 #include "posix-poll.h"
 #include <fcntl.h>
@@ -13,6 +12,7 @@
 #include <io.h>
 #endif
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32)

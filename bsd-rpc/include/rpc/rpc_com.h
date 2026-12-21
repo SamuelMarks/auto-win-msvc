@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpc/rpc_com.h> */
 #ifndef RPC_COM_H
 #define RPC_COM_H
 
 /**
  * @file rpc_com.h
  * @brief SunRPC/TI-RPC internal helper declarations (<rpc/rpc_com.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpc/rpc_com.h>`).
  */
 
 /* clang-format off */

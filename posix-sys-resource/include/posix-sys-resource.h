@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-sys-resource.h> */
 #ifndef POSIX_SYS_RESOURCE_H
 #define POSIX_SYS_RESOURCE_H
 
@@ -7,6 +9,8 @@
  *
  * This header maps getrusage, getrlimit, and setrlimit functions
  * using Windows process APIs.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-sys-resource.h>`).
  */
 
 /* clang-format off */
@@ -16,6 +20,9 @@
 #include <winsock2.h>
 #endif
 #elif defined(__MSDOS__) || defined(__DOS__) || defined(__WATCOMC__)
+#if defined(__WATCOMC__)
+#include <sys/types.h>
+#endif
 #ifndef _TIMEVAL_DEFINED
 /**
  * @brief Time value structure.
@@ -29,6 +36,7 @@ struct timeval {
 #define _TIMEVAL_DEFINED
 #endif
 #else
+#include <sys/types.h>
 #include <sys/resource.h>
 #endif
 #include <stddef.h>
@@ -179,13 +187,19 @@ int posix_setrlimit(int resource, const struct rlimit *rlp);
 #define setrlimit posix_setrlimit
 #endif
 
+#if (defined(_MSC_VER) || defined(_WIN32)) && !defined(_ID_T_DEFINED)
+#define _ID_T_DEFINED
+/** @brief POSIX general identifier type. */
+typedef int id_t;
+#endif
+
 /**
  * @brief Gets program scheduling priority.
  * @param which One of PRIO_PROCESS, PRIO_PGRP, or PRIO_USER.
  * @param who Target identifier (0 for current process/group/user).
  * @return Priority in [-20, 19] on success, or -1 with errno set on error.
  */
-int posix_getpriority(int which, int who);
+int posix_getpriority(int which, id_t who);
 
 /**
  * @brief Sets program scheduling priority.
@@ -194,7 +208,7 @@ int posix_getpriority(int which, int who);
  * @param prio Requested nice priority value (clamped to [-20, 19]).
  * @return 0 on success, or -1 with errno set on error.
  */
-int posix_setpriority(int which, int who, int prio);
+int posix_setpriority(int which, id_t who, int prio);
 
 #ifndef getpriority
 /** @brief POSIX getpriority macro alias. */

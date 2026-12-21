@@ -1,9 +1,9 @@
 /* clang-format off */
-#include "greatest.h"
 #include "sys/sysctl.h"
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32) && defined(BSD_SYS_SYSCTL_SHARED)

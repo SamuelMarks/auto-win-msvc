@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <libutil.h> */
 #ifndef BSD_LIBUTIL_H
 #define BSD_LIBUTIL_H
 
@@ -5,6 +6,8 @@
  * @file libutil.h
  * @brief FreeBSD <libutil.h> humanize_number, expand_number, hexdump, pidfile,
  * and kinfo polyfills.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<libutil.h>`).
  */
 
 /* clang-format off */
@@ -121,6 +124,7 @@ struct pidfh {
 struct kinfo_proc;
 struct kinfo_file;
 struct kinfo_vmentry;
+struct in_addr;
 struct sockaddr;
 
 /**
@@ -283,7 +287,7 @@ void trimdomain(char *fullhost, int hostsize);
  * @param[in] ip Pointer to in_addr.
  * @return HOSTNAME_FOUND (0).
  */
-int realhostname(char *host, size_t hsize, const void *ip);
+int realhostname(char *host, size_t hsize, const struct in_addr *ip);
 
 /**
  * @brief Resolve sockaddr to verified hostname.

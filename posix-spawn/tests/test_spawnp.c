@@ -1,13 +1,13 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-spawn.h"
 #include <stddef.h>
 #if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&         \
     !defined(__DOS__)
 #include <sys/wait.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_posix_spawnp(void) {

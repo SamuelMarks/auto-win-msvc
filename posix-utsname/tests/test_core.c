@@ -1,9 +1,9 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-utsname.h"
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 static int uname_fail_mock = 0;

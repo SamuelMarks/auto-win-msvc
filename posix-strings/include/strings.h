@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <strings.h>
+ */
 #ifndef POSIX_STRINGS_STRINGS_H
 #define POSIX_STRINGS_STRINGS_H
 
 /**
  * @file strings.h
  * @brief Compatibility header providing <strings.h> on Windows / MSVC.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<strings.h>`).
  */
 
 #if defined(__GNUC__)

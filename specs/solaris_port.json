@@ -1,0 +1,40 @@
+{
+  "solaris-port.h": {
+    "__upstream__": "solaris",
+    "__upstream_version__": "Oracle Solaris 11.4 / illumos-gate",
+    "__upstream_header__": "<solaris-port.h>",
+    "__dependencies__": [
+      "stddef.h",
+      "stdint.h",
+      "time.h"
+    ],
+    "__typedefs__": {
+      "port_event_t": "struct port_event"
+    },
+    "__structs__": {
+      "struct port_event": {
+        "fields": {
+          "portev_events": "int",
+          "portev_source": "unsigned short",
+          "portev_pad": "unsigned short",
+          "portev_object": "uintptr_t",
+          "portev_user": "void *"
+        }
+      }
+    },
+    "port_create": {
+      "prototype": "int port_create(void);"
+    },
+    "port_associate": {
+      "prototype": "int port_associate(int port, int source, uintptr_t object, int events, void *user);"
+    },
+    "port_getn": {
+      "prototype": "int port_getn(int port, port_event_t list[], unsigned int max_events, unsigned int *nget, const struct timespec *timeout);",
+      "param_aliases": {
+        "max_events": [
+          "max"
+        ]
+      }
+    }
+  }
+}

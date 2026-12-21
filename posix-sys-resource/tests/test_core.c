@@ -13,10 +13,10 @@
 #endif
 #include <psapi.h>
 #endif
-#include "greatest.h"
 #include "posix-sys-resource.h"
 #include <errno.h>
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_MSC_VER) || defined(_WIN32)
@@ -207,44 +207,44 @@ TEST test_posix_setrlimit(void) {
 
 TEST test_posix_priority(void) {
   errno = 0;
-  ASSERT_EQ(-1, posix_getpriority(999, 0));
+  ASSERT_EQ(-1, posix_getpriority(999, (id_t)0));
   ASSERT_EQ(EINVAL, errno);
   errno = 0;
-  ASSERT_EQ(-1, posix_getpriority(PRIO_PROCESS, -1));
+  ASSERT_EQ(-1, posix_getpriority(PRIO_PROCESS, (id_t)-1));
   ASSERT_EQ(EINVAL, errno);
   errno = 0;
-  ASSERT_EQ(-1, posix_getpriority(PRIO_PGRP, -1));
+  ASSERT_EQ(-1, posix_getpriority(PRIO_PGRP, (id_t)-1));
   ASSERT_EQ(EINVAL, errno);
   errno = 0;
-  ASSERT_EQ(-1, posix_getpriority(PRIO_USER, -1));
+  ASSERT_EQ(-1, posix_getpriority(PRIO_USER, (id_t)-1));
   ASSERT_EQ(EINVAL, errno);
 
   errno = 0;
-  ASSERT_EQ(-1, posix_setpriority(999, 0, 0));
+  ASSERT_EQ(-1, posix_setpriority(999, (id_t)0, 0));
   ASSERT_EQ(EINVAL, errno);
   errno = 0;
-  ASSERT_EQ(-1, posix_setpriority(PRIO_PROCESS, -1, 0));
+  ASSERT_EQ(-1, posix_setpriority(PRIO_PROCESS, (id_t)-1, 0));
   ASSERT_EQ(EINVAL, errno);
   errno = 0;
-  ASSERT_EQ(-1, posix_setpriority(PRIO_PGRP, -1, 0));
+  ASSERT_EQ(-1, posix_setpriority(PRIO_PGRP, (id_t)-1, 0));
   ASSERT_EQ(EINVAL, errno);
   errno = 0;
-  ASSERT_EQ(-1, posix_setpriority(PRIO_USER, -1, 0));
+  ASSERT_EQ(-1, posix_setpriority(PRIO_USER, (id_t)-1, 0));
   ASSERT_EQ(EINVAL, errno);
 
-  ASSERT_EQ(0, posix_setpriority(PRIO_PROCESS, 0, 5));
-  ASSERT_EQ(5, posix_getpriority(PRIO_PROCESS, 0));
-  ASSERT_EQ(5, posix_getpriority(PRIO_PGRP, 0));
-  ASSERT_EQ(5, posix_getpriority(PRIO_USER, 0));
+  ASSERT_EQ(0, posix_setpriority(PRIO_PROCESS, (id_t)0, 5));
+  ASSERT_EQ(5, posix_getpriority(PRIO_PROCESS, (id_t)0));
+  ASSERT_EQ(5, posix_getpriority(PRIO_PGRP, (id_t)0));
+  ASSERT_EQ(5, posix_getpriority(PRIO_USER, (id_t)0));
 
-  ASSERT_EQ(0, posix_setpriority(PRIO_PGRP, 0, -50));
-  ASSERT_EQ(-20, posix_getpriority(PRIO_PGRP, 0));
+  ASSERT_EQ(0, posix_setpriority(PRIO_PGRP, (id_t)0, -50));
+  ASSERT_EQ(-20, posix_getpriority(PRIO_PGRP, (id_t)0));
 
-  ASSERT_EQ(0, posix_setpriority(PRIO_USER, 0, 50));
-  ASSERT_EQ(19, posix_getpriority(PRIO_USER, 0));
+  ASSERT_EQ(0, posix_setpriority(PRIO_USER, (id_t)0, 50));
+  ASSERT_EQ(19, posix_getpriority(PRIO_USER, (id_t)0));
 
-  ASSERT_EQ(0, posix_setpriority(PRIO_PROCESS, 0, 0));
-  ASSERT_EQ(0, posix_getpriority(PRIO_PROCESS, 0));
+  ASSERT_EQ(0, posix_setpriority(PRIO_PROCESS, (id_t)0, 0));
+  ASSERT_EQ(0, posix_getpriority(PRIO_PROCESS, (id_t)0));
 
 #if defined(_MSC_VER) || defined(_WIN32)
   ASSERT_EQ(-1, mocked_posix_getpriority(999, 0));

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: ISO-C | ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017 |
+ * <inttypes.h> */
 /* inttypes.h - Strict C89 Header */
 #ifndef INTTYPES_WRAPPER_H
 #if defined(__GNUC__)
@@ -7,6 +9,8 @@
 /**
  * @file inttypes.h
  * @brief Standard POSIX inttypes.h header wrapper for MSVC.
+ * @par Upstream Standard:
+ * ISO-C: ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017 (`<inttypes.h>`).
  */
 
 /* clang-format off */

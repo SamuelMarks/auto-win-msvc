@@ -11,7 +11,6 @@
 #endif
 
 /* clang-format off */
-#include "greatest.h"
 #include "posix-wait.h"
 #include <errno.h>
 #include <stdio.h>
@@ -19,6 +18,7 @@
 #if !defined(_WIN32) && !defined(_MSC_VER)
 #include <unistd.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32) && !defined(__MSDOS__) && !defined(__WATCOMC__)

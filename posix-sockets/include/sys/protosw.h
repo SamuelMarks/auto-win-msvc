@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/protosw.h> */
 #ifndef SYS_PROTOSW_H
 #define SYS_PROTOSW_H
 
 /**
  * @file protosw.h
  * @brief BSD protocol switch table (<sys/protosw.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/protosw.h>`).
  */
 
 #ifdef __cplusplus

@@ -1,15 +1,21 @@
-
+/* UPSTREAM_REFERENCE: Solaris | Oracle Solaris 11.4 / illumos-gate |
+ * <solaris-port.h> */
 #ifndef SOLARIS_PORT_H
 #define SOLARIS_PORT_H
 
 /**
  * @file solaris-port.h
  * @brief Solaris event ports compatibility layer for MSVC.
+ * @par Upstream Standard:
+ * Solaris: Oracle Solaris 11.4 / illumos-gate (`<solaris-port.h>`).
  */
 
 /* clang-format off */
 #include "auto-win-msvc-error.h"
 #include <stddef.h>
+#if !defined(_MSC_VER) || _MSC_VER >= 1600
+#include <stdint.h>
+#endif
 /* clang-format on */
 
 #ifdef __cplusplus
@@ -39,10 +45,13 @@ struct port_event {
   /** @brief Padding. */
   unsigned short portev_pad;
   /** @brief Event object pointer or identifier. */
-  unsigned int portev_object;
+  uintptr_t portev_object;
   /** @brief User pointer associated with object. */
   void *portev_user;
 };
+
+/** @brief Typedef alias for Solaris port_event notification structure. */
+typedef struct port_event port_event_t;
 
 /**
  * @brief Forward declaration of struct timespec.
@@ -64,20 +73,21 @@ int port_create(void);
  * @param user User data associated with the association.
  * @return 0 on success, or -1 on error with errno set.
  */
-int port_associate(int port, int source, unsigned int object, int events,
+int port_associate(int port, int source, uintptr_t object, int events,
                    void *user);
 
 /**
  * @brief Retrieves one or more events from an event port.
  * @param port Port descriptor.
  * @param list Pointer to an array of port_event structures.
- * @param max Maximum number of events to retrieve.
+ * @param max_events Maximum number of events to retrieve (renamed from `max`
+ * to prevent Win32 SDK min/max macro expansion hazards).
  * @param nget In/out pointer specifying desired count and receiving retrieved
  * count.
  * @param timeout Maximum duration to wait.
  * @return 0 on success, or -1 on error with errno set.
  */
-int port_getn(int port, struct port_event *list, unsigned int max,
+int port_getn(int port, struct port_event *list, unsigned int max_events,
               unsigned int *nget, const struct timespec *timeout);
 
 #endif /* defined(_MSC_VER) || defined(_WIN32) */

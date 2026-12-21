@@ -72,7 +72,7 @@ endif()
 
 
 # Fetch greatest.h
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 include(FetchContent)
 FetchContent_Declare(
     greatest
@@ -80,10 +80,6 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 
 
@@ -103,8 +99,7 @@ target_include_directories(linux-sys-prctl PUBLIC $<BUILD_INTERFACE:${CMAKE_CURR
 enable_testing()
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_linux-sys-prctl ${TEST_SOURCES})
-target_include_directories(test_linux-sys-prctl PRIVATE ${greatest_SOURCE_DIR})
-target_link_libraries(test_linux-sys-prctl PRIVATE linux-sys-prctl greatest)
+target_link_libraries(test_linux-sys-prctl PRIVATE linux-sys-prctl greatest::greatest)
 add_test(NAME test_linux-sys-prctl COMMAND test_linux-sys-prctl)
 
 if(MSVC)

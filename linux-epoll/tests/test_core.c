@@ -1,10 +1,17 @@
 /* clang-format off */
-#include "greatest.h"
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <winsock2.h>
+#endif
 #include "linux-epoll.h"
 #include <sys/epoll.h>
 #include <errno.h>
 #include <stdio.h>
+#include <time.h>
 #include "auto-win-msvc-error.h"
+#include "greatest.h"
 
 extern NO_DISCARD auto_win_msvc_error_t linux_epoll_init(int *out_status);
 extern NO_DISCARD auto_win_msvc_error_t sys_epoll_dummy_for_coverage(void);
@@ -151,7 +158,13 @@ TEST test_epoll_constants_and_pwait(void) {
   int op_mod = EPOLL_CTL_MOD;
   int op_del = EPOLL_CTL_DEL;
   unsigned long cloexec = (unsigned long)EPOLL_CLOEXEC;
-  int dummy_sig = 0;
+  sigset_t dummy_sig;
+#if !defined(_MSC_VER) || _MSC_VER >= 1900
+  const struct timespec *dummy_ts = NULL;
+#else
+  const struct timespec *dummy_ts = (const struct timespec *)(size_t)1;
+#endif
+  memset(&dummy_sig, 0, sizeof(dummy_sig));
 
   ev.events = (uint32_t)(EPOLLIN | EPOLLOUT | EPOLLERR | EPOLLHUP | EPOLLPRI |
                          EPOLLRDNORM | EPOLLRDBAND | EPOLLWRNORM | EPOLLWRBAND |
@@ -159,6 +172,11 @@ TEST test_epoll_constants_and_pwait(void) {
                          EPOLLONESHOT | EPOLLET);
   ev.data.fd = 42;
   ASSERT_EQ(42, ev.data.fd);
+#if defined(_M_X64) || defined(__x86_64__)
+  ASSERT_EQ(12U, sizeof(struct epoll_event));
+#elif defined(_M_ARM64) || defined(__aarch64__)
+  ASSERT_EQ(16U, sizeof(struct epoll_event));
+#endif
   ASSERT(ev.events != 0);
   ASSERT(op_add == 1);
   ASSERT(op_del == 2);
@@ -166,20 +184,32 @@ TEST test_epoll_constants_and_pwait(void) {
   ASSERT(cloexec != 0);
 
 #if !defined(__linux__)
+  {
+    int (*fp_ec)(int) = &epoll_create;
+    int (*fp_ec1)(int) = &epoll_create1;
+    int (*fp_ctl)(int, int, int, struct epoll_event *) = &epoll_ctl;
+    int (*fp_wait)(int, struct epoll_event *, int, int) = &epoll_wait;
+    int (*fp_close)(int) = &epoll_close;
+    ASSERT(fp_ec != NULL && fp_ec1 != NULL && fp_ctl != NULL &&
+           fp_wait != NULL && fp_close != NULL);
+  }
   ASSERT_EQ(-1, epoll_pwait(-1, &ev, 1, 0, NULL));
   ASSERT_EQ(-1, epoll_pwait(0, NULL, 1, 0, NULL));
   ASSERT_EQ(-1, epoll_pwait(0, &ev, 0, 0, NULL));
   ASSERT_EQ(-1, epoll_pwait(0, &ev, 1, -2, NULL));
   ASSERT_EQ(-1, epoll_pwait(0, &ev, 1, 0, NULL));
   ASSERT_EQ(-1, epoll_pwait(0, &ev, 1, 0, &dummy_sig));
+  ASSERT_EQ(-1, posix_epoll_pwait(0, &ev, 1, 0, NULL));
 
   ASSERT_EQ(-1, epoll_pwait2(-1, &ev, 1, NULL, NULL));
   ASSERT_EQ(-1, epoll_pwait2(0, NULL, 1, NULL, NULL));
   ASSERT_EQ(-1, epoll_pwait2(0, &ev, 0, NULL, NULL));
   ASSERT_EQ(-1, epoll_pwait2(0, &ev, 1, NULL, NULL));
-  ASSERT_EQ(-1, epoll_pwait2(0, &ev, 1, &dummy_sig, &dummy_sig));
+  ASSERT_EQ(-1, epoll_pwait2(0, &ev, 1, dummy_ts, &dummy_sig));
+  ASSERT_EQ(-1, posix_epoll_pwait2(0, &ev, 1, NULL, NULL));
 #else
   (void)dummy_sig;
+  (void)dummy_ts;
 #endif
   PASS();
 }
@@ -189,6 +219,7 @@ TEST test_epoll_constants_and_pwait(void) {
 static void *g_mock_wepoll_handle = (void *)1;
 static intptr_t g_mock_osfhandle_ret = -1;
 static int g_mock_wepoll_ctl_ret = 0;
+static int g_mock_wepoll_wait_ret = 0;
 
 static intptr_t mock_epoll_get_osfhandle(int fd) {
   (void)fd;
@@ -213,12 +244,22 @@ static int mock_wepoll_ctl(void *h, int op, uintptr_t s, void *ev) {
   return g_mock_wepoll_ctl_ret;
 }
 
+struct mock_unpacked_wepoll_event {
+  uint32_t events;
+  epoll_data_t data;
+};
+
 static int mock_wepoll_wait(void *h, void *evs, int maxev, int timeout) {
+  struct mock_unpacked_wepoll_event *wevs =
+      (struct mock_unpacked_wepoll_event *)evs;
   (void)h;
-  (void)evs;
   (void)maxev;
   (void)timeout;
-  return 0;
+  if (g_mock_wepoll_wait_ret > 0 && wevs != NULL) {
+    wevs[0].events = 0x001U;
+    wevs[0].data.u64 = (uint64_t)0x1122334455667788ULL;
+  }
+  return g_mock_wepoll_wait_ret;
 }
 
 static int mock_wepoll_close(void *h) {
@@ -296,7 +337,15 @@ TEST test_epoll_wepoll_mocks(void) {
 
   ASSERT_EQ(-1, mocked_posix_epoll_wait(99, &ev, 1, 0));
   ASSERT_EQ(-1, mocked_posix_epoll_wait(1024, &ev, 1, 0));
+  ASSERT_EQ(0, mocked_posix_epoll_wait(mep, NULL, 0, 0));
   ASSERT_EQ(0, mocked_posix_epoll_wait(mep, &ev, 1, 0));
+  g_mock_wepoll_wait_ret = 1;
+  ev.events = 0;
+  ev.data.u64 = 0;
+  ASSERT_EQ(1, mocked_posix_epoll_wait(mep, &ev, 100, 0));
+  ASSERT_EQ(0x001U, ev.events);
+  ASSERT_EQ((uint64_t)0x1122334455667788ULL, ev.data.u64);
+  g_mock_wepoll_wait_ret = 0;
 
   ev.events = (uint32_t)(1U << 30);
   ev.data.fd = 5;

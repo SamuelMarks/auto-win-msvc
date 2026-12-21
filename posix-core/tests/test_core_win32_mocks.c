@@ -4,7 +4,6 @@
  */
 
 /* clang-format off */
-#include "greatest.h"
 #include "posix-core.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -19,6 +18,7 @@
 #else
 #include <unistd.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -1124,7 +1124,7 @@ static int mock_w32_ioctlsocket(uintptr_t s, long cmd, unsigned long *argp) {
 
 static int mock_w32_wsa_get_last_error(void) { return g_w32_wsa_err; }
 
-static int mock_w32_socketpair(int d, int t, int p, intptr_t sv[2]) {
+static int mock_w32_socketpair(int d, int t, int p, int sv[2]) {
   (void)d;
   (void)t;
   (void)p;

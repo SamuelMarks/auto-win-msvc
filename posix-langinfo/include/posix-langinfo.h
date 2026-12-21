@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-langinfo.h> */
 #ifndef POSIX_LANGINFO_H
 #define POSIX_LANGINFO_H
 
 /**
  * @file posix-langinfo.h
  * @brief POSIX langinfo module interface and availability queries.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-langinfo.h>`).
  */
 
 /* clang-format off */

@@ -1,5 +1,8 @@
 {
-    "sys/param.h": {
-        "__include_next__": true
-    }
+  "sys/param.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/param.h>",
+    "__include_next__": true
+  }
 }

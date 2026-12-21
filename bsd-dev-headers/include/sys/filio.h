@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/filio.h> */
 #ifndef SYS_FILIO_H
 #define SYS_FILIO_H
 
 /**
  * @file filio.h
  * @brief BSD generic file-descriptor ioctl commands (<sys/filio.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/filio.h>`).
  */
 
 /* clang-format off */

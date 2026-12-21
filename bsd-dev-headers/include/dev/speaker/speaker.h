@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <dev/speaker/speaker.h> */
 #ifndef DEV_SPEAKER_SPEAKER_H
 #define DEV_SPEAKER_SPEAKER_H
 
 /**
  * @file speaker.h
  * @brief FreeBSD PC speaker device ioctl definitions (<dev/speaker/speaker.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<dev/speaker/speaker.h>`).
  */
 
 /* clang-format off */

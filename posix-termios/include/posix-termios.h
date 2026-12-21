@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-termios.h> */
 /* posix-termios.h - Strict C89 Header */
 /**
  * @file posix-termios.h
  * @brief POSIX termios API implementation for native MSVC.
  *
  * This header provides the POSIX termios interface, types, and macros.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-termios.h>`).
  */
 #ifndef POSIX_TERMIOS_H
 #define POSIX_TERMIOS_H

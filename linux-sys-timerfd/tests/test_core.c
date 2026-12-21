@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include <errno.h>
 #include <stddef.h>
 #include <sys/types.h>
@@ -22,6 +21,7 @@
 #ifdef DEFINED_MSC_VER_FOR_TEST
 #undef _MSC_VER
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_timerfd(void) {

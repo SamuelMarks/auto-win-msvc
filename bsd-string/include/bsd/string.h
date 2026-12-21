@@ -1,47 +1,54 @@
-/* clang-format off */
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE / OpenBSD 7.6 | <bsd/string.h>
+ */
 #ifndef BSD_STRING_H_
 #define BSD_STRING_H_
 
 /**
  * @file string.h
  * @brief BSD string and mode manipulation polyfills.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE / OpenBSD 7.6 (`<bsd/string.h>`).
  */
 
+/* clang-format off */
 #include <sys/types.h>
 #include <stddef.h>
-#if defined(__GLIBC__)
-#if defined(__cplusplus) && !defined(basename)
+#if defined(__GLIBC__) && defined(__cplusplus) && !defined(basename)
 #define basename __awm_hide_glibc_cxx_basename
 #include <string.h>
 #undef basename
 #else
 #include <string.h>
 #endif
-#endif
 #if !defined(_MSC_VER) || _MSC_VER >= 1600
 #include <stdint.h>
 #endif
+/* clang-format on */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#if !defined(_MODE_T_DEFINED) && !defined(_MODE_T_DEFINED_) && \
-    !defined(_MODE_T_) && !defined(HAVE_MODE_T) && \
+#if !defined(_MODE_T_DEFINED) && !defined(_MODE_T_DEFINED_) &&                 \
+    !defined(_MODE_T_) && !defined(HAVE_MODE_T) &&                             \
     (defined(_MSC_VER) || defined(_WIN32))
 #define _MODE_T_DEFINED
 #define _MODE_T_DEFINED_
 #define _MODE_T_
 #define HAVE_MODE_T 1
 /** @brief POSIX file mode type. */
+#if defined(__MINGW32__)
 typedef unsigned short mode_t;
+#else
+typedef unsigned int mode_t;
+#endif
 #endif
 
-#if defined(_MSC_VER) || defined(_WIN32) || defined(__DOS__) || \
-    defined(__MSDOS__) || defined(__WATCOMC__) || defined(__linux__) || \
+#if defined(_MSC_VER) || defined(_WIN32) || defined(__DOS__) ||                \
+    defined(__MSDOS__) || defined(__WATCOMC__) || defined(__linux__) ||        \
     defined(__CYGWIN__) || defined(__APPLE__) || defined(__EMSCRIPTEN__)
 
-#if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) && \
+#if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
     !defined(__NetBSD__)
 /**
  * @brief Copy strings safely.
@@ -50,7 +57,8 @@ typedef unsigned short mode_t;
  * @param[in] size Size of destination buffer.
  * @return Total length of the string tried to create (strlen(src)).
  */
-#if !(defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 38)))
+#if !(defined(__GLIBC__) &&                                                    \
+      (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 38)))
 size_t strlcpy(char *dst, const char *src, size_t size);
 
 /**
@@ -87,7 +95,8 @@ void strmode(int mode, char *p);
  * @param[out] buf Buffer to zero.
  * @param[in] len Number of bytes to zero.
  */
-#if !(defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 25)))
+#if !(defined(__GLIBC__) &&                                                    \
+      (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 25)))
 void explicit_bzero(void *buf, size_t len);
 #endif
 
@@ -101,7 +110,7 @@ void explicit_bzero(void *buf, size_t len);
 int timingsafe_memcmp(const void *b1, const void *b2, size_t n);
 #endif
 
-#if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) && \
+#if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
     !defined(__NetBSD__)
 
 /**
@@ -130,7 +139,7 @@ char *fflagstostr(unsigned long flags);
 int strtofflags(char **stringp, unsigned long *setp, unsigned long *clrp);
 #endif
 
-#if defined(_MSC_VER) || defined(_WIN32) || defined(__DOS__) || \
+#if defined(_MSC_VER) || defined(_WIN32) || defined(__DOS__) ||                \
     defined(__MSDOS__) || defined(__WATCOMC__)
 /**
  * @brief Locate a substring ignoring case.
@@ -188,6 +197,5 @@ int strverscmp(const char *s1, const char *s2);
 #endif /* __cplusplus */
 
 #endif /* BSD_STRING_H_ */
-/* clang-format on */
 
 /* API Contract symbols: __dependencies__ */

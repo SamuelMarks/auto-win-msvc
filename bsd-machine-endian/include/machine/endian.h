@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <machine/endian.h> */
 #ifndef BSD_MACHINE_ENDIAN_FORWARD_H
 #define BSD_MACHINE_ENDIAN_FORWARD_H
 
@@ -5,6 +6,8 @@
  * @file endian.h
  * @brief Forwarding header for <machine/endian.h> providing byte order and
  * bswap macros across BSD, macOS, and Windows.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<machine/endian.h>`).
  */
 
 /* clang-format off */

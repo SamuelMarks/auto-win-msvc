@@ -1,4 +1,4 @@
-#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
+#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || !defined(__linux__)
 /**
  * @file linux-epoll.c
  * @brief Implementation of Linux <sys/epoll.h> compatibility layer.
@@ -54,10 +54,20 @@
 #define epoll_data wepoll_epoll_data
 #define epoll_event wepoll_epoll_event
 #define epoll_data_t wepoll_epoll_data_t
+#define epoll_create wepoll_raw_epoll_create
+#define epoll_create1 wepoll_raw_epoll_create1
+#define epoll_ctl wepoll_raw_epoll_ctl
+#define epoll_wait wepoll_raw_epoll_wait
+#define epoll_close wepoll_raw_epoll_close
 #include <wepoll.h>
 #undef epoll_data
 #undef epoll_event
 #undef epoll_data_t
+#undef epoll_create
+#undef epoll_create1
+#undef epoll_ctl
+#undef epoll_wait
+#undef epoll_close
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -74,23 +84,23 @@
 #endif
 #ifndef LINUX_EPOLL_MOCK_wepoll_create
 /** @brief Macro LINUX_EPOLL_MOCK_wepoll_create. */
-#define LINUX_EPOLL_MOCK_wepoll_create epoll_create
+#define LINUX_EPOLL_MOCK_wepoll_create wepoll_raw_epoll_create
 #endif
 #ifndef LINUX_EPOLL_MOCK_wepoll_create1
 /** @brief Macro LINUX_EPOLL_MOCK_wepoll_create1. */
-#define LINUX_EPOLL_MOCK_wepoll_create1 epoll_create1
+#define LINUX_EPOLL_MOCK_wepoll_create1 wepoll_raw_epoll_create1
 #endif
 #ifndef LINUX_EPOLL_MOCK_wepoll_ctl
 /** @brief Macro LINUX_EPOLL_MOCK_wepoll_ctl. */
-#define LINUX_EPOLL_MOCK_wepoll_ctl epoll_ctl
+#define LINUX_EPOLL_MOCK_wepoll_ctl wepoll_raw_epoll_ctl
 #endif
 #ifndef LINUX_EPOLL_MOCK_wepoll_wait
 /** @brief Macro LINUX_EPOLL_MOCK_wepoll_wait. */
-#define LINUX_EPOLL_MOCK_wepoll_wait epoll_wait
+#define LINUX_EPOLL_MOCK_wepoll_wait wepoll_raw_epoll_wait
 #endif
 #ifndef LINUX_EPOLL_MOCK_wepoll_close
 /** @brief Macro LINUX_EPOLL_MOCK_wepoll_close. */
-#define LINUX_EPOLL_MOCK_wepoll_close epoll_close
+#define LINUX_EPOLL_MOCK_wepoll_close wepoll_raw_epoll_close
 #endif
 #if (defined(_MSC_VER) && _MSC_VER >= 1600) || defined(__MINGW32__) ||         \
     defined(__MINGW64__)
@@ -240,8 +250,8 @@ int posix_epoll_ctl(int epfd, int op, int fd, struct epoll_event *event) {
   ptrdiff_t h = -1;
   int wop = op;
   int res;
-  struct epoll_event local_ev;
-  struct epoll_event *ev_ptr = event;
+  struct wepoll_epoll_event local_ev;
+  struct wepoll_epoll_event *ev_ptr = NULL;
   auto_win_msvc_error_t osf_rc;
   if (epfd < 100 || epfd >= 1024 || epoll_handles[epfd] == NULL || fd < 0) {
     errno = 9;
@@ -254,8 +264,8 @@ int posix_epoll_ctl(int epfd, int op, int fd, struct epoll_event *event) {
     wop = 2;
   }
   if (event != NULL) {
-    local_ev = *event;
-    local_ev.events &= ~(uint32_t)(1U << 31);
+    local_ev.events = event->events & ~(uint32_t)(1U << 31);
+    local_ev.data.u64 = event->data.u64;
     if (event->events & (1U << 30)) {
       local_ev.events |= (1U << 31);
     }
@@ -283,13 +293,26 @@ int posix_epoll_wait(int epfd, struct epoll_event *events, int maxevents,
                      int timeout) {
   HANDLE hephnd;
   int rc;
+  struct wepoll_epoll_event wbuf[64];
+  int cap;
+  int i;
   LINUX_EPOLL_MOCK_poll_linger();
   if (epfd < 100 || epfd >= 1024) {
     errno = 9;
     return -1;
   }
   hephnd = epoll_handles[epfd];
-  rc = LINUX_EPOLL_MOCK_wepoll_wait(hephnd, (void *)events, maxevents, timeout);
+  if (events == NULL || maxevents <= 0) {
+    rc = LINUX_EPOLL_MOCK_wepoll_wait(hephnd, (void *)events, maxevents,
+                                      timeout);
+  } else {
+    cap = (maxevents > 64) ? 64 : maxevents;
+    rc = LINUX_EPOLL_MOCK_wepoll_wait(hephnd, (void *)wbuf, cap, timeout);
+    for (i = 0; i < rc; ++i) {
+      events[i].events = wbuf[i].events;
+      events[i].data.u64 = wbuf[i].data.u64;
+    }
+  }
   LINUX_EPOLL_MOCK_poll_linger();
   return rc;
 }

@@ -1,10 +1,10 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-inttypes.h"
 #include <stdio.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_posix_inttypes_get_info(void) {

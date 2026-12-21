@@ -31,17 +31,13 @@ endif()
 
 include(FetchContent)
 
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 FetchContent_Declare(
     greatest
     GIT_REPOSITORY "https://github.com/SamuelMarks/greatest.git"
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 
 endif()
 
@@ -53,6 +49,6 @@ target_include_directories(posix-langinfo PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRE
 enable_testing()
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_posix-langinfo ${TEST_SOURCES})
-target_link_libraries(test_posix-langinfo PRIVATE posix-langinfo greatest)
+target_link_libraries(test_posix-langinfo PRIVATE posix-langinfo greatest::greatest)
 target_compile_options(test_posix-langinfo PRIVATE ${STRICT_C_FLAGS})
 add_test(NAME test_posix-langinfo COMMAND test_posix-langinfo)

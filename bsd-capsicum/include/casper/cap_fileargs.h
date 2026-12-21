@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <casper/cap_fileargs.h> */
 #ifndef CASPER_CAP_FILEARGS_H
 #define CASPER_CAP_FILEARGS_H
 
 /**
  * @file cap_fileargs.h
  * @brief FreeBSD Casper fileargs service passthrough shim.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<casper/cap_fileargs.h>`).
  */
 
 /* clang-format off */

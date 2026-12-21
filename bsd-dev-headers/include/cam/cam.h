@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <cam/cam.h> */
 #ifndef BSD_CAM_CAM_H
 #define BSD_CAM_CAM_H
 
@@ -5,6 +6,8 @@
  * @file cam.h
  * @brief FreeBSD Common Access Method (CAM) SCSI/ATA subsystem (<cam/cam.h>)
  * polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<cam/cam.h>`).
  */
 
 /* clang-format off */

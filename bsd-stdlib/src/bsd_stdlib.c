@@ -665,16 +665,17 @@ char *fparseln(FILE *fp, size_t *size, size_t *lineno, const char str[3],
 
 /**
  * @brief Retrieve user-preferred block size.
- * @return 0 on success.
+ * @return Block size header string.
  */
-int getbsize(int *headerlenp, long *blocksizep) {
+char *getbsize(int *headerlenp, long *blocksizep) {
+  static char s_bsize_hdr[] = "512-blocks";
   if (headerlenp) {
-    *headerlenp = 9;
+    *headerlenp = 10;
   }
   if (blocksizep) {
     *blocksizep = 512;
   }
-  return 0;
+  return s_bsize_hdr;
 }
 
 #if !defined(AWM_HAVE_GLIBC_ARC4RANDOM)
@@ -852,7 +853,7 @@ static char g_devname_buf[32] = "tty";
  * @brief Thread-safe get device name from device number and file type.
  * @return Pointer to buf, or NULL on invalid buffer.
  */
-char *devname_r(int dev, mode_t type, char *buf, int len) {
+char *devname_r(dev_t dev, mode_t type, char *buf, int len) {
   (void)dev;
   (void)type;
   if (buf == NULL || len <= 0) {
@@ -866,7 +867,7 @@ char *devname_r(int dev, mode_t type, char *buf, int len) {
  * @brief Get device name from device number and file type.
  * @return Device name string.
  */
-char *devname(int dev, mode_t type) {
+char *devname(dev_t dev, mode_t type) {
   return devname_r(dev, type, g_devname_buf, (int)sizeof(g_devname_buf));
 }
 

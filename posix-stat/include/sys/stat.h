@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <sys/stat.h> */
 /* sys/stat.h - Strict C89 Header */
 #ifndef SYS_STAT_WRAPPER_H
 #if defined(__GNUC__)
@@ -8,6 +10,8 @@
 /**
  * @file stat.h
  * @brief Standard POSIX sys/stat.h header wrapper for MSVC.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<sys/stat.h>`).
  */
 
 /* clang-format off */
@@ -63,7 +67,8 @@
 #include "posix-stat.h"
 
 #if (defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)) &&     \
-    !defined(AUTO_WIN_MSVC_NO_STAT_MACROS)
+    !defined(AUTO_WIN_MSVC_NO_STAT_MACROS) &&                                  \
+    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS)
 #ifndef stat
 #define stat posix_stat
 #endif
@@ -147,6 +152,21 @@ extern "C" {
 #endif
 
 #endif /* defined(_WIN32) || defined(_MSC_VER) */
+
+#if defined(__APPLE__)
+#ifndef st_atim
+/** @brief POSIX.1-2008 timespec alias mapped to Darwin st_atimespec. */
+#define st_atim st_atimespec
+#endif
+#ifndef st_mtim
+/** @brief POSIX.1-2008 timespec alias mapped to Darwin st_mtimespec. */
+#define st_mtim st_mtimespec
+#endif
+#ifndef st_ctim
+/** @brief POSIX.1-2008 timespec alias mapped to Darwin st_ctimespec. */
+#define st_ctim st_ctimespec
+#endif
+#endif
 
 #if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \
     !defined(__DOS__) && !defined(__APPLE__) && !defined(__FreeBSD__) &&       \

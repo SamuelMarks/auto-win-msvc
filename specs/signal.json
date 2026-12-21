@@ -1,0 +1,86 @@
+{
+  "signal.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<signal.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__typedefs__": {
+      "sigset_t": "any",
+      "sig_atomic_t": "any",
+      "siginfo_t": "any"
+    },
+    "__structs__": {
+      "union sigval": {
+        "is_union": true,
+        "complete": true,
+        "fields": {
+          "sival_int": "int",
+          "sival_ptr": "void *"
+        }
+      },
+      "struct sigaction": {
+        "complete": true,
+        "fields": {
+          "sa_handler": "void (*)(int)",
+          "sa_sigaction": "void (*)(int, siginfo_t *, void *)",
+          "sa_mask": "sigset_t",
+          "sa_flags": "int"
+        },
+        "nested_members": {
+          "sa_handler": "void (*)(int)",
+          "sa_sigaction": "void (*)(int, siginfo_t *, void *)"
+        }
+      },
+      "struct sigevent": {
+        "complete": true,
+        "fields": {
+          "sigev_notify": "int",
+          "sigev_signo": "int",
+          "sigev_value": "union sigval",
+          "sigev_notify_function": "void (*)(union sigval)",
+          "sigev_notify_attributes": "pthread_attr_t *"
+        },
+        "nested_members": {
+          "sigev_value.sival_int": "int",
+          "sigev_value.sival_ptr": "void *"
+        }
+      }
+    },
+    "sigemptyset": {
+      "prototype": "int sigemptyset(sigset_t *set);"
+    },
+    "sigfillset": {
+      "prototype": "int sigfillset(sigset_t *set);"
+    },
+    "sigaddset": {
+      "prototype": "int sigaddset(sigset_t *set, int signo);"
+    },
+    "sigdelset": {
+      "prototype": "int sigdelset(sigset_t *set, int signo);"
+    },
+    "sigismember": {
+      "prototype": "int sigismember(const sigset_t *set, int signo);"
+    },
+    "sigprocmask": {
+      "prototype": "int sigprocmask(int how, const sigset_t *restrict set, sigset_t *restrict oset);"
+    },
+    "sigpending": {
+      "prototype": "int sigpending(sigset_t *set);"
+    },
+    "sigsuspend": {
+      "prototype": "int sigsuspend(const sigset_t *sigmask);"
+    },
+    "sigaction": {
+      "prototype": "int sigaction(int sig, const struct sigaction *restrict act, struct sigaction *restrict oact);",
+      "allow_macro": true
+    },
+    "kill": {
+      "prototype": "int kill(pid_t pid, int sig);"
+    },
+    "raise": {
+      "prototype": "int raise(int sig);"
+    }
+  }
+}

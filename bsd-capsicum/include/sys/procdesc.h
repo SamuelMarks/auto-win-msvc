@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/procdesc.h> */
 #ifndef SYS_PROCDESC_H
 #define SYS_PROCDESC_H
 
 /**
  * @file procdesc.h
  * @brief FreeBSD process descriptors (<sys/procdesc.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/procdesc.h>`).
  */
 
 /* clang-format off */

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/conf.h> */
 #ifndef BSD_SYS_CONF_H
 #define BSD_SYS_CONF_H
 
 /**
  * @file conf.h
  * @brief BSD <sys/conf.h> device flag constants polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/conf.h>`).
  */
 
 /* clang-format off */

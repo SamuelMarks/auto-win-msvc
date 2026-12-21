@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/procctl.h> */
 #ifndef SYS_PROCCTL_H
 #define SYS_PROCCTL_H
 
 /**
  * @file procctl.h
  * @brief FreeBSD process control (<sys/procctl.h>) definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/procctl.h>`).
  */
 
 /* clang-format off */

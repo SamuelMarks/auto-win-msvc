@@ -1,8 +1,8 @@
 /* test_.c - Strict C89 Cleanup Handler Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <stddef.h>
+#include "greatest.h"
 /* clang-format on */
 
 static int g_cleanup_ran;

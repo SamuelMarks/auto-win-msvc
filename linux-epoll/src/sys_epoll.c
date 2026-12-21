@@ -1,7 +1,8 @@
-#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
+#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || !defined(__linux__)
 /**
  * @file sys_epoll.c
- * @brief Implementation of epoll_pwait and epoll_pwait2 polyfills.
+ * @brief Implementation of unprefixed epoll_* C ABI exports and
+ * epoll_pwait/epoll_pwait2 polyfills.
  */
 
 /* clang-format off */
@@ -14,16 +15,43 @@
 #if !defined(__linux__)
 
 /**
- * @brief Waits for an I/O event on an epoll file descriptor with signal mask.
- * @param epfd Epoll file descriptor.
- * @param[out] events Output array of ready events.
- * @param maxevents Maximum number of events to return.
- * @param timeout Timeout in milliseconds (-1 for infinite).
- * @param sigmask Optional signal mask pointer.
- * @return Number of ready descriptors, or -1 on error with errno set.
+ * @brief Creates a new epoll instance (unprefixed C ABI export).
  */
-int epoll_pwait(int epfd, struct epoll_event *events, int maxevents,
-                int timeout, const void *sigmask) {
+int epoll_create(int size) { return posix_epoll_create(size); }
+
+/**
+ * @brief Creates a new epoll instance with flags (unprefixed C ABI export).
+ */
+int epoll_create1(int flags) { return posix_epoll_create1(flags); }
+
+/**
+ * @brief Control interface for an epoll file descriptor (unprefixed C ABI
+ * export).
+ */
+int epoll_ctl(int epfd, int op, int fd, struct epoll_event *event) {
+  return posix_epoll_ctl(epfd, op, fd, event);
+}
+
+/**
+ * @brief Waits for an I/O event on an epoll file descriptor (unprefixed C ABI
+ * export).
+ */
+int epoll_wait(int epfd, struct epoll_event *events, int maxevents,
+               int timeout) {
+  return posix_epoll_wait(epfd, events, maxevents, timeout);
+}
+
+/**
+ * @brief Closes an epoll file descriptor (unprefixed C ABI export).
+ */
+int epoll_close(int epfd) { return posix_epoll_close(epfd); }
+
+/**
+ * @brief Waits for an I/O event on an epoll file descriptor with signal mask
+ * (prefixed entry point).
+ */
+int posix_epoll_pwait(int epfd, struct epoll_event *events, int maxevents,
+                      int timeout, const sigset_t *sigmask) {
   (void)sigmask;
   if (epfd < 0 || events == NULL || maxevents <= 0) {
     errno = EINVAL;
@@ -39,16 +67,11 @@ int epoll_pwait(int epfd, struct epoll_event *events, int maxevents,
 
 /**
  * @brief Waits for an I/O event on an epoll file descriptor with timespec
- * timeout.
- * @param epfd Epoll file descriptor.
- * @param[out] events Output array of ready events.
- * @param maxevents Maximum number of events to return.
- * @param timeout Optional timespec timeout pointer.
- * @param sigmask Optional signal mask pointer.
- * @return Number of ready descriptors, or -1 on error with errno set.
+ * timeout (prefixed entry point).
  */
-int epoll_pwait2(int epfd, struct epoll_event *events, int maxevents,
-                 const void *timeout, const void *sigmask) {
+int posix_epoll_pwait2(int epfd, struct epoll_event *events, int maxevents,
+                       const struct timespec *timeout,
+                       const sigset_t *sigmask) {
   (void)timeout;
   (void)sigmask;
   if (epfd < 0 || events == NULL || maxevents <= 0) {
@@ -57,6 +80,24 @@ int epoll_pwait2(int epfd, struct epoll_event *events, int maxevents,
   }
   errno = ENOSYS;
   return -1;
+}
+
+/**
+ * @brief Waits for an I/O event on an epoll file descriptor with signal mask
+ * (unprefixed C ABI export).
+ */
+int epoll_pwait(int epfd, struct epoll_event *events, int maxevents,
+                int timeout, const sigset_t *sigmask) {
+  return posix_epoll_pwait(epfd, events, maxevents, timeout, sigmask);
+}
+
+/**
+ * @brief Waits for an I/O event on an epoll file descriptor with timespec
+ * timeout (unprefixed C ABI export).
+ */
+int epoll_pwait2(int epfd, struct epoll_event *events, int maxevents,
+                 const struct timespec *timeout, const sigset_t *sigmask) {
+  return posix_epoll_pwait2(epfd, events, maxevents, timeout, sigmask);
 }
 
 #endif /* !defined(__linux__) */

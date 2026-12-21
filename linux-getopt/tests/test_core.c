@@ -3,10 +3,10 @@
 #include <unistd.h>
 #endif
 #include <getopt.h>
-#include "greatest.h"
 #include "linux-getopt.h"
 #include <stdio.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 static char g_arg_s0[] = "prog";

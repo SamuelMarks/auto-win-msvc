@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-libproc.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +10,7 @@
 #include <sys/sysctl.h>
 #endif
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 extern void posix_libproc_set_alloc_hooks(void *(*malloc_fn)(size_t),

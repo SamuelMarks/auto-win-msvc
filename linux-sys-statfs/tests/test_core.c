@@ -6,7 +6,6 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #endif
-#include "greatest.h"
 #include "linux-sys-statfs.h"
 #include "mntent.h"
 #include <errno.h>
@@ -19,6 +18,7 @@
 #include <sys/param.h>
 #include <sys/mount.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_MSC_VER) || defined(_WIN32)
@@ -233,6 +233,7 @@ TEST test_statvfs_fstatvfs(void) {
 
   call_rc = statvfs("/", &buf);
   ASSERT_EQ(0, call_rc);
+  ASSERT_EQ(-1, statvfs("/nonexistent_statvfs_path_999999", &buf));
   call_rc = fstatvfs(0, &buf);
   ASSERT(call_rc == 0 || call_rc == -1);
 

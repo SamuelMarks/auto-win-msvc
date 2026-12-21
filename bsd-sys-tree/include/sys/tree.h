@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/tree.h> */
 /* clang-format off */
 #ifndef SYS_TREE_H_
 #define SYS_TREE_H_
@@ -5,6 +6,8 @@
 /**
  * @file tree.h
  * @brief FreeBSD/BSD SPLAY and Red-Black (RB) tree macro definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/tree.h>`).
  */
 
 #include <stddef.h>

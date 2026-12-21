@@ -109,22 +109,25 @@ if(WIN32 AND NOT CYGWIN AND (NOT MSVC OR MSVC_VERSION GREATER_EQUAL 1600))
     set_target_properties(wepoll PROPERTIES COMPILE_OPTIONS "")
     set_target_properties(wepoll PROPERTIES DEFINE_SYMBOL "auto_win_msvc_export_lib_EXPORTS")
     set_target_properties(wepoll PROPERTIES C_STANDARD 99)
+    target_compile_definitions(wepoll PRIVATE
+        epoll_create=wepoll_raw_epoll_create
+        epoll_create1=wepoll_raw_epoll_create1
+        epoll_ctl=wepoll_raw_epoll_ctl
+        epoll_wait=wepoll_raw_epoll_wait
+        epoll_close=wepoll_raw_epoll_close
+    )
     target_include_directories(wepoll PUBLIC $<BUILD_INTERFACE:${wepoll_SOURCE_DIR}> $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
     target_link_libraries(wepoll PUBLIC ws2_32)
 endif()
 
 if(NOT DEFINED AUTO_WIN_MSVC_BUILD_TESTING OR AUTO_WIN_MSVC_BUILD_TESTING)
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 FetchContent_Declare(
     greatest
     GIT_REPOSITORY "https://github.com/SamuelMarks/greatest.git"
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 endif()
 
@@ -148,7 +151,7 @@ if(NOT DEFINED AUTO_WIN_MSVC_BUILD_TESTING OR AUTO_WIN_MSVC_BUILD_TESTING)
 enable_testing()
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_linux-epoll ${TEST_SOURCES})
-target_link_libraries(test_linux-epoll PRIVATE linux-epoll greatest)
+target_link_libraries(test_linux-epoll PRIVATE linux-epoll greatest::greatest)
 target_compile_options(test_linux-epoll PRIVATE ${STRICT_C_FLAGS})
 add_test(NAME test_linux-epoll COMMAND test_linux-epoll)
 endif()

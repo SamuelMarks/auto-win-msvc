@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-pwdgrp.h> */
 /* posix-pwdgrp.h - Strict C89 Header */
 #ifndef POSIX_PWDGRP_H
 #define POSIX_PWDGRP_H
@@ -8,6 +10,8 @@
  *
  * Provides polyfills and structures for reading user (passwd) and group
  * information on Windows systems, mimicking POSIX systems.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-pwdgrp.h>`).
  */
 
 /* clang-format off */
@@ -57,6 +61,9 @@ typedef int gid_t;
 #ifndef _STRUCT_PASSWD_DEFINED
 #define _STRUCT_PASSWD_DEFINED
 #endif
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Win32 struct passwd includes FreeBSD
+ * pw_change, pw_class, pw_expire, and pw_fields alongside standard POSIX/XSI
+ * fields. */
 /**
  * @struct passwd
  * @brief Structure containing user account information.

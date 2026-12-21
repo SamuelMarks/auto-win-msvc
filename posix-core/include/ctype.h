@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <ctype.h>
+ */
 /* ctype.h - Strict C89 Header */
 /**
  * @file ctype.h
  * @brief POSIX and ISO C <ctype.h> wrapper providing static-addressable
  * character classification and case-mapping functions across MSVC dynamic CRT,
  * Windows, MS-DOS, and POSIX toolchains.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<ctype.h>`).
  */
 
 /* clang-format off */
@@ -149,6 +153,9 @@ int posix_isascii(int c);
  */
 int posix_toascii(int c);
 
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): Character classification and case-mapping
+ * identifiers redirect via #define macros to posix_* static-linkage wrappers on
+ * MSVC to remain addressable under /MD without C4232. */
 #if !defined(__cplusplus) && !defined(AUTO_WIN_MSVC_NO_CTYPE_MACROS) &&        \
     (defined(POSIX_CORE_LINKED) ||                                             \
      defined(AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE) ||                        \

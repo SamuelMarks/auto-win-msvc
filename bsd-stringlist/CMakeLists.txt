@@ -12,8 +12,17 @@ target_include_directories(bsd-stringlist PUBLIC
 )
 
 enable_testing()
+if(NOT TARGET greatest::greatest)
+    include(FetchContent)
+    FetchContent_Declare(
+        greatest
+        GIT_REPOSITORY "https://github.com/SamuelMarks/greatest.git"
+        GIT_TAG "master"
+    )
+    FetchContent_MakeAvailable(greatest)
+endif()
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_bsd-stringlist ${TEST_SOURCES})
-target_include_directories(test_bsd-stringlist PRIVATE ${greatest_SOURCE_DIR})
+target_link_libraries(test_bsd-stringlist PRIVATE greatest::greatest)
 target_link_libraries(test_bsd-stringlist PRIVATE bsd-stringlist)
 add_test(NAME test_bsd-stringlist COMMAND test_bsd-stringlist)

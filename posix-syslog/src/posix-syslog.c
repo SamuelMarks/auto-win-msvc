@@ -137,9 +137,9 @@ int setlogmask(int mask) {
  * @brief Function vsyslog.
  * @param priority Parameter priority.
  * @param format Parameter format.
- * @param args Parameter args.
+ * @param ap Parameter ap.
  */
-void vsyslog(int priority, const char *format, va_list args) {
+void vsyslog(int priority, const char *format, va_list ap) {
   char buffer[4096];
   int prio;
 #if defined(_WIN32)
@@ -154,12 +154,12 @@ void vsyslog(int priority, const char *format, va_list args) {
   }
 
 #if defined(_MSC_VER) && _MSC_VER >= 1400
-  vsnprintf_s(buffer, sizeof(buffer), _TRUNCATE, format, args);
+  vsnprintf_s(buffer, sizeof(buffer), _TRUNCATE, format, ap);
 #elif defined(_MSC_VER)
-  _vsnprintf(buffer, sizeof(buffer), format, args);
+  _vsnprintf(buffer, sizeof(buffer), format, ap);
   buffer[sizeof(buffer) - 1] = '\0';
 #else
-  vsnprintf(buffer, sizeof(buffer), format, args);
+  vsnprintf(buffer, sizeof(buffer), format, ap);
 #endif
 
   if (g_LogOpt & LOG_PERROR) {

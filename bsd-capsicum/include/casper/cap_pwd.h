@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <casper/cap_pwd.h> */
 #ifndef CASPER_CAP_PWD_H
 #define CASPER_CAP_PWD_H
 
 /**
  * @file cap_pwd.h
  * @brief FreeBSD Casper system.pwd service passthrough shim.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<casper/cap_pwd.h>`).
  */
 
 /* clang-format off */

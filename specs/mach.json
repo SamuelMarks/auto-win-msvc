@@ -1,0 +1,140 @@
+{
+  "mach/mach.h": {
+    "__upstream__": "mach",
+    "__upstream_version__": "macOS 15 (Darwin 24 / XNU-11215)",
+    "__upstream_header__": "<mach/mach.h>",
+    "__dependencies__": [
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "kern_return_t": "int",
+      "mach_port_t": "unsigned int",
+      "task_t": "mach_port_t",
+      "task_flavor_t": "unsigned int",
+      "task_info_t": "integer_t *",
+      "mach_msg_type_number_t": "natural_t"
+    },
+    "__structs__": {
+      "struct time_value": {
+        "fields": {
+          "seconds": "integer_t",
+          "microseconds": "integer_t"
+        },
+        "complete": true
+      },
+      "struct task_basic_info": {
+        "fields": {
+          "suspend_count": "integer_t",
+          "virtual_size": "vm_size_t",
+          "resident_size": "vm_size_t",
+          "user_time": "time_value_t",
+          "system_time": "time_value_t",
+          "policy": "policy_t"
+        },
+        "complete": true
+      },
+      "struct mach_task_basic_info": {
+        "fields": {
+          "virtual_size": "mach_vm_size_t",
+          "resident_size": "mach_vm_size_t",
+          "resident_size_max": "mach_vm_size_t",
+          "user_time": "time_value_t",
+          "system_time": "time_value_t",
+          "policy": "policy_t",
+          "suspend_count": "integer_t"
+        },
+        "complete": true
+      },
+      "vm_statistics64_data_t": {
+        "fields": {
+          "free_count": "natural_t",
+          "active_count": "natural_t",
+          "inactive_count": "natural_t",
+          "wire_count": "natural_t",
+          "zero_fill_count": "uint64_t",
+          "reactivations": "uint64_t",
+          "pageins": "uint64_t",
+          "pageouts": "uint64_t",
+          "faults": "uint64_t",
+          "cow_faults": "uint64_t",
+          "lookups": "uint64_t",
+          "hits": "uint64_t",
+          "purges": "uint64_t",
+          "purgeable_count": "natural_t",
+          "speculative_count": "natural_t",
+          "decompressions": "uint64_t",
+          "compressions": "uint64_t",
+          "swapins": "uint64_t",
+          "swapouts": "uint64_t",
+          "compressor_page_count": "natural_t",
+          "throttled_count": "natural_t",
+          "external_page_count": "natural_t",
+          "internal_page_count": "natural_t",
+          "total_uncompressed_pages_in_compressor": "uint64_t",
+          "swapped_count": "uint64_t"
+        },
+        "complete": true
+      }
+    },
+    "mach_task_self": {
+      "prototype": "mach_port_t mach_task_self(void);",
+      "allow_macro": true
+    },
+    "task_for_pid": {
+      "prototype": "kern_return_t task_for_pid(mach_port_t target_tport, int pid, mach_port_t *t);"
+    },
+    "task_info": {
+      "prototype": "kern_return_t task_info(task_t target_task, task_flavor_t flavor, task_info_t task_info_out, mach_msg_type_number_t *task_info_outCnt);"
+    }
+  },
+  "mach/mach_time.h": {
+    "__upstream__": "mach",
+    "__upstream_version__": "macOS 15 (Darwin 24 / XNU-11215)",
+    "__upstream_header__": "<mach/mach_time.h>",
+    "__dependencies__": [
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "mach_timebase_info_data_t": "struct mach_timebase_info",
+      "mach_timebase_info_t": "struct mach_timebase_info *"
+    },
+    "__structs__": {
+      "struct mach_timebase_info": {
+        "complete": true,
+        "fields": {
+          "numer": "uint32_t",
+          "denom": "uint32_t"
+        }
+      }
+    },
+    "mach_absolute_time": {
+      "prototype": "uint64_t mach_absolute_time(void);"
+    },
+    "mach_timebase_info": {
+      "prototype": "kern_return_t mach_timebase_info(mach_timebase_info_t info);"
+    }
+  },
+  "mach/mach_init.h": {
+    "__upstream__": "mach",
+    "__upstream_version__": "macOS 15 (Darwin 24 / XNU-11215)",
+    "__upstream_header__": "<mach/mach_init.h>",
+    "__dependencies__": [
+      "stdint.h"
+    ],
+    "mach_task_self": {
+      "prototype": "mach_port_t mach_task_self(void);"
+    }
+  },
+  "mach/task.h": {
+    "__upstream__": "mach",
+    "__upstream_version__": "macOS 15 (Darwin 24 / XNU-11215)",
+    "__upstream_header__": "<mach/task.h>",
+    "__dependencies__": [
+      "stdint.h",
+      "mach/mach.h"
+    ],
+    "task_info": {
+      "prototype": "kern_return_t task_info(task_t target_task, task_flavor_t flavor, task_info_t task_info_out, mach_msg_type_number_t *task_info_outCnt);"
+    }
+  }
+}

@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <stropts.h>
+ */
 #ifndef STROPTS_H
 #define STROPTS_H
 
 /**
  * @file stropts.h
  * @brief Polyfill for POSIX stropts.h STREAMS interface.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<stropts.h>`).
  */
 
 /* clang-format off */
@@ -14,6 +18,10 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(CONSTANT_VALUE): STREAMS I_* ioctl command numbers are
+ * synthetic polyfill constants on non-STREAMS platforms. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): isastream redirects via #define macro to
+ * posix_isastream. */
 /** @brief Basic ioctl commands for STREAMS. */
 #define I_PUSH 1
 /** @brief Macro I_POP. */

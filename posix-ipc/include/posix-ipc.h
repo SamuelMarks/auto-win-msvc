@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-ipc.h> */
 /**
  * @file posix-ipc.h
  * @brief Strict C89 Header for POSIX IPC (Inter-Process Communication) on MSVC.
@@ -5,6 +7,8 @@
  * Provides a POSIX-compliant interface for System V message queues, semaphore
  * sets, and shared memory segments, specifically tailored for native Windows
  * (MSVC) compatibility.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-ipc.h>`).
  */
 #ifndef POSIX_IPC_H
 #define POSIX_IPC_H
@@ -87,6 +91,10 @@ NO_DISCARD auto_win_msvc_error_t posix_ipc_get_info(int *out_available);
 #if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
     defined(__DOS__)
 
+/* ABI_INCOMPATIBLE(CONSTANT_VALUE): System V IPC_*, SEM_*, and SHM_* command
+ * and flag values are user-space polyfill constants on Windows/DOS. */
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Emulated System V struct ipc_perm, msqid_ds,
+ * semid_ds, and shmid_ds omit OS-specific kernel padding fields. */
 /* IPC Flags */
 #define IPC_CREAT 0001000  /**< @brief Create if key is nonexistent */
 #define IPC_EXCL 0002000   /**< @brief Fail if key exists */

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-time.h> */
 /* posix-time.h - Strict C89 Header */
 #ifndef POSIX_TIME_H
 #define POSIX_TIME_H
@@ -5,6 +7,8 @@
 /**
  * @file posix-time.h
  * @brief POSIX sys/time.h and BSD time.h polyfills for MSVC, Windows, and DOS.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-time.h>`).
  */
 
 /* clang-format off */
@@ -118,6 +122,8 @@ struct timespec {
 #endif
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): Winsock and fallback struct timeval use 32-bit
+ * long tv_sec and tv_usec on Win64 even when time_t is 64-bit __time64_t. */
 #if !defined(_WINSOCK2API_) && !defined(_WINSOCKAPI_)
 #ifndef _TIMEVAL_DEFINED
 #define _TIMEVAL_DEFINED
@@ -245,7 +251,7 @@ int getitimer(int which, struct itimerval *value);
  * usually NULL).
  * @return 0 on success, -1 on error.
  */
-int gettimeofday(struct timeval *tv, struct timezone *tz);
+int gettimeofday(struct timeval *tv, void *tz);
 
 /**
  * @brief Sets the current time of day (unprivileged validation polyfill).

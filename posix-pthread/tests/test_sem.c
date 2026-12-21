@@ -1,12 +1,12 @@
 /* test_sem.c - Strict C89 Semaphore Polyfill & Mock Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <time.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32) && !defined(__CYGWIN__)

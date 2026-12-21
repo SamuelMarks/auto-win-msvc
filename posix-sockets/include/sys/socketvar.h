@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/socketvar.h> */
 #ifndef SYS_SOCKETVAR_H
 #define SYS_SOCKETVAR_H
 
 /**
  * @file socketvar.h
  * @brief FreeBSD kernel socket structures (<sys/socketvar.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/socketvar.h>`).
  */
 
 /* clang-format off */

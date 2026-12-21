@@ -1,8 +1,8 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-dlfcn.h"
 #include <stdio.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32)

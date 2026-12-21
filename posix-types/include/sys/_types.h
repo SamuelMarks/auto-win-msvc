@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/_types.h> */
 /* sys/_types.h - Strict C89 Header */
 #ifndef SYS__TYPES_WRAPPER_H
 #define SYS__TYPES_WRAPPER_H
@@ -6,6 +7,8 @@
  * @file _types.h
  * @brief FreeBSD/BSD sys/_types.h forwarding polyfill for MSVC, DOS, macOS,
  * and Linux.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/_types.h>`).
  */
 
 /* clang-format off */
@@ -227,7 +230,9 @@ typedef size_t __size_t;
 typedef va_list __va_list;
 #endif
 
-#ifndef AWM_BSD_INTERNAL_WCHAR_T_DEFINED
+#if defined(_MSC_VER) && (defined(__clang__) || defined(__cplusplus))
+/* __wchar_t is a built-in keyword under clang -fms-extensions and MSVC C++. */
+#elif !defined(AWM_BSD_INTERNAL_WCHAR_T_DEFINED)
 /** @brief Macro AWM_BSD_INTERNAL_WCHAR_T_DEFINED. */
 #define AWM_BSD_INTERNAL_WCHAR_T_DEFINED 1
 /** @brief BSD internal wide character type. */

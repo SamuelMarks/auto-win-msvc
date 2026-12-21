@@ -1,10 +1,10 @@
 /* clang-format off */
-#include "greatest.h"
 #include "linux-execinfo.h"
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_MSC_VER) || defined(_WIN32)

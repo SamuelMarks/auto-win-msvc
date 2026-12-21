@@ -451,7 +451,18 @@ int kvm_nlist(kvm_t *kd, struct nlist *nl) {
   return nlist(NULL, nl);
 }
 
-int kvm_nlist2(kvm_t *kd, struct nlist *nl) { return kvm_nlist(kd, nl); }
+int kvm_nlist2(kvm_t *kd, struct kvm_nlist *nl) {
+  (void)kd;
+  if (nl == NULL) {
+    return -1;
+  }
+  while (nl->n_name != NULL && nl->n_name[0] != '\0') {
+    nl->n_value = 0;
+    nl->n_type = 0;
+    nl++;
+  }
+  return 0;
+}
 
 ssize_t kvm_read(kvm_t *kd, unsigned long addr, void *buf, size_t nbytes) {
   (void)kd;
@@ -1472,13 +1483,13 @@ void procstat_freeauxv(struct procstat *prstat, Elf_Auxinfo *auxv) {
   free(auxv);
 }
 
-struct advlock_list *procstat_getadvlock(struct procstat *procstat) {
-  (void)procstat;
+struct advlock_list *procstat_getadvlock(struct procstat *prstat) {
+  (void)prstat;
   return NULL;
 }
 
-void procstat_freeadvlock(struct procstat *procstat, struct advlock_list *lst) {
-  (void)procstat;
+void procstat_freeadvlock(struct procstat *prstat, struct advlock_list *lst) {
+  (void)prstat;
   (void)lst;
 }
 

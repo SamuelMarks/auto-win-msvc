@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpc/rpcent.h> */
 #ifndef RPC_RPCENT_H
 #define RPC_RPCENT_H
 
 /**
  * @file rpcent.h
  * @brief SunRPC program number database (<rpc/rpcent.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpc/rpcent.h>`).
  */
 
 /* clang-format off */

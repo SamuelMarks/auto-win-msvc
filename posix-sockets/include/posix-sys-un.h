@@ -1,6 +1,10 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-sys-un.h> */
 /**
  * @file posix-sys-un.h
  * @brief Portability declarations for posix-sys-un.h (posix-sockets).
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-sys-un.h>`).
  */
 #if defined(__GNUC__)
 #endif
@@ -46,6 +50,9 @@ extern "C" {
 #define AF_UNIX 1
 #endif
 
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Windows AF_UNIX struct sockaddr_un uses
+ * 16-bit sun_family and char sun_path[108] (matching Linux, differing from
+ * BSD/Darwin sun_len + char sun_path[104]). */
 #ifndef UNIX_PATH_MAX
 #define UNIX_PATH_MAX 108
 #endif

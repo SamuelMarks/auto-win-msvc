@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <dev/usb/usbhid.h> */
 #ifndef BSD_DEV_USB_USBHID_H
 #define BSD_DEV_USB_USBHID_H
 
 /**
  * @file usbhid.h
  * @brief FreeBSD USB HID item flag definitions (<dev/usb/usbhid.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<dev/usb/usbhid.h>`).
  */
 
 /* clang-format off */

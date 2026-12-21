@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <login_cap.h> */
 #ifndef BSD_LOGIN_CAP_H
 #define BSD_LOGIN_CAP_H
 
 /**
  * @file login_cap.h
  * @brief FreeBSD login class capability database (<login_cap.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<login_cap.h>`).
  */
 
 /* clang-format off */

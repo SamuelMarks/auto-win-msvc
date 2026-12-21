@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpcsvc/rstat.h> */
 #ifndef RPCSVC_RSTAT_H
 #define RPCSVC_RSTAT_H
 
 /**
  * @file rstat.h
  * @brief Remote statistics RPC protocol (<rpcsvc/rstat.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpcsvc/rstat.h>`).
  */
 
 /* clang-format off */

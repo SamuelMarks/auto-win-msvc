@@ -122,13 +122,16 @@ static NO_DISCARD auto_win_msvc_error_t statfs_win_impl(const char *path,
   ULARGE_INTEGER freeBytesAvailable;
   ULARGE_INTEGER totalNumberOfBytes;
   ULARGE_INTEGER totalNumberOfFreeBytes;
+  const char *win_path;
 
   if (!buf || !path) {
     errno = EFAULT;
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 
-  if (STATFS_MOCK_GetDiskFreeSpaceExA(path, &freeBytesAvailable,
+  win_path = (path[0] == '/' && path[1] == '\0') ? "C:\\" : path;
+
+  if (STATFS_MOCK_GetDiskFreeSpaceExA(win_path, &freeBytesAvailable,
                                       &totalNumberOfBytes,
                                       &totalNumberOfFreeBytes)) {
     memset(buf, 0, sizeof(*buf));
@@ -267,13 +270,16 @@ static NO_DISCARD auto_win_msvc_error_t statvfs_win_impl(const char *path,
   ULARGE_INTEGER freeBytesAvailable;
   ULARGE_INTEGER totalNumberOfBytes;
   ULARGE_INTEGER totalNumberOfFreeBytes;
+  const char *win_path;
 
   if (!buf || !path) {
     errno = EFAULT;
     return AUTO_WIN_MSVC_ERROR_INVALID_ARGUMENT;
   }
 
-  if (STATFS_MOCK_GetDiskFreeSpaceExA(path, &freeBytesAvailable,
+  win_path = (path[0] == '/' && path[1] == '\0') ? "C:\\" : path;
+
+  if (STATFS_MOCK_GetDiskFreeSpaceExA(win_path, &freeBytesAvailable,
                                       &totalNumberOfBytes,
                                       &totalNumberOfFreeBytes)) {
     buf->f_bsize = 4096;

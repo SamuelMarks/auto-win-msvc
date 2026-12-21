@@ -1,7 +1,6 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-core.h"
 #include <errno.h>
 #include <stdio.h>
@@ -12,6 +11,7 @@
 #include <unistd.h>
 #include <sys/wait.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_core_getpid(void) {

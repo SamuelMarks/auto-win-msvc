@@ -96,7 +96,7 @@ elseif(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-Wall -Wextra -Werror -pedantic -Wformat=2 -Wshadow -Wcast-qual -Wvla -Wpointer-arith -Wundef)
 endif()
 
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 include(FetchContent)
 FetchContent_Declare(
     greatest
@@ -104,10 +104,6 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 
 add_library(posix-sockets src/posix-sockets.c)
@@ -183,7 +179,7 @@ enable_testing()
 if(BUILD_TESTING OR CMAKE_PROJECT_NAME STREQUAL "posix-sockets" OR AUTO_WIN_MSVC_BUILD_ALL)
     file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_posix-sockets ${TEST_SOURCES})
-    target_include_directories(test_posix-sockets PRIVATE ${greatest_SOURCE_DIR})
+target_link_libraries(test_posix-sockets PRIVATE greatest::greatest)
     target_link_libraries(test_posix-sockets PRIVATE posix-sockets $<$<STREQUAL:${CMAKE_SYSTEM_NAME},DOS>:$<TARGET_NAME_IF_EXISTS:posix-core>>)
     add_test(NAME test_posix-sockets COMMAND test_posix-sockets)
     if(WIN32 AND NOT CMAKE_CROSSCOMPILING_EMULATOR)

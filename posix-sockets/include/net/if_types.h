@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <net/if_types.h> */
 #ifndef NET_IF_TYPES_H
 #define NET_IF_TYPES_H
 
 /**
  * @file if_types.h
  * @brief BSD network interface type constants (<net/if_types.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<net/if_types.h>`).
  */
 
 #ifdef __cplusplus

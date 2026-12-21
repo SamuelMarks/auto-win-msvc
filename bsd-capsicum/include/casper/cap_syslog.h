@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <casper/cap_syslog.h> */
 #ifndef CASPER_CAP_SYSLOG_H
 #define CASPER_CAP_SYSLOG_H
 
 /**
  * @file cap_syslog.h
  * @brief FreeBSD Casper system.syslog service passthrough shim.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<casper/cap_syslog.h>`).
  */
 
 /* clang-format off */

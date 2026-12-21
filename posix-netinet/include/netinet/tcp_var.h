@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netinet/tcp_var.h> */
 #ifndef NETINET_TCP_VAR_H
 #define NETINET_TCP_VAR_H
 
 /**
  * @file tcp_var.h
  * @brief FreeBSD kernel TCP variables and statistics (<netinet/tcp_var.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netinet/tcp_var.h>`).
  */
 
 /* clang-format off */

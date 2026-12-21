@@ -1,6 +1,10 @@
+/* UPSTREAM_REFERENCE: Linux | Linux 6.12 UAPI / glibc 2.40 |
+ * <linux-sys-bitops.h> */
 /**
  * @file linux-sys-bitops.h
  * @brief Portability declarations for Linux bit manipulation operations.
+ * @par Upstream Standard:
+ * Linux: Linux 6.12 UAPI / glibc 2.40 (`<linux-sys-bitops.h>`).
  */
 #ifndef LINUX_SYS_BITOPS_H
 #define LINUX_SYS_BITOPS_H
@@ -36,6 +40,10 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): Bitmap word pointers use 32-bit unsigned long
+ * on Win64 LLP64 vs 64-bit unsigned long on LP64 Linux. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): Linux bitops helpers are provided as
+ * static __inline functions and macros rather than external kernel symbols. */
 #if defined(_MSC_VER)
 
 /** @brief Portable inline specifier for bitops helpers. */

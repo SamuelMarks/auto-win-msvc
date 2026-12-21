@@ -1,10 +1,10 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "bsd-sys-file.h"
 #include <errno.h>
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_bsd_sys_file_init(void) {
@@ -47,6 +47,12 @@ TEST test_posix_flock(void) {
   fd = fileno(tf);
 #endif
 
+  {
+    int (*fp_flock)(int, int) = &flock;
+    ASSERT(fp_flock != NULL);
+    rc = flock(fd, LOCK_EX);
+    rc = fp_flock(fd, LOCK_UN);
+  }
   rc = posix_flock(fd, LOCK_EX);
   rc = posix_flock(fd, LOCK_UN);
 

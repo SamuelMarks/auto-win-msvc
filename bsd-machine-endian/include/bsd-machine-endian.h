@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <bsd-machine-endian.h> */
 #ifndef BSD_MACHINE_ENDIAN_H
 #define BSD_MACHINE_ENDIAN_H
 
 /**
  * @file bsd-machine-endian.h
  * @brief Polyfill for BSD <machine/endian.h>.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<bsd-machine-endian.h>`).
  */
 
 /* clang-format off */
@@ -23,6 +26,9 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): betoh* and letoh* byte-order conversions
+ * expand as preprocessor macros over compiler intrinsics rather than symbols.
+ */
 #ifndef _BYTE_ORDER
 #if defined(BYTE_ORDER)
 #define _BYTE_ORDER BYTE_ORDER
@@ -84,56 +90,92 @@ extern "C" {
 #define BYTE_ORDER _BYTE_ORDER
 #endif
 
+#if defined(_MSC_VER)
+/** @brief Internal 16-bit byte-swap helper for MSVC. */
+#define AWM_BSD_ME_BSWAP16(x) _byteswap_ushort((unsigned short)(x))
+/** @brief Internal 32-bit byte-swap helper for MSVC. */
+#define AWM_BSD_ME_BSWAP32(x) _byteswap_ulong((unsigned long)(x))
+/** @brief Internal 64-bit byte-swap helper for MSVC. */
+#define AWM_BSD_ME_BSWAP64(x) _byteswap_uint64((unsigned __int64)(x))
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief Internal 16-bit byte-swap helper for GCC/Clang. */
+#define AWM_BSD_ME_BSWAP16(x) __builtin_bswap16((unsigned short)(x))
+/** @brief Internal 32-bit byte-swap helper for GCC/Clang. */
+#define AWM_BSD_ME_BSWAP32(x) __builtin_bswap32((unsigned int)(x))
+/** @brief Internal 64-bit byte-swap helper for GCC/Clang. */
+#define AWM_BSD_ME_BSWAP64(x)                                                  \
+  (__extension__ __builtin_bswap64((__extension__ unsigned long long)(x)))
+#else
+/** @brief Internal 16-bit byte-swap helper for C89 compilers. */
+#define AWM_BSD_ME_BSWAP16(x)                                                  \
+  ((unsigned short)((((unsigned short)(x) & 0x00ffU) << 8) |                   \
+                    (((unsigned short)(x) & 0xff00U) >> 8)))
+/** @brief Internal 32-bit byte-swap helper for C89 compilers. */
+#define AWM_BSD_ME_BSWAP32(x)                                                  \
+  ((unsigned long)((((unsigned long)(x) & 0x000000ffUL) << 24) |               \
+                   (((unsigned long)(x) & 0x0000ff00UL) << 8) |                \
+                   (((unsigned long)(x) & 0x00ff0000UL) >> 8) |                \
+                   (((unsigned long)(x) & 0xff000000UL) >> 24)))
+#if defined(__WATCOMC__)
+/** @brief Internal 64-bit byte-swap helper for OpenWatcom. */
+#define AWM_BSD_ME_BSWAP64(x)                                                  \
+  (((unsigned __int64)AWM_BSD_ME_BSWAP32((unsigned long)(x)) << 32) |          \
+   (unsigned __int64)AWM_BSD_ME_BSWAP32(                                       \
+       (unsigned long)((unsigned __int64)(x) >> 32)))
+#else
+/** @brief Internal 64-bit byte-swap helper fallback. */
+#define AWM_BSD_ME_BSWAP64(x) AWM_BSD_ME_BSWAP32((x))
+#endif
+#endif
+
+#if _BYTE_ORDER == _BIG_ENDIAN
 #ifndef betoh16
 /** @brief Converts 16-bit integer from big-endian to host order. */
-#if defined(be16toh)
-#define betoh16(x) be16toh(x)
-#else
 #define betoh16(x) (x)
 #endif
-#endif
-
 #ifndef betoh32
 /** @brief Converts 32-bit integer from big-endian to host order. */
-#if defined(be32toh)
-#define betoh32(x) be32toh(x)
-#else
 #define betoh32(x) (x)
 #endif
-#endif
-
 #ifndef betoh64
 /** @brief Converts 64-bit integer from big-endian to host order. */
-#if defined(be64toh)
-#define betoh64(x) be64toh(x)
-#else
 #define betoh64(x) (x)
 #endif
-#endif
-
 #ifndef letoh16
 /** @brief Converts 16-bit integer from little-endian to host order. */
-#if defined(le16toh)
-#define letoh16(x) le16toh(x)
-#else
-#define letoh16(x) (x)
+#define letoh16(x) AWM_BSD_ME_BSWAP16((x))
 #endif
-#endif
-
 #ifndef letoh32
 /** @brief Converts 32-bit integer from little-endian to host order. */
-#if defined(le32toh)
-#define letoh32(x) le32toh(x)
-#else
-#define letoh32(x) (x)
+#define letoh32(x) AWM_BSD_ME_BSWAP32((x))
 #endif
-#endif
-
 #ifndef letoh64
 /** @brief Converts 64-bit integer from little-endian to host order. */
-#if defined(le64toh)
-#define letoh64(x) le64toh(x)
+#define letoh64(x) AWM_BSD_ME_BSWAP64((x))
+#endif
 #else
+#ifndef betoh16
+/** @brief Converts 16-bit integer from big-endian to host order. */
+#define betoh16(x) AWM_BSD_ME_BSWAP16((x))
+#endif
+#ifndef betoh32
+/** @brief Converts 32-bit integer from big-endian to host order. */
+#define betoh32(x) AWM_BSD_ME_BSWAP32((x))
+#endif
+#ifndef betoh64
+/** @brief Converts 64-bit integer from big-endian to host order. */
+#define betoh64(x) AWM_BSD_ME_BSWAP64((x))
+#endif
+#ifndef letoh16
+/** @brief Converts 16-bit integer from little-endian to host order. */
+#define letoh16(x) (x)
+#endif
+#ifndef letoh32
+/** @brief Converts 32-bit integer from little-endian to host order. */
+#define letoh32(x) (x)
+#endif
+#ifndef letoh64
+/** @brief Converts 64-bit integer from little-endian to host order. */
 #define letoh64(x) (x)
 #endif
 #endif

@@ -262,10 +262,10 @@ static void posix_fd_set(SOCKET fd, fd_set *set) {
 #undef FD_SET
 #define FD_SET(fd, set) posix_fd_set((SOCKET)(fd), (fd_set *)(set))
 
-int posix_poll(struct pollfd *fds, unsigned long nfds, int timeout) {
+int posix_poll(struct pollfd *fds, nfds_t nfds, int timeout) {
   fd_set read_fds, write_fds, except_fds;
   struct timeval tv, *tvp;
-  unsigned long i;
+  nfds_t i;
   int max_fd = 0;
   int num_sockets = 0;
   int num_other_ready = 0;
@@ -403,7 +403,7 @@ int posix_poll(struct pollfd *fds, unsigned long nfds, int timeout) {
 
 #else
 
-int posix_poll(struct pollfd *fds, unsigned long nfds, int timeout) {
+int posix_poll(struct pollfd *fds, nfds_t nfds, int timeout) {
 #ifndef AUTO_WIN_MSVC_MEGA_LIBRARY
   if (fds == NULL && nfds > 0) {
     return -1;
@@ -411,7 +411,7 @@ int posix_poll(struct pollfd *fds, unsigned long nfds, int timeout) {
 #endif
 #if defined(__APPLE__) || defined(__linux__) || defined(__unix__) ||           \
     defined(__CYGWIN__)
-  return poll((struct pollfd *)fds, (nfds_t)nfds, timeout);
+  return poll((struct pollfd *)fds, nfds, timeout);
 #else
   (void)fds;
   (void)nfds;
@@ -424,8 +424,8 @@ int posix_poll(struct pollfd *fds, unsigned long nfds, int timeout) {
 
 #endif
 
-int posix_ppoll(struct pollfd *fds, unsigned long nfds,
-                const struct timespec *tmo_p, const sigset_t *sigmask) {
+int posix_ppoll(struct pollfd *fds, nfds_t nfds, const struct timespec *tmo_p,
+                const sigset_t *sigmask) {
   int timeout_ms = -1;
   int res;
   if (tmo_p != NULL) {

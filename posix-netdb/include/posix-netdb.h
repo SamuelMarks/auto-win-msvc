@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-netdb.h> */
 #ifndef POSIX_NETDB_H
 #define POSIX_NETDB_H
 
 /**
  * @file posix-netdb.h
  * @brief POSIX netdb.h compatibility layer for MSVC.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-netdb.h>`).
  */
 
 /* clang-format off */
@@ -47,6 +51,10 @@ struct sockaddr;
 #endif
 #ifndef _ADDRINFO_DEFINED
 #define _ADDRINFO_DEFINED
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): Uses size_t ai_addrlen (matching Winsock
+ * ADDRINFOA on Win64) instead of 32-bit socklen_t ai_addrlen. */
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Orders ai_canonname before ai_addr (RFC 2553
+ * / BSD / Winsock ADDRINFOA order) vs glibc's ai_addr before ai_canonname. */
 /** @brief Address information structure for getaddrinfo on DOS. */
 struct addrinfo {
   int ai_flags;             /**< Input flags. */

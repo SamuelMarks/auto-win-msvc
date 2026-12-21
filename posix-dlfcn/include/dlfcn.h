@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <dlfcn.h>
+ */
 #ifndef POSIX_DLFCN_DLFCN_H
 #if defined(__GNUC__)
 #endif
@@ -6,6 +8,8 @@
 /**
  * @file dlfcn.h
  * @brief Standard POSIX dlfcn.h header wrapper.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<dlfcn.h>`).
  */
 
 /* clang-format off */

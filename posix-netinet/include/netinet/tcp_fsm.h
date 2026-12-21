@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netinet/tcp_fsm.h> */
 #ifndef NETINET_TCP_FSM_H
 #define NETINET_TCP_FSM_H
 
 /**
  * @file tcp_fsm.h
  * @brief BSD TCP finite state machine constants (<netinet/tcp_fsm.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netinet/tcp_fsm.h>`).
  */
 
 #ifdef __cplusplus

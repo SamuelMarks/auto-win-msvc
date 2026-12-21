@@ -1,0 +1,847 @@
+{
+  "nlist.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<nlist.h>",
+    "__dependencies__": [],
+    "__structs__": {
+      "struct nlist": {
+        "fields": {
+          "n_name": "const char *",
+          "n_value": "unsigned long",
+          "n_type": "unsigned char",
+          "n_other": "char",
+          "n_desc": "short"
+        },
+        "complete": true
+      }
+    },
+    "nlist": {
+      "prototype": "int nlist(const char *filename, struct nlist *nl);"
+    }
+  },
+  "sys/vmmeter.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/vmmeter.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__structs__": {
+      "struct vmmeter": {
+        "fields": {
+          "v_swtch": "unsigned int",
+          "v_trap": "unsigned int",
+          "v_syscall": "unsigned int",
+          "v_intr": "unsigned int",
+          "v_soft": "unsigned int",
+          "v_vm_faults": "unsigned int",
+          "v_page_size": "unsigned int",
+          "v_page_count": "unsigned int",
+          "v_free_count": "unsigned int",
+          "v_wire_count": "unsigned int",
+          "v_active_count": "unsigned int",
+          "v_inactive_count": "unsigned int",
+          "v_forks": "unsigned int",
+          "v_vforks": "unsigned int",
+          "v_rforks": "unsigned int",
+          "v_kthreads": "unsigned int"
+        }
+      }
+    }
+  },
+  "kvm.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<kvm.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "nlist.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "kvm_t": "opaque"
+    },
+    "__structs__": {
+      "struct kvm_swap": {
+        "fields": {
+          "ksw_devname": "char[32]",
+          "ksw_used": "int",
+          "ksw_total": "int",
+          "ksw_flags": "int"
+        }
+      },
+      "struct kvm_nlist": {
+        "fields": {
+          "n_name": "const char *",
+          "n_type": "unsigned char",
+          "n_value": "uint64_t"
+        }
+      }
+    },
+    "kvm_open": {
+      "prototype": "kvm_t *kvm_open(const char *uf, const char *mf, const char *sf, int flag, const char *errstr);"
+    },
+    "kvm_openfiles": {
+      "prototype": "kvm_t *kvm_openfiles(const char *uf, const char *mf, const char *sf, int flag, char *errbuf);"
+    },
+    "kvm_close": {
+      "prototype": "int kvm_close(kvm_t *kd);"
+    },
+    "kvm_getprocs": {
+      "prototype": "struct kinfo_proc *kvm_getprocs(kvm_t *kd, int op, int arg, int *cnt);"
+    },
+    "kvm_getargv": {
+      "prototype": "char **kvm_getargv(kvm_t *kd, const struct kinfo_proc *p, int nchr);"
+    },
+    "kvm_getenvv": {
+      "prototype": "char **kvm_getenvv(kvm_t *kd, const struct kinfo_proc *p, int nchr);"
+    },
+    "kvm_getswapinfo": {
+      "prototype": "int kvm_getswapinfo(kvm_t *kd, struct kvm_swap *swap_ary, int swap_max, int flags);"
+    },
+    "kvm_nlist": {
+      "prototype": "int kvm_nlist(kvm_t *kd, struct nlist *nl);"
+    },
+    "kvm_read": {
+      "prototype": "ssize_t kvm_read(kvm_t *kd, unsigned long addr, void *buf, size_t nbytes);"
+    },
+    "kvm_write": {
+      "prototype": "ssize_t kvm_write(kvm_t *kd, unsigned long addr, const void *buf, size_t nbytes);"
+    },
+    "kvm_geterr": {
+      "prototype": "char *kvm_geterr(kvm_t *kd);"
+    }
+  },
+  "libprocstat.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<libprocstat.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__structs__": {
+      "struct filestat": {
+        "fields": {
+          "fs_type": "int",
+          "fs_flags": "int",
+          "fs_fflags": "int",
+          "fs_uflags": "int",
+          "fs_fd": "int",
+          "fs_ref_count": "int",
+          "fs_offset": "off_t",
+          "fs_path": "char *"
+        }
+      },
+      "struct vnstat": {
+        "fields": {
+          "vn_fileid": "uint64_t",
+          "vn_size": "uint64_t",
+          "vn_mntdir": "char *",
+          "vn_type": "int",
+          "vn_fsid": "uint64_t",
+          "vn_dev": "uint64_t",
+          "vn_devname": "char[32]",
+          "vn_mode": "uint16_t"
+        }
+      },
+      "struct sockstat": {
+        "fields": {
+          "inp_ppcb": "uint64_t",
+          "so_addr": "uint64_t",
+          "so_pcb": "uint64_t",
+          "dom_family": "int",
+          "proto": "int",
+          "sa_local": "struct sockaddr_storage",
+          "sa_peer": "struct sockaddr_storage",
+          "type": "int",
+          "dname": "char[32]"
+        }
+      }
+    },
+    "procstat_open_sysctl": {
+      "prototype": "struct procstat *procstat_open_sysctl(void);"
+    },
+    "procstat_open_kvm": {
+      "prototype": "struct procstat *procstat_open_kvm(const char *nlistf, const char *memf);"
+    },
+    "procstat_open_core": {
+      "prototype": "struct procstat *procstat_open_core(const char *filename);"
+    },
+    "procstat_close": {
+      "prototype": "void procstat_close(struct procstat *prstat);"
+    },
+    "procstat_getprocs": {
+      "prototype": "struct kinfo_proc *procstat_getprocs(struct procstat *prstat, int what, int arg, unsigned int *count);"
+    },
+    "procstat_freeprocs": {
+      "prototype": "void procstat_freeprocs(struct procstat *prstat, struct kinfo_proc *p);"
+    },
+    "procstat_getfiles": {
+      "prototype": "struct filestat_list *procstat_getfiles(struct procstat *prstat, struct kinfo_proc *kp, int mmapped);"
+    },
+    "procstat_freefiles": {
+      "prototype": "void procstat_freefiles(struct procstat *prstat, struct filestat_list *head);"
+    },
+    "procstat_getpathname": {
+      "prototype": "int procstat_getpathname(struct procstat *prstat, struct kinfo_proc *kp, char *pathname, size_t maxlen);"
+    }
+  },
+  "devstat.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<devstat.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct devstat": {
+        "complete": true,
+        "fields": {
+          "sequence0": "unsigned int",
+          "allocated": "int",
+          "start_count": "unsigned int",
+          "end_count": "unsigned int",
+          "device_name": "char[16]",
+          "unit_number": "int",
+          "bytes": "uint64_t[4]",
+          "operations": "uint64_t[4]",
+          "block_size": "uint32_t",
+          "device_type": "int"
+        }
+      },
+      "struct statinfo": {
+        "fields": {
+          "cp_time": "long[5]",
+          "dinfo": "struct devinfo *"
+        }
+      },
+      "struct device_selection": {
+        "complete": true,
+        "fields": {
+          "device_number": "uint32_t",
+          "device_name": "char[16]",
+          "unit_number": "int",
+          "selected": "int"
+        }
+      },
+      "struct devinfo": {
+        "complete": true,
+        "fields": {
+          "devices": "struct devstat *",
+          "mem_ptr": "unsigned char *",
+          "generation": "long",
+          "numdevs": "int"
+        }
+      }
+    },
+    "devstat_checkversion": {
+      "prototype": "int devstat_checkversion(void *kd);"
+    },
+    "devstat_getnumdevs": {
+      "prototype": "int devstat_getnumdevs(void *kd);"
+    },
+    "devstat_getdevs": {
+      "prototype": "int devstat_getdevs(void *kd, struct statinfo *stats);"
+    },
+    "devstat_selectdevs": {
+      "prototype": "int devstat_selectdevs(struct device_selection **dev_select, int *num_selected, int *num_selections, long *select_generation, long current_generation, struct devstat *devices, int numdevs, void *matches, int num_matches, char **dev_selections, int num_dev_selections, int select_mode, int maxshowdevs, int perf_select);"
+    },
+    "devstat_compute_statistics": {
+      "prototype": "int devstat_compute_statistics(struct devstat *current, struct devstat *previous, long double etime, ...);",
+      "variadic_call_probes": [
+        [
+          "int"
+        ]
+      ]
+    },
+    "devstat_compute_etime": {
+      "prototype": "long double devstat_compute_etime(void *cur_time, void *prev_time);"
+    }
+  },
+  "fstab.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<fstab.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct fstab": {
+        "complete": true,
+        "fields": {
+          "fs_spec": "char *",
+          "fs_file": "char *",
+          "fs_vfstype": "char *",
+          "fs_mntops": "char *",
+          "fs_type": "char *",
+          "fs_freq": "int",
+          "fs_passno": "int"
+        }
+      }
+    },
+    "getfsent": {
+      "prototype": "struct fstab *getfsent(void);"
+    },
+    "getfsspec": {
+      "prototype": "struct fstab *getfsspec(const char *spec);"
+    },
+    "getfsfile": {
+      "prototype": "struct fstab *getfsfile(const char *file);"
+    },
+    "setfsent": {
+      "prototype": "int setfsent(void);"
+    },
+    "endfsent": {
+      "prototype": "void endfsent(void);"
+    }
+  },
+  "jail.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<jail.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "jail_getid": {
+      "prototype": "int jail_getid(const char *name);"
+    },
+    "jail_getname": {
+      "prototype": "char *jail_getname(int jid);"
+    },
+    "jail_getv": {
+      "prototype": "int jail_getv(int flags, ...);",
+      "variadic_call_probes": [
+        [
+          "int"
+        ]
+      ]
+    },
+    "jail_setv": {
+      "prototype": "int jail_setv(int flags, ...);",
+      "variadic_call_probes": [
+        [
+          "int"
+        ]
+      ]
+    }
+  },
+  "memstat.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<memstat.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "memstat_mtl_alloc": {
+      "prototype": "struct memory_type_list *memstat_mtl_alloc(void);"
+    },
+    "memstat_mtl_first": {
+      "prototype": "struct memory_type *memstat_mtl_first(struct memory_type_list *list);"
+    },
+    "memstat_mtl_next": {
+      "prototype": "struct memory_type *memstat_mtl_next(struct memory_type *mtp);"
+    },
+    "memstat_mtl_find": {
+      "prototype": "struct memory_type *memstat_mtl_find(struct memory_type_list *list, int allocator, const char *name);"
+    },
+    "memstat_mtl_free": {
+      "prototype": "void memstat_mtl_free(struct memory_type_list *list);"
+    },
+    "memstat_mtl_geterror": {
+      "prototype": "int memstat_mtl_geterror(struct memory_type_list *list);"
+    },
+    "memstat_sysctl_all": {
+      "prototype": "int memstat_sysctl_all(struct memory_type_list *list, int flags);"
+    },
+    "memstat_sysctl_uma": {
+      "prototype": "int memstat_sysctl_uma(struct memory_type_list *list, int flags);"
+    },
+    "memstat_sysctl_malloc": {
+      "prototype": "int memstat_sysctl_malloc(struct memory_type_list *list, int flags);"
+    },
+    "memstat_kvm_all": {
+      "prototype": "int memstat_kvm_all(struct memory_type_list *list, void *kvm_handle);"
+    },
+    "memstat_kvm_uma": {
+      "prototype": "int memstat_kvm_uma(struct memory_type_list *list, void *kvm_handle);"
+    },
+    "memstat_kvm_malloc": {
+      "prototype": "int memstat_kvm_malloc(struct memory_type_list *list, void *kvm_handle);"
+    },
+    "memstat_get_name": {
+      "prototype": "const char *memstat_get_name(const struct memory_type *mtp);"
+    },
+    "memstat_get_allocator": {
+      "prototype": "int memstat_get_allocator(const struct memory_type *mtp);"
+    },
+    "memstat_get_countlimit": {
+      "prototype": "uint64_t memstat_get_countlimit(const struct memory_type *mtp);"
+    },
+    "memstat_get_byteslimit": {
+      "prototype": "uint64_t memstat_get_byteslimit(const struct memory_type *mtp);"
+    },
+    "memstat_get_sizemask": {
+      "prototype": "uint64_t memstat_get_sizemask(const struct memory_type *mtp);"
+    },
+    "memstat_get_size": {
+      "prototype": "uint64_t memstat_get_size(const struct memory_type *mtp);"
+    },
+    "memstat_get_memalloced": {
+      "prototype": "uint64_t memstat_get_memalloced(const struct memory_type *mtp);"
+    },
+    "memstat_get_memfreed": {
+      "prototype": "uint64_t memstat_get_memfreed(const struct memory_type *mtp);"
+    },
+    "memstat_get_numallocs": {
+      "prototype": "uint64_t memstat_get_numallocs(const struct memory_type *mtp);"
+    },
+    "memstat_get_numfrees": {
+      "prototype": "uint64_t memstat_get_numfrees(const struct memory_type *mtp);"
+    },
+    "memstat_get_bytes": {
+      "prototype": "uint64_t memstat_get_bytes(const struct memory_type *mtp);"
+    },
+    "memstat_get_count": {
+      "prototype": "uint64_t memstat_get_count(const struct memory_type *mtp);"
+    },
+    "memstat_get_free": {
+      "prototype": "uint64_t memstat_get_free(const struct memory_type *mtp);"
+    },
+    "memstat_get_failures": {
+      "prototype": "uint64_t memstat_get_failures(const struct memory_type *mtp);"
+    }
+  },
+  "sys/acl.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/acl.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "acl_type_t": "any",
+      "acl_tag_t": "any",
+      "acl_t": "any",
+      "acl_entry_t": "any",
+      "acl_permset_t": "any",
+      "acl_perm_t": "any"
+    },
+    "acl_get_file": {
+      "prototype": "acl_t acl_get_file(const char *path_p, acl_type_t type);"
+    },
+    "acl_get_link_np": {
+      "prototype": "acl_t acl_get_link_np(const char *path_p, acl_type_t type);"
+    },
+    "acl_get_fd": {
+      "prototype": "acl_t acl_get_fd(int fd);"
+    },
+    "acl_get_fd_np": {
+      "prototype": "acl_t acl_get_fd_np(int fd, acl_type_t type);"
+    },
+    "acl_get_entry": {
+      "prototype": "int acl_get_entry(acl_t acl, int entry_id, acl_entry_t *entry_p);"
+    },
+    "acl_get_tag_type": {
+      "prototype": "int acl_get_tag_type(acl_entry_t entry_d, acl_tag_t *tag_type_p);"
+    },
+    "acl_free": {
+      "prototype": "int acl_free(void *obj_p);"
+    },
+    "acl_is_trivial_np": {
+      "prototype": "int acl_is_trivial_np(const acl_t acl, int *trivialp);"
+    }
+  },
+  "sys/extattr.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/extattr.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "extattr_get_fd": {
+      "prototype": "ssize_t extattr_get_fd(int fd, int attrnamespace, const char *attrname, void *data, size_t nbytes);"
+    },
+    "extattr_get_file": {
+      "prototype": "ssize_t extattr_get_file(const char *path, int attrnamespace, const char *attrname, void *data, size_t nbytes);"
+    },
+    "extattr_get_link": {
+      "prototype": "ssize_t extattr_get_link(const char *path, int attrnamespace, const char *attrname, void *data, size_t nbytes);"
+    },
+    "extattr_list_fd": {
+      "prototype": "ssize_t extattr_list_fd(int fd, int attrnamespace, void *data, size_t nbytes);"
+    },
+    "extattr_list_file": {
+      "prototype": "ssize_t extattr_list_file(const char *path, int attrnamespace, void *data, size_t nbytes);"
+    },
+    "extattr_list_link": {
+      "prototype": "ssize_t extattr_list_link(const char *path, int attrnamespace, void *data, size_t nbytes);"
+    },
+    "extattr_set_fd": {
+      "prototype": "int extattr_set_fd(int fd, int attrnamespace, const char *attrname, const void *data, size_t nbytes);"
+    },
+    "extattr_set_file": {
+      "prototype": "int extattr_set_file(const char *path, int attrnamespace, const char *attrname, const void *data, size_t nbytes);"
+    },
+    "extattr_set_link": {
+      "prototype": "int extattr_set_link(const char *path, int attrnamespace, const char *attrname, const void *data, size_t nbytes);"
+    },
+    "extattr_delete_fd": {
+      "prototype": "int extattr_delete_fd(int fd, int attrnamespace, const char *attrname);"
+    },
+    "extattr_delete_file": {
+      "prototype": "int extattr_delete_file(const char *path, int attrnamespace, const char *attrname);"
+    },
+    "extattr_delete_link": {
+      "prototype": "int extattr_delete_link(const char *path, int attrnamespace, const char *attrname);"
+    },
+    "extattr_namespace_to_string": {
+      "prototype": "int extattr_namespace_to_string(int attrnamespace, char **string);"
+    },
+    "extattr_string_to_namespace": {
+      "prototype": "int extattr_string_to_namespace(const char *string, int *attrnamespace);"
+    }
+  },
+  "sys/jail.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/jail.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "jail_get": {
+      "prototype": "int jail_get(struct iovec *iov, unsigned int niov, int flags);"
+    },
+    "jail_set": {
+      "prototype": "int jail_set(struct iovec *iov, unsigned int niov, int flags);"
+    },
+    "jail_attach": {
+      "prototype": "int jail_attach(int jid);"
+    },
+    "jail_remove": {
+      "prototype": "int jail_remove(int jid);"
+    }
+  },
+  "sys/mount.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/mount.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "fhandle_t": "any"
+    },
+    "__structs__": {
+      "struct xvfsconf": {
+        "complete": true,
+        "fields": {
+          "vfc_vfsops": "void *",
+          "vfc_name": "char[16]",
+          "vfc_typenum": "int",
+          "vfc_refcount": "int",
+          "vfc_flags": "int",
+          "vfc_next": "void *"
+        }
+      },
+      "struct fhandle": {
+        "complete": true,
+        "fields": {
+          "fh_fid": "char[32]"
+        }
+      }
+    },
+    "getmntinfo": {
+      "prototype": "int getmntinfo(struct statfs **mntbufp, int flags);"
+    },
+    "getfsstat": {
+      "prototype": "int getfsstat(struct statfs *buf, long bufsize, int mode);"
+    },
+    "fhstatfs": {
+      "prototype": "int fhstatfs(const fhandle_t *fhp, struct statfs *buf);"
+    },
+    "getvfsbyname": {
+      "prototype": "int getvfsbyname(const char *filesystemname, struct xvfsconf *vfcp);"
+    }
+  },
+  "sys/proc.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/proc.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/procctl.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/procctl.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "procctl": {
+      "prototype": "int procctl(idtype_t idtype, id_t id, int com, void *data);"
+    }
+  },
+  "sys/ptrace.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/ptrace.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct ptrace_lwpinfo": {
+        "complete": true,
+        "fields": {
+          "pl_lwpid": "lwpid_t",
+          "pl_event": "int",
+          "pl_flags": "int",
+          "pl_sigmask": "sigset_t",
+          "pl_siglist": "sigset_t",
+          "pl_tdname": "char[20]",
+          "pl_child_pid": "pid_t",
+          "pl_syscall_code": "unsigned int",
+          "pl_syscall_narg": "unsigned int",
+          "pl_siginfo": "siginfo_t"
+        }
+      }
+    },
+    "ptrace": {
+      "prototype": "int ptrace(int request, pid_t pid, caddr_t addr, int data);"
+    }
+  },
+  "sys/rctl.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/rctl.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "rctl_get_racct": {
+      "prototype": "int rctl_get_racct(const char *inbufp, size_t inbuflen, char *outbufp, size_t outbuflen);"
+    },
+    "rctl_get_rules": {
+      "prototype": "int rctl_get_rules(const char *inbufp, size_t inbuflen, char *outbufp, size_t outbuflen);"
+    },
+    "rctl_get_limits": {
+      "prototype": "int rctl_get_limits(const char *inbufp, size_t inbuflen, char *outbufp, size_t outbuflen);"
+    },
+    "rctl_add_rule": {
+      "prototype": "int rctl_add_rule(const char *inbufp, size_t inbuflen, char *outbufp, size_t outbuflen);"
+    },
+    "rctl_remove_rule": {
+      "prototype": "int rctl_remove_rule(const char *inbufp, size_t inbuflen, char *outbufp, size_t outbuflen);"
+    }
+  },
+  "sys/user.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/user.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct priority": {
+        "complete": true,
+        "fields": {
+          "pri_class": "unsigned char",
+          "pri_level": "unsigned char",
+          "pri_native": "unsigned char",
+          "pri_user": "unsigned char"
+        }
+      },
+      "struct kinfo_proc": {
+        "complete": true,
+        "fields": {
+          "ki_structsize": "int",
+          "ki_layout": "int",
+          "ki_args": "void *",
+          "ki_paddr": "void *",
+          "ki_addr": "void *",
+          "ki_tracep": "void *",
+          "ki_textvp": "void *",
+          "ki_fd": "void *",
+          "ki_vmspace": "void *",
+          "ki_wchan": "const void *",
+          "ki_pid": "pid_t",
+          "ki_ppid": "pid_t",
+          "ki_pgid": "pid_t",
+          "ki_tpgid": "pid_t",
+          "ki_sid": "pid_t",
+          "ki_tsid": "pid_t",
+          "ki_jobc": "short",
+          "ki_tdev": "uint32_t",
+          "ki_siglist": "sigset_t",
+          "ki_sigmask": "sigset_t",
+          "ki_sigignore": "sigset_t",
+          "ki_sigcatch": "sigset_t",
+          "ki_uid": "uid_t",
+          "ki_ruid": "uid_t",
+          "ki_svuid": "uid_t",
+          "ki_rgid": "gid_t",
+          "ki_svgid": "gid_t",
+          "ki_ngroups": "short",
+          "ki_groups": "gid_t[16]",
+          "ki_size": "vm_size_t",
+          "ki_rssize": "segsz_t",
+          "ki_swrss": "segsz_t",
+          "ki_tsize": "segsz_t",
+          "ki_dsize": "segsz_t",
+          "ki_ssize": "segsz_t",
+          "ki_xstat": "u_short",
+          "ki_acflag": "u_short",
+          "ki_pctcpu": "fixpt_t",
+          "ki_estcpu": "u_int",
+          "ki_slptime": "u_int",
+          "ki_swtime": "u_int",
+          "ki_cow": "u_int",
+          "ki_runtime": "uint64_t",
+          "ki_start": "struct timeval",
+          "ki_childtime": "struct timeval",
+          "ki_flag": "long",
+          "ki_kiflag": "long",
+          "ki_traceflag": "int",
+          "ki_stat": "char",
+          "ki_nice": "signed char",
+          "ki_lock": "char",
+          "ki_rqindex": "char",
+          "ki_oncpu": "u_char",
+          "ki_lastcpu": "u_char",
+          "ki_tdname": "char[17]",
+          "ki_moretdname": "char[20]",
+          "ki_cr_flags": "uint32_t",
+          "ki_wmesg": "char[9]",
+          "ki_login": "char[18]",
+          "ki_lockname": "char[9]",
+          "ki_comm": "char[20]",
+          "ki_emul": "char[17]",
+          "ki_loginclass": "char[18]",
+          "ki_jid": "int",
+          "ki_numthreads": "int",
+          "ki_tid": "lwpid_t",
+          "ki_pri": "struct priority",
+          "ki_rusage": "struct rusage",
+          "ki_rusage_ch": "struct rusage",
+          "ki_pcb": "void *",
+          "ki_kstack": "void *",
+          "ki_udata": "void *",
+          "ki_tdaddr": "void *",
+          "ki_sflag": "long",
+          "ki_tdflags": "long"
+        }
+      },
+      "struct kinfo_file": {
+        "fields": {
+          "kf_structsize": "int",
+          "kf_type": "int",
+          "kf_fd": "int",
+          "kf_ref_count": "int",
+          "kf_flags": "int",
+          "kf_offset": "posix_off_t",
+          "kf_vnode_type": "int",
+          "kf_sock_domain": "int",
+          "kf_sock_type": "int",
+          "kf_sock_protocol": "int",
+          "kf_file_fsid": "uint64_t",
+          "kf_file_rdev": "uint64_t",
+          "kf_file_fileid": "uint64_t",
+          "kf_file_size": "uint64_t",
+          "kf_file_mode": "uint16_t",
+          "kf_path": "char[1024]"
+        }
+      },
+      "struct kinfo_vmentry": {
+        "complete": true,
+        "fields": {
+          "kve_structsize": "int",
+          "kve_type": "int",
+          "kve_start": "uint64_t",
+          "kve_end": "uint64_t",
+          "kve_offset": "uint64_t",
+          "kve_vn_fileid": "uint64_t",
+          "kve_vn_fsid": "uint64_t",
+          "kve_vn_fsid_freebsd11": "uint32_t",
+          "kve_flags": "int",
+          "kve_resident": "int",
+          "kve_private_resident": "int",
+          "kve_protection": "int",
+          "kve_ref_count": "int",
+          "kve_shadow_count": "int",
+          "kve_vn_type": "int",
+          "kve_vn_size": "uint64_t",
+          "kve_vn_rdev": "uint64_t",
+          "kve_vn_mode": "uint16_t",
+          "kve_status": "uint16_t",
+          "kve_path": "char[1024]"
+        }
+      },
+      "struct kinfo_kstack": {
+        "complete": true,
+        "fields": {
+          "kkst_tid": "lwpid_t",
+          "kkst_state": "int",
+          "kkst_trace": "char[1024]"
+        }
+      },
+      "struct kinfo_knote": {
+        "fields": {
+          "knt_kq_fd": "int",
+          "knt_status": "int"
+        }
+      }
+    }
+  },
+  "ufs/ufs/quota.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<ufs/ufs/quota.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct dqblk": {
+        "complete": true,
+        "fields": {
+          "dqb_bhardlimit": "uint64_t",
+          "dqb_bsoftlimit": "uint64_t",
+          "dqb_curblocks": "uint64_t",
+          "dqb_ihardlimit": "uint64_t",
+          "dqb_isoftlimit": "uint64_t",
+          "dqb_curinodes": "uint64_t",
+          "dqb_btime": "int64_t",
+          "dqb_itime": "int64_t"
+        }
+      }
+    },
+    "quotactl": {
+      "prototype": "int quotactl(const char *path, int cmd, int id, void *addr);"
+    }
+  },
+  "vm/vm.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<vm/vm.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "vm_prot_t": "any"
+    }
+  }
+}

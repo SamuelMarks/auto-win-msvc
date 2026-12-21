@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include <rpc/rpc.h>
 #include <rpcsvc/yp.h>
 #include <rpcsvc/ypclnt.h>
@@ -15,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "auto-win-msvc-error.h"
+#include "greatest.h"
 /* clang-format on */
 
 extern NO_DISCARD auto_win_msvc_error_t bsd_rpc_dummy_for_coverage(void);
@@ -290,7 +290,7 @@ TEST test_bsd_rpc_tirpc_and_rpcsvc(void) {
   ASSERT(clnt_dg_create(-1, &nbuf, 1UL, 1UL, 0, 0) == NULL);
   ASSERT(clnt_raw_create(1UL, 1UL) == NULL);
   ASSERT_EQ(FALSE, rpcb_unset(1UL, 1UL, NULL));
-  ASSERT(rpcb_getaddr(1UL, 1UL, NULL, NULL, "localhost") == NULL);
+  ASSERT_EQ(FALSE, rpcb_getaddr(1UL, 1UL, NULL, &nbuf, "localhost"));
 #endif
 
   ASSERT(taddr2uaddr(NULL, &nbuf) == NULL);

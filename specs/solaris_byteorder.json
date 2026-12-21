@@ -1,0 +1,55 @@
+{
+  "solaris-sys-byteorder.h": {
+    "__upstream__": "solaris",
+    "__upstream_version__": "Oracle Solaris 11.4 / illumos-gate",
+    "__upstream_header__": "<solaris-sys-byteorder.h>",
+    "__dependencies__": [
+      "stdint.h"
+    ],
+    "BSWAP_16": {
+      "prototype": "uint16_t BSWAP_16(uint16_t x);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "BSWAP_32": {
+      "prototype": "uint32_t BSWAP_32(uint32_t x);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "BSWAP_64": {
+      "prototype": "uint64_t BSWAP_64(uint64_t x);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "BE_16": {
+      "prototype": "uint16_t BE_16(uint16_t x);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "BE_32": {
+      "prototype": "uint32_t BE_32(uint32_t x);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "BE_64": {
+      "prototype": "uint64_t BE_64(uint64_t x);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "LE_16": {
+      "prototype": "uint16_t LE_16(uint16_t x);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "LE_32": {
+      "prototype": "uint32_t LE_32(uint32_t x);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "LE_64": {
+      "prototype": "uint64_t LE_64(uint64_t x);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    }
+  }
+}

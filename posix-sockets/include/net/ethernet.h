@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <net/ethernet.h> */
 #ifndef NET_ETHERNET_H
 #define NET_ETHERNET_H
 
 /**
  * @file ethernet.h
  * @brief BSD Ethernet frame and address definitions (<net/ethernet.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<net/ethernet.h>`).
  */
 
 /* clang-format off */

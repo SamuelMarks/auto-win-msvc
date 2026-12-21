@@ -1,7 +1,6 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-core.h"
 #include "sysexits.h"
 #include "paths.h"
@@ -17,6 +16,7 @@
 #include <unistd.h>
 #include <grp.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 extern int posix_isatty(intptr_t fd);

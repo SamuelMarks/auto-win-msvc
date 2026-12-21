@@ -1,9 +1,9 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "sys/endian.h"
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_bsd_sys_endian_byte_order(void) {

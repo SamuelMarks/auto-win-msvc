@@ -32,7 +32,7 @@ target_include_directories(posix-libproc PUBLIC $<BUILD_INTERFACE:${CMAKE_CURREN
 
 enable_testing()
 
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 include(FetchContent)
 FetchContent_Declare(
     greatest
@@ -40,18 +40,14 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 
 
 
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_posix-libproc ${TEST_SOURCES})
+target_link_libraries(test_posix-libproc PRIVATE greatest::greatest)
 target_link_libraries(test_posix-libproc PRIVATE posix-libproc)
-target_include_directories(test_posix-libproc PRIVATE ${greatest_SOURCE_DIR})
 
 add_test(NAME test_posix-libproc COMMAND test_posix-libproc)
 

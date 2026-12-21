@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.14)
 project(posix-dirent VERSION 0.1.0 LANGUAGES C)
 
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 include(FetchContent)
 FetchContent_Declare(
     greatest
@@ -9,10 +9,6 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 
 
@@ -114,7 +110,7 @@ target_include_directories(posix-dirent PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT
 enable_testing()
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_posix-dirent ${TEST_SOURCES})
-target_include_directories(test_posix-dirent PRIVATE ${greatest_SOURCE_DIR})
+target_link_libraries(test_posix-dirent PRIVATE greatest::greatest)
 target_link_libraries(test_posix-dirent PRIVATE posix-dirent)
 add_test(NAME test_posix-dirent COMMAND test_posix-dirent)
 

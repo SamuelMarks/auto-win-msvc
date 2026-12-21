@@ -38,7 +38,7 @@ elseif(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-Wall -Wextra -Werror -pedantic -Wformat=2 -Wshadow -Wcast-qual -Wvla -Wpointer-arith -Wundef)
 endif()
 
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
     include(FetchContent)
     FetchContent_Declare(
         greatest
@@ -46,10 +46,6 @@ if(NOT TARGET greatest)
         GIT_TAG "master"
     )
     FetchContent_MakeAvailable(greatest)
-    if(NOT TARGET greatest)
-        add_library(greatest INTERFACE)
-        target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-    endif()
 endif()
 
 if(NOT MEGA_INCLUDES)
@@ -66,6 +62,7 @@ file(GLOB SOURCES "src/*.c")
 add_library(bsd-kvm-procstat STATIC ${SOURCES})
 target_include_directories(bsd-kvm-procstat PUBLIC
     "include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../bsd-capsicum/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../bsd-libutil/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../bsd-sys-queue/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../linux-sys-statfs/include"
@@ -87,7 +84,7 @@ endif()
 enable_testing()
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_bsd-kvm-procstat ${TEST_SOURCES})
-target_link_libraries(test_bsd-kvm-procstat PRIVATE bsd-kvm-procstat greatest)
+target_link_libraries(test_bsd-kvm-procstat PRIVATE bsd-kvm-procstat greatest::greatest)
 if(TARGET linux-sys-statfs)
     target_link_libraries(test_bsd-kvm-procstat PRIVATE linux-sys-statfs)
 endif()

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: Linux | Linux 6.12 UAPI / glibc 2.40 |
+ * <linux-sys-statfs.h> */
 #ifndef LINUX_SYS_STATFS_H
 #define LINUX_SYS_STATFS_H
 
@@ -5,6 +7,8 @@
  * @file linux-sys-statfs.h
  * @brief Polyfill for Linux <sys/statfs.h> and POSIX <sys/statvfs.h> filesystem
  * statistics.
+ * @par Upstream Standard:
+ * Linux: Linux 6.12 UAPI / glibc 2.40 (`<linux-sys-statfs.h>`).
  */
 
 /* clang-format off */
@@ -12,6 +16,10 @@
 #include <stddef.h>
 #if defined(__linux__) || defined(__CYGWIN__) || defined(__EMSCRIPTEN__)
 #include <sys/statfs.h>
+#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) ||    \
+    defined(__DragonFly__)
+#include <sys/param.h>
+#include <sys/mount.h>
 #endif
 #if defined(__APPLE__) || defined(__linux__) || defined(__unix__) || defined(__CYGWIN__) || defined(__EMSCRIPTEN__)
 #include <sys/statvfs.h>
@@ -33,6 +41,10 @@ NO_DISCARD auto_win_msvc_error_t linux_sys_statfs_init(int *out_status);
 #if defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__) ||            \
     defined(__MSDOS__) || defined(__DOS__)
 
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Win32 struct statfs provides a Linux +
+ * FreeBSD superset layout including f_iosize, f_syncwrites, f_asyncwrites,
+ * f_syncreads, f_asyncreads, f_owner, f_fstypename, f_mntfromname, and
+ * f_mntonname alongside Linux statfs fields. */
 /**
  * @brief Structure representing file system statistics.
  */
@@ -98,6 +110,19 @@ typedef unsigned long linux_fsblkcnt_t;
 typedef unsigned long linux_fsfilcnt_t;
 #endif
 
+#ifndef _FSBLKCNT_T_DEFINED
+#define _FSBLKCNT_T_DEFINED
+/** @brief POSIX filesystem block count type. */
+typedef linux_fsblkcnt_t fsblkcnt_t;
+#endif
+#ifndef _FSFILCNT_T_DEFINED
+#define _FSFILCNT_T_DEFINED
+/** @brief POSIX filesystem file serial number count type. */
+typedef linux_fsfilcnt_t fsfilcnt_t;
+#endif
+
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): unsigned long fields are 32-bit on Win64 LLP64
+ * while fsblkcnt_t/fsfilcnt_t widen to 64-bit unsigned __int64. */
 /**
  * @brief Structure representing POSIX virtual file system statistics.
  */
@@ -107,17 +132,17 @@ struct statvfs {
   /** @brief Fundamental file system block size. */
   unsigned long f_frsize;
   /** @brief Total number of blocks on file system in units of f_frsize. */
-  linux_fsblkcnt_t f_blocks;
+  fsblkcnt_t f_blocks;
   /** @brief Total number of free blocks. */
-  linux_fsblkcnt_t f_bfree;
+  fsblkcnt_t f_bfree;
   /** @brief Number of free blocks available to unprivileged process. */
-  linux_fsblkcnt_t f_bavail;
+  fsblkcnt_t f_bavail;
   /** @brief Total number of file serial numbers. */
-  linux_fsfilcnt_t f_files;
+  fsfilcnt_t f_files;
   /** @brief Total number of free file serial numbers. */
-  linux_fsfilcnt_t f_ffree;
+  fsfilcnt_t f_ffree;
   /** @brief Number of file serial numbers available to unprivileged process. */
-  linux_fsfilcnt_t f_favail;
+  fsfilcnt_t f_favail;
   /** @brief File system ID. */
   unsigned long f_fsid;
   /** @brief Bit mask of f_flag values. */

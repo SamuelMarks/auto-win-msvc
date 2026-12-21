@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-sys-ioctl.h> */
 #ifndef POSIX_SYS_IOCTL_H
 #define POSIX_SYS_IOCTL_H
 
 /**
  * @file posix-sys-ioctl.h
  * @brief POSIX sys/ioctl.h implementation for MSVC.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-sys-ioctl.h>`).
  */
 
 /* clang-format off */
@@ -28,6 +32,13 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(CONSTANT_VALUE): Terminal and socket ioctl request codes
+ * (TIOCGWINSZ, FIONREAD, FIONBIO) use synthetic/Winsock encodings on Windows.
+ */
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): posix_ioctl accepts intptr_t fd on Win64 so
+ * raw Winsock SOCKET handles and CRT file descriptors are both accepted. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): ioctl redirects via #define macro to
+ * posix_ioctl rather than exporting an unprefixed ioctl symbol. */
 #ifndef TIOCGWINSZ
 /** @brief Get window size. */
 #define TIOCGWINSZ 0x5413

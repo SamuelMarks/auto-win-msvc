@@ -539,7 +539,7 @@ void trimdomain(char *fullhost, int hostsize) {
   }
 }
 
-int realhostname(char *host, size_t hsize, const void *ip) {
+int realhostname(char *host, size_t hsize, const struct in_addr *ip) {
   (void)ip;
   if (host != NULL && hsize > 0) {
 #if defined(_MSC_VER)

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <devstat.h> */
 #ifndef BSD_DEVSTAT_H
 #define BSD_DEVSTAT_H
 
 /**
  * @file devstat.h
  * @brief FreeBSD device statistics (<devstat.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<devstat.h>`).
  */
 
 /* clang-format off */
@@ -18,6 +21,10 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): struct statinfo cp_time[5] uses 32-bit long on
+ * Win64 LLP64 vs 64-bit long on LP64 FreeBSD. */
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Polyfill struct devstat exposes userland
+ * counter fields without FreeBSD kernel bintime and internal queue links. */
 /** @brief Macro DEVSTAT_NAME_LEN. */
 #define DEVSTAT_NAME_LEN 16
 

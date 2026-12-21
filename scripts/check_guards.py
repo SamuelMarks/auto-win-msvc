@@ -1,8 +1,12 @@
-"""Verify C++ extern guards and clang-format block pairing across headers."""
+"""Verify C++ extern guards, clang-format pairing, upstream provenance, and ABI tags."""
+
+from __future__ import annotations
 
 import os
 import re
 import sys
+
+from scripts import header_metadata
 
 
 def discover_header_files(repo_root: str) -> list[str]:
@@ -23,7 +27,7 @@ def discover_header_files(repo_root: str) -> list[str]:
 
 
 def check_file(filepath: str) -> bool:
-    """Validate extern C guard count and clang-format block pairing in filepath."""
+    """Validate extern C guards, clang-format blocks, provenance, and ABI tags in filepath."""
     try:
         with open(filepath, "r", encoding="utf-8") as handle:
             content = handle.read()
@@ -39,6 +43,21 @@ def check_file(filepath: str) -> bool:
             print(
                 f"{filepath}: Found {cplusplus_blocks} `#ifdef __cplusplus` blocks. "
                 "Expected exactly 2 (one opening, one closing)."
+            )
+            ok = False
+
+        if header_metadata.parse_upstream_reference(content) is None:
+            print(
+                f"{filepath}: Missing top-of-header "
+                "`/* UPSTREAM_REFERENCE: <Ecosystem> | <Version> | <Header> */` comment."
+            )
+            ok = False
+
+    for category, _ in header_metadata.ABI_MARKER_RE.findall(content):
+        if category.strip() not in header_metadata.ALLOWED_ABI_CATEGORIES:
+            print(
+                f"{filepath}: Invalid ABI_INCOMPATIBLE category '{category}'. "
+                f"Allowed: {sorted(header_metadata.ALLOWED_ABI_CATEGORIES)}"
             )
             ok = False
 
@@ -59,17 +78,25 @@ def check_file(filepath: str) -> bool:
         )
         ok = False
 
+    if filepath.endswith((".h", ".c")):
+        for param_err in header_metadata.validate_file_param_hygiene(filepath, content):
+            print(param_err)
+            ok = False
+
     return ok
 
 
 def main() -> None:
-    """Check CLI-supplied files or scan all repository header files."""
+    """Check CLI-supplied files or scan all repository header files and .h/.c parameter parity."""
     targets = sys.argv[1:] if len(sys.argv) > 1 else discover_header_files(".")
     all_ok = True
     for fpath in targets:
         if not check_file(fpath):
             all_ok = False
     if len(sys.argv) <= 1:
+        for parity_err in header_metadata.validate_repo_h_c_param_parity("."):
+            print(parity_err)
+            all_ok = False
         print(f"Checked {len(targets)} header files for guard hygiene.")
     if not all_ok:
         sys.exit(1)

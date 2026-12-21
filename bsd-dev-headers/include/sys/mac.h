@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/mac.h> */
 #ifndef BSD_SYS_MAC_H
 #define BSD_SYS_MAC_H
 
 /**
  * @file mac.h
  * @brief FreeBSD Mandatory Access Control (<sys/mac.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/mac.h>`).
  */
 
 /* clang-format off */

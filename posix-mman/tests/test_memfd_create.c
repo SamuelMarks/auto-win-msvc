@@ -1,7 +1,6 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-mman.h"
 #include <errno.h>
 #include <stdlib.h>
@@ -13,6 +12,7 @@
 #else
 #include <io.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_memfd_create(void) {

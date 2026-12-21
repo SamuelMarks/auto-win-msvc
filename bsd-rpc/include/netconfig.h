@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netconfig.h> */
 #ifndef BSD_RPC_NETCONFIG_H
 #define BSD_RPC_NETCONFIG_H
 
 /**
  * @file netconfig.h
  * @brief TI-RPC network configuration (<netconfig.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netconfig.h>`).
  */
 
 /* clang-format off */

@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-ipc.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +9,7 @@
 #endif
 #include <winsock2.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #ifdef _WIN32

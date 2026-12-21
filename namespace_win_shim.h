@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: AutoWinMSVC | Internal Runtime Bridge 1.0 |
+ * <namespace_win_shim.h> */
 #ifndef NAMESPACE_WIN_SHIM_H
 #define NAMESPACE_WIN_SHIM_H
 
@@ -5,6 +7,8 @@
  * @file namespace_win_shim.h
  * @brief Cross-platform Windows/MSVC POSIX namespace and compiler intrinsic
  * shim header.
+ * @par Upstream Standard:
+ * AutoWinMSVC: Internal Runtime Bridge 1.0 (`<namespace_win_shim.h>`).
  */
 
 /* Architecture detection for minimal Win32 SDK headers */
@@ -139,7 +143,7 @@
 #define rmdir _rmdir
 #endif
 #ifndef mkdir
-#define mkdir(path, mode) _mkdir(path)
+#define mkdir posix_stat_mkdir
 #endif
 #ifndef strdup
 #define strdup _strdup
@@ -183,18 +187,19 @@
 #define S_IWUSR _S_IWRITE
 #endif
 
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef sleep
-#define sleep(x) Sleep((x) * 1000)
+#define sleep(x) (Sleep((x) * 1000), 0U)
 #endif
 #ifndef usleep
-#define usleep(x) Sleep(((x) + 999) / 1000)
+#define usleep(x) (Sleep(((x) + 999) / 1000), 0)
 #endif
+#endif /* AUTO_WIN_MSVC_NO_FUNCTION_MACROS */
 
 #endif /* defined(_MSC_VER) || defined(_WIN32) */
 
 #undef LoadString
 
-#if !defined(__GNUC__) && !defined(__clang__)
 #if !defined(__GNUC__) && !defined(__clang__)
 #ifndef __attribute__
 /**
@@ -202,7 +207,6 @@
  * @param x Macro parameter x.
  */
 #define __attribute__(x)
-#endif
 #endif
 #endif
 #ifndef __typeof
@@ -344,12 +348,14 @@ static
 #endif
 #endif
 
+#if (defined(_MSC_VER) || defined(_WIN32)) && !defined(POSIX_CORE_H)
 #ifndef sysconf
 /**
  * @brief Macro sysconf.
  * @param x Macro parameter x.
  */
 #define sysconf(x) (x)
+#endif
 #endif
 #ifndef SIGUSR1
 /** @brief Macro SIGUSR1. */
@@ -422,7 +428,11 @@ typedef intptr_t ssize_t;
 #define _MODE_T_DEFINED
 #define _MODE_T_DEFINED_
 #define _MODE_T_
+#if defined(__MINGW32__)
 typedef unsigned short mode_t;
+#else
+typedef unsigned int mode_t;
+#endif
 #endif
 #ifndef _UID_T_DEFINED
 typedef int uid_t;

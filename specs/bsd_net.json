@@ -1,0 +1,792 @@
+{
+  "arpa/telnet.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<arpa/telnet.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "ifaddrs.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<ifaddrs.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct ifaddrs": {
+        "fields": {
+          "ifa_next": "struct ifaddrs *",
+          "ifa_name": "char *",
+          "ifa_flags": "unsigned int",
+          "ifa_addr": "struct sockaddr *",
+          "ifa_netmask": "struct sockaddr *",
+          "ifa_data": "void *"
+        }
+      }
+    },
+    "getifaddrs": {
+      "prototype": "int getifaddrs(struct ifaddrs **ifap);"
+    },
+    "freeifaddrs": {
+      "prototype": "void freeifaddrs(struct ifaddrs *ifa);"
+    }
+  },
+  "net/bpf.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<net/bpf.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct bpf_insn": {
+        "complete": true,
+        "fields": {
+          "code": "unsigned short",
+          "jt": "unsigned char",
+          "jf": "unsigned char",
+          "k": "uint32_t"
+        }
+      },
+      "struct bpf_program": {
+        "complete": true,
+        "fields": {
+          "bf_len": "unsigned int",
+          "bf_insns": "struct bpf_insn *"
+        }
+      },
+      "struct bpf_stat": {
+        "complete": true,
+        "fields": {
+          "bs_recv": "unsigned int",
+          "bs_drop": "unsigned int"
+        }
+      },
+      "struct bpf_version": {
+        "complete": true,
+        "fields": {
+          "bv_major": "unsigned short",
+          "bv_minor": "unsigned short"
+        }
+      }
+    }
+  },
+  "net/ethernet.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<net/ethernet.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct ether_addr": {
+        "complete": true,
+        "fields": {
+          "octet": "uint8_t[6]"
+        }
+      },
+      "struct ether_header": {
+        "complete": true,
+        "fields": {
+          "ether_dhost": "uint8_t[6]",
+          "ether_shost": "uint8_t[6]",
+          "ether_type": "uint16_t"
+        }
+      }
+    },
+    "ether_ntoa": {
+      "prototype": "char *ether_ntoa(const struct ether_addr *addr);"
+    },
+    "ether_aton": {
+      "prototype": "struct ether_addr *ether_aton(const char *astr);"
+    }
+  },
+  "net/if_arp.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<net/if_arp.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct arphdr": {
+        "complete": true,
+        "fields": {
+          "ar_hrd": "unsigned short",
+          "ar_pro": "unsigned short",
+          "ar_hln": "unsigned char",
+          "ar_pln": "unsigned char",
+          "ar_op": "unsigned short"
+        }
+      },
+      "struct arpreq": {
+        "complete": true,
+        "fields": {
+          "arp_pa": "struct sockaddr",
+          "arp_ha": "struct sockaddr",
+          "arp_flags": "int"
+        }
+      }
+    }
+  },
+  "net/if_dl.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<net/if_dl.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct sockaddr_dl": {
+        "complete": true,
+        "fields": {
+          "sdl_len": "unsigned char",
+          "sdl_family": "unsigned char",
+          "sdl_index": "unsigned short",
+          "sdl_type": "unsigned char",
+          "sdl_nlen": "unsigned char",
+          "sdl_alen": "unsigned char",
+          "sdl_slen": "unsigned char",
+          "sdl_data": "char[46]"
+        }
+      }
+    },
+    "link_addr": {
+      "prototype": "void link_addr(const char *addr, struct sockaddr_dl *sdl);"
+    },
+    "link_ntoa": {
+      "prototype": "char *link_ntoa(const struct sockaddr_dl *sdl);"
+    }
+  },
+  "net/if_types.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<net/if_types.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "net/route.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<net/route.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct rt_metrics": {
+        "complete": true,
+        "fields": {
+          "rmx_locks": "unsigned long",
+          "rmx_mtu": "unsigned long",
+          "rmx_hopcount": "unsigned long",
+          "rmx_expire": "unsigned long",
+          "rmx_recvpipe": "unsigned long",
+          "rmx_sendpipe": "unsigned long",
+          "rmx_ssthresh": "unsigned long",
+          "rmx_rtt": "unsigned long",
+          "rmx_rttvar": "unsigned long",
+          "rmx_pksent": "unsigned long",
+          "rmx_weight": "unsigned long",
+          "rmx_nhidx": "unsigned long",
+          "rmx_filler": "unsigned long[2]"
+        }
+      },
+      "struct rt_msghdr": {
+        "complete": true,
+        "fields": {
+          "rtm_msglen": "unsigned short",
+          "rtm_version": "unsigned char",
+          "rtm_type": "unsigned char",
+          "rtm_index": "unsigned short",
+          "rtm_flags": "int",
+          "rtm_addrs": "int",
+          "rtm_pid": "pid_t",
+          "rtm_seq": "int",
+          "rtm_errno": "int",
+          "rtm_fmask": "int",
+          "rtm_inits": "unsigned long",
+          "rtm_rmx": "struct rt_metrics"
+        }
+      }
+    }
+  },
+  "netinet/icmp6.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netinet/icmp6.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct icmp6_hdr": {
+        "fields": {
+          "icmp6_type": "uint8_t",
+          "icmp6_code": "uint8_t",
+          "icmp6_cksum": "uint16_t"
+        }
+      }
+    }
+  },
+  "netinet/in_pcb.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netinet/in_pcb.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct in_endpoints": {
+        "fields": {
+          "ie_fport": "uint16_t",
+          "ie_lport": "uint16_t"
+        }
+      },
+      "struct in_conninfo": {
+        "complete": true,
+        "fields": {
+          "inc_flags": "uint8_t",
+          "inc_len": "uint8_t",
+          "inc_fibnum": "uint16_t",
+          "inc_ie": "struct in_endpoints"
+        }
+      },
+      "struct xinpcb": {
+        "complete": true,
+        "fields": {
+          "xi_len": "size_t",
+          "inp_ppcb": "kvaddr_t",
+          "inp_inc": "struct in_conninfo",
+          "inp_flags": "int",
+          "inp_flags2": "int",
+          "inp_gencnt": "uint64_t",
+          "xi_socket": "struct xsocket"
+        }
+      },
+      "struct xinpgen": {
+        "complete": true,
+        "fields": {
+          "xig_len": "size_t",
+          "xig_count": "unsigned int",
+          "xig_gen": "uint64_t",
+          "xig_sogen": "uint64_t"
+        }
+      }
+    }
+  },
+  "netinet/in_systm.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netinet/in_systm.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "n_short": "any",
+      "n_long": "any",
+      "n_time": "any"
+    }
+  },
+  "netinet/ip6.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netinet/ip6.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct ip6_hdr": {
+        "fields": {
+          "ip6_src": "struct in6_addr",
+          "ip6_dst": "struct in6_addr"
+        }
+      }
+    }
+  },
+  "netinet/ip_icmp.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netinet/ip_icmp.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct icmp": {
+        "fields": {
+          "icmp_type": "uint8_t",
+          "icmp_code": "uint8_t",
+          "icmp_cksum": "uint16_t"
+        }
+      }
+    }
+  },
+  "netinet/sctp.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netinet/sctp.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "sctp_assoc_t": "any"
+    },
+    "__structs__": {
+      "struct sctphdr": {
+        "complete": true,
+        "fields": {
+          "src_port": "uint16_t",
+          "dest_port": "uint16_t",
+          "v_tag": "uint32_t",
+          "checksum": "uint32_t"
+        }
+      }
+    }
+  },
+  "netinet/tcp_fsm.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netinet/tcp_fsm.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "netinet/tcp_seq.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netinet/tcp_seq.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "tcp_seq": "any"
+    }
+  },
+  "netinet/tcp_var.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netinet/tcp_var.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct xtcpcb": {
+        "complete": true,
+        "fields": {
+          "xt_len": "size_t",
+          "xt_inp": "struct xinpcb",
+          "t_state": "int",
+          "t_flags": "unsigned int",
+          "t_sndzerowin": "int32_t",
+          "t_rcvtime": "uint32_t",
+          "t_starttime": "uint32_t",
+          "t_rtttime": "uint32_t",
+          "snd_max": "uint32_t",
+          "snd_nxt": "uint32_t",
+          "snd_up": "uint32_t",
+          "snd_wnd": "uint32_t",
+          "snd_cwnd": "uint32_t",
+          "snd_ssthresh": "uint32_t",
+          "rcv_wnd": "uint32_t",
+          "rcv_nxt": "uint32_t",
+          "rcv_up": "uint32_t",
+          "t_maxseg": "uint32_t"
+        }
+      },
+      "struct tcpstat": {
+        "complete": true,
+        "fields": {
+          "tcps_connattempt": "uint64_t",
+          "tcps_accepts": "uint64_t",
+          "tcps_connects": "uint64_t",
+          "tcps_drops": "uint64_t",
+          "tcps_sndtotal": "uint64_t",
+          "tcps_rcvtotal": "uint64_t"
+        }
+      }
+    }
+  },
+  "netinet/udp.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netinet/udp.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct udphdr": {
+        "complete": true,
+        "fields": {
+          "uh_sport": "uint16_t",
+          "uh_dport": "uint16_t",
+          "uh_ulen": "uint16_t",
+          "uh_sum": "uint16_t"
+        }
+      }
+    }
+  },
+  "netinet/udp_var.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netinet/udp_var.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct udpstat": {
+        "complete": true,
+        "fields": {
+          "udps_ipackets": "uint64_t",
+          "udps_hdrops": "uint64_t",
+          "udps_badsum": "uint64_t",
+          "udps_badlen": "uint64_t",
+          "udps_noport": "uint64_t",
+          "udps_noportbcast": "uint64_t",
+          "udps_fullsock": "uint64_t",
+          "udps_opackets": "uint64_t"
+        }
+      }
+    }
+  },
+  "netlink/netlink.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netlink/netlink.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct sockaddr_nl": {
+        "complete": true,
+        "fields": {
+          "nl_len": "uint8_t",
+          "nl_family": "uint8_t",
+          "nl_pad": "uint16_t",
+          "nl_pid": "uint32_t",
+          "nl_groups": "uint32_t"
+        }
+      },
+      "struct nlmsghdr": {
+        "complete": true,
+        "fields": {
+          "nlmsg_len": "uint32_t",
+          "nlmsg_type": "uint16_t",
+          "nlmsg_flags": "uint16_t",
+          "nlmsg_seq": "uint32_t",
+          "nlmsg_pid": "uint32_t"
+        }
+      },
+      "struct nlattr": {
+        "complete": true,
+        "fields": {
+          "nla_len": "uint16_t",
+          "nla_type": "uint16_t"
+        }
+      }
+    }
+  },
+  "netlink/netlink_generic.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netlink/netlink_generic.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct genlmsghdr": {
+        "complete": true,
+        "fields": {
+          "cmd": "uint8_t",
+          "version": "uint8_t",
+          "reserved": "uint16_t"
+        }
+      }
+    }
+  },
+  "netlink/netlink_route.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netlink/netlink_route.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "netlink/netlink_snl.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netlink/netlink_snl.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "__structs__": {
+      "struct snl_state": {
+        "complete": true,
+        "fields": {
+          "fd": "int",
+          "seq": "uint32_t",
+          "peer_pid": "uint32_t"
+        }
+      },
+      "struct snl_writer": {
+        "complete": true,
+        "fields": {
+          "base": "char *",
+          "offset": "uint32_t",
+          "size": "uint32_t",
+          "hdr": "struct nlmsghdr *",
+          "ss": "struct snl_state *",
+          "error": "bool"
+        }
+      },
+      "struct snl_errmsg_data": {
+        "complete": true,
+        "fields": {
+          "orig_hdr": "struct nlmsghdr *",
+          "error": "int",
+          "error_offs": "uint32_t",
+          "error_str": "const char *"
+        }
+      },
+      "struct snl_attr_parser": {
+        "complete": true,
+        "fields": {
+          "type": "uint16_t",
+          "off": "uint16_t",
+          "cb": "void *",
+          "arg": "const void *"
+        }
+      },
+      "struct snl_hdr_parser": {
+        "complete": true,
+        "fields": {
+          "in_hdr_size": "size_t",
+          "out_size": "size_t",
+          "fp_size": "size_t",
+          "ap_size": "size_t",
+          "fp": "const void *",
+          "ap": "const struct snl_attr_parser *"
+        }
+      }
+    },
+    "snl_init": {
+      "prototype": "bool snl_init(struct snl_state *ss, int netlink_family);"
+    },
+    "snl_free": {
+      "prototype": "void snl_free(struct snl_state *ss);"
+    },
+    "snl_clear_lb": {
+      "prototype": "void snl_clear_lb(struct snl_state *ss);"
+    },
+    "snl_init_writer": {
+      "prototype": "void snl_init_writer(struct snl_state *ss, struct snl_writer *nw);"
+    },
+    "snl_create_msg_request": {
+      "prototype": "struct nlmsghdr *snl_create_msg_request(struct snl_writer *nw, int nlmsg_type);"
+    },
+    "snl_finalize_msg": {
+      "prototype": "bool snl_finalize_msg(struct snl_writer *nw);"
+    },
+    "snl_send_message": {
+      "prototype": "bool snl_send_message(struct snl_state *ss, struct nlmsghdr *hdr);"
+    },
+    "snl_read_reply_multi": {
+      "prototype": "struct nlmsghdr *snl_read_reply_multi(struct snl_state *ss, uint32_t nlmsg_seq, struct snl_errmsg_data *e);"
+    },
+    "snl_parse_nlmsg": {
+      "prototype": "bool snl_parse_nlmsg(struct snl_state *ss, struct nlmsghdr *hdr, const struct snl_hdr_parser *ps, void *target);"
+    }
+  },
+  "netlink/netlink_snl_generic.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netlink/netlink_snl_generic.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "snl_get_genl_family": {
+      "prototype": "uint16_t snl_get_genl_family(struct snl_state *ss, const char *family_name);"
+    }
+  },
+  "netlink/netlink_snl_route.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netlink/netlink_snl_route.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "netlink/netlink_snl_route_compat.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netlink/netlink_snl_route_compat.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "netlink/netlink_snl_route_parsers.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netlink/netlink_snl_route_parsers.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "netlink/netlink_sysevent.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netlink/netlink_sysevent.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/domain.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/domain.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct domain": {
+        "complete": true,
+        "fields": {
+          "dom_family": "int",
+          "dom_name": "const char *"
+        }
+      }
+    }
+  },
+  "sys/protosw.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/protosw.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct protosw": {
+        "fields": {
+          "pr_type": "short",
+          "pr_domain": "struct domain *",
+          "pr_protocol": "short",
+          "pr_flags": "short"
+        }
+      }
+    }
+  },
+  "sys/socketvar.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/socketvar.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct xsockbuf": {
+        "complete": true,
+        "fields": {
+          "sb_cc": "unsigned int",
+          "sb_hiwat": "unsigned int",
+          "sb_mbcnt": "unsigned int",
+          "sb_mcnt": "unsigned int",
+          "sb_ccnt": "unsigned int",
+          "sb_mbmax": "unsigned int",
+          "sb_lowat": "int",
+          "sb_timeo": "int",
+          "sb_flags": "short"
+        }
+      },
+      "struct xsocket": {
+        "complete": true,
+        "fields": {
+          "xso_len": "size_t",
+          "xso_so": "kvaddr_t",
+          "so_type": "short",
+          "so_options": "short",
+          "so_linger": "short",
+          "so_state": "short",
+          "so_pcb": "kvaddr_t",
+          "xso_protocol": "int",
+          "xso_family": "int",
+          "so_qlen": "unsigned int",
+          "so_incqlen": "unsigned int",
+          "so_qlimit": "unsigned int",
+          "so_timeo": "short",
+          "so_error": "unsigned short",
+          "so_pgid": "pid_t",
+          "so_oobmark": "unsigned long",
+          "so_rcv": "struct xsockbuf",
+          "so_snd": "struct xsockbuf",
+          "so_uid": "uid_t"
+        }
+      }
+    }
+  },
+  "sys/unpcb.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/unpcb.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct xunpcb": {
+        "complete": true,
+        "fields": {
+          "xu_len": "size_t",
+          "xu_unpp": "kvaddr_t",
+          "xu_next": "kvaddr_t",
+          "xu_socket": "kvaddr_t",
+          "xu_vnode": "kvaddr_t",
+          "xu_conn": "kvaddr_t",
+          "xu_socket_data": "struct xsocket",
+          "xu_addr": "struct sockaddr_un",
+          "xu_caddr": "struct sockaddr_un"
+        }
+      },
+      "struct xunpgen": {
+        "complete": true,
+        "fields": {
+          "xug_len": "size_t",
+          "xug_count": "unsigned int",
+          "xug_gen": "uint64_t",
+          "xug_sogen": "uint64_t"
+        }
+      }
+    }
+  }
+}

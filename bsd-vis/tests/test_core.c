@@ -1,8 +1,8 @@
 /* clang-format off */
-#include "greatest.h"
 #include <vis.h>
 #include <stdlib.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 extern void *(*g_bsd_vis_malloc)(size_t);
@@ -121,8 +121,8 @@ TEST test_bsd_vis_strings_unvis_and_oom(void) {
   ASSERT_EQ(2, strsnvis(enc, sizeof(enc), "ab", 0, ""));
   ASSERT_EQ(0, strsvis(enc, NULL, 0, ""));
   ASSERT_EQ(2, strsvis(enc, "ab", 0, ""));
-  ASSERT_EQ(0, strnvis(enc, NULL, sizeof(enc), 0));
-  ASSERT_EQ(2, strnvis(enc, "ab", sizeof(enc), 0));
+  ASSERT_EQ(0, strnvis(enc, sizeof(enc), NULL, 0));
+  ASSERT_EQ(2, strnvis(enc, sizeof(enc), "ab", 0));
   ASSERT_EQ(0, strvis(enc, NULL, 0));
   ASSERT_EQ(4, strvis(enc, "a\nb", VIS_CSTYLE));
   ASSERT_STR_EQ("a\\nb", enc);
@@ -173,7 +173,7 @@ TEST test_bsd_vis_strings_unvis_and_oom(void) {
   ASSERT_EQ('x', dec[5]);
 
   ASSERT_EQ(-1, strunvisx(dec, NULL, 0));
-  ASSERT_EQ(2, strnunvis(dec, "ok", sizeof(dec)));
+  ASSERT_EQ(2, strnunvis(dec, sizeof(dec), "ok"));
   ASSERT_STR_EQ("ok", dec);
 
   PASS();

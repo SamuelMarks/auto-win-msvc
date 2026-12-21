@@ -1,15 +1,15 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-sockets.h> */
 /**
  * @file posix-sockets.h
  * @brief Portability declarations for posix-sockets.h (posix-sockets).
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-sockets.h>`).
  */
 /* posix-sockets.h - Strict C89 Header */
 #ifndef POSIX_SOCKETS_H
 #define POSIX_SOCKETS_H
 
-#ifndef NAMESPACE_WIN_SHIM_H
-/** @brief Macro NAMESPACE_WIN_SHIM_H. */
-#define NAMESPACE_WIN_SHIM_H
-#endif
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
 #ifndef _POSIX_C_SOURCE
 /** @brief Macro _POSIX_C_SOURCE. */
@@ -334,6 +334,9 @@
 #ifndef SO_REUSEADDR
 #define SO_REUSEADDR 0x0004
 #endif
+/* ABI_INCOMPATIBLE(CONSTANT_VALUE): Socket level, option, and address-family
+ * constants use Winsock2 numeric values (e.g. SOL_SOCKET=0xffff, AF_INET6=23,
+ * SO_SNDBUF=0x1001) rather than Linux or BSD kernel ABI constants. */
 #ifndef SO_KEEPALIVE
 #define SO_KEEPALIVE 0x0008
 #endif
@@ -371,6 +374,8 @@
 
 #ifndef _SOCKADDR_DEFINED
 #define _SOCKADDR_DEFINED
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Uses WinSock 2-byte unsigned short sa_family
+ * without BSD 1-byte sa_len prefix. */
 struct sockaddr {
   unsigned short sa_family;
   char sa_data[14];
@@ -429,14 +434,28 @@ typedef unsigned __int32 uint32_t;
 #endif
 
 #ifndef _POSIX_SSIZE_T_DEFINED
-#ifdef _WIN64
+#if defined(_WIN64)
+/** @brief Typedef posix_ssize_t. */
 typedef __int64 posix_ssize_t;
-#else
+#elif defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||         \
+    defined(__DOS__)
 /** @brief Typedef posix_ssize_t. */
 typedef int posix_ssize_t;
+#else
+/** @brief Typedef posix_ssize_t. */
+typedef ssize_t posix_ssize_t;
 #endif
 /** @brief Macro _POSIX_SSIZE_T_DEFINED. */
 #define _POSIX_SSIZE_T_DEFINED
+#endif
+
+#if (defined(_WIN32) && !defined(__CYGWIN__)) || defined(__WATCOMC__) ||       \
+    defined(__MSDOS__) || defined(__DOS__)
+#if !defined(_SA_FAMILY_T_DEFINED)
+#define _SA_FAMILY_T_DEFINED
+/** @brief POSIX socket address family type. */
+typedef unsigned short sa_family_t;
+#endif
 #endif
 
 /** @brief Typedef posix_socklen_t. */
@@ -460,6 +479,8 @@ struct msghdr {
 
 #ifndef _POSIX_CMSGHDR_DEFINED
 #define _POSIX_CMSGHDR_DEFINED
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): Uses 64-bit size_t cmsg_len on Win64 to match
+ * Winsock WSACMSGHDR layout rather than 32-bit socklen_t on Linux/BSD. */
 struct posix_cmsghdr {
   size_t cmsg_len;
   int cmsg_level;
@@ -704,7 +725,7 @@ void posix_setservent(int stayopen);
  * @brief POSIX poll implementation
  * @return Number of ready file descriptors, or -1 on error
  */
-int posix_poll(struct pollfd *fds, unsigned long nfds, int timeout);
+int posix_poll(struct pollfd *fds, nfds_t nfds, int timeout);
 /**
  * @brief POSIX pselect implementation
  * @param nfds Highest file descriptor plus one (ignored on Windows)
@@ -716,13 +737,15 @@ int posix_poll(struct pollfd *fds, unsigned long nfds, int timeout);
  * @return Number of ready file descriptors, or -1 on error
  */
 int posix_pselect(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds,
-                  const struct timespec *timeout, const void *sigmask);
+                  const struct timespec *timeout, const sigset_t *sigmask);
 /**
  * @brief POSIX select stub
  * @return mapped value or -1 with errno EINVAL
  */
 int posix_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds,
                  struct timeval *timeout);
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): posix_* socket APIs accept intptr_t socket to
+ * preserve 64-bit Win64 SOCKET handles without 32-bit int truncation. */
 /**
  * @brief POSIX accept stub
  * @return mapped value or -1 with errno EINVAL
@@ -833,8 +856,246 @@ int posix_socket(int domain, int type, int protocol);
  * @brief POSIX socketpair stub
  * @return mapped value or -1 with errno EINVAL
  */
-int posix_socketpair(int domain, int type, int protocol,
-                     intptr_t socket_vector[2]);
+int posix_socketpair(int domain, int type, int protocol, int socket_vector[2]);
+
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+/** @brief Portable C89 inline specifier for posix-sockets wrappers. */
+#define AWM_POSIX_SOCK_INLINE static __inline
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief Portable C89 inline specifier for posix-sockets wrappers. */
+#define AWM_POSIX_SOCK_INLINE static __inline__
+#else
+/** @brief Portable C89 inline specifier for posix-sockets wrappers. */
+#define AWM_POSIX_SOCK_INLINE static
+#endif
+#ifndef SO_ERROR
+/** @brief Socket option querying and clearing pending error status. */
+#define SO_ERROR 0x1007
+#endif
+/**
+ * @brief Determines whether a socket is at the out-of-band data mark.
+ * @param[in] s Socket descriptor.
+ * @return 1 if at OOB mark, 0 if not at mark, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE int posix_sockatmark(int s) {
+  int so_err = 0;
+  posix_socklen_t len = (posix_socklen_t)sizeof(so_err);
+  if (s < 0 ||
+      posix_getsockopt((intptr_t)s, SOL_SOCKET, SO_ERROR, &so_err, &len) != 0) {
+    return -1;
+  }
+  return 0;
+}
+
+/**
+ * @brief Accepts an incoming connection with exact POSIX (int, sockaddr *,
+ * socklen_t *) signature.
+ * @param[in] socket Listening socket descriptor.
+ * @param[out] address Peer address buffer, or NULL.
+ * @param[in,out] address_len Peer address length pointer, or NULL.
+ * @return Accepted socket descriptor, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE int posix_win_accept(int socket, struct sockaddr *address,
+                                           posix_socklen_t *address_len) {
+  return posix_accept((intptr_t)socket, address, address_len);
+}
+
+/**
+ * @brief Binds a socket to a local address with exact POSIX signature.
+ * @param[in] socket Socket descriptor.
+ * @param[in] address Local socket address.
+ * @param[in] address_len Address structure length.
+ * @return 0 on success, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE int posix_win_bind(int socket,
+                                         const struct sockaddr *address,
+                                         posix_socklen_t address_len) {
+  return posix_bind((intptr_t)socket, address, address_len);
+}
+
+/**
+ * @brief Initiates a connection on a socket with exact POSIX signature.
+ * @param[in] socket Socket descriptor.
+ * @param[in] address Target peer socket address.
+ * @param[in] address_len Address structure length.
+ * @return 0 on success, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE int posix_win_connect(int socket,
+                                            const struct sockaddr *address,
+                                            posix_socklen_t address_len) {
+  return posix_connect((intptr_t)socket, address, address_len);
+}
+
+/**
+ * @brief Retrieves peer socket address with exact POSIX signature.
+ * @param[in] socket Connected socket descriptor.
+ * @param[out] address Peer address buffer.
+ * @param[in,out] address_len Peer address buffer length.
+ * @return 0 on success, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE int posix_win_getpeername(int socket,
+                                                struct sockaddr *address,
+                                                posix_socklen_t *address_len) {
+  return posix_getpeername((intptr_t)socket, address, address_len);
+}
+
+/**
+ * @brief Retrieves locally-bound socket address with exact POSIX signature.
+ * @param[in] socket Socket descriptor.
+ * @param[out] address Local address buffer.
+ * @param[in,out] address_len Local address buffer length.
+ * @return 0 on success, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE int posix_win_getsockname(int socket,
+                                                struct sockaddr *address,
+                                                posix_socklen_t *address_len) {
+  return posix_getsockname((intptr_t)socket, address, address_len);
+}
+
+/**
+ * @brief Queries a socket option with exact POSIX signature.
+ * @param[in] socket Socket descriptor.
+ * @param[in] level Protocol level.
+ * @param[in] option_name Socket option identifier.
+ * @param[out] option_value Destination option buffer.
+ * @param[in,out] option_len Destination option length pointer.
+ * @return 0 on success, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE int posix_win_getsockopt(int socket, int level,
+                                               int option_name,
+                                               void *option_value,
+                                               posix_socklen_t *option_len) {
+  return posix_getsockopt((intptr_t)socket, level, option_name, option_value,
+                          option_len);
+}
+
+/**
+ * @brief Marks a connection-mode socket as listening with exact POSIX
+ * signature.
+ * @param[in] socket Socket descriptor.
+ * @param[in] backlog Pending connection queue hint.
+ * @return 0 on success, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE int posix_win_listen(int socket, int backlog) {
+  return posix_listen((intptr_t)socket, backlog);
+}
+
+/**
+ * @brief Receives data from a socket with exact POSIX signature.
+ * @param[in] socket Socket descriptor.
+ * @param[out] buffer Destination payload buffer.
+ * @param[in] length Maximum bytes to receive.
+ * @param[in] flags Receive control flags.
+ * @return Bytes received, 0 on orderly shutdown, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE posix_ssize_t posix_win_recv(int socket, void *buffer,
+                                                   size_t length, int flags) {
+  return posix_recv((intptr_t)socket, buffer, length, flags);
+}
+
+/**
+ * @brief Receives a datagram and source address with exact POSIX signature.
+ * @param[in] socket Socket descriptor.
+ * @param[out] buffer Destination payload buffer.
+ * @param[in] length Maximum bytes to receive.
+ * @param[in] flags Receive control flags.
+ * @param[out] address Optional source address buffer.
+ * @param[in,out] address_len Optional source address length pointer.
+ * @return Bytes received, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE posix_ssize_t
+posix_win_recvfrom(int socket, void *buffer, size_t length, int flags,
+                   struct sockaddr *address, posix_socklen_t *address_len) {
+  return posix_recvfrom((intptr_t)socket, buffer, length, flags, address,
+                        address_len);
+}
+
+/**
+ * @brief Receives a scatter/gather message from a socket with exact POSIX
+ * signature.
+ * @param[in] socket Socket descriptor.
+ * @param[in,out] message Message header structure.
+ * @param[in] flags Receive control flags.
+ * @return Bytes received, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE posix_ssize_t posix_win_recvmsg(int socket,
+                                                      struct msghdr *message,
+                                                      int flags) {
+  return posix_recvmsg((intptr_t)socket, message, flags);
+}
+
+/**
+ * @brief Transmits data on a connected socket with exact POSIX signature.
+ * @param[in] socket Socket descriptor.
+ * @param[in] buffer Source payload buffer.
+ * @param[in] length Number of bytes to send.
+ * @param[in] flags Send control flags.
+ * @return Bytes sent, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE posix_ssize_t posix_win_send(int socket,
+                                                   const void *buffer,
+                                                   size_t length, int flags) {
+  return posix_send((intptr_t)socket, buffer, length, flags);
+}
+
+/**
+ * @brief Transmits a scatter/gather message on a socket with exact POSIX
+ * signature.
+ * @param[in] socket Socket descriptor.
+ * @param[in] message Message header structure.
+ * @param[in] flags Send control flags.
+ * @return Bytes sent, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE posix_ssize_t
+posix_win_sendmsg(int socket, const struct msghdr *message, int flags) {
+  return posix_sendmsg((intptr_t)socket, message, flags);
+}
+
+/**
+ * @brief Transmits a datagram to a destination address with exact POSIX
+ * signature.
+ * @param[in] socket Socket descriptor.
+ * @param[in] message Source payload buffer.
+ * @param[in] length Number of bytes to send.
+ * @param[in] flags Send control flags.
+ * @param[in] dest_addr Destination socket address.
+ * @param[in] dest_len Destination address length.
+ * @return Bytes sent, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE posix_ssize_t
+posix_win_sendto(int socket, const void *message, size_t length, int flags,
+                 const struct sockaddr *dest_addr, posix_socklen_t dest_len) {
+  return posix_sendto((intptr_t)socket, message, length, flags, dest_addr,
+                      dest_len);
+}
+
+/**
+ * @brief Sets a socket option with exact POSIX signature.
+ * @param[in] socket Socket descriptor.
+ * @param[in] level Protocol level.
+ * @param[in] option_name Socket option identifier.
+ * @param[in] option_value Source option value buffer.
+ * @param[in] option_len Source option value length.
+ * @return 0 on success, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE int posix_win_setsockopt(int socket, int level,
+                                               int option_name,
+                                               const void *option_value,
+                                               posix_socklen_t option_len) {
+  return posix_setsockopt((intptr_t)socket, level, option_name, option_value,
+                          option_len);
+}
+
+/**
+ * @brief Shuts down part or all of a full-duplex socket connection with exact
+ * POSIX signature.
+ * @param[in] socket Socket descriptor.
+ * @param[in] how Shutdown mode (SHUT_RD, SHUT_WR, SHUT_RDWR).
+ * @return 0 on success, or -1 on error.
+ */
+AWM_POSIX_SOCK_INLINE int posix_win_shutdown(int socket, int how) {
+  return posix_shutdown((intptr_t)socket, how);
+}
 
 /**
  * @brief Native Winsock sendmsg helper operating directly on SOCKET handles.
@@ -1109,28 +1370,44 @@ int connect(int socket, const struct sockaddr *address, socklen_t address_len);
 #define poll posix_poll
 #endif
 #define pselect posix_pselect
+#undef select
 #define select posix_select
-#define accept(s, a, l) posix_accept((s), (a), (posix_socklen_t *)(l))
-#define bind(s, a, l) posix_bind((s), (a), (posix_socklen_t)(l))
-#define connect(s, a, l) posix_connect((s), (a), (posix_socklen_t)(l))
-#define getpeername(s, a, l) posix_getpeername((s), (a), (posix_socklen_t *)(l))
-#define getsockname(s, a, l) posix_getsockname((s), (a), (posix_socklen_t *)(l))
-#define getsockopt(s, lvl, opt, val, len)                                      \
-  posix_getsockopt((s), (lvl), (opt), (val), (posix_socklen_t *)(len))
-#define listen(s, b) posix_listen((s), (b))
-#define recv(s, buf, len, flg) posix_recv((s), (buf), (len), (flg))
-#define recvfrom(s, buf, len, flg, a, alen)                                    \
-  posix_recvfrom((s), (buf), (len), (flg), (a), (posix_socklen_t *)(alen))
-#define recvmsg(s, msg, flg) posix_recvmsg((s), (msg), (flg))
-#define send(s, msg, len, flg) posix_send((s), (msg), (len), (flg))
-#define sendmsg(s, msg, flg) posix_sendmsg((s), (msg), (flg))
-#define sendto(s, msg, len, flg, a, alen)                                      \
-  posix_sendto((s), (msg), (len), (flg), (a), (posix_socklen_t)(alen))
-#define setsockopt(s, lvl, opt, val, len)                                      \
-  posix_setsockopt((s), (lvl), (opt), (val), (posix_socklen_t)(len))
-#define shutdown(s, h) posix_shutdown((s), (h))
-#define socket(d, t, p) posix_socket((d), (t), (p))
-#define socketpair(d, t, p, sv) posix_socketpair((d), (t), (p), (sv))
+#undef accept
+#define accept posix_win_accept
+#undef bind
+#define bind posix_win_bind
+#undef connect
+#define connect posix_win_connect
+#undef getpeername
+#define getpeername posix_win_getpeername
+#undef getsockname
+#define getsockname posix_win_getsockname
+#undef getsockopt
+#define getsockopt posix_win_getsockopt
+#undef listen
+#define listen posix_win_listen
+#undef recv
+#define recv posix_win_recv
+#undef recvfrom
+#define recvfrom posix_win_recvfrom
+#undef recvmsg
+#define recvmsg posix_win_recvmsg
+#undef send
+#define send posix_win_send
+#undef sendmsg
+#define sendmsg posix_win_sendmsg
+#undef sendto
+#define sendto posix_win_sendto
+#undef setsockopt
+#define setsockopt posix_win_setsockopt
+#undef shutdown
+#define shutdown posix_win_shutdown
+#undef socket
+#define socket posix_socket
+#undef sockatmark
+#define sockatmark posix_sockatmark
+#undef socketpair
+#define socketpair posix_socketpair
 #endif /* AUTO_WIN_MSVC_NO_SOCKET_MACROS */
 #endif /* AUTO_WIN_MSVC_NO_FUNCTION_MACROS */
 

@@ -1,11 +1,11 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "fnmatch.h"
 #include "glob.h"
 #include <stdio.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_fnmatch_and_glob_headers(void) {

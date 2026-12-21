@@ -1,12 +1,103 @@
 {
-    "bsd/stdlib.h": {
-        "reallocarray": {
-            "prototype": "void *reallocarray(void *ptr, size_t nmemb, size_t size);",
-            "description": "Reallocate memory safely."
-        },
-        "__dependencies__": [
-            "sys/types.h",
-            "stddef.h"
-        ]
+  "bsd/stdlib.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE / OpenBSD 7.6",
+    "__upstream_header__": "<bsd/stdlib.h>",
+    "reallocarray": {
+      "prototype": "void *reallocarray(void *ptr, size_t nmemb, size_t size);"
+    },
+    "__dependencies__": [
+      "sys/types.h",
+      "stddef.h",
+      "stdio.h",
+      "wchar.h"
+    ],
+    "recallocarray": {
+      "prototype": "void *recallocarray(void *ptr, size_t oldnmemb, size_t nmemb, size_t size);"
+    },
+    "freezero": {
+      "prototype": "void freezero(void *ptr, size_t size);"
+    },
+    "getprogname": {
+      "prototype": "const char *getprogname(void);"
+    },
+    "setprogname": {
+      "prototype": "void setprogname(const char *progname);"
+    },
+    "strtonum": {
+      "prototype": "long long strtonum(const char *numstr, long long minval, long long maxval, const char **errstrp);"
+    },
+    "fgetln": {
+      "prototype": "char *fgetln(FILE *stream, size_t *len);"
+    },
+    "fgetwln": {
+      "prototype": "wchar_t *fgetwln(FILE *stream, size_t *len);"
+    },
+    "fparseln": {
+      "prototype": "char *fparseln(FILE *fp, size_t *len, size_t *lineno, const char *delim, int flags);"
+    },
+    "getbsize": {
+      "prototype": "char *getbsize(int *headerlenp, long *blocksizep);"
+    },
+    "arc4random": {
+      "prototype": "uint32_t arc4random(void);"
+    },
+    "arc4random_buf": {
+      "prototype": "void arc4random_buf(void *buf, size_t nbytes);"
+    },
+    "arc4random_uniform": {
+      "prototype": "uint32_t arc4random_uniform(uint32_t upper_bound);"
+    },
+    "closefrom": {
+      "prototype": "void closefrom(int lowfd);"
+    },
+    "getmode": {
+      "prototype": "mode_t getmode(const void *set, mode_t mode);"
+    },
+    "mergesort": {
+      "prototype": "int mergesort(void *base, size_t nmemb, size_t size, int (*cmp)(const void *, const void *));"
+    },
+    "heapsort": {
+      "prototype": "int heapsort(void *base, size_t nmemb, size_t size, int (*cmp)(const void *, const void *));"
+    },
+    "radixsort": {
+      "prototype": "int radixsort(const unsigned char **base, int nmemb, const unsigned char *table, unsigned int endbyte);"
+    },
+    "sradixsort": {
+      "prototype": "int sradixsort(const unsigned char **base, int nmemb, const unsigned char *table, unsigned int endbyte);"
+    },
+    "devname": {
+      "prototype": "char *devname(dev_t dev, mode_t type);"
+    },
+    "devname_r": {
+      "prototype": "char *devname_r(dev_t dev, mode_t type, char *buf, int len);"
+    },
+    "cgetent": {
+      "prototype": "int cgetent(char **buf, char **db_array, const char *name);"
+    },
+    "cgetcap": {
+      "prototype": "char *cgetcap(char *buf, const char *cap, int type);"
+    },
+    "cgetnum": {
+      "prototype": "int cgetnum(char *buf, const char *cap, long *num);"
+    },
+    "cgetstr": {
+      "prototype": "int cgetstr(char *buf, const char *cap, char **str);"
+    },
+    "cgetustr": {
+      "prototype": "int cgetustr(char *buf, const char *cap, char **str);"
+    },
+    "cgetnext": {
+      "prototype": "int cgetnext(char **bp, char **db_array);"
+    },
+    "cgetclose": {
+      "prototype": "int cgetclose(void);"
+    },
+    "cgetset": {
+      "prototype": "int cgetset(const char *ent);"
+    },
+    "cgetmatch": {
+      "prototype": "int cgetmatch(const char *buf, const char *name);"
     }
+  }
 }

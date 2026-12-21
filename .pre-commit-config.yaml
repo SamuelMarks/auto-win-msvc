@@ -44,16 +44,23 @@ repos:
     - c
   - id: check-guards
     name: Check Formatting & Guards
-    entry: python scripts/check_guards.py
+    entry: python -m scripts.check_guards
     language: python
     types_or:
     - c
     - c++
   - id: check-api-contract
     name: Check API Contract
-    entry: python scripts/verify_api_contract.py
+    entry: python -m scripts.verify_api_contract
     language: python
-    files: \.json$
+    pass_filenames: false
+    files: (\.(h|c)$|^specs/.*\.json$|^scripts/(verify_api_contract|header_metadata)\.py$)
+  - id: check-signature-alignment
+    name: Check Upstream Signature, Prototype & Struct Alignment
+    entry: python -m scripts.check_signature_alignment
+    language: python
+    pass_filenames: false
+    files: (\.(h|c)$|^specs/.*\.json$|^scripts/(check_signature_alignment\.py|c89_ast_probes\.py|header_metadata\.py|win32_synth_sysroot\.json)$)
   - id: cppcheck
     name: Cppcheck
     entry: python -c "import urllib.request; exec(urllib.request.urlopen('https://raw.githubusercontent.com/SamuelMarks/c-ci/master/precommit_matrix.py').read())"

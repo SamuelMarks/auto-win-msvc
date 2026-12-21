@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <bsd-pthread-np.h> */
 #ifndef BSD_PTHREAD_NP_H
 #define BSD_PTHREAD_NP_H
 
 /**
  * @file bsd-pthread-np.h
  * @brief Polyfill for BSD non-portable pthread extensions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<bsd-pthread-np.h>`).
  */
 
 /* clang-format off */

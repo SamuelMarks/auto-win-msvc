@@ -136,8 +136,25 @@ for arg in \"\$@\"; do
 done
 attempt=0
 while [ \$attempt -lt 5 ]; do
-  \"\$@\"
-  rc=\$?
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c '
+import os, signal, subprocess, sys
+p = subprocess.Popen(sys.argv[1:], start_new_session=True)
+try:
+    sys.exit(p.wait(timeout=120))
+except subprocess.TimeoutExpired:
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except OSError:
+        pass
+    p.wait()
+    sys.exit(124)
+' \"\$@\"
+    rc=\$?
+  else
+    \"\$@\"
+    rc=\$?
+  fi
   if [ \$rc -eq 0 ]; then
     if [ -z \"\$out\" ]; then
       exit 0
@@ -403,10 +420,6 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 # --- Code Coverage Configuration ---
 option(AUTO_WIN_MSVC_COVERAGE "Enable code coverage reporting" OFF)
@@ -1425,7 +1438,8 @@ foreach(_new_mod
     endif()
 endforeach()
 add_executable(test_namespace_win_shim tests/test_namespace_win_shim.c)
-target_include_directories(test_namespace_win_shim PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${greatest_SOURCE_DIR})
+target_link_libraries(test_namespace_win_shim PRIVATE greatest::greatest)
+target_include_directories(test_namespace_win_shim PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 if(MSVC AND _AWM_BUILD_MEGA_SHARED AND NOT CMAKE_MSVC_RUNTIME_LIBRARY MATCHES "DLL")
     target_include_directories(test_namespace_win_shim PRIVATE "${COMBINED_POSIX_INCLUDES}" "${CMAKE_CURRENT_SOURCE_DIR}/include")
     target_compile_definitions(test_namespace_win_shim PRIVATE AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE)
@@ -1437,7 +1451,8 @@ endif()
 add_test(NAME test_namespace_win_shim COMMAND test_namespace_win_shim)
 
 add_executable(test_auto_win_msvc_configure tests/test_auto_win_msvc_configure.c)
-target_include_directories(test_auto_win_msvc_configure BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}" "${greatest_SOURCE_DIR}")
+target_link_libraries(test_auto_win_msvc_configure PRIVATE greatest::greatest)
+target_include_directories(test_auto_win_msvc_configure BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}")
 if(MSVC AND _AWM_BUILD_MEGA_SHARED AND NOT CMAKE_MSVC_RUNTIME_LIBRARY MATCHES "DLL")
     target_include_directories(test_auto_win_msvc_configure PRIVATE "${COMBINED_POSIX_INCLUDES}")
     target_compile_definitions(test_auto_win_msvc_configure PRIVATE AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE)

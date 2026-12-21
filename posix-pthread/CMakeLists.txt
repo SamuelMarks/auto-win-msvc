@@ -107,7 +107,7 @@ if(UNIX)
 endif()
 
 
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 include(FetchContent)
 FetchContent_Declare(
     greatest
@@ -115,18 +115,14 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 
 
 enable_testing()
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_posix-pthread ${TEST_SOURCES})
+target_link_libraries(test_posix-pthread PRIVATE greatest::greatest)
 target_link_libraries(test_posix-pthread PRIVATE posix-pthread)
-target_include_directories(test_posix-pthread PRIVATE ${greatest_SOURCE_DIR})
 add_test(NAME test_posix-pthread COMMAND test_posix-pthread)
 
 if(MSVC)

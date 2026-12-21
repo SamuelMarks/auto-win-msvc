@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-types.h> */
 /* posix-types.h - Strict C89 Header */
 #ifndef POSIX_TYPES_H
 #define POSIX_TYPES_H
@@ -5,6 +7,8 @@
 /**
  * @file posix-types.h
  * @brief Strict C89 POSIX sys/types.h polyfills and types for MSVC.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-types.h>`).
  */
 
 /* clang-format off */
@@ -12,7 +16,12 @@
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #include <basetsd.h>
 #include <sys/types.h>
+#if defined(_MSC_VER) && !defined(__clang__) && !defined(__GNUC__) &&          \
+    _MSC_VER >= 1900
+#include <../ucrt/time.h>
+#else
 #include <time.h>
+#endif
 
 #if defined(__MINGW32__)
 /* MinGW natively provides these types, so we prevent redefining them. */
@@ -53,6 +62,9 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): suseconds_t, clock_t, blksize_t, and sigset_t
+ * use 32-bit long/unsigned long on Win64 LLP64 vs 64-bit widths on LP64 Unix.
+ */
 #if (defined(_WIN32) && !defined(__CYGWIN__)) || defined(__MSDOS__) ||         \
     defined(__DOS__) || defined(__WATCOMC__)
 
@@ -103,15 +115,18 @@ typedef long ssize_t;
 #endif
 
 /**
- * @brief File mode type.
- * MSVC defines this as unsigned short.
+ * @brief File mode type (32-bit unsigned int on MSVC/Win32).
  */
 #if !defined(_MODE_T_DEFINED) && !defined(_MODE_T_DEFINED_) &&                 \
     !defined(_MODE_T_) && !defined(__WATCOMC__)
 #define _MODE_T_DEFINED
 #define _MODE_T_DEFINED_
 #define _MODE_T_
+#if defined(__MINGW32__)
 typedef unsigned short mode_t;
+#else
+typedef unsigned int mode_t;
+#endif
 #endif
 
 #ifndef HAVE_MODE_T
@@ -149,10 +164,27 @@ typedef unsigned char uchar;
 #endif
 
 /**
- * @brief File offset type.
- * MSVC defines this as long in sys/types.h under certain conditions.
+ * @brief 64-bit POSIX file offset type on Windows/MSVC.
  */
-#if !defined(_OFF_T_DEFINED) && !defined(__WATCOMC__)
+#if !defined(_AWM_POSIX_OFF_T_DEFINED) && !defined(__MINGW32__) &&             \
+    !defined(__WATCOMC__) && !defined(__MSDOS__) && !defined(__DOS__)
+#define _AWM_POSIX_OFF_T_DEFINED 1
+#if defined(_MSC_VER)
+typedef __int64 posix_off_t;
+#else
+POSIX_TYPES_EXTENSION typedef long long posix_off_t;
+#endif
+#if !defined(_OFF_T_DEFINED)
+#define _OFF_T_DEFINED
+/** @brief Legacy 32-bit UCRT file offset type. */
+typedef long _off_t;
+typedef posix_off_t off_t;
+#else
+#undef off_t
+#define off_t posix_off_t
+#endif
+#elif !defined(_AWM_POSIX_OFF_T_DEFINED) && !defined(_OFF_T_DEFINED) &&        \
+    !defined(__WATCOMC__)
 #define _OFF_T_DEFINED
 #if defined(_MSC_VER) || defined(__WATCOMC__)
 typedef __int64 off_t;
@@ -223,14 +255,35 @@ typedef long suseconds_t;
  */
 #if !defined(_DEV_T_DEFINED) && !defined(__WATCOMC__)
 #define _DEV_T_DEFINED
+#if defined(_WIN32) && !defined(__MINGW32__)
+/** @brief UCRT device ID type. */
+typedef unsigned int _dev_t;
+#endif
 typedef unsigned int dev_t;
 #endif
 
 /**
- * @brief Inode number type.
- * MSVC defines this as unsigned short in sys/types.h.
+ * @brief 64-bit POSIX inode number type on Windows/MSVC.
  */
-#if !defined(_INO_T_DEFINED) && !defined(__WATCOMC__)
+#if !defined(_AWM_POSIX_INO_T_DEFINED) && !defined(__MINGW32__) &&             \
+    !defined(__WATCOMC__) && !defined(__MSDOS__) && !defined(__DOS__)
+#define _AWM_POSIX_INO_T_DEFINED 1
+#if defined(_MSC_VER)
+typedef unsigned __int64 posix_ino_t;
+#else
+POSIX_TYPES_EXTENSION typedef unsigned long long posix_ino_t;
+#endif
+#if !defined(_INO_T_DEFINED)
+#define _INO_T_DEFINED
+/** @brief Legacy 16-bit UCRT inode type. */
+typedef unsigned short _ino_t;
+typedef posix_ino_t ino_t;
+#else
+#undef ino_t
+#define ino_t posix_ino_t
+#endif
+#elif !defined(_AWM_POSIX_INO_T_DEFINED) && !defined(_INO_T_DEFINED) &&        \
+    !defined(__WATCOMC__)
 #define _INO_T_DEFINED
 typedef unsigned short ino_t;
 #endif
@@ -365,12 +418,17 @@ typedef long blksize_t;
 #endif
 
 /**
- * @brief Block count type.
- * MSVC defines this as long.
+ * @brief 64-bit POSIX block count type on Windows/MSVC.
  */
 #ifndef _BLKCNT_T_DEFINED
 #define _BLKCNT_T_DEFINED
+#if defined(_MSC_VER) || (defined(__WATCOMC__) && defined(_WIN32))
+typedef __int64 blkcnt_t;
+#elif defined(_WIN32)
+POSIX_TYPES_EXTENSION typedef long long blkcnt_t;
+#else
 typedef long blkcnt_t;
+#endif
 #endif
 
 #else /* !_WIN32 */

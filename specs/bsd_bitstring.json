@@ -1,0 +1,58 @@
+{
+  "bitstring.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<bitstring.h>",
+    "__dependencies__": [
+      "stdlib.h"
+    ],
+    "__typedefs__": {
+      "bitstr_t": "unsigned char"
+    },
+    "bit_alloc": {
+      "prototype": "bitstr_t *bit_alloc(int nbits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "bitstr_size": {
+      "prototype": "int bitstr_size(int nbits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "bit_set": {
+      "prototype": "void bit_set(bitstr_t *name, int bit);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "bit_clear": {
+      "prototype": "void bit_clear(bitstr_t *name, int bit);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "bit_test": {
+      "prototype": "int bit_test(const bitstr_t *name, int bit);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "bit_nclear": {
+      "prototype": "void bit_nclear(bitstr_t *name, int start, int stop);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "bit_nset": {
+      "prototype": "void bit_nset(bitstr_t *name, int start, int stop);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "bit_ffc": {
+      "prototype": "void bit_ffc(const bitstr_t *name, int nbits, int *value);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "bit_ffs": {
+      "prototype": "void bit_ffs(const bitstr_t *name, int nbits, int *value);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    }
+  }
+}

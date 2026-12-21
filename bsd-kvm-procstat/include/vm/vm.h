@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <vm/vm.h> */
 #ifndef VM_VM_H
 #define VM_VM_H
 
 /**
  * @file vm.h
  * @brief FreeBSD virtual memory protection flags (<vm/vm.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<vm/vm.h>`).
  */
 
 /* clang-format off */

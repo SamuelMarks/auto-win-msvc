@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: Mach | macOS 15 (Darwin 24 / XNU-11215) | <libproc.h> */
 #ifndef POSIX_LIBPROC_H
 #define POSIX_LIBPROC_H
 
 /**
  * @file posix-libproc.h
  * @brief Polyfill and process introspection functions for libproc and /proc.
+ * @par Upstream Standard:
+ * Mach: macOS 15 (Darwin 24 / XNU-11215) (`<libproc.h>`).
  */
 
 /* clang-format off */

@@ -1,0 +1,78 @@
+{
+  "netinet/ip.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<netinet/ip.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "netinet/in.h"
+    ],
+    "__structs__": {
+      "struct ip": {
+        "complete": true,
+        "bitfields": {
+          "ip_hl": {
+            "type": "unsigned int",
+            "width": 4
+          },
+          "ip_v": {
+            "type": "unsigned int",
+            "width": 4
+          }
+        },
+        "fields": {
+          "ip_tos": "uint8_t",
+          "ip_len": "unsigned short",
+          "ip_id": "unsigned short",
+          "ip_off": "unsigned short",
+          "ip_ttl": "uint8_t",
+          "ip_p": "uint8_t",
+          "ip_sum": "unsigned short",
+          "ip_src": "struct in_addr",
+          "ip_dst": "struct in_addr"
+        }
+      }
+    }
+  },
+  "netinet/tcp.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<netinet/tcp.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "netinet/in.h"
+    ],
+    "__typedefs__": {
+      "tcp_seq": {
+        "type": "uint32_t",
+        "exact_bits": 32,
+        "signed": false
+      }
+    },
+    "__structs__": {
+      "struct tcphdr": {
+        "complete": true,
+        "bitfields": {
+          "th_x2": {
+            "type": "unsigned int",
+            "width": 4
+          },
+          "th_off": {
+            "type": "unsigned int",
+            "width": 4
+          }
+        },
+        "fields": {
+          "th_sport": "unsigned short",
+          "th_dport": "unsigned short",
+          "th_seq": "tcp_seq",
+          "th_ack": "tcp_seq",
+          "th_flags": "unsigned char",
+          "th_win": "unsigned short",
+          "th_sum": "unsigned short",
+          "th_urp": "unsigned short"
+        }
+      }
+    }
+  }
+}

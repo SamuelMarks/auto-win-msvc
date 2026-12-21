@@ -1,7 +1,7 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-spawn.h"
 #include <stdlib.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32) && defined(POSIX_SPAWN_SHARED)

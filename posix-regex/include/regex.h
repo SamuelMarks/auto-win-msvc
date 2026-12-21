@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <regex.h>
+ */
 #ifndef REGEX_H
 #define REGEX_H
 
 /**
  * @file regex.h
  * @brief Forwarding header to posix-regex.h.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<regex.h>`).
  */
 
 /* clang-format off */

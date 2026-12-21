@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-spawn.h> */
 /* posix-spawn.h - Strict C89 Header */
 #ifndef POSIX_SPAWN_H
 #define POSIX_SPAWN_H
@@ -5,6 +7,8 @@
 /**
  * @file posix-spawn.h
  * @brief Strict C89 POSIX spawn implementation and error codes.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-spawn.h>`).
  */
 
 /* clang-format off */
@@ -33,7 +37,11 @@ typedef int pid_t;
 #define _MODE_T_DEFINED
 #define _MODE_T_DEFINED_
 #define _MODE_T_
+#if defined(__MINGW32__)
 typedef unsigned short mode_t;
+#else
+typedef unsigned int mode_t;
+#endif
 #endif
 #ifndef _SIGSET_T_DEFINED
 typedef unsigned long sigset_t;

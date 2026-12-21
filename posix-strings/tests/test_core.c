@@ -1,8 +1,8 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-strings.h"
 #include <stdio.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_posix_strings_get_info(void) {

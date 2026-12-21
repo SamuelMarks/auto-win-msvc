@@ -1,9 +1,9 @@
 /* test_sched.c - Strict C89 Scheduling Polyfill Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <errno.h>
 #include <stddef.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_sched_get_priority_max(void) {

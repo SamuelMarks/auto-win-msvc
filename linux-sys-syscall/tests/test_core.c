@@ -1,8 +1,8 @@
 /* clang-format off */
-#include "greatest.h"
 #include "linux-sys-syscall.h"
 #include <errno.h>
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_linux_sys_syscall_init(void) {
@@ -16,7 +16,7 @@ TEST test_linux_sys_syscall_init(void) {
 }
 
 TEST test_syscall_functions(void) {
-#if defined(_MSC_VER) && !defined(__clang__)
+#if defined(_WIN32) && !defined(__CYGWIN__)
   long tid = 0;
 
   tid = syscall(SYS_gettid);

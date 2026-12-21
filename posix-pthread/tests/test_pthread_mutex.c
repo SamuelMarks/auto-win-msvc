@@ -1,9 +1,9 @@
 /* test_pthread_mutex.c - Strict C89 Mutex Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <errno.h>
 #include <stddef.h>
+#include "greatest.h"
 /* clang-format on */
 
 struct mutex_contend_ctx {

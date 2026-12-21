@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <bsd-malloc-np.h> */
 #ifndef BSD_MALLOC_NP_H
 #define BSD_MALLOC_NP_H
 
 /**
  * @file bsd-malloc-np.h
  * @brief Polyfill for BSD/jemalloc malloc_np.h.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<bsd-malloc-np.h>`).
  */
 
 /* clang-format off */

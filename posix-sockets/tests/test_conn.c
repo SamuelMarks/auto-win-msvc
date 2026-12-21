@@ -12,7 +12,6 @@
 #endif
 #endif
 /* clang-format off */
-#include "greatest.h"
 #include "posix-sockets.h"
 #include <sys/un.h>
 #include <string.h>
@@ -27,6 +26,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32)
@@ -132,7 +132,7 @@ TEST test_posix_connect_retry(void) {
 }
 
 TEST test_posix_socketpair(void) {
-  intptr_t fds[2];
+  int fds[2];
   int rc;
   char sbuf[4];
 

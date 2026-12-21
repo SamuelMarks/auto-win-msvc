@@ -1,0 +1,114 @@
+{
+  "utmpx.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<utmpx.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "sys/time.h"
+    ],
+    "__structs__": {
+      "struct utmpx": {
+        "complete": true,
+        "fields": {
+          "ut_type": "short",
+          "ut_tv": "struct timeval",
+          "ut_id": "char[8]",
+          "ut_pid": "pid_t",
+          "ut_user": "char[32]",
+          "ut_line": "char[16]",
+          "ut_host": "char[128]"
+        }
+      }
+    },
+    "setutxent": {
+      "prototype": "void setutxent(void);"
+    },
+    "endutxent": {
+      "prototype": "void endutxent(void);"
+    },
+    "getutxent": {
+      "prototype": "struct utmpx *getutxent(void);"
+    },
+    "getutxid": {
+      "prototype": "struct utmpx *getutxid(const struct utmpx *id);"
+    },
+    "getutxline": {
+      "prototype": "struct utmpx *getutxline(const struct utmpx *line);"
+    },
+    "pututxline": {
+      "prototype": "struct utmpx *pututxline(const struct utmpx *utmpx);"
+    }
+  },
+  "timeconv.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<timeconv.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "_time_to_time32": {
+      "prototype": "bsd_tc_int32_t _time_to_time32(time_t t);"
+    },
+    "_time32_to_time": {
+      "prototype": "time_t _time32_to_time(bsd_tc_int32_t t32);"
+    },
+    "_time_to_time64": {
+      "prototype": "bsd_tc_int64_t _time_to_time64(time_t t);"
+    },
+    "_time64_to_time": {
+      "prototype": "time_t _time64_to_time(bsd_tc_int64_t t64);"
+    },
+    "_time_to_long": {
+      "prototype": "long _time_to_long(time_t t);"
+    },
+    "_long_to_time": {
+      "prototype": "time_t _long_to_time(long tl);"
+    },
+    "_time_to_int": {
+      "prototype": "int _time_to_int(time_t t);"
+    },
+    "_int_to_time": {
+      "prototype": "time_t _int_to_time(int ti);"
+    }
+  },
+  "ttyent.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<ttyent.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct ttyent": {
+        "complete": true,
+        "fields": {
+          "ty_name": "char *",
+          "ty_getty": "char *",
+          "ty_type": "char *",
+          "ty_status": "int",
+          "ty_window": "char *",
+          "ty_comment": "char *",
+          "ty_group": "char *"
+        }
+      }
+    },
+    "getttyent": {
+      "prototype": "struct ttyent *getttyent(void);"
+    },
+    "getttynam": {
+      "prototype": "struct ttyent *getttynam(const char *tty);"
+    },
+    "setttyent": {
+      "prototype": "int setttyent(void);"
+    },
+    "endttyent": {
+      "prototype": "int endttyent(void);"
+    },
+    "isnettty": {
+      "prototype": "int isnettty(const char *tty);"
+    }
+  }
+}

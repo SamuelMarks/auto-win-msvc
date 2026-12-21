@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <langinfo.h> */
 #ifndef POSIX_LANGINFO_LANGINFO_H
 
 /* clang-format off */
@@ -26,6 +28,8 @@
 /**
  * @file langinfo.h
  * @brief POSIX langinfo header providing nl_item and nl_langinfo.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<langinfo.h>`).
  */
 
 #if !defined(__nl_item_defined) && !defined(_NL_ITEM_DEFINED)

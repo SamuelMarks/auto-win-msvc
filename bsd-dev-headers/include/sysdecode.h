@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sysdecode.h> */
 #ifndef BSD_SYSDECODE_H
 #define BSD_SYSDECODE_H
 
@@ -5,6 +6,8 @@
  * @file sysdecode.h
  * @brief FreeBSD system-call argument decoding library (<sysdecode.h>)
  * polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sysdecode.h>`).
  */
 
 /* clang-format off */
@@ -59,6 +62,12 @@ const char *sysdecode_syscallnames(enum sysdecode_abi abi, unsigned int code);
 const char *sysdecode_ioctlname(unsigned long val);
 /**
  * @brief Return the symbolic name of a signal number.
+ * @param sig Parameter sig.
+ * @return Resulting status or value.
+ */
+const char *sysdecode_signal(int sig);
+/**
+ * @brief Return the symbolic name of a signal number (alias).
  * @param sig Parameter sig.
  * @return Resulting status or value.
  */

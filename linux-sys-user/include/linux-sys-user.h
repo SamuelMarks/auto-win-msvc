@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: Linux | Linux 6.12 UAPI / glibc 2.40 | <linux-sys-user.h>
+ */
 #ifndef LINUX_SYS_USER_H
 #define LINUX_SYS_USER_H
 
 /**
  * @file linux-sys-user.h
  * @brief Polyfill for Linux <sys/user.h>.
+ * @par Upstream Standard:
+ * Linux: Linux 6.12 UAPI / glibc 2.40 (`<linux-sys-user.h>`).
  */
 
 /* clang-format off */

@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: ISO-C | ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017 |
+ * <inttypes.h> */
 #ifndef POSIX_INTTYPES_H
 #define POSIX_INTTYPES_H
 
 /**
  * @file posix-inttypes.h
  * @brief Polyfill for <inttypes.h> format specifiers and integer conversion.
+ * @par Upstream Standard:
+ * ISO-C: ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017 (`<inttypes.h>`).
  */
 
 /* clang-format off */
@@ -158,6 +162,9 @@ extern "C" {
 #define PRIXMAX PRIX64
 #endif
 
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): strtoimax, strtoumax, imaxabs, and imaxdiv
+ * resolve via _strtoi64/_strtoui64 macro redirections and static __inline
+ * helpers on MSVC rather than unprefixed external symbols. */
 #ifndef strtoimax
 /** @brief Macro mapping strtoimax to MSVC _strtoi64. */
 #define strtoimax _strtoi64

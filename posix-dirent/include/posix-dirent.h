@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-dirent.h> */
 /* posix-dirent.h - Strict C89 Header */
 #ifndef POSIX_DIRENT_H
 #define POSIX_DIRENT_H
@@ -5,6 +7,8 @@
 /**
  * @file posix-dirent.h
  * @brief POSIX dirent.h implementation and /proc directory emulation.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-dirent.h>`).
  */
 
 /* clang-format off */
@@ -197,12 +201,39 @@ int dirfd(DIR *dirp);
 #define DT_SOCK 12
 #define DT_WHT 14
 
+#if !defined(_AWM_POSIX_INO_T_DEFINED) && !defined(__MINGW32__) &&             \
+    !defined(__WATCOMC__)
+#define _AWM_POSIX_INO_T_DEFINED 1
+#if defined(_MSC_VER)
+/** @brief 64-bit POSIX inode number type on Windows/MSVC. */
+typedef unsigned __int64 posix_ino_t;
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief 64-bit POSIX inode number type on Clang/GCC-Win32. */
+__extension__ typedef unsigned long long posix_ino_t;
+#else
+/** @brief POSIX inode number type fallback. */
+typedef unsigned long posix_ino_t;
+#endif
+#if !defined(_INO_T_DEFINED)
+#define _INO_T_DEFINED
+typedef posix_ino_t ino_t;
+#else
+#undef ino_t
+#define ino_t posix_ino_t
+#endif
+#elif !defined(_INO_T_DEFINED)
+#define _INO_T_DEFINED
+typedef unsigned short ino_t;
+#endif
+
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Uses 32-bit long d_off on Win64 LLP64 and
+ * char d_name[260] (Win32 MAX_PATH) vs 64-bit off_t and d_name[256]. */
 /**
  * @struct dirent
  * @brief Represents a directory entry.
  */
 struct dirent {
-  long d_ino;              /**< Inode number (non-zero active entry) */
+  ino_t d_ino;             /**< 64-bit inode number (non-zero active entry) */
   long d_off;              /**< Offset to the next dirent */
   unsigned short d_reclen; /**< Length of this record */
   unsigned short d_namlen; /**< BSD length of filename string */

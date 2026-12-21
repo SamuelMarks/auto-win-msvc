@@ -1,8 +1,8 @@
 /* clang-format off */
-#include "greatest.h"
 #include "linux-sys-bitops.h"
 #include <errno.h>
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_linux_sys_bitops_init(void) {

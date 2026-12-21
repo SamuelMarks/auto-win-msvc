@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <libcasper.h> */
 #ifndef LIBCASPER_H
 #define LIBCASPER_H
 
 /**
  * @file libcasper.h
  * @brief FreeBSD Casper capability daemon client shim (passthrough mode).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<libcasper.h>`).
  */
 
 /* clang-format off */

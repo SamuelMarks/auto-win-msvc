@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <db.h> */
 #ifndef BSD_DB_H
 #define BSD_DB_H
 
 /**
  * @file db.h
  * @brief BSD 1.85 database interface (<db.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<db.h>`).
  */
 
 /* clang-format off */

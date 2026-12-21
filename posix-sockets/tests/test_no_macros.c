@@ -2,9 +2,9 @@
 #endif /* _MSC_VER */
 #define AUTO_WIN_MSVC_NO_FUNCTION_MACROS 1
 /* clang-format off */
-#include "greatest.h"
 #include "posix-sockets.h"
 #include "netlink/netlink_snl_generic.h"
+#include "greatest.h"
 /* clang-format on */
 
 struct test_conn_struct {

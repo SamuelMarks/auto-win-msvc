@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netinet/udp.h> */
 #ifndef NETINET_UDP_H
 #define NETINET_UDP_H
 
 /**
  * @file udp.h
  * @brief BSD UDP packet header (<netinet/udp.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netinet/udp.h>`).
  */
 
 /* clang-format off */

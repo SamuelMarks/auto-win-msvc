@@ -1,8 +1,12 @@
+/* UPSTREAM_REFERENCE: ISO-C | ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017 |
+ * <stdint.h> */
 #ifndef STDINT_WRAPPER_H
 
 /**
  * @file stdint.h
  * @brief Standard integer types polyfill for older compilers.
+ * @par Upstream Standard:
+ * ISO-C: ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017 (`<stdint.h>`).
  */
 
 /* clang-format off */

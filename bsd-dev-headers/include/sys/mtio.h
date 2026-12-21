@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/mtio.h> */
 #ifndef SYS_MTIO_H
 #define SYS_MTIO_H
 
 /**
  * @file mtio.h
  * @brief FreeBSD magnetic tape ioctl structures and commands (<sys/mtio.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/mtio.h>`).
  */
 
 /* clang-format off */

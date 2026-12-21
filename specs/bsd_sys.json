@@ -1,0 +1,174 @@
+{
+  "sys/event.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/event.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "time.h"
+    ],
+    "__structs__": {
+      "struct kevent": {
+        "fields": {
+          "ident": "uintptr_t",
+          "filter": "int16_t",
+          "flags": "uint16_t",
+          "fflags": "uint32_t",
+          "data": "int64_t",
+          "udata": "void *",
+          "ext": "uint64_t[4]"
+        },
+        "complete": true
+      }
+    },
+    "kqueue": {
+      "prototype": "int kqueue(void);"
+    },
+    "kevent": {
+      "prototype": "int kevent(int kq, const struct kevent *changelist, int nchanges, struct kevent *eventlist, int nevents, const struct timespec *timeout);"
+    }
+  },
+  "sys/cpuset.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/cpuset.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__typedefs__": {
+      "cpuset_t": "any"
+    },
+    "cpuset_getaffinity": {
+      "prototype": "int cpuset_getaffinity(cpulevel_t level, cpuwhich_t which, id_t id, size_t setsize, cpuset_t *mask);"
+    },
+    "cpuset_setaffinity": {
+      "prototype": "int cpuset_setaffinity(cpulevel_t level, cpuwhich_t which, id_t id, size_t setsize, const cpuset_t *mask);"
+    }
+  },
+  "sys/file.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/file.h>",
+    "__dependencies__": [],
+    "flock": {
+      "prototype": "int flock(int fd, int operation);",
+      "allow_macro": true
+    }
+  },
+  "sys/sysctl.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/sysctl.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stddef.h"
+    ],
+    "sysctl": {
+      "prototype": "int sysctl(const int *name, unsigned int namelen, void *oldp, size_t *oldlenp, const void *newp, size_t newlen);"
+    },
+    "sysctlbyname": {
+      "prototype": "int sysctlbyname(const char *name, void *oldp, size_t *oldlenp, const void *newp, size_t newlen);"
+    },
+    "sysctlnametomib": {
+      "prototype": "int sysctlnametomib(const char *name, int *mibp, size_t *sizep);"
+    }
+  },
+  "machine/endian.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<machine/endian.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "malloc_np.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<malloc_np.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "je_malloc_stats_print": {
+      "prototype": "void je_malloc_stats_print(void (*write_cb)(void *, const char *), void *cbopaque, const char *opts);"
+    }
+  },
+  "paths.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<paths.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "pthread_np.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<pthread_np.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "pthread_setaffinity_np": {
+      "prototype": "int pthread_setaffinity_np(pthread_t thread, size_t cpusetsize, const void *cpuset);"
+    }
+  },
+  "sys/endian.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/endian.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "be16dec": {
+      "prototype": "uint16_t be16dec(const void *pp);"
+    },
+    "be32dec": {
+      "prototype": "uint32_t be32dec(const void *pp);"
+    },
+    "be64dec": {
+      "prototype": "uint64_t be64dec(const void *pp);"
+    },
+    "le16dec": {
+      "prototype": "uint16_t le16dec(const void *pp);"
+    },
+    "le32dec": {
+      "prototype": "uint32_t le32dec(const void *pp);"
+    },
+    "le64dec": {
+      "prototype": "uint64_t le64dec(const void *pp);"
+    },
+    "be16enc": {
+      "prototype": "void be16enc(void *pp, uint16_t u);"
+    },
+    "be32enc": {
+      "prototype": "void be32enc(void *pp, uint32_t u);"
+    },
+    "be64enc": {
+      "prototype": "void be64enc(void *pp, uint64_t u);"
+    },
+    "le16enc": {
+      "prototype": "void le16enc(void *pp, uint16_t u);"
+    },
+    "le32enc": {
+      "prototype": "void le32enc(void *pp, uint32_t u);"
+    },
+    "le64enc": {
+      "prototype": "void le64enc(void *pp, uint64_t u);"
+    }
+  },
+  "sysexits.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sysexits.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdio.h"
+    ]
+  }
+}

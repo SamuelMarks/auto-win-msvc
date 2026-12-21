@@ -1,13 +1,18 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <sys/uio.h>
+ */
 /**
  * @file uio.h
  * @brief Portability declarations for uio.h (posix-sys-uio).
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<sys/uio.h>`).
  */
-#if defined(__GNUC__)
-#endif
+#ifndef POSIX_SYS_UIO_WRAPPER_H
+#define POSIX_SYS_UIO_WRAPPER_H
+
+/* clang-format off */
 #if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \
     !defined(__DOS__)
 #if defined(__GNUC__) || defined(__clang__)
-/* clang-format off */
 #pragma GCC system_header
 #include_next <sys/uio.h>
 #else
@@ -15,6 +20,7 @@
 #endif
 #else
 #include "posix-sys-uio.h"
+#endif
 /* clang-format on */
 
 #ifdef __cplusplus
@@ -25,4 +31,4 @@ extern "C" {
 }
 #endif /* __cplusplus */
 
-#endif
+#endif /* POSIX_SYS_UIO_WRAPPER_H */

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/domain.h> */
 #ifndef SYS_DOMAIN_H
 #define SYS_DOMAIN_H
 
 /**
  * @file domain.h
  * @brief BSD communications domain structure (<sys/domain.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/domain.h>`).
  */
 
 #ifdef __cplusplus

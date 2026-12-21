@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpcsvc/rwall.h> */
 #ifndef RPCSVC_RWALL_H
 #define RPCSVC_RWALL_H
 
 /**
  * @file rwall.h
  * @brief Remote wall RPC protocol (<rpcsvc/rwall.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpcsvc/rwall.h>`).
  */
 
 /* clang-format off */

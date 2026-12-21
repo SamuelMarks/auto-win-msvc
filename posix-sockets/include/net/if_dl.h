@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <net/if_dl.h> */
 #ifndef NET_IF_DL_H
 #define NET_IF_DL_H
 
 /**
  * @file if_dl.h
  * @brief BSD link-level sockaddr (<net/if_dl.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<net/if_dl.h>`).
  */
 
 /* clang-format off */

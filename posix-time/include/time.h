@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <time.h> */
 /* time.h - Strict C89 Header */
 /* clang-format off */
 #if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \
@@ -20,6 +21,8 @@
  * @file time.h
  * @brief POSIX and BSD <time.h> wrapper providing tm_gmtoff, tm_zone, timegm,
  * localtime_r, gmtime_r, and Win64-safe timeval conversion helpers.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<time.h>`).
  */
 
 #if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) &&        \
@@ -82,6 +85,12 @@ extern "C" {
 /** @brief Forward declaration of struct timeval for conversion helpers. */
 struct timeval;
 
+/* ABI_INCOMPATIBLE(CONSTANT_VALUE): CLOCK_REALTIME..CLOCK_THREAD_CPUTIME_ID
+ * use synthetic polyfill identifiers on Windows and DOS. */
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): struct tm redirects via #define tm posix_tm
+ * on Windows/DOS to append BSD tm_gmtoff and tm_zone beyond UCRT struct tm. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): localtime, gmtime, mktime, timegm,
+ * strftime, wcsftime, asctime, ctime, and tzset redirect via #define macros. */
 /* Clock Types */
 #ifndef CLOCK_REALTIME
 /** @brief System-wide real-time clock identifier. */

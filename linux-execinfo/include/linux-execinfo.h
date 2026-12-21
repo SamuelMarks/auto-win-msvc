@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: Linux | Linux 6.12 UAPI / glibc 2.40 | <linux-execinfo.h>
+ */
 #ifndef LINUX_EXECINFO_H
 #define LINUX_EXECINFO_H
 
 /**
  * @file linux-execinfo.h
  * @brief Polyfill for GNU <execinfo.h> backtrace utilities.
+ * @par Upstream Standard:
+ * Linux: Linux 6.12 UAPI / glibc 2.40 (`<linux-execinfo.h>`).
  */
 
 /* clang-format off */

@@ -13,10 +13,10 @@
 #endif
 #include <psapi.h>
 #endif
-#include "greatest.h"
 #include "mach/mach.h"
 #include <errno.h>
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32)
@@ -49,6 +49,7 @@ static BOOL mock_GetProcessMemoryInfo(HANDLE Process,
   (void)cb;
   if (g_mock_GetProcessMemoryInfo_ret) {
     ppsmemCounters->WorkingSetSize = 1000;
+    ppsmemCounters->PeakWorkingSetSize = 2000;
     ppsmemCounters->PagefileUsage = 1000;
     return TRUE;
   }
@@ -90,6 +91,7 @@ static HANDLE mock_OpenProcess(DWORD dwDesiredAccess, BOOL bInheritHandle,
 
 NO_DISCARD auto_win_msvc_error_t my_macos_mach_init(int *out_status);
 uint64_t my_mach_absolute_time(void);
+kern_return_t my_mach_timebase_info(mach_timebase_info_t info);
 kern_return_t my_task_info(task_t target_task, task_flavor_t flavor,
                            task_info_t task_info_out,
                            mach_msg_type_number_t *task_info_outCnt);
@@ -98,6 +100,7 @@ kern_return_t my_task_for_pid(mach_port_t target_tport, int pid,
                               mach_port_t *t);
 #define macos_mach_init my_macos_mach_init
 #define mach_absolute_time my_mach_absolute_time
+#define mach_timebase_info my_mach_timebase_info
 #define task_info my_task_info
 #define mach_task_self my_mach_task_self
 #define task_for_pid my_task_for_pid
@@ -106,6 +109,7 @@ kern_return_t my_task_for_pid(mach_port_t target_tport, int pid,
 
 #undef macos_mach_init
 #undef mach_absolute_time
+#undef mach_timebase_info
 #undef task_info
 #undef mach_task_self
 #undef task_for_pid
@@ -113,10 +117,12 @@ kern_return_t my_task_for_pid(mach_port_t target_tport, int pid,
 #define CALL_task_info my_task_info
 #define CALL_task_for_pid my_task_for_pid
 #define CALL_mach_absolute_time my_mach_absolute_time
+#define CALL_mach_timebase_info my_mach_timebase_info
 #else
 #define CALL_task_info task_info
 #define CALL_task_for_pid task_for_pid
 #define CALL_mach_absolute_time mach_absolute_time
+#define CALL_mach_timebase_info mach_timebase_info
 #endif
 
 TEST test_macos_mach_init(void) {
@@ -138,58 +144,81 @@ TEST test_macos_mach_init(void) {
 
 TEST test_task_info(void) {
   kern_return_t ret = 0;
-  mach_msg_type_number_t outCnt =
-      (mach_msg_type_number_t)(sizeof(struct task_basic_info) / sizeof(int));
+  mach_msg_type_number_t outCnt = TASK_BASIC_INFO_COUNT;
+  mach_msg_type_number_t machOutCnt = MACH_TASK_BASIC_INFO_COUNT;
   mach_msg_type_number_t smallCnt = 0;
   struct task_basic_info info;
+  struct mach_task_basic_info minfo;
+
+  ASSERT_EQ((sizeof(vm_size_t) == 8U) ? 40U : 32U,
+            sizeof(task_basic_info_data_t));
+  ASSERT_EQ((sizeof(vm_size_t) == 8U) ? 10U : 8U,
+            (size_t)TASK_BASIC_INFO_COUNT);
+  ASSERT_EQ(48U, sizeof(mach_task_basic_info_data_t));
+  ASSERT_EQ(12U, (size_t)MACH_TASK_BASIC_INFO_COUNT);
+  ASSERT(sizeof(vm_statistics64_data_t) >= 160U);
 
 #if defined(_WIN32)
   /* Also call linked task_info once */
-  ret = task_info((task_t)-1, TASK_BASIC_INFO, (task_info_t)&info, &outCnt);
+  ret = task_info((task_t)-1, TASK_BASIC_INFO, (task_info_t)(void *)&info,
+                  &outCnt);
   ASSERT_EQ(KERN_SUCCESS, ret);
 
   g_mock_GetProcessMemoryInfo_ret = 1;
   g_mock_GetProcessTimes_ret = 1;
-  ret =
-      CALL_task_info((task_t)-1, TASK_BASIC_INFO, (task_info_t)&info, &outCnt);
+  outCnt = TASK_BASIC_INFO_COUNT;
+  ret = CALL_task_info((task_t)-1, TASK_BASIC_INFO, (task_info_t)(void *)&info,
+                       &outCnt);
+  ASSERT_EQ(KERN_SUCCESS, ret);
+
+  machOutCnt = MACH_TASK_BASIC_INFO_COUNT;
+  ret = CALL_task_info((task_t)-1, MACH_TASK_BASIC_INFO,
+                       (task_info_t)(void *)&minfo, &machOutCnt);
   ASSERT_EQ(KERN_SUCCESS, ret);
 
   /* Explicit non-(-1) target_task handle branch */
-  ret = CALL_task_info((task_t)2, TASK_BASIC_INFO, (task_info_t)&info, &outCnt);
+  outCnt = TASK_BASIC_INFO_COUNT;
+  ret = CALL_task_info((task_t)2, TASK_BASIC_INFO, (task_info_t)(void *)&info,
+                       &outCnt);
   ASSERT_EQ(KERN_SUCCESS, ret);
 
   /* Memory info failure */
   g_mock_GetProcessMemoryInfo_ret = 0;
-  ret =
-      CALL_task_info((task_t)-1, TASK_BASIC_INFO, (task_info_t)&info, &outCnt);
+  outCnt = TASK_BASIC_INFO_COUNT;
+  ret = CALL_task_info((task_t)-1, TASK_BASIC_INFO, (task_info_t)(void *)&info,
+                       &outCnt);
   ASSERT_EQ(KERN_SUCCESS, ret);
 
   /* Process times failure */
   g_mock_GetProcessTimes_ret = 0;
-  ret =
-      CALL_task_info((task_t)-1, TASK_BASIC_INFO, (task_info_t)&info, &outCnt);
+  outCnt = TASK_BASIC_INFO_COUNT;
+  ret = CALL_task_info((task_t)-1, TASK_BASIC_INFO, (task_info_t)(void *)&info,
+                       &outCnt);
   ASSERT_EQ(KERN_SUCCESS, ret);
 
-  /* Flavor != TASK_BASIC_INFO and too-small count */
-  ASSERT_EQ(-1, CALL_task_info((task_t)-1, 1, (task_info_t)&info, &outCnt));
-  ASSERT_EQ(-1, CALL_task_info((task_t)-1, TASK_BASIC_INFO, (task_info_t)&info,
-                               &smallCnt));
-
-  /* All 4 validation branches: target_task==0, flavor<0, out==NULL, cnt==NULL
-   */
-  ASSERT_EQ(-1, CALL_task_info((task_t)0, TASK_BASIC_INFO, (task_info_t)&info,
+  /* Unknown flavor and too-small counts */
+  ASSERT_EQ(-1, CALL_task_info((task_t)-1, 999U, (task_info_t)(void *)&info,
                                &outCnt));
-  ASSERT_EQ(-1, CALL_task_info((task_t)-1, -1, (task_info_t)&info, &outCnt));
+  ASSERT_EQ(-1, CALL_task_info((task_t)-1, TASK_BASIC_INFO,
+                               (task_info_t)(void *)&info, &smallCnt));
+  ASSERT_EQ(-1, CALL_task_info((task_t)-1, MACH_TASK_BASIC_INFO,
+                               (task_info_t)(void *)&minfo, &smallCnt));
+
+  /* Validation branches: target_task==0, out==NULL, cnt==NULL */
+  ASSERT_EQ(-1, CALL_task_info((task_t)0, TASK_BASIC_INFO,
+                               (task_info_t)(void *)&info, &outCnt));
   ASSERT_EQ(-1, CALL_task_info((task_t)-1, TASK_BASIC_INFO, NULL, &outCnt));
-  ASSERT_EQ(-1, CALL_task_info((task_t)-1, TASK_BASIC_INFO, (task_info_t)&info,
-                               NULL));
+  ASSERT_EQ(-1, CALL_task_info((task_t)-1, TASK_BASIC_INFO,
+                               (task_info_t)(void *)&info, NULL));
 #else
   (void)smallCnt;
+  (void)machOutCnt;
+  (void)minfo;
 #if !defined(__APPLE__)
-  ret = CALL_task_info(0, -1, NULL, NULL);
+  ret = CALL_task_info(0, 0U, NULL, NULL);
   ASSERT_EQ(-1, ret);
 #endif
-  ret = CALL_task_info((task_t)1, 1, (task_info_t)&info, &outCnt);
+  ret = CALL_task_info((task_t)1, 1U, (task_info_t)(void *)&info, &outCnt);
   ASSERT(ret != KERN_SUCCESS);
 #endif
 
@@ -244,7 +273,14 @@ TEST test_mach_task_self(void) {
 
 TEST test_mach_absolute_time(void) {
   uint64_t t = mach_absolute_time();
+  mach_timebase_info_data_t tb;
 #if defined(_WIN32)
+  ASSERT_EQ(-1, mach_timebase_info(NULL));
+  ASSERT_EQ(KERN_SUCCESS, mach_timebase_info(&tb));
+  ASSERT_EQ(1U, tb.numer);
+  ASSERT_EQ(1U, tb.denom);
+  ASSERT_EQ(-1, CALL_mach_timebase_info(NULL));
+  ASSERT_EQ(KERN_SUCCESS, CALL_mach_timebase_info(&tb));
   ASSERT(t > 0);
   g_mock_QueryPerformanceFrequency_ret = 1;
   g_mock_QueryPerformanceCounter_ret = 1;
@@ -258,10 +294,17 @@ TEST test_mach_absolute_time(void) {
   g_mock_QueryPerformanceCounter_ret = 0;
   ASSERT_EQ((uint64_t)0, CALL_mach_absolute_time());
 #elif defined(__APPLE__)
+  ASSERT_EQ(KERN_SUCCESS, CALL_mach_timebase_info(&tb));
+  ASSERT(tb.numer > 0);
+  ASSERT(tb.denom > 0);
   ASSERT(t > 0);
   t = CALL_mach_absolute_time();
   ASSERT(t > 0);
 #else
+  ASSERT_EQ(-1, CALL_mach_timebase_info(NULL));
+  ASSERT_EQ(KERN_SUCCESS, CALL_mach_timebase_info(&tb));
+  ASSERT_EQ(1U, tb.numer);
+  ASSERT_EQ(1U, tb.denom);
   ASSERT_EQ((uint64_t)0, t);
   t = CALL_mach_absolute_time();
   ASSERT_EQ((uint64_t)0, t);

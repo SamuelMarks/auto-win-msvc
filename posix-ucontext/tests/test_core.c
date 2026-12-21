@@ -1,9 +1,9 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-ucontext.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32) && !defined(__CYGWIN__)

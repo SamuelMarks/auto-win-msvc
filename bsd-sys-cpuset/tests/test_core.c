@@ -6,11 +6,11 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #endif
-#include "greatest.h"
 #include "bsd-sys-cpuset.h"
 #include "sys/cpuset.h"
 #include <errno.h>
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_MSC_VER) || defined(__MINGW32__)

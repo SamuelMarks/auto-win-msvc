@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-dirent.h"
 #include <errno.h>
 #include <stdio.h>
@@ -18,6 +17,7 @@
 #elif defined(__APPLE__) && defined(_DARWIN_C_SOURCE)
 #include <sys/sysctl.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 extern void posix_dirent_set_alloc_hooks(void *(*malloc_fn)(size_t),

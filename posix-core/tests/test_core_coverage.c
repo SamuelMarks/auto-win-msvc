@@ -4,7 +4,6 @@
  */
 
 /* clang-format off */
-#include "greatest.h"
 #include "posix-core.h"
 #include <ctype.h>
 #include <errno.h>
@@ -20,6 +19,7 @@
 #else
 #include <unistd.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 /* --- Cross-platform common hook mocks --- */

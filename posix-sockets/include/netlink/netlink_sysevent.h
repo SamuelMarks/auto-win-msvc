@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netlink/netlink_sysevent.h>
+ */
 #ifndef NETLINK_NETLINK_SYSEVENT_H
 #define NETLINK_NETLINK_SYSEVENT_H
 
 /**
  * @file netlink_sysevent.h
  * @brief FreeBSD Netlink Sysevent (<netlink/netlink_sysevent.h>) definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netlink/netlink_sysevent.h>`).
  */
 
 /* clang-format off */

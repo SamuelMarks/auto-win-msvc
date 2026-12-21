@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: ISO-C | ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017 |
+ * <stdbool.h> */
 #ifndef POSIX_STDBOOL_H
 #define POSIX_STDBOOL_H
 
 /**
  * @file posix-stdbool.h
  * @brief Polyfill for C99 <stdbool.h> boolean types and macros.
+ * @par Upstream Standard:
+ * ISO-C: ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017 (`<stdbool.h>`).
  */
 
 /* clang-format off */
@@ -22,6 +26,8 @@ extern "C" {
 /** @brief Macro defining whether bool, true, and false are defined. */
 #define __bool_true_false_are_defined 1
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): bool expands to unsigned char on pre-C99 MSVC
+ * (< 1800) and strict C89 compilers lacking native _Bool conversion rules. */
 #ifndef __cplusplus
 
 #if defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 199901L)

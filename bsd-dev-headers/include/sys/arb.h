@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/arb.h> */
 #ifndef SYS_ARB_H
 #define SYS_ARB_H
 
 /**
  * @file arb.h
  * @brief FreeBSD array-based red-black tree (<sys/arb.h>) header stub.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/arb.h>`).
  */
 
 /* clang-format off */

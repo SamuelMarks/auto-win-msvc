@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <bsd-sys-file.h> */
 #ifndef BSD_SYS_FILE_H
 #define BSD_SYS_FILE_H
 
 /**
  * @file bsd-sys-file.h
  * @brief Polyfill for BSD <sys/file.h> providing file locking functionality.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<bsd-sys-file.h>`).
  */
 
 /* clang-format off */
@@ -47,11 +50,29 @@ extern "C" {
  */
 int posix_flock(int fd, int operation);
 
-#if defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__) ||            \
-    defined(__DOS__)
-#ifndef flock
-#define flock posix_flock
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+/** @brief Portable C89 inline specifier for bsd-sys-file wrappers. */
+#define AWM_BSD_FILE_INLINE static __inline
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief Portable C89 inline specifier for bsd-sys-file wrappers. */
+#define AWM_BSD_FILE_INLINE static __inline__
+#else
+/** @brief Portable C89 inline specifier for bsd-sys-file wrappers. */
+#define AWM_BSD_FILE_INLINE static
 #endif
+
+#if (defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__) ||           \
+     defined(__DOS__) || defined(__MSDOS__)) &&                                \
+    !defined(flock)
+/**
+ * @brief Apply or remove an advisory lock on an open file descriptor.
+ * @param[in] fd The file descriptor to lock or unlock.
+ * @param[in] operation Lock operation (LOCK_SH, LOCK_EX, LOCK_NB, LOCK_UN).
+ * @return 0 on success, or -1 on error with errno set.
+ */
+AWM_BSD_FILE_INLINE int flock(int fd, int operation) {
+  return posix_flock(fd, operation);
+}
 #endif
 
 /**

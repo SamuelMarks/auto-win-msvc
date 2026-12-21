@@ -1,10 +1,10 @@
 /* test_pthread.c - Strict C89 Integration & Atfork Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <errno.h>
 #include <stddef.h>
 #include "auto-win-msvc-error.h"
+#include "greatest.h"
 /* clang-format on */
 
 static int g_shared_counter = 0;
@@ -47,7 +47,7 @@ static posix_pthread_farproc_t mock_null_proc(void *mod, const char *name) {
   return NULL;
 }
 
-static enum greatest_test_res exercise_all_dyn_fallbacks(void) {
+TEST exercise_all_dyn_fallbacks(void) {
   pthread_mutex_t mtx = PTHREAD_MUTEX_INITIALIZER;
   pthread_rwlock_t rw = PTHREAD_RWLOCK_INITIALIZER;
   pthread_cond_t cv = PTHREAD_COND_INITIALIZER;

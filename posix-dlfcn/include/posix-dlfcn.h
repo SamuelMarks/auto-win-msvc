@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-dlfcn.h> */
 /* posix-dlfcn.h - Strict C89 Header */
 #ifndef POSIX_DLFCN_H
 #define POSIX_DLFCN_H
@@ -5,6 +7,8 @@
 /**
  * @file posix-dlfcn.h
  * @brief Strict C89 POSIX dlfcn.h implementation and error codes for MSVC.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-dlfcn.h>`).
  */
 
 /* clang-format off */

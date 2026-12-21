@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netinet/ip6.h> */
 #ifndef NETINET_IP6_H
 #define NETINET_IP6_H
 
 /**
  * @file ip6.h
  * @brief BSD IPv6 packet header definitions (<netinet/ip6.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netinet/ip6.h>`).
  */
 
 /* clang-format off */

@@ -72,7 +72,7 @@ endif()
 
 
 # Fetch greatest.h
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 include(FetchContent)
 FetchContent_Declare(
     greatest
@@ -80,10 +80,6 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 
 
@@ -104,9 +100,8 @@ enable_testing()
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_linux-sys-user ${TEST_SOURCES})
 
-target_include_directories(test_linux-sys-user PRIVATE ${greatest_SOURCE_DIR})
 
-target_link_libraries(test_linux-sys-user PRIVATE linux-sys-user greatest)
+target_link_libraries(test_linux-sys-user PRIVATE linux-sys-user greatest::greatest)
 add_test(NAME test_linux-sys-user COMMAND test_linux-sys-user)
 
 if(MSVC)

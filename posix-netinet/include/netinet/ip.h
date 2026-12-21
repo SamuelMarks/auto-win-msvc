@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <netinet/ip.h> */
 /* netinet/ip.h - Strict C89 Header */
 #ifndef POSIX_NETINET_IP_H
 #if defined(__GNUC__)
@@ -7,6 +9,8 @@
 /**
  * @file ip.h
  * @brief POSIX netinet/ip.h implementation for MSVC and non-Linux targets.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<netinet/ip.h>`).
  */
 
 /* clang-format off */
@@ -27,12 +31,18 @@
 #endif
 #include <winsock2.h>
 #include <ws2tcpip.h>
-#if !defined(_MSC_VER) || _MSC_VER >= 1600
+#if defined(_MSC_VER) && _MSC_VER < 1600
+#include <posix-stdint.h>
+#else
 #include <stdint.h>
 #endif
 #include "../posix-netinet-in.h"
 #else
+#if defined(_MSC_VER) && _MSC_VER < 1600
+#include <posix-stdint.h>
+#else
 #include <stdint.h>
+#endif
 #include "../posix-netinet-in.h"
 #endif
 /* clang-format on */
@@ -71,6 +81,54 @@ struct iphdr {
 
 #if defined(_WIN32) || defined(_MSC_VER) || defined(__WATCOMC__) ||            \
     defined(__MSDOS__) || defined(__DOS__)
+
+#ifndef _STRUCT_IP_DEFINED
+/** @brief Guard macro indicating BSD struct ip is defined. */
+#define _STRUCT_IP_DEFINED 1
+/**
+ * @brief BSD/POSIX IPv4 internet header structure (RFC 791).
+ */
+struct ip {
+#if defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) &&                \
+    (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+  unsigned int ip_v : 4;  /**< IP version */
+  unsigned int ip_hl : 4; /**< Header length in 32-bit words */
+#else
+  unsigned int ip_hl : 4; /**< Header length in 32-bit words */
+  unsigned int ip_v : 4;  /**< IP version */
+#endif
+  uint8_t ip_tos;        /**< Type of service */
+  unsigned short ip_len; /**< Total length */
+  unsigned short ip_id;  /**< Identification */
+  unsigned short ip_off; /**< Fragment offset field */
+  uint8_t ip_ttl;        /**< Time to live */
+  uint8_t ip_p;          /**< Protocol */
+  unsigned short ip_sum; /**< Header checksum */
+  struct in_addr ip_src; /**< Source IPv4 address */
+  struct in_addr ip_dst; /**< Destination IPv4 address */
+};
+#endif /* _STRUCT_IP_DEFINED */
+
+#ifndef IP_RF
+/** @brief Reserved IPv4 fragment flag. */
+#define IP_RF 0x8000
+#endif
+#ifndef IP_DF
+/** @brief Don't fragment IPv4 flag. */
+#define IP_DF 0x4000
+#endif
+#ifndef IP_MF
+/** @brief More fragments IPv4 flag. */
+#define IP_MF 0x2000
+#endif
+#ifndef IP_OFFMASK
+/** @brief Mask for IPv4 fragmenting offset bits. */
+#define IP_OFFMASK 0x1fff
+#endif
+#ifndef IP_MAXPACKET
+/** @brief Maximum IPv4 packet size in bytes. */
+#define IP_MAXPACKET 65535
+#endif
 
 #ifndef IPTOS_LOWDELAY
 /** \brief Minimize delay. */

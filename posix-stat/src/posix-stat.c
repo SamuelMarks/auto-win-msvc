@@ -23,6 +23,9 @@ typedef unsigned long long stat_u64;
 #endif
 
 #ifdef _WIN32
+#undef st_atime
+#undef st_mtime
+#undef st_ctime
 #include <direct.h>
 #if defined(_MSC_VER) && _MSC_VER >= 1900
 #include <../ucrt/io.h>
@@ -515,33 +518,44 @@ int fchmodat(int dirfd, const char *pathname, mode_t mode, int flags) {
   return _chmod(fullpath, mode);
 }
 
+static void win32_copy_raw_to_posix_stat(struct posix_stat *st,
+                                         const struct _stat64 *raw_st) {
+  memset(st, 0, sizeof(*st));
+  st->st_dev = (dev_t)raw_st->st_dev;
+  st->st_ino = (ino_t)raw_st->st_ino;
+  st->st_mode = (mode_t)raw_st->st_mode;
+  st->st_nlink = (nlink_t)raw_st->st_nlink;
+  st->st_uid = (uid_t)raw_st->st_uid;
+  st->st_gid = (gid_t)raw_st->st_gid;
+  st->st_rdev = (dev_t)raw_st->st_rdev;
+  st->st_size = (off_t)raw_st->st_size;
+  st->st_atim.tv_sec = (time_t)raw_st->st_atime;
+  st->st_atim.tv_nsec = 0L;
+  st->st_mtim.tv_sec = (time_t)raw_st->st_mtime;
+  st->st_mtim.tv_nsec = 0L;
+  st->st_ctim.tv_sec = (time_t)raw_st->st_ctime;
+  st->st_ctim.tv_nsec = 0L;
+}
+
 static void populate_posix_stat_extras(struct posix_stat *st, HANDLE hFile) {
   BY_HANDLE_FILE_INFORMATION bhfi;
   st->st_blksize = 4096;
-  st->st_blocks = (blkcnt_t)((st->st_size + 511) / 512);
-  st->st_atim.tv_sec = (time_t)st->st_atime;
-  st->st_atim.tv_nsec = 0;
-  st->st_mtim.tv_sec = (time_t)st->st_mtime;
-  st->st_mtim.tv_nsec = 0;
-  st->st_ctim.tv_sec = (time_t)st->st_ctime;
-  st->st_ctim.tv_nsec = 0;
-  st->st_birthtim.tv_sec = (time_t)st->st_ctime;
-  st->st_birthtim.tv_nsec = 0;
+  st->st_blocks = (blkcnt_t)((st->st_size + (off_t)511) / (off_t)512);
+  st->st_birthtim.tv_sec = st->st_ctim.tv_sec;
+  st->st_birthtim.tv_nsec = st->st_ctim.tv_nsec;
   st->st_flags = 0UL;
   st->st_gen = 0UL;
   if (hFile != INVALID_HANDLE_VALUE && g_stat_get_info(hFile, &bhfi)) {
-    unsigned int idx = (unsigned int)(bhfi.nFileIndexLow ^ bhfi.nFileIndexHigh);
+    stat_u64 file_idx =
+        ((stat_u64)bhfi.nFileIndexHigh << 32) | (stat_u64)bhfi.nFileIndexLow;
     if (bhfi.dwVolumeSerialNumber != 0) {
-      st->st_dev = (_dev_t)(bhfi.dwVolumeSerialNumber & 0x7FFFU);
+      st->st_dev = (dev_t)(bhfi.dwVolumeSerialNumber & 0x7FFFU);
     }
-    if (idx != 0) {
-      st->st_ino = (_ino_t)(idx & 0xFFFFU);
-      if (st->st_ino == 0) {
-        st->st_ino = 1;
-      }
+    if (file_idx != 0) {
+      st->st_ino = (ino_t)file_idx;
     }
     if (bhfi.nNumberOfLinks > 0 && bhfi.nNumberOfLinks < 32767) {
-      st->st_nlink = (short)bhfi.nNumberOfLinks;
+      st->st_nlink = (nlink_t)bhfi.nNumberOfLinks;
     }
   }
 }
@@ -569,7 +583,7 @@ static NO_DISCARD auto_win_msvc_error_t is_virtual_proc_stat(
     statbuf->st_mode =
         S_IFCHR | S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH;
     statbuf->st_nlink = 1;
-    statbuf->st_ino = (_ino_t)0xFFFE;
+    statbuf->st_ino = (ino_t)0xFFFEU;
     statbuf->st_blksize = 4096;
     *out_matched = 1;
     return AUTO_WIN_MSVC_SUCCESS;
@@ -579,7 +593,7 @@ static NO_DISCARD auto_win_msvc_error_t is_virtual_proc_stat(
     memset(statbuf, 0, sizeof(*statbuf));
     statbuf->st_mode = S_IFREG | S_IRUSR | S_IRGRP | S_IROTH;
     statbuf->st_nlink = 1;
-    statbuf->st_ino = (_ino_t)0xFFFD;
+    statbuf->st_ino = (ino_t)0xFFFDU;
     statbuf->st_size = 512;
     statbuf->st_blksize = 4096;
     *out_matched = 1;
@@ -632,10 +646,11 @@ static NO_DISCARD auto_win_msvc_error_t is_virtual_proc_stat(
  * @brief Obtains file status, supporting virtual /proc paths and Windows drive
  * paths.
  * @param[in] pathname Path to file or directory.
- * @param[out] st Structure receiving file status.
+ * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
-int posix_stat(const char *pathname, struct posix_stat *st) {
+int posix_stat(const char *pathname, struct posix_stat *statbuf) {
+  struct posix_stat *st = statbuf;
   struct _stat64 raw_st;
   int rc;
   int is_virt = 0;
@@ -657,11 +672,10 @@ int posix_stat(const char *pathname, struct posix_stat *st) {
   if (rc != 0) {
     return rc;
   }
-  memset(st, 0, sizeof(*st));
-  memcpy(st, &raw_st, sizeof(raw_st));
+  win32_copy_raw_to_posix_stat(st, &raw_st);
   if (S_ISREG(st->st_mode) && ((st->st_mode & S_IXUSR) != 0 ||
                                posix_stat_has_executable_ext(pathname))) {
-    st->st_mode = (unsigned short)(st->st_mode | S_IXUSR | S_IXGRP | S_IXOTH);
+    st->st_mode = (mode_t)(st->st_mode | S_IXUSR | S_IXGRP | S_IXOTH);
   }
   hFile = (HANDLE)g_stat_create_file(
       pathname, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
@@ -687,10 +701,11 @@ int posix_stat_func(const char *pathname, struct posix_stat *statbuf) {
  * @brief Obtains file status by file descriptor, synthesizing execute
  * permission bits (S_IXUSR | S_IXGRP | S_IXOTH) for executable and .dll files.
  * @param[in] fd Open file descriptor.
- * @param[out] st Structure receiving file status.
+ * @param[out] statbuf Structure receiving file status.
  * @return 0 on success, -1 on failure with errno set.
  */
-int posix_fstat(int fd, struct posix_stat *st) {
+int posix_fstat(int fd, struct posix_stat *statbuf) {
+  struct posix_stat *st = statbuf;
   struct _stat64 raw_st;
   int rc;
   ptrdiff_t osfh = -1;
@@ -715,15 +730,14 @@ int posix_fstat(int fd, struct posix_stat *st) {
   if (rc != 0) {
     return rc;
   }
-  memset(st, 0, sizeof(*st));
-  memcpy(st, &raw_st, sizeof(raw_st));
+  win32_copy_raw_to_posix_stat(st, &raw_st);
   osf_rc = posix_stat_safe_get_osfhandle(fd, &osfh);
   hFile = (HANDLE)(size_t)((osf_rc == AUTO_WIN_MSVC_SUCCESS) ? osfh
                                                              : (ptrdiff_t)-1);
   populate_posix_stat_extras(st, hFile);
   if (S_ISREG(st->st_mode)) {
     if ((st->st_mode & S_IXUSR) != 0) {
-      st->st_mode = (unsigned short)(st->st_mode | S_IXGRP | S_IXOTH);
+      st->st_mode = (mode_t)(st->st_mode | S_IXGRP | S_IXOTH);
     } else if (hFile != INVALID_HANDLE_VALUE) {
       void *hKernel32 = g_stat_get_mod("kernel32.dll");
       if (hKernel32 != NULL) {
@@ -736,8 +750,7 @@ int posix_fstat(int fd, struct posix_stat *st) {
         if (pGetFinalPathName != NULL &&
             pGetFinalPathName(hFile, fpath, MAX_PATH, 0) > 0 &&
             posix_stat_has_executable_ext(fpath)) {
-          st->st_mode =
-              (unsigned short)(st->st_mode | S_IXUSR | S_IXGRP | S_IXOTH);
+          st->st_mode = (mode_t)(st->st_mode | S_IXUSR | S_IXGRP | S_IXOTH);
         }
       }
     }
@@ -749,7 +762,8 @@ int posix_fstat(int fd, struct posix_stat *st) {
  * @brief Obtains file status relative to a directory file descriptor.
  * @return 0 on success, -1 on failure with errno set.
  */
-int fstatat(int dirfd, const char *pathname, void *statbuf, int flags) {
+int fstatat(int dirfd, const char *pathname, struct posix_stat *statbuf,
+            int flags) {
   char fullpath[MAX_PATH];
   auto_win_msvc_error_t rc;
 
@@ -759,9 +773,9 @@ int fstatat(int dirfd, const char *pathname, void *statbuf, int flags) {
     return -1;
   }
   if (flags & AT_SYMLINK_NOFOLLOW) {
-    return posix_lstat(fullpath, (struct posix_stat *)statbuf);
+    return posix_lstat(fullpath, statbuf);
   }
-  return posix_stat(fullpath, (struct posix_stat *)statbuf);
+  return posix_stat(fullpath, statbuf);
 }
 
 /**
@@ -858,21 +872,24 @@ int posix_lstat(const char *pathname, struct posix_stat *statbuf) {
 
     t = ((stat_u64)info.ftLastAccessTime.dwHighDateTime << 32) |
         info.ftLastAccessTime.dwLowDateTime;
-    statbuf->st_atime =
+    statbuf->st_atim.tv_sec =
         (time_t)((t - (((stat_u64)116444736UL) * 1000000000UL)) /
                  ((stat_u64)10000000UL));
+    statbuf->st_atim.tv_nsec = 0L;
 
     t = ((stat_u64)info.ftLastWriteTime.dwHighDateTime << 32) |
         info.ftLastWriteTime.dwLowDateTime;
-    statbuf->st_mtime =
+    statbuf->st_mtim.tv_sec =
         (time_t)((t - (((stat_u64)116444736UL) * 1000000000UL)) /
                  ((stat_u64)10000000UL));
+    statbuf->st_mtim.tv_nsec = 0L;
 
     t = ((stat_u64)info.ftCreationTime.dwHighDateTime << 32) |
         info.ftCreationTime.dwLowDateTime;
-    statbuf->st_ctime =
+    statbuf->st_ctim.tv_sec =
         (time_t)((t - (((stat_u64)116444736UL) * 1000000000UL)) /
                  ((stat_u64)10000000UL));
+    statbuf->st_ctim.tv_nsec = 0L;
 
     statbuf->st_dev = 0;
     statbuf->st_ino = 0;
@@ -890,7 +907,7 @@ int posix_lstat(const char *pathname, struct posix_stat *statbuf) {
  * @brief Creates a filesystem node.
  * @return 0 on success, -1 on failure with errno set.
  */
-int mknod(const char *pathname, mode_t mode, unsigned int dev) {
+int mknod(const char *pathname, mode_t mode, dev_t dev) {
   HANDLE hFile;
   (void)dev;
 
@@ -959,7 +976,7 @@ int mkfifoat(int dirfd, const char *pathname, mode_t mode) {
  * @brief Creates a filesystem node relative to a directory file descriptor.
  * @return 0 on success, -1 on failure with errno set.
  */
-int mknodat(int dirfd, const char *pathname, mode_t mode, unsigned int dev) {
+int mknodat(int dirfd, const char *pathname, mode_t mode, dev_t dev) {
   char fullpath[MAX_PATH];
   auto_win_msvc_error_t rc;
 
@@ -1511,14 +1528,15 @@ int fchmodat(int dirfd, const char *pathname, mode_t mode, int flags) {
 }
 
 /** @brief Obtain file status relative to a directory fd on DOS. */
-int fstatat(int dirfd, const char *pathname, void *statbuf, int flags) {
+int fstatat(int dirfd, const char *pathname, struct posix_stat *statbuf,
+            int flags) {
   (void)flags;
   if ((dirfd != AT_FDCWD && (dirfd < 0 || dirfd >= 256)) || !pathname ||
       !statbuf) {
     errno = EBADF;
     return -1;
   }
-  return posix_stat(pathname, (struct posix_stat *)statbuf);
+  return posix_stat(pathname, statbuf);
 }
 
 /** @brief Set file timestamps by file descriptor on DOS. */
@@ -1567,12 +1585,11 @@ int mknodat(int dirfd, const char *pathname, mode_t mode, dev_t dev) {
 
 /** @brief Create a directory relative to a directory fd on DOS. */
 int mkdirat(int dirfd, const char *pathname, mode_t mode) {
-  (void)mode;
   if ((dirfd != AT_FDCWD && (dirfd < 0 || dirfd >= 256)) || !pathname) {
     errno = EBADF;
     return -1;
   }
-  return (mkdir)(pathname);
+  return posix_dos_mkdir(pathname, mode);
 }
 
 /** @brief Create a FIFO relative to a directory fd on DOS. */

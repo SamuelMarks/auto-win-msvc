@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <kvm.h> */
 #ifndef BSD_KVM_H
 #define BSD_KVM_H
 
 /**
  * @file kvm.h
  * @brief FreeBSD kernel virtual memory access library (<kvm.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<kvm.h>`).
  */
 
 /* clang-format off */
@@ -11,7 +14,9 @@
 #include <sys/user.h>
 #include <nlist.h>
 #include <stddef.h>
-#if !defined(_MSC_VER) || _MSC_VER >= 1600
+#if defined(_MSC_VER) && _MSC_VER < 1600
+#include <posix-stdint.h>
+#else
 #include <stdint.h>
 #endif
 /* clang-format on */
@@ -25,6 +30,13 @@ extern "C" {
 
 /** @brief Opaque KVM descriptor handle. */
 typedef struct __kvm kvm_t;
+
+/** @brief 64-bit symbol table entry for kvm_nlist2. */
+struct kvm_nlist {
+  const char *n_name;   /**< Symbol name. */
+  unsigned char n_type; /**< Symbol type. */
+  uint64_t n_value;     /**< 64-bit resolved symbol address. */
+};
 
 /** @brief Swap device usage information structure. */
 struct kvm_swap {
@@ -132,10 +144,10 @@ int kvm_nlist(kvm_t *kd, struct nlist *nl);
 /**
  * @brief Resolve 64-bit kernel symbols from namelist.
  * @param[in] kd KVM descriptor.
- * @param[in,out] nl Array of nlist entries.
+ * @param[in,out] nl Array of kvm_nlist entries.
  * @return Number of invalid entries, or -1 on error.
  */
-int kvm_nlist2(kvm_t *kd, struct nlist *nl);
+int kvm_nlist2(kvm_t *kd, struct kvm_nlist *nl);
 
 /**
  * @brief Read bytes from kernel virtual address.

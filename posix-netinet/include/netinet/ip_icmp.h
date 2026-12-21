@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netinet/ip_icmp.h> */
 /* netinet/ip_icmp.h - Strict C89 Header */
 #ifndef POSIX_NETINET_IP_ICMP_H
 #define POSIX_NETINET_IP_ICMP_H
@@ -5,6 +6,8 @@
 /**
  * @file ip_icmp.h
  * @brief POSIX/BSD netinet/ip_icmp.h implementation for MSVC and Windows.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netinet/ip_icmp.h>`).
  */
 
 /* clang-format off */

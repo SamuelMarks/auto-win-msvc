@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/rctl.h> */
 #ifndef SYS_RCTL_H
 #define SYS_RCTL_H
 
 /**
  * @file rctl.h
  * @brief FreeBSD resource limits (<sys/rctl.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/rctl.h>`).
  */
 
 /* clang-format off */

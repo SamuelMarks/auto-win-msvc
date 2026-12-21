@@ -822,14 +822,14 @@ int pthread_create(pthread_t *thread, const pthread_attr_t *attr,
 }
 
 /** @brief Retrieve completed cooperative thread return value on DOS. */
-int pthread_join(pthread_t thread, void **retval) {
+int pthread_join(pthread_t thread, void **value_ptr) {
   size_t tid = (size_t)thread;
   if (!thread) {
     errno = EINVAL;
     return EINVAL;
   }
-  if (retval) {
-    *retval = g_dos_thread_retvals[tid % POSIX_DOS_MAX_THREADS];
+  if (value_ptr) {
+    *value_ptr = g_dos_thread_retvals[tid % POSIX_DOS_MAX_THREADS];
   }
   return 0;
 }
@@ -1202,7 +1202,7 @@ pthread_t pthread_self(void) { return (pthread_t)g_dos_current_tid; }
 int pthread_equal(pthread_t t1, pthread_t t2) { return t1 == t2; }
 
 /** @brief Terminate cooperative worker thread and run cleanup stack on DOS. */
-void pthread_exit(void *retval) {
+void pthread_exit(void *value_ptr) {
   while (g_dos_cleanup_top != NULL) {
     struct _pthread_cleanup_buffer *cb = g_dos_cleanup_top;
     g_dos_cleanup_top = cb->next;
@@ -1210,7 +1210,7 @@ void pthread_exit(void *retval) {
       cb->routine(cb->arg);
     }
   }
-  g_dos_exit_val = retval;
+  g_dos_exit_val = value_ptr;
   if (g_dos_in_worker) {
     longjmp(g_dos_exit_jmp, 1);
   }
@@ -1263,8 +1263,8 @@ int pthread_setconcurrency(int new_level) {
 }
 
 /** @brief Get CPU-time clock ID of thread on DOS. */
-int pthread_getcpuclockid(pthread_t thread, clockid_t *clock_id) {
-  if (!thread || !clock_id) {
+int pthread_getcpuclockid(pthread_t thread_id, clockid_t *clock_id) {
+  if (!thread_id || !clock_id) {
     return EINVAL;
   }
   *clock_id = 0;

@@ -4,12 +4,13 @@
  */
 /* clang-format off */
 #include "sys/timerfd.h"
-#if defined(_MSC_VER) || defined(_WIN32)
+#if !defined(AUTO_WIN_MSVC_HAS_NEXT_TIMERFD_H)
 #include <errno.h>
+#include <stddef.h>
 #endif
 /* clang-format on */
 
-#if defined(_MSC_VER) || defined(_WIN32)
+#if !defined(AUTO_WIN_MSVC_HAS_NEXT_TIMERFD_H)
 
 int timerfd_create(int clockid, int flags) {
   if (clockid < 0 || flags < 0) {
@@ -42,7 +43,7 @@ int timerfd_settime(int fd, int flags, const struct itimerspec *new_value,
   return -1;
 }
 
-#endif /* _MSC_VER || _WIN32 */
+#endif /* !AUTO_WIN_MSVC_HAS_NEXT_TIMERFD_H */
 
 /* Prevent empty translation unit */
 /** @brief Typedef make_iso_compilers_happy_sys_timerfd_c. */

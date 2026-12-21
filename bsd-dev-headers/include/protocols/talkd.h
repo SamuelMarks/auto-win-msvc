@@ -1,15 +1,41 @@
-#ifndef BSD_PROTOCOLS_TALKD_H
-#define BSD_PROTOCOLS_TALKD_H
-
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <protocols/talkd.h> */
 /**
  * @file talkd.h
  * @brief BSD talk daemon protocol (<protocols/talkd.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<protocols/talkd.h>`).
  */
 
 /* clang-format off */
-#if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__DOS__) && !defined(__MSDOS__) && (defined(__GNUC__) || defined(__clang__))
+#if !defined(BSD_PROTOCOLS_TALKD_H) && !defined(_WIN32) &&                     \
+    !defined(__WATCOMC__) && !defined(__DOS__) && !defined(__MSDOS__)
+#if defined(__has_include_next)
+#if __has_include_next(<protocols/talkd.h>)
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC system_header
+#endif
+#include_next <protocols/talkd.h>
+#ifndef BSD_PROTOCOLS_TALKD_H
+/** @brief Indicates the host provides a native <protocols/talkd.h> header. */
+#define AUTO_WIN_MSVC_HAS_NEXT_TALKD_H 1
+#endif
+#endif
+#elif !defined(__CYGWIN__) && !defined(__EMSCRIPTEN__) && !defined(__wasi__) &&\
+    (defined(__GNUC__) || defined(__clang__))
 #pragma GCC system_header
 #include_next <protocols/talkd.h>
+#ifndef BSD_PROTOCOLS_TALKD_H
+/** @brief Indicates the host provides a native <protocols/talkd.h> header. */
+#define AUTO_WIN_MSVC_HAS_NEXT_TALKD_H 1
+#endif
+#endif
+#endif
+
+#ifndef BSD_PROTOCOLS_TALKD_H
+/** @brief Header guard for <protocols/talkd.h>. */
+#define BSD_PROTOCOLS_TALKD_H
+
+#if defined(AUTO_WIN_MSVC_HAS_NEXT_TALKD_H)
 #if !defined(__FreeBSD__) && !defined(tsockaddr)
 /** @brief Alias FreeBSD `struct tsockaddr` to 4.3BSD `struct osockaddr`. */
 #define tsockaddr osockaddr
@@ -27,8 +53,7 @@
 extern "C" {
 #endif
 
-#if defined(_WIN32) || defined(__WATCOMC__) || defined(__DOS__) ||             \
-    defined(__MSDOS__) || !(defined(__GNUC__) || defined(__clang__))
+#if !defined(AUTO_WIN_MSVC_HAS_NEXT_TALKD_H)
 
 /** @brief Macro NAME_SIZE. */
 #define NAME_SIZE 12

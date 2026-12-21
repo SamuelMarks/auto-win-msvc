@@ -1,10 +1,13 @@
-
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-times.h> */
 #ifndef POSIX_TIMES_H
 #define POSIX_TIMES_H
 
 /**
  * @file posix-times.h
  * @brief POSIX times and execution timing module.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-times.h>`).
  */
 
 /* clang-format off */

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-core.h> */
 /* posix-core.h - Strict C89 Header */
 #ifndef POSIX_CORE_H
 #define POSIX_CORE_H
@@ -5,6 +7,8 @@
 /**
  * @file posix-core.h
  * @brief POSIX core standard polyfills and utilities.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-core.h>`).
  */
 
 #if defined(POSIX_CORE_LINKED) ||                                              \
@@ -201,17 +205,23 @@ typedef int pid_t;
 #define _MODE_T_DEFINED
 #define _MODE_T_DEFINED_
 #define _MODE_T_
+#if defined(__MINGW32__)
 typedef unsigned short mode_t;
+#else
+typedef unsigned int mode_t;
+#endif
 #endif
 
+#if !defined(_AWM_POSIX_OFF_T_DEFINED) && !defined(__MINGW32__)
+#define _AWM_POSIX_OFF_T_DEFINED 1
+typedef __int64 posix_off_t;
 #ifndef _OFF_T_DEFINED
 #define _OFF_T_DEFINED
 typedef long _off_t;
-typedef _off_t off_t;
-#elif !defined(_OFF_T_POSIX_DEFINED)
-#define _OFF_T_POSIX_DEFINED
-#if defined(_MSC_VER) && !defined(off_t)
-typedef _off_t off_t;
+typedef posix_off_t off_t;
+#else
+#undef off_t
+#define off_t posix_off_t
 #endif
 #endif
 
@@ -529,6 +539,8 @@ static __inline int posix_core_open(const char *filename, int oflag, ...) {
 #undef posix_close
 #define posix_close awm_posix_close
 #endif
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): posix_close accepts intptr_t fd so raw 64-bit
+ * Win64 SOCKET/HANDLE descriptors can be passed to posix_close directly. */
 /**
  * @brief Function posix_close.
  * @param fd Parameter fd.
@@ -536,24 +548,41 @@ static __inline int posix_core_open(const char *filename, int oflag, ...) {
  */
 int posix_close(intptr_t fd);
 #if defined(_WIN32) && !defined(__CYGWIN__)
+/**
+ * @brief Closes a POSIX file or socket descriptor (`int fildes` signature).
+ * @param[in] fildes Open file or socket descriptor.
+ * @return 0 on success, or -1 on error with errno set.
+ */
+static __inline int posix_win_close(int fildes) {
+  return posix_close((intptr_t)fildes);
+}
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef close
 #ifdef POSIX_CORE_HAS_RUNTIME
-#define close posix_close
+#define close posix_win_close
 #else
 #define close _close
 #endif
 #endif
 #elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
     !defined(_WIN32)
+/**
+ * @brief Closes a POSIX file descriptor on DOS (`int fildes` signature).
+ * @param[in] fildes Open file descriptor.
+ * @return 0 on success, or -1 on error with errno set.
+ */
+static __inline int posix_dos_close(int fildes) {
+  return posix_close((intptr_t)fildes);
+}
 #ifdef POSIX_CORE_HAS_RUNTIME
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef close
-#define close(fd) posix_close((intptr_t)(fd))
+#define close posix_dos_close
 #endif
 #endif
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): posix_read accepts intptr_t fd on Win64. */
 /**
  * @brief read
  * @param fd Parameter fd.
@@ -563,24 +592,46 @@ int posix_close(intptr_t fd);
  */
 ssize_t posix_read(intptr_t fd, void *buf, size_t count);
 #if defined(_WIN32) && !defined(__CYGWIN__)
+/**
+ * @brief Reads up to nbyte bytes from a POSIX descriptor (`int fildes`
+ * signature).
+ * @param[in] fildes Open file or socket descriptor.
+ * @param[out] buf Destination buffer.
+ * @param[in] nbyte Maximum bytes to read.
+ * @return Bytes read, 0 on EOF, or -1 on error.
+ */
+static __inline ssize_t posix_win_read(int fildes, void *buf, size_t nbyte) {
+#ifdef POSIX_CORE_HAS_RUNTIME
+  return posix_read((intptr_t)fildes, buf, nbyte);
+#else
+  return (ssize_t)_read(fildes, buf, (unsigned int)nbyte);
+#endif
+}
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef read
-#ifdef POSIX_CORE_HAS_RUNTIME
-#define read posix_read
-#else
-#define read _read
-#endif
+#define read posix_win_read
 #endif
 #elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
     !defined(_WIN32)
+/**
+ * @brief Reads up to nbyte bytes from a POSIX descriptor on DOS.
+ * @param[in] fildes Open file descriptor.
+ * @param[out] buf Destination buffer.
+ * @param[in] nbyte Maximum bytes to read.
+ * @return Bytes read, 0 on EOF, or -1 on error.
+ */
+static __inline ssize_t posix_dos_read(int fildes, void *buf, size_t nbyte) {
+  return posix_read((intptr_t)fildes, buf, nbyte);
+}
 #ifdef POSIX_CORE_HAS_RUNTIME
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef read
-#define read(fd, buf, cnt) posix_read((intptr_t)(fd), (buf), (size_t)(cnt))
+#define read posix_dos_read
 #endif
 #endif
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): posix_write accepts intptr_t fd on Win64. */
 /**
  * @brief write
  * @param fd Parameter fd.
@@ -590,20 +641,43 @@ ssize_t posix_read(intptr_t fd, void *buf, size_t count);
  */
 ssize_t posix_write(intptr_t fd, const void *buf, size_t count);
 #if defined(_WIN32) && !defined(__CYGWIN__)
+/**
+ * @brief Writes up to nbyte bytes to a POSIX descriptor (`int fildes`
+ * signature).
+ * @param[in] fildes Open file or socket descriptor.
+ * @param[in] buf Source buffer.
+ * @param[in] nbyte Maximum bytes to write.
+ * @return Bytes written, or -1 on error.
+ */
+static __inline ssize_t posix_win_write(int fildes, const void *buf,
+                                        size_t nbyte) {
+#ifdef POSIX_CORE_HAS_RUNTIME
+  return posix_write((intptr_t)fildes, buf, nbyte);
+#else
+  return (ssize_t)_write(fildes, buf, (unsigned int)nbyte);
+#endif
+}
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef write
-#ifdef POSIX_CORE_HAS_RUNTIME
-#define write posix_write
-#else
-#define write _write
-#endif
+#define write posix_win_write
 #endif
 #elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
     !defined(_WIN32)
+/**
+ * @brief Writes up to nbyte bytes to a POSIX descriptor on DOS.
+ * @param[in] fildes Open file descriptor.
+ * @param[in] buf Source buffer.
+ * @param[in] nbyte Maximum bytes to write.
+ * @return Bytes written, or -1 on error.
+ */
+static __inline ssize_t posix_dos_write(int fildes, const void *buf,
+                                        size_t nbyte) {
+  return posix_write((intptr_t)fildes, buf, nbyte);
+}
 #ifdef POSIX_CORE_HAS_RUNTIME
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef write
-#define write(fd, buf, cnt) posix_write((intptr_t)(fd), (buf), (size_t)(cnt))
+#define write posix_dos_write
 #endif
 #endif
 #endif
@@ -619,11 +693,13 @@ int posix_open(const char *pathname, int flags, ...);
  */
 int posix_creat(const char *pathname, mode_t mode);
 #if defined(_WIN32) && !defined(__CYGWIN__)
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef creat
 #ifdef POSIX_CORE_HAS_RUNTIME
 #define creat posix_creat
 #else
 #define creat _creat
+#endif
 #endif
 #endif
 #endif
@@ -635,11 +711,7 @@ int posix_creat(const char *pathname, mode_t mode);
  * @param whence Parameter whence.
  * @return Resulting status or value.
  */
-#if defined(_MSC_VER)
-__int64 posix_lseek(int fd, __int64 offset, int whence);
-#else
 off_t posix_lseek(int fd, off_t offset, int whence);
-#endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef lseek
@@ -702,12 +774,13 @@ int posix_dup2(int oldfd, int newfd);
 /* dup2 */
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef tell
 #define tell _tell
 #endif
-
 #ifndef fsync
 #define fsync fdatasync
+#endif
 #endif
 #else
 /* fsync */
@@ -715,51 +788,91 @@ int posix_dup2(int oldfd, int newfd);
 /** @brief ftruncate */
 #if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef ftruncate
+/**
+ * @brief Truncates or extends an open file descriptor to length bytes.
+ * @param[in] fildes Open writable file descriptor.
+ * @param[in] length Target file size in bytes.
+ * @return 0 on success, or -1 on error with errno set.
+ */
+static __inline int ftruncate(int fildes, off_t length) {
 #if defined(_MSC_VER) && _MSC_VER >= 1400
-#define ftruncate(fd, size) _chsize_s((fd), (__int64)(size))
+  int err = _chsize_s(fildes, (__int64)length);
+  if (err != 0) {
+    errno = err;
+    return -1;
+  }
+  return 0;
 #else
-#define ftruncate(fd, size) _chsize((fd), (long)(size))
+  return _chsize(fildes, (long)length);
 #endif
+}
 #endif
 #else
 /* ftruncate */
 #endif
 /** @brief access */
 #if defined(_WIN32) && !defined(__CYGWIN__)
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef access
 #define access _access
+#endif
 #endif
 #else
 /* access */
 #endif
 /** @brief rmdir */
 #if defined(_WIN32) && !defined(__CYGWIN__)
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef rmdir
 #define rmdir _rmdir
+#endif
 #endif
 #else
 /* rmdir */
 #endif
 /** @brief chdir */
 #if defined(_WIN32) && !defined(__CYGWIN__)
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef chdir
 #define chdir _chdir
+#endif
 #endif
 #else
 /* chdir */
 #endif
 /** @brief getcwd */
 #if defined(_WIN32) && !defined(__CYGWIN__)
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): static __inline + macro alias; unprefixed
+ * getcwd resolves to UCRT int-sized getcwd in binary symbol lookups. */
+/**
+ * @brief Copies the current working directory pathname into buf.
+ * @param[out] buf Destination character buffer.
+ * @param[in] size Size of buf in bytes.
+ * @return Pointer to buf on success, or NULL on error.
+ */
+static __inline char *posix_core_getcwd(char *buf, size_t size) {
+  int max_len;
+  if (size == 0U) {
+    errno = EINVAL;
+    return NULL;
+  }
+  max_len = (size > 2147483647U) ? 2147483647 : (int)size;
+  return _getcwd(buf, max_len);
+}
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef getcwd
-#define getcwd _getcwd
+#define getcwd posix_core_getcwd
+#endif
 #endif
 #else
 /* getcwd */
 #endif
 /** @brief unlink */
 #if defined(_WIN32) && !defined(__CYGWIN__)
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef unlink
 #define unlink _unlink
+#endif
 #endif
 #else
 /* unlink */
@@ -770,8 +883,7 @@ int posix_execve(const char *pathname, char *const argv[], char *const envp[]);
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef execve
 #ifdef POSIX_CORE_HAS_RUNTIME
-#define execve(p, a, e)                                                        \
-  posix_execve((p), (char *const *)(a), (char *const *)(e))
+#define execve posix_execve
 #else
 #define execve _execve
 #endif
@@ -785,7 +897,7 @@ int posix_execv(const char *pathname, char *const argv[]);
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef execv
 #ifdef POSIX_CORE_HAS_RUNTIME
-#define execv(p, a) posix_execv((p), (char *const *)(a))
+#define execv posix_execv
 #else
 #define execv _execv
 #endif
@@ -799,7 +911,7 @@ int posix_execvp(const char *file, char *const argv[]);
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef execvp
 #ifdef POSIX_CORE_HAS_RUNTIME
-#define execvp(f, a) posix_execvp((f), (char *const *)(a))
+#define execvp posix_execvp
 #else
 #define execvp _execvp
 #endif
@@ -809,24 +921,47 @@ int posix_execvp(const char *file, char *const argv[]);
 #endif
 /** @brief execl */
 #if defined(_WIN32) && !defined(__CYGWIN__)
+/**
+ * @brief Executes a file path with variadic argument list returning POSIX int.
+ * @param[in] pathname Path to executable file.
+ * @param[in] arg0 First argument string (conventionally program name).
+ * @return -1 on failure with errno set (does not return on process overlay).
+ */
+int posix_execl(const char *pathname, const char *arg0, ...);
+/**
+ * @brief Executes a file path with variadic argument list and environment.
+ * @param[in] pathname Path to executable file.
+ * @param[in] arg0 First argument string (conventionally program name).
+ * @return -1 on failure with errno set (does not return on process overlay).
+ */
+int posix_execle(const char *pathname, const char *arg0, ...);
+/**
+ * @brief Executes a PATH-searched file with variadic argument list.
+ * @param[in] file Executable filename or path.
+ * @param[in] arg0 First argument string (conventionally program name).
+ * @return -1 on failure with errno set (does not return on process overlay).
+ */
+int posix_execlp(const char *file, const char *arg0, ...);
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef execl
-#define execl _execl
+#define execl posix_execl
 #endif
-#else
-/* execl */
+#ifndef execle
+#define execle posix_execle
 #endif
-/** @brief execlp */
-#if defined(_WIN32) && !defined(__CYGWIN__)
 #ifndef execlp
-#define execlp _execlp
+#define execlp posix_execlp
+#endif
 #endif
 #else
-/* execlp */
+/* execl / execle / execlp */
 #endif
 /** @brief getpid */
 #if defined(_WIN32) && !defined(__CYGWIN__)
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef getpid
 #define getpid _getpid
+#endif
 #endif
 #else
 /* getpid */
@@ -838,8 +973,10 @@ static __inline unsigned int posix_core_sleep(unsigned int seconds) {
   Sleep(seconds * 1000);
   return 0;
 }
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef sleep
 #define sleep posix_core_sleep
+#endif
 #endif
 #else
 /* sleep */
@@ -851,31 +988,52 @@ static __inline int posix_core_usleep(unsigned int usec) {
   Sleep(usec / 1000);
   return 0;
 }
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef usleep
 #define usleep posix_core_usleep
+#endif
 #endif
 #else
 /* usleep */
 #endif
 /** @brief isatty */
 #if defined(_WIN32) && !defined(__CYGWIN__)
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): posix_isatty accepts intptr_t fd on Win64. */
 /** @brief Check if file descriptor is a tty. */
 extern int posix_isatty(intptr_t fd);
-#ifndef isatty
+/**
+ * @brief Tests whether fildes refers to a terminal (`int fildes` signature).
+ * @param[in] fildes Open file descriptor.
+ * @return 1 if terminal, 0 otherwise.
+ */
+static __inline int posix_win_isatty(int fildes) {
 #ifdef POSIX_CORE_HAS_RUNTIME
-#define isatty posix_isatty
+  return posix_isatty((intptr_t)fildes);
 #else
-#define isatty _isatty
+  return _isatty(fildes);
+#endif
+}
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
+#ifndef isatty
+#define isatty posix_win_isatty
 #endif
 #endif
 #elif (defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)) &&      \
     !defined(_WIN32)
 /** @brief Check if file descriptor is an interactive DOS console tty. */
 extern int posix_isatty(intptr_t fd);
+/**
+ * @brief Tests whether fildes refers to a DOS console terminal.
+ * @param[in] fildes Open file descriptor.
+ * @return 1 if terminal, 0 otherwise.
+ */
+static __inline int posix_dos_isatty(int fildes) {
+  return posix_isatty((intptr_t)fildes);
+}
 #ifdef POSIX_CORE_HAS_RUNTIME
 #ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #undef isatty
-#define isatty(fd) posix_isatty((intptr_t)(fd))
+#define isatty posix_dos_isatty
 #endif
 #endif
 #else
@@ -883,15 +1041,30 @@ extern int posix_isatty(intptr_t fd);
 #endif
 /** @brief swab */
 #if defined(_WIN32) && !defined(__CYGWIN__)
+/**
+ * @brief Copies nbytes from src to dest exchanging adjacent even and odd bytes.
+ * @param[in] src Source byte buffer.
+ * @param[out] dest Destination byte buffer.
+ * @param[in] nbytes Number of bytes to exchange.
+ */
+static __inline void posix_core_swab(const void *src, void *dest,
+                                     ssize_t nbytes) {
+  if (nbytes > 1) {
+    int count = (nbytes > (ssize_t)2147483646) ? 2147483646 : (int)nbytes;
+    _swab((char *)(uintptr_t)src, (char *)dest, count);
+  }
+}
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef swab
-#define swab _swab
+#define swab posix_core_swab
+#endif
 #endif
 #else
 /* swab */
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief fcntl */
-int fcntl(intptr_t fd, int cmd, ...);
+int fcntl(int fildes, int cmd, ...);
 #else
 /* fcntl */
 #endif
@@ -1040,7 +1213,7 @@ int renameat(int olddirfd, const char *oldpath, int newdirfd,
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief posix_fadvise */
-int posix_fadvise(intptr_t fd, off_t offset, off_t len, int advice);
+int posix_fadvise(int fd, off_t offset, off_t len, int advice);
 /**
  * @brief Function posix_fadvise.
  * @param fd Parameter fd.
@@ -1051,14 +1224,14 @@ int posix_fadvise(intptr_t fd, off_t offset, off_t len, int advice);
  */
 #elif (defined(__APPLE__) || !defined(__linux__)) && !defined(__CYGWIN__) &&   \
     !defined(__EMSCRIPTEN__)
-int posix_fadvise(intptr_t fd, off_t offset, off_t len, int advice);
+int posix_fadvise(int fd, off_t offset, off_t len, int advice);
 #else
 /* posix_fadvise */
 #endif
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief posix_fallocate */
-int posix_fallocate(intptr_t fd, off_t offset, off_t len);
+int posix_fallocate(int fd, off_t offset, off_t len);
 /**
  * @brief Function posix_fallocate.
  * @param fd Parameter fd.
@@ -1068,7 +1241,7 @@ int posix_fallocate(intptr_t fd, off_t offset, off_t len);
  */
 #elif (defined(__APPLE__) || !defined(__linux__)) && !defined(__CYGWIN__) &&   \
     !defined(__EMSCRIPTEN__)
-int posix_fallocate(intptr_t fd, off_t offset, off_t len);
+int posix_fallocate(int fd, off_t offset, off_t len);
 #else
 /* posix_fallocate */
 #endif
@@ -1147,7 +1320,7 @@ int faccessat(int dirfd, const char *pathname, int mode, int flags);
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief fchown */
-int fchown(intptr_t fd, uid_t owner, gid_t group);
+int fchown(int fildes, uid_t owner, gid_t group);
 #else
 /* fchown */
 #endif
@@ -1169,7 +1342,7 @@ int fdatasync(int fd);
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief fexecve */
-int fexecve(intptr_t fd, char *const argv[], char *const envp[]);
+int fexecve(int fd, char *const argv[], char *const envp[]);
 /**
  * @brief Function fexecve.
  * @param fd Parameter fd.
@@ -1179,7 +1352,7 @@ int fexecve(intptr_t fd, char *const argv[], char *const envp[]);
  */
 #elif (defined(__APPLE__) || !defined(__linux__)) && !defined(__CYGWIN__) &&   \
     !defined(__EMSCRIPTEN__)
-int fexecve(intptr_t fd, char *const argv[], char *const envp[]);
+int fexecve(int fd, char *const argv[], char *const envp[]);
 #else
 /* fexecve */
 #endif
@@ -1212,7 +1385,7 @@ int fork(void);
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief fpathconf */
-long fpathconf(intptr_t fd, int name);
+long fpathconf(int fildes, int name);
 #else
 /* fpathconf */
 #endif
@@ -1361,7 +1534,7 @@ int linkat(int olddirfd, const char *oldpath, int newdirfd, const char *newpath,
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief lockf */
-int lockf(intptr_t fd, int cmd, off_t len);
+int lockf(int fildes, int function, off_t size);
 #else
 /* lockf */
 #endif
@@ -1393,13 +1566,13 @@ int pipe2(int pipefd[2], int flags);
 /* pipe2 */
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief pread */
-ssize_t pread(intptr_t fd, void *buf, size_t count, off_t offset);
+ssize_t pread(int fildes, void *buf, size_t nbyte, off_t offset);
 #else
 /* pread */
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief pwrite */
-ssize_t pwrite(intptr_t fd, const void *buf, size_t count, off_t offset);
+ssize_t pwrite(int fildes, const void *buf, size_t nbyte, off_t offset);
 #else
 /* pwrite */
 #endif
@@ -1541,13 +1714,13 @@ long sysconf(int name);
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief tcgetpgrp */
-pid_t tcgetpgrp(intptr_t fd);
+pid_t tcgetpgrp(int fildes);
 #else
 /* tcgetpgrp */
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief tcsetpgrp */
-int tcsetpgrp(intptr_t fd, pid_t pgrp);
+int tcsetpgrp(int fildes, pid_t pgid_id);
 #else
 /* tcsetpgrp */
 #endif
@@ -1559,13 +1732,13 @@ int truncate(const char *path, off_t length);
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief ttyname */
-char *ttyname(intptr_t fd);
+char *ttyname(int fildes);
 #else
 /* ttyname */
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief ttyname_r */
-int ttyname_r(intptr_t fd, char *buf, size_t buflen);
+int ttyname_r(int fildes, char *name, size_t namesize);
 #else
 /* ttyname_r */
 #endif
@@ -2063,7 +2236,15 @@ struct flock {
 #define O_CLOEXEC 0x0080
 #endif
 #ifndef ftruncate
-#define ftruncate(fd, len) chsize((int)(fd), (long)(len))
+/**
+ * @brief Truncates or extends an open file descriptor on DOS/OpenWatcom.
+ * @param[in] fildes Open writable file descriptor.
+ * @param[in] length Target file size in bytes.
+ * @return 0 on success, or -1 on error.
+ */
+static __inline int ftruncate(int fildes, off_t length) {
+  return chsize(fildes, (long)length);
+}
 #endif
 #ifndef _USECONDS_T_DEFINED
 #define _USECONDS_T_DEFINED
@@ -2074,7 +2255,7 @@ int fsync(int fd);
 /** @brief Synchronizes file data on DOS/OpenWatcom. */
 int fdatasync(int fd);
 /** @brief File control operations on DOS/OpenWatcom. */
-int fcntl(intptr_t fd, int cmd, ...);
+int fcntl(int fildes, int cmd, ...);
 /** @brief Sets an environment variable on DOS/OpenWatcom. */
 int setenv(const char *name, const char *value, int overwrite);
 /** @brief Unsets an environment variable on DOS/OpenWatcom. */
@@ -2120,7 +2301,7 @@ int pause(void);
 /** @brief Stubs chown on DOS/OpenWatcom. */
 int chown(const char *pathname, uid_t owner, gid_t group);
 /** @brief Stubs fchown on DOS/OpenWatcom. */
-int fchown(intptr_t fd, uid_t owner, gid_t group);
+int fchown(int fildes, uid_t owner, gid_t group);
 /** @brief Stubs lchown on DOS/OpenWatcom. */
 int lchown(const char *pathname, uid_t owner, gid_t group);
 /** @brief Stubs fchownat on DOS/OpenWatcom. */
@@ -2153,19 +2334,19 @@ char *mkdtemp(char *template_str);
 /** @brief Stub password encryption function on DOS. */
 char *crypt(const char *key, const char *salt);
 /** @brief Stubs pread on DOS/OpenWatcom. */
-ssize_t pread(intptr_t fd, void *buf, size_t count, off_t offset);
+ssize_t pread(int fildes, void *buf, size_t nbyte, off_t offset);
 /** @brief Stubs pwrite on DOS/OpenWatcom. */
-ssize_t pwrite(intptr_t fd, const void *buf, size_t count, off_t offset);
+ssize_t pwrite(int fildes, const void *buf, size_t nbyte, off_t offset);
 /** @brief Stubs sync on DOS/OpenWatcom. */
 void sync(void);
 /** @brief Stubs truncate on DOS/OpenWatcom. */
 int truncate(const char *path, off_t length);
 /** @brief Stubs lockf on DOS/OpenWatcom. */
-int lockf(intptr_t fd, int cmd, off_t len);
+int lockf(int fildes, int function, off_t size);
 /** @brief Stubs confstr on DOS/OpenWatcom. */
 size_t confstr(int name, char *buf, size_t len);
 /** @brief Stubs fpathconf on DOS/OpenWatcom. */
-long fpathconf(intptr_t fd, int name);
+long fpathconf(int fildes, int name);
 /** @brief Stubs pathconf on DOS/OpenWatcom. */
 long pathconf(const char *pathname, int name);
 /** @brief Stubs sysconf on DOS/OpenWatcom. */
@@ -2179,13 +2360,13 @@ char *getlogin(void);
 /** @brief Stubs getlogin_r on DOS/OpenWatcom. */
 int getlogin_r(char *buf, size_t bufsize);
 /** @brief Stubs ttyname on DOS/OpenWatcom. */
-char *ttyname(intptr_t fd);
+char *ttyname(int fildes);
 /** @brief Stubs ttyname_r on DOS/OpenWatcom. */
-int ttyname_r(intptr_t fd, char *buf, size_t buflen);
+int ttyname_r(int fildes, char *name, size_t namesize);
 /** @brief Stubs tcgetpgrp on DOS/OpenWatcom. */
-pid_t tcgetpgrp(intptr_t fd);
+pid_t tcgetpgrp(int fildes);
 /** @brief Stubs tcsetpgrp on DOS/OpenWatcom. */
-int tcsetpgrp(intptr_t fd, pid_t pgrp);
+int tcsetpgrp(int fildes, pid_t pgid_id);
 /** @brief Stubs getuid on DOS/OpenWatcom. */
 uid_t getuid(void);
 /** @brief Stubs geteuid on DOS/OpenWatcom. */
@@ -2784,7 +2965,7 @@ struct posix_core_win32_hooks {
                         unsigned long *argp); /**< ioctlsocket. */
   int (*wsa_get_last_error_fn)(void);         /**< WSAGetLastError. */
   int (*socketpair_fn)(int dom, int type, int proto,
-                       intptr_t sv[2]); /**< posix_socketpair. */
+                       int sv[2]); /**< posix_socketpair. */
   int (*crypt_acquire_context_fn)(size_t *prov, const char *cont,
                                   const char *prv, unsigned long type,
                                   unsigned long fl); /**< CryptAcquireCtxA. */

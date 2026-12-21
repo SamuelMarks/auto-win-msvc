@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sdp.h> */
 #ifndef BSD_SDP_H
 #define BSD_SDP_H
 
 /**
  * @file sdp.h
  * @brief FreeBSD Bluetooth Service Discovery Protocol (<sdp.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sdp.h>`).
  */
 
 /* clang-format off */
@@ -193,13 +196,13 @@ void *sdp_open_local(const char *control);
  * @param xs Parameter xs.
  * @return Resulting status or value.
  */
-int sdp_close(void *xs);
+int32_t sdp_close(void *xs);
 /**
  * @brief Return last error code recorded on an SDP session handle.
  * @param xs Parameter xs.
  * @return Resulting status or value.
  */
-int sdp_error(void *xs);
+int32_t sdp_error(void *xs);
 /**
  * @brief Search remote or local SDP database for service attributes.
  * @param xss Parameter xss.
@@ -211,8 +214,8 @@ int sdp_error(void *xs);
  * @param vp Parameter vp.
  * @return Resulting status or value.
  */
-int sdp_search(void *xss, uint32_t plen, const uint16_t *sp, uint32_t alen,
-               const uint32_t *ap, uint32_t vlen, sdp_attr_t *vp);
+int32_t sdp_search(void *xss, uint32_t plen, const uint16_t *sp, uint32_t alen,
+                   const uint32_t *ap, uint32_t vlen, sdp_attr_t *vp);
 /**
  * @brief Register a Bluetooth service record with the local SDP server.
  * @param xss Parameter xss.
@@ -223,16 +226,16 @@ int sdp_search(void *xss, uint32_t plen, const uint16_t *sp, uint32_t alen,
  * @param handle Parameter handle.
  * @return Resulting status or value.
  */
-int sdp_register_service(void *xss, uint16_t uuid, const bdaddr_t *bdaddr,
-                         const uint8_t *data, uint32_t datalen,
-                         uint32_t *handle);
+int32_t sdp_register_service(void *xss, uint16_t uuid, const bdaddr_t *bdaddr,
+                             const uint8_t *data, uint32_t datalen,
+                             uint32_t *handle);
 /**
  * @brief Unregister a Bluetooth service record from the local SDP server.
  * @param xss Parameter xss.
  * @param handle Parameter handle.
  * @return Resulting status or value.
  */
-int sdp_unregister_service(void *xss, uint32_t handle);
+int32_t sdp_unregister_service(void *xss, uint32_t handle);
 
 #ifdef __cplusplus
 }

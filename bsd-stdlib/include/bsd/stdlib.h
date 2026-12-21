@@ -1,4 +1,5 @@
-/* clang-format off */
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE / OpenBSD 7.6 | <bsd/stdlib.h>
+ */
 #ifndef BSD_STDLIB_H_
 #define BSD_STDLIB_H_
 
@@ -6,16 +7,17 @@
  * @file stdlib.h
  * @brief BSD standard library, sorting, random, and capability database
  * polyfills.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE / OpenBSD 7.6 (`<bsd/stdlib.h>`).
  */
 
+/* clang-format off */
 #include <sys/types.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 #include <wchar.h>
-#if defined(__GLIBC__) && !defined(_STDLIB_H)
-#include <stdlib.h>
-#endif
 #if !defined(_MSC_VER) || _MSC_VER >= 1600
 #include <stdint.h>
 #else
@@ -31,28 +33,47 @@ typedef __int64 int64_t;
 typedef unsigned __int64 uint64_t;
 #endif
 #endif
+/* clang-format on */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#if !defined(_MODE_T_DEFINED) && !defined(_MODE_T_DEFINED_) && \
-    !defined(_MODE_T_) && !defined(HAVE_MODE_T) && \
+#if !defined(_MODE_T_DEFINED) && !defined(_MODE_T_DEFINED_) &&                 \
+    !defined(_MODE_T_) && !defined(HAVE_MODE_T) &&                             \
     (defined(_MSC_VER) || defined(_WIN32))
 #define _MODE_T_DEFINED
 #define _MODE_T_DEFINED_
 #define _MODE_T_
 #define HAVE_MODE_T 1
 /** @brief POSIX file mode type. */
+#if defined(__MINGW32__)
 typedef unsigned short mode_t;
+#else
+typedef unsigned int mode_t;
+#endif
 #endif
 
-#if defined(_MSC_VER)
-#define AWM_BSD_LL __int64
-#else
-/** @brief Macro AWM_BSD_LL. */
-#define AWM_BSD_LL int64_t
+#if !defined(_DEV_T_DEFINED) && !defined(__MINGW32__) &&                       \
+    !defined(__WATCOMC__) &&                                                   \
+    (defined(_MSC_VER) || (defined(_WIN32) && !defined(__CYGWIN__)))
+#define _DEV_T_DEFINED
+/** @brief POSIX device ID type. */
+typedef unsigned int dev_t;
 #endif
+
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+/** @brief 64-bit signed integer type for BSD strtonum. */
+typedef __int64 awm_bsd_ll_t;
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief 64-bit signed integer type for BSD strtonum. */
+__extension__ typedef long long awm_bsd_ll_t;
+#else
+/** @brief 64-bit signed integer type for BSD strtonum. */
+typedef int64_t awm_bsd_ll_t;
+#endif
+/** @brief Macro AWM_BSD_LL. */
+#define AWM_BSD_LL awm_bsd_ll_t
 
 #ifndef FPARSELN_UNESCESC
 /** @brief fparseln flag: unescape escaped escape characters. */
@@ -73,7 +94,8 @@ typedef unsigned short mode_t;
  * @brief Close all open file descriptors greater than or equal to lowfd.
  * @param[in] lowfd Minimum file descriptor number to close.
  */
-#if !(defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 34)))
+#if !(defined(__GLIBC__) &&                                                    \
+      (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 34)))
 void closefrom(int lowfd);
 #endif
 
@@ -92,7 +114,8 @@ mode_t bsd_getmode(const void *bbox, mode_t omode);
  * @param[in] size Size of each element.
  * @return Reallocated pointer, or NULL on overflow/error.
  */
-#if !(defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 26)))
+#if !(defined(__GLIBC__) &&                                                    \
+      (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 26)))
 void *reallocarray(void *ptr, size_t nmemb, size_t size);
 #endif
 
@@ -115,7 +138,7 @@ void freezero(void *ptr, size_t size);
 
 #endif /* !__FreeBSD__ && !__OpenBSD__ && !__NetBSD__ */
 
-#if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) && \
+#if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
     !defined(__NetBSD__)
 
 /**
@@ -191,15 +214,16 @@ char *fparseln(FILE *fp, size_t *size, size_t *lineno, const char str[3],
  * @brief Retrieve user-preferred block size from BLOCKSIZE/BLOCK_SIZE env.
  * @param[out] headerlenp Optional pointer receiving header string length.
  * @param[out] blocksizep Pointer receiving block size in bytes (minimum 512).
- * @return 0 on success.
+ * @return Block size header string (e.g. "512-blocks").
  */
-int getbsize(int *headerlenp, long *blocksizep);
+char *getbsize(int *headerlenp, long *blocksizep);
 
 /**
  * @brief Generate a 32-bit cryptographically strong pseudo-random number.
  * @return Random 32-bit unsigned integer.
  */
-#if !(defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 36)))
+#if !(defined(__GLIBC__) &&                                                    \
+      (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 36)))
 uint32_t arc4random(void);
 
 /**
@@ -247,8 +271,8 @@ int heapsort(void *base, size_t nmemb, size_t size,
  * @param[in] endbyte Terminating byte value (typically 0).
  * @return 0 on success, -1 on failure.
  */
-int radixsort(const unsigned char **base, int nmemb,
-              const unsigned char *table, unsigned int endbyte);
+int radixsort(const unsigned char **base, int nmemb, const unsigned char *table,
+              unsigned int endbyte);
 
 /**
  * @brief Stable radix sort for an array of byte strings.
@@ -270,9 +294,11 @@ int sradixsort(const unsigned char **base, int nmemb,
 int rpmatch(const char *response);
 #endif
 
-#if !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__) && !defined(__APPLE__)
+#if !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__) &&  \
+    !defined(__APPLE__)
 /**
- * @brief Verify that two printf-style format strings accept compatible arguments.
+ * @brief Verify that two printf-style format strings accept compatible
+ * arguments.
  * @param[in] f1 Candidate user-supplied format string.
  * @param[in] f2 Trusted default format string.
  * @return f1 if its format specifiers match f2, otherwise f2.
@@ -308,7 +334,7 @@ int daemon(int nochdir, int noclose);
  * @param[in] type File type mask (S_IFCHR or S_IFBLK).
  * @return Device name string.
  */
-char *devname(int dev, mode_t type);
+char *devname(dev_t dev, mode_t type);
 
 /**
  * @brief Thread-safe get device name from device number and file type.
@@ -318,7 +344,7 @@ char *devname(int dev, mode_t type);
  * @param[in] len Buffer length.
  * @return Pointer to buf.
  */
-char *devname_r(int dev, mode_t type, char *buf, int len);
+char *devname_r(dev_t dev, mode_t type, char *buf, int len);
 
 /**
  * @brief Look up capability database entry.
@@ -409,19 +435,22 @@ void bsd_stdlib_set_alloc_hooks(void *(*malloc_fn)(size_t),
                                 void *(*realloc_fn)(void *, size_t));
 
 /**
- * @brief Overrides OS hooks used by bsd-stdlib for deterministic branch testing.
+ * @brief Overrides OS hooks used by bsd-stdlib for deterministic branch
+ * testing.
  * @param[in] close_fn Custom file descriptor close hook, or NULL for default.
  * @param[in] sysconf_fn Custom sysconf hook, or NULL for default.
  * @param[in] time_fn Custom time hook, or NULL for default.
- * @param[in] mod_fname_fn Custom Win32 module filename hook, or NULL for default.
+ * @param[in] mod_fname_fn Custom Win32 module filename hook, or NULL for
+ * default.
  */
-void bsd_stdlib_set_sys_hooks(
-    int (*close_fn)(int), long (*sysconf_fn)(int),
-    time_t (*time_fn)(time_t *),
-    unsigned long (*mod_fname_fn)(char *, unsigned long));
+void bsd_stdlib_set_sys_hooks(int (*close_fn)(int), long (*sysconf_fn)(int),
+                              time_t (*time_fn)(time_t *),
+                              unsigned long (*mod_fname_fn)(char *,
+                                                            unsigned long));
 
 /**
- * @brief Resets cached fgetln, fgetwln, progname, and arc4random internal state.
+ * @brief Resets cached fgetln, fgetwln, progname, and arc4random internal
+ * state.
  */
 void bsd_stdlib_reset_state(void);
 
@@ -430,6 +459,5 @@ void bsd_stdlib_reset_state(void);
 #endif /* __cplusplus */
 
 #endif /* BSD_STDLIB_H_ */
-/* clang-format on */
 
 /* API Contract symbols: __dependencies__ */

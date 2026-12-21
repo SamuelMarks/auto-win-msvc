@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: Mach | macOS 15 (Darwin 24 / XNU-11215) | <mach/task.h>
+ */
 #ifndef MACH_TASK_H
 #define MACH_TASK_H
 
 /**
  * @file mach/task.h
  * @brief Polyfill for macOS <mach/task.h>.
+ * @par Upstream Standard:
+ * Mach: macOS 15 (Darwin 24 / XNU-11215) (`<mach/task.h>`).
  */
 
 /* clang-format off */

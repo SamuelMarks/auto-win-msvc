@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <memstat.h> */
 #ifndef BSD_MEMSTAT_H
 #define BSD_MEMSTAT_H
 
 /**
  * @file memstat.h
  * @brief FreeBSD kernel memory allocator statistics (<memstat.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<memstat.h>`).
  */
 
 /* clang-format off */

@@ -99,14 +99,10 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_posix-termios ${TEST_SOURCES})
-target_include_directories(test_posix-termios PRIVATE "${greatest_SOURCE_DIR}")
+target_link_libraries(test_posix-termios PRIVATE greatest::greatest)
 target_link_libraries(test_posix-termios PRIVATE posix-termios)
 add_test(NAME test_posix-termios COMMAND test_posix-termios)
 

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-mman.h> */
 /* posix-mman.h - Strict C89 Header */
 #ifndef POSIX_MMAN_H
 #define POSIX_MMAN_H
@@ -5,6 +7,8 @@
 /**
  * @file posix-mman.h
  * @brief Memory management declarations (POSIX mman compatible).
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-mman.h>`).
  */
 
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
@@ -243,7 +247,11 @@ void *posix_cygwin_mmap(void *addr, size_t length, int prot, int flags, int fd,
 #define _MODE_T_DEFINED_
 #define _MODE_T_
 /** \brief mode_t type definition for file modes. */
+#if defined(__MINGW32__)
 typedef unsigned short mode_t;
+#else
+typedef unsigned int mode_t;
+#endif
 #endif
 
 /**

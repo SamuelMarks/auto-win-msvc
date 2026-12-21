@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/ttycom.h> */
 #ifndef SYS_TTYCOM_H
 #define SYS_TTYCOM_H
 
 /**
  * @file ttycom.h
  * @brief BSD terminal ioctl commands (<sys/ttycom.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/ttycom.h>`).
  */
 
 /* clang-format off */

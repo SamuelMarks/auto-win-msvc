@@ -312,12 +312,12 @@ int strsvis(char *dst, const char *src, int flag, const char *extra) {
 /**
  * @brief Visually encode a NUL-terminated string into bounded buffer.
  * @param[out] dst Destination buffer.
- * @param[in] src Source NUL-terminated string.
  * @param[in] dlen Size of destination buffer.
+ * @param[in] src Source NUL-terminated string.
  * @param[in] flag VIS_* encoding flags.
  * @return Encoded string length, or -1 on error.
  */
-int strnvis(char *dst, const char *src, size_t dlen, int flag) {
+int strnvis(char *dst, size_t dlen, const char *src, int flag) {
   return strsnvisx(dst, dlen, src, src ? strlen(src) : 0, flag, "");
 }
 
@@ -459,11 +459,11 @@ int strunvisx(char *dst, const char *src, int flag) {
 /**
  * @brief Decode a vis-encoded string into a bounded buffer.
  * @param[out] dst Destination buffer.
- * @param[in] src Source vis-encoded NUL-terminated string.
  * @param[in] dlen Size of destination buffer.
+ * @param[in] src Source vis-encoded NUL-terminated string.
  * @return Decoded byte length, or -1 on error.
  */
-int strnunvis(char *dst, const char *src, size_t dlen) {
+int strnunvis(char *dst, size_t dlen, const char *src) {
   return strnunvisx(dst, dlen, src, 0);
 }
 

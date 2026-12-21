@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: Linux | Linux 6.12 UAPI / glibc 2.40 | <linux-epoll.h> */
 /* linux-epoll.h - Strict C89 Header */
 #ifndef AUTO_WIN_MSVC_LINUX_EPOLL_H
 #define AUTO_WIN_MSVC_LINUX_EPOLL_H
@@ -6,6 +7,8 @@
  * @file linux-epoll.h
  * @brief Scalable I/O event notification polyfill (<sys/epoll.h>) for MSVC and
  * non-Linux platforms.
+ * @par Upstream Standard:
+ * Linux: Linux 6.12 UAPI / glibc 2.40 (`<linux-epoll.h>`).
  */
 
 /* clang-format off */
@@ -13,6 +16,14 @@
 #include <sys/epoll.h>
 #include <unistd.h>
 #else
+#include <sys/types.h>
+#if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) &&            \
+    !defined(__WATCOMC__)
+#include <signal.h>
+#if defined(__GLIBC__) && !defined(__sigset_t_defined)
+#include <bits/types/sigset_t.h>
+#endif
+#endif
 #if defined(_MSC_VER) && _MSC_VER < 1600
 #ifndef _UINT32_T_DEFINED
 #define _UINT32_T_DEFINED
@@ -97,6 +108,9 @@ typedef union epoll_data {
   uint64_t u64; /**< 64-bit unsigned integer. */
 } epoll_data_t;
 
+#if defined(_M_X64) || defined(__x86_64__)
+#pragma pack(push, 1)
+#endif
 /**
  * @brief Structure describing an epoll event.
  */
@@ -104,38 +118,24 @@ struct epoll_event {
   uint32_t events;   /**< Epoll events bitmask. */
   epoll_data_t data; /**< User data variable. */
 };
-#endif /* AUTO_WIN_MSVC_EPOLL_TYPES_DEFINED */
-
-#ifndef epoll_create
-/** @brief Maps epoll_create to posix_epoll_create. */
-#define epoll_create posix_epoll_create
-/** @brief Maps epoll_create1 to posix_epoll_create1. */
-#define epoll_create1 posix_epoll_create1
-/** @brief Maps epoll_ctl to posix_epoll_ctl. */
-#define epoll_ctl posix_epoll_ctl
-/** @brief Maps epoll_wait to posix_epoll_wait. */
-#define epoll_wait posix_epoll_wait
-/** @brief Maps epoll_close to posix_epoll_close. */
-#define epoll_close posix_epoll_close
-/** @brief Maps epoll_pwait to posix_epoll_pwait. */
-#define epoll_pwait posix_epoll_pwait
-/** @brief Maps epoll_pwait2 to posix_epoll_pwait2. */
-#define epoll_pwait2 posix_epoll_pwait2
+#if defined(_M_X64) || defined(__x86_64__)
+#pragma pack(pop)
 #endif
+#endif /* AUTO_WIN_MSVC_EPOLL_TYPES_DEFINED */
 
 /**
  * @brief Creates a new epoll instance.
  * @param[in] size Ignored, but must be greater than zero.
  * @return File descriptor referring to the new epoll instance, or -1 on error.
  */
-int posix_epoll_create(int size);
+int epoll_create(int size);
 
 /**
  * @brief Creates a new epoll instance with flags.
  * @param[in] flags Bitmask of flags (e.g. EPOLL_CLOEXEC).
  * @return File descriptor referring to the new epoll instance, or -1 on error.
  */
-int posix_epoll_create1(int flags);
+int epoll_create1(int flags);
 
 /**
  * @brief Control interface for an epoll file descriptor.
@@ -146,10 +146,54 @@ int posix_epoll_create1(int flags);
  * @param[in] event Event configuration associated with fd.
  * @return 0 on success, or -1 on error.
  */
-int posix_epoll_ctl(int epfd, int op, int fd, struct epoll_event *event);
+int epoll_ctl(int epfd, int op, int fd, struct epoll_event *event);
 
 /**
  * @brief Waits for an I/O event on an epoll file descriptor.
+ * @param[in] epfd Epoll file descriptor.
+ * @param[out] events Buffer receiving ready events.
+ * @param[in] maxevents Maximum number of events to return.
+ * @param[in] timeout Timeout in milliseconds (-1 to block indefinitely).
+ * @return Number of ready file descriptors, 0 on timeout, or -1 on error.
+ */
+int epoll_wait(int epfd, struct epoll_event *events, int maxevents,
+               int timeout);
+
+/**
+ * @brief Closes an epoll file descriptor.
+ * @param[in] epfd Epoll file descriptor.
+ * @return 0 on success, or -1 on error.
+ */
+int epoll_close(int epfd);
+
+/**
+ * @brief Creates a new epoll instance (prefixed entry point).
+ * @param[in] size Ignored, but must be greater than zero.
+ * @return File descriptor referring to the new epoll instance, or -1 on error.
+ */
+int posix_epoll_create(int size);
+
+/**
+ * @brief Creates a new epoll instance with flags (prefixed entry point).
+ * @param[in] flags Bitmask of flags (e.g. EPOLL_CLOEXEC).
+ * @return File descriptor referring to the new epoll instance, or -1 on error.
+ */
+int posix_epoll_create1(int flags);
+
+/**
+ * @brief Control interface for an epoll file descriptor (prefixed entry point).
+ * @param[in] epfd Epoll file descriptor.
+ * @param[in] op Operation to perform (EPOLL_CTL_ADD, EPOLL_CTL_MOD,
+ * EPOLL_CTL_DEL).
+ * @param[in] fd Target file descriptor.
+ * @param[in] event Event configuration associated with fd.
+ * @return 0 on success, or -1 on error.
+ */
+int posix_epoll_ctl(int epfd, int op, int fd, struct epoll_event *event);
+
+/**
+ * @brief Waits for an I/O event on an epoll file descriptor (prefixed entry
+ * point).
  * @param[in] epfd Epoll file descriptor.
  * @param[out] events Buffer receiving ready events.
  * @param[in] maxevents Maximum number of events to return.
@@ -160,11 +204,22 @@ int posix_epoll_wait(int epfd, struct epoll_event *events, int maxevents,
                      int timeout);
 
 /**
- * @brief Closes an epoll file descriptor.
+ * @brief Closes an epoll file descriptor (prefixed entry point).
  * @param[in] epfd Epoll file descriptor.
  * @return 0 on success, or -1 on error.
  */
 int posix_epoll_close(int epfd);
+
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
+#if !defined(_SIGSET_T_DEFINED) && !defined(_SIGSET_T_)
+#define _SIGSET_T_DEFINED
+/** @brief Signal set bitmask type for epoll_pwait/epoll_pwait2. */
+typedef unsigned long sigset_t;
+#endif
+#endif
+
+struct timespec;
 
 /**
  * @brief Waits for an I/O event on an epoll file descriptor with signal mask.
@@ -175,8 +230,8 @@ int posix_epoll_close(int epfd);
  * @param[in] sigmask Signal mask to atomically apply during wait.
  * @return Number of ready file descriptors, 0 on timeout, or -1 on error.
  */
-int posix_epoll_pwait(int epfd, struct epoll_event *events, int maxevents,
-                      int timeout, const void *sigmask);
+int epoll_pwait(int epfd, struct epoll_event *events, int maxevents,
+                int timeout, const sigset_t *sigmask);
 
 /**
  * @brief Waits for an I/O event on an epoll file descriptor with timespec
@@ -188,8 +243,34 @@ int posix_epoll_pwait(int epfd, struct epoll_event *events, int maxevents,
  * @param[in] sigmask Signal mask to atomically apply during wait.
  * @return Number of ready file descriptors, 0 on timeout, or -1 on error.
  */
+int epoll_pwait2(int epfd, struct epoll_event *events, int maxevents,
+                 const struct timespec *timeout, const sigset_t *sigmask);
+
+/**
+ * @brief Waits for an I/O event on an epoll file descriptor with signal mask
+ * (prefixed entry point).
+ * @param[in] epfd Epoll file descriptor.
+ * @param[out] events Buffer receiving ready events.
+ * @param[in] maxevents Maximum number of events to return.
+ * @param[in] timeout Timeout in milliseconds.
+ * @param[in] sigmask Signal mask to atomically apply during wait.
+ * @return Number of ready file descriptors, 0 on timeout, or -1 on error.
+ */
+int posix_epoll_pwait(int epfd, struct epoll_event *events, int maxevents,
+                      int timeout, const sigset_t *sigmask);
+
+/**
+ * @brief Waits for an I/O event on an epoll file descriptor with timespec
+ * timeout (prefixed entry point).
+ * @param[in] epfd Epoll file descriptor.
+ * @param[out] events Buffer receiving ready events.
+ * @param[in] maxevents Maximum number of events to return.
+ * @param[in] timeout Pointer to struct timespec specifying timeout.
+ * @param[in] sigmask Signal mask to atomically apply during wait.
+ * @return Number of ready file descriptors, 0 on timeout, or -1 on error.
+ */
 int posix_epoll_pwait2(int epfd, struct epoll_event *events, int maxevents,
-                       const void *timeout, const void *sigmask);
+                       const struct timespec *timeout, const sigset_t *sigmask);
 
 #endif /* !defined(__linux__) */
 

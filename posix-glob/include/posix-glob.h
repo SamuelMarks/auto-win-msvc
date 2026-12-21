@@ -1,6 +1,10 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-glob.h> */
 /**
  * @file posix-glob.h
  * @brief Portability declarations for posix-glob.h (posix-glob).
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-glob.h>`).
  */
 /* posix-glob.h - Strict C89 Header */
 #ifndef POSIX_GLOB_H

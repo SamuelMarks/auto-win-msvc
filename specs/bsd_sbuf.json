@@ -1,0 +1,116 @@
+{
+  "sys/sbuf.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/sbuf.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdarg.h",
+      "stddef.h"
+    ],
+    "__structs__": {
+      "struct sbuf": {
+        "fields": {
+          "s_buf": "char *",
+          "s_error": "int",
+          "s_size": "ssize_t",
+          "s_len": "ssize_t",
+          "s_flags": "int"
+        }
+      }
+    },
+    "sbuf_new": {
+      "prototype": "struct sbuf *sbuf_new(struct sbuf *s, char *buf, int length, int flags);"
+    },
+    "sbuf_clear": {
+      "prototype": "void sbuf_clear(struct sbuf *s);"
+    },
+    "sbuf_setpos": {
+      "prototype": "int sbuf_setpos(struct sbuf *s, ssize_t newpos);"
+    },
+    "sbuf_bcat": {
+      "prototype": "int sbuf_bcat(struct sbuf *s, const void *ptr, size_t len);"
+    },
+    "sbuf_bcpy": {
+      "prototype": "int sbuf_bcpy(struct sbuf *s, const void *ptr, size_t len);"
+    },
+    "sbuf_cat": {
+      "prototype": "int sbuf_cat(struct sbuf *s, const char *str);"
+    },
+    "sbuf_cpy": {
+      "prototype": "int sbuf_cpy(struct sbuf *s, const char *str);"
+    },
+    "sbuf_printf": {
+      "prototype": "int sbuf_printf(struct sbuf *s, const char *fmt, ...);",
+      "variadic_call_probes": [
+        [
+          "int"
+        ],
+        [
+          "const char *",
+          "int"
+        ]
+      ]
+    },
+    "sbuf_vprintf": {
+      "prototype": "int sbuf_vprintf(struct sbuf *s, const char *fmt, va_list ap);"
+    },
+    "sbuf_putc": {
+      "prototype": "int sbuf_putc(struct sbuf *s, int c);"
+    },
+    "sbuf_trim": {
+      "prototype": "int sbuf_trim(struct sbuf *s);"
+    },
+    "sbuf_error": {
+      "prototype": "int sbuf_error(const struct sbuf *s);"
+    },
+    "sbuf_finish": {
+      "prototype": "int sbuf_finish(struct sbuf *s);"
+    },
+    "sbuf_data": {
+      "prototype": "char *sbuf_data(struct sbuf *s);"
+    },
+    "sbuf_len": {
+      "prototype": "ssize_t sbuf_len(struct sbuf *s);"
+    },
+    "sbuf_done": {
+      "prototype": "int sbuf_done(const struct sbuf *s);"
+    },
+    "sbuf_delete": {
+      "prototype": "void sbuf_delete(struct sbuf *s);"
+    }
+  },
+  "stringlist.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE / NetBSD 10.1",
+    "__upstream_header__": "<stringlist.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__structs__": {
+      "StringList": {
+        "fields": {
+          "sl_str": "char **",
+          "sl_max": "size_t",
+          "sl_cur": "size_t"
+        },
+        "complete": true
+      }
+    },
+    "sl_init": {
+      "prototype": "StringList *sl_init(void);"
+    },
+    "sl_add": {
+      "prototype": "int sl_add(StringList *sl, char *name);"
+    },
+    "sl_free": {
+      "prototype": "void sl_free(StringList *sl, int all);"
+    },
+    "sl_find": {
+      "prototype": "char *sl_find(StringList *sl, const char *name);"
+    },
+    "sl_delete": {
+      "prototype": "int sl_delete(StringList *sl, const char *name, int all);"
+    }
+  }
+}

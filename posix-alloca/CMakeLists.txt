@@ -24,17 +24,12 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_posix-alloca ${TEST_SOURCES})
-target_include_directories(test_posix-alloca PRIVATE ${greatest_SOURCE_DIR})
 target_link_libraries(test_posix-alloca PRIVATE posix-alloca)
 if(TARGET greatest)
-    target_link_libraries(test_posix-alloca PRIVATE greatest)
+    target_link_libraries(test_posix-alloca PRIVATE greatest::greatest)
 endif()
 
 enable_testing()

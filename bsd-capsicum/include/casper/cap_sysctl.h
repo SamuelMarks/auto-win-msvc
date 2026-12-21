@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <casper/cap_sysctl.h> */
 #ifndef CASPER_CAP_SYSCTL_H
 #define CASPER_CAP_SYSCTL_H
 
 /**
  * @file cap_sysctl.h
  * @brief FreeBSD Casper system.sysctl service passthrough shim.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<casper/cap_sysctl.h>`).
  */
 
 /* clang-format off */
@@ -25,8 +28,10 @@ extern "C" {
 /** @brief Apply sysctl limit recursively to subtree. */
 #define CAP_SYSCTL_RECURSIVE 0x04
 
+/** @brief Opaque Casper sysctl limit structure. */
+struct cap_sysctl_limit;
 /** @brief Opaque Casper sysctl limit handle. */
-typedef void cap_sysctl_limit_t;
+typedef struct cap_sysctl_limit cap_sysctl_limit_t;
 
 /**
  * @brief Query or set sysctl MIB variable via Casper channel.

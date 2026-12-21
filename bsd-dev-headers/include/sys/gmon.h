@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/gmon.h> */
 #ifndef SYS_GMON_H
 #define SYS_GMON_H
 
 /**
  * @file gmon.h
  * @brief FreeBSD execution profiling header (<sys/gmon.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/gmon.h>`).
  */
 
 /* clang-format off */
@@ -19,6 +22,8 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): struct gmonhdr lpc and hpc PC range fields use
+ * 32-bit unsigned long on Win64 LLP64 vs 64-bit on LP64 FreeBSD. */
 /** @brief Type gmonhdr. */
 struct gmonhdr {
   /** @brief Field lpc. */

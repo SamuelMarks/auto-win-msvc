@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/proc.h> */
 #ifndef SYS_PROC_H
 #define SYS_PROC_H
 
 /**
  * @file proc.h
  * @brief FreeBSD kernel process status (<sys/proc.h>) definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/proc.h>`).
  */
 
 /* clang-format off */

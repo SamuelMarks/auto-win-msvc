@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: AutoWinMSVC | Internal Runtime Bridge 1.0 |
+ * <auto-win-msvc-configure.h> */
 /* auto-win-msvc-configure.h - Strict C89 Universal Preprocessor & Compiler
  * Shims */
 #ifndef AUTO_WIN_MSVC_CONFIGURE_H
@@ -11,6 +13,8 @@
  * thread-local storage, 64-bit alignment, integer safety, and native Winsock
  * loopback pipe and scatter/gather I/O across MSVC (2005, 2022, 2026), MinGW,
  * Cygwin, Clang, and GCC.
+ * @par Upstream Standard:
+ * AutoWinMSVC: Internal Runtime Bridge 1.0 (`<auto-win-msvc-configure.h>`).
  */
 
 /* clang-format off */
@@ -512,11 +516,6 @@ typedef uint32_t uintptr_t;
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <posix-types.h>
-#if defined(_MSC_VER) && defined(_FILE_OFFSET_BITS) && (_FILE_OFFSET_BITS == 64)
-#undef off_t
-/** @brief 64-bit POSIX file offset override when _FILE_OFFSET_BITS == 64. */
-#define off_t __int64
-#endif
 #include <posix-signal.h>
 #include <posix-pthread.h>
 #include <posix-sys-uio.h>
@@ -1551,7 +1550,7 @@ static __inline int auto_win_msvc_close(int fd) {
  * @return Number of bytes read, or -1 on error.
  */
 static __inline ssize_t auto_win_msvc_read(int fd, void *buf, size_t count) {
-  return (ssize_t)posix_read((intptr_t)fd, buf, (unsigned int)count);
+  return (ssize_t)posix_read((intptr_t)fd, buf, count);
 }
 #ifndef POSIX_CORE_H
 #if defined(POSIX_CORE_LINKED) ||                                              \
@@ -1571,7 +1570,7 @@ static __inline ssize_t auto_win_msvc_read(int fd, void *buf, size_t count) {
  */
 static __inline ssize_t auto_win_msvc_write(int fd, const void *buf,
                                             size_t count) {
-  return (ssize_t)posix_write((intptr_t)fd, buf, (unsigned int)count);
+  return (ssize_t)posix_write((intptr_t)fd, buf, count);
 }
 #ifndef POSIX_CORE_H
 #if defined(POSIX_CORE_LINKED) ||                                              \
@@ -1601,12 +1600,12 @@ auto_win_msvc_sendmsg(intptr_t fd, const struct msghdr *msg, int flags) {
  * @brief Emulates pthread_once using atomic compare-exchange.
  * @param[in,out] once_control Control structure.
  * @param[in] init_routine Function called once.
- * @return 0 on success, -1 on error.
+ * @return 0 on success, EINVAL on invalid argument.
  */
 static __inline int auto_win_msvc_pthread_once(pthread_once_t *once_control,
                                                void (*init_routine)(void)) {
   if (!once_control || !init_routine)
-    return -1;
+    return EINVAL;
   if (InterlockedCompareExchangePointer(&once_control->p, (void *)1, NULL) ==
       NULL) {
     init_routine();
@@ -1639,13 +1638,20 @@ static __inline int auto_win_msvc_dup2(int oldfd, int newfd) {
 #endif
 
 /**
+ * @brief Simulates signal delivery in-process for posix-signal.
+ * @param[in] signum Signal number to deliver.
+ * @param[out] out_status Receives handler completion status.
+ * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
+ */
+NO_DISCARD extern auto_win_msvc_error_t
+posix_signal_simulate_signal(int signum, int *out_status);
+
+/**
  * @brief Emulates kill with enum-based error percolation.
  * @param[in] pid Process ID.
  * @param[in] sig Signal to send.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-NO_DISCARD extern auto_win_msvc_error_t
-posix_signal_simulate_signal(int signum, int *out_status);
 NO_DISCARD static __inline auto_win_msvc_error_t
 auto_win_msvc_kill_err(pid_t pid, int sig) {
   if (sig == SIGHUP || sig == 0 || pid <= 0) {
@@ -1689,6 +1695,14 @@ static __inline int auto_win_msvc_kill(pid_t pid, int sig) {
 #define kill auto_win_msvc_kill
 
 /**
+ * @brief Attempts to reap a simulated vfork child process.
+ * @param[in] pid Target process ID.
+ * @param[out] stat_loc Optional pointer receiving encoded exit status.
+ * @return Reaped child PID (> 0), or 0 if no matching simulated child exists.
+ */
+extern int awm_vfork_try_reap(int pid, int *stat_loc);
+
+/**
  * @brief Waits for process termination with enum-based error percolation.
  * @param[in] pid Process ID.
  * @param[out] status Process exit status.
@@ -1697,7 +1711,6 @@ static __inline int auto_win_msvc_kill(pid_t pid, int sig) {
  * running).
  * @return AUTO_WIN_MSVC_SUCCESS on success, or an error code on failure.
  */
-extern int awm_vfork_try_reap(int pid, int *stat_loc);
 NO_DISCARD static __inline auto_win_msvc_error_t
 auto_win_msvc_waitpid_err(pid_t pid, int *status, int options, pid_t *out_pid) {
   HANDLE h;

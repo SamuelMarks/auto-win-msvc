@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <pwd.h> */
 #ifndef POSIX_PWDGRP_PWD_H
 #if defined(__GNUC__)
 #endif
@@ -6,6 +7,8 @@
 /**
  * @file pwd.h
  * @brief POSIX pwd.h redirection header.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<pwd.h>`).
  */
 
 /* clang-format off */

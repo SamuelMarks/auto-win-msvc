@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <sys/mman.h> */
 #ifndef POSIX_SYS_MMAN_SYS_MMAN_H
 #if defined(__GNUC__)
 #endif
@@ -6,6 +8,8 @@
 /**
  * @file mman.h
  * @brief POSIX sys/mman.h redirection header.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<sys/mman.h>`).
  */
 
 /* clang-format off */

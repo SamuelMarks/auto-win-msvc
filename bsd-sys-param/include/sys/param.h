@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/param.h> */
 /* clang-format off */
 #ifndef SYS_PARAM_H_
 #define SYS_PARAM_H_
@@ -5,6 +6,8 @@
 /**
  * @file param.h
  * @brief Polyfill wrapper for BSD <sys/param.h>.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/param.h>`).
  */
 
 #if !defined(_WIN32) && !defined(__WATCOMC__) && !defined(__MSDOS__) && \

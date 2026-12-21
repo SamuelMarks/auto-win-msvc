@@ -1,10 +1,10 @@
 /* clang-format off */
 #include "bsd/string.h"
-#include "greatest.h"
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include "auto-win-msvc-error.h"
+#include "greatest.h"
 /* clang-format on */
 
 extern NO_DISCARD auto_win_msvc_error_t bsd_string_dummy_for_coverage(void);

@@ -1,10 +1,10 @@
 /* clang-format off */
-#include "greatest.h"
 #include <db.h>
 #include <ndbm.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 extern void *(*g_bsd_db_calloc)(size_t, size_t);
@@ -252,7 +252,7 @@ TEST test_bsd_ndbm_and_oom(void) {
   ASSERT_EQ(0, dbm_store(dbm, k2, v1, DBM_INSERT));
 
   got = dbm_fetch(dbm, k1);
-  ASSERT_STR_EQ("two", got.dptr);
+  ASSERT_STR_EQ("two", (const char *)got.dptr);
   got = dbm_fetch(dbm, miss);
   ASSERT(got.dptr == NULL);
 

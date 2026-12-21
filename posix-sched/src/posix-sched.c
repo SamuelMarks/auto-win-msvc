@@ -73,7 +73,7 @@ int posix_sched_yield(void) {
  * @return AUTO_WIN_MSVC_SUCCESS on success, or error code with errno set.
  */
 static NO_DISCARD auto_win_msvc_error_t posix_sched_setaffinity_win_impl(
-    int pid, size_t cpusetsize, const cpu_set_t *mask) {
+    pid_t pid, size_t cpusetsize, const cpu_set_t *mask) {
   HANDLE hProcess;
   BOOL res;
 
@@ -115,8 +115,8 @@ static NO_DISCARD auto_win_msvc_error_t posix_sched_setaffinity_win_impl(
  * @param[out] mask CPU affinity bitmask receiving current process mask.
  * @return AUTO_WIN_MSVC_SUCCESS on success, or error code with errno set.
  */
-static NO_DISCARD auto_win_msvc_error_t
-posix_sched_getaffinity_win_impl(int pid, size_t cpusetsize, cpu_set_t *mask) {
+static NO_DISCARD auto_win_msvc_error_t posix_sched_getaffinity_win_impl(
+    pid_t pid, size_t cpusetsize, cpu_set_t *mask) {
   HANDLE hProcess;
   BOOL res;
   DWORD_PTR processMask = 0;
@@ -169,7 +169,8 @@ posix_sched_getaffinity_win_impl(int pid, size_t cpusetsize, cpu_set_t *mask) {
  * @param[in] mask CPU affinity bitmask to apply.
  * @return 0 on success, or -1 on error with errno set.
  */
-int posix_sched_setaffinity(int pid, size_t cpusetsize, const cpu_set_t *mask) {
+int posix_sched_setaffinity(pid_t pid, size_t cpusetsize,
+                            const cpu_set_t *mask) {
   auto_win_msvc_error_t rc =
       posix_sched_setaffinity_win_impl(pid, cpusetsize, mask);
   if (rc != AUTO_WIN_MSVC_SUCCESS) {
@@ -185,7 +186,7 @@ int posix_sched_setaffinity(int pid, size_t cpusetsize, const cpu_set_t *mask) {
  * @param[out] mask CPU affinity bitmask receiving current process mask.
  * @return 0 on success, or -1 on error with errno set.
  */
-int posix_sched_getaffinity(int pid, size_t cpusetsize, cpu_set_t *mask) {
+int posix_sched_getaffinity(pid_t pid, size_t cpusetsize, cpu_set_t *mask) {
   auto_win_msvc_error_t rc =
       posix_sched_getaffinity_win_impl(pid, cpusetsize, mask);
   if (rc != AUTO_WIN_MSVC_SUCCESS) {
@@ -213,7 +214,8 @@ int posix_sched_yield(void) {
  * @brief Sets CPU affinity mask on non-Windows platforms.
  * @return 0 on success, or -1 on invalid arguments.
  */
-int posix_sched_setaffinity(int pid, size_t cpusetsize, const cpu_set_t *mask) {
+int posix_sched_setaffinity(pid_t pid, size_t cpusetsize,
+                            const cpu_set_t *mask) {
   if (pid < 0 || mask == NULL || cpusetsize < sizeof(cpu_set_t)) {
     errno = EINVAL;
     return -1;
@@ -225,7 +227,7 @@ int posix_sched_setaffinity(int pid, size_t cpusetsize, const cpu_set_t *mask) {
  * @brief Gets CPU affinity mask on non-Windows platforms.
  * @return 0 on success, or -1 on invalid arguments.
  */
-int posix_sched_getaffinity(int pid, size_t cpusetsize, cpu_set_t *mask) {
+int posix_sched_getaffinity(pid_t pid, size_t cpusetsize, cpu_set_t *mask) {
   if (pid < 0 || mask == NULL || cpusetsize < sizeof(cpu_set_t)) {
     errno = (pid < 0) ? ESRCH : EINVAL;
     return -1;

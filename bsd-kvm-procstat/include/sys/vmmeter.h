@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/vmmeter.h> */
 #ifndef SYS_VMMETER_H
 #define SYS_VMMETER_H
 
 /**
  * @file vmmeter.h
  * @brief FreeBSD virtual memory meter (<sys/vmmeter.h>) structure.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/vmmeter.h>`).
  */
 
 /* clang-format off */
@@ -95,8 +98,8 @@ struct vmmeter {
   unsigned int v_inactive_count;
   /** @brief Field v_laundry_count. */
   unsigned int v_laundry_count;
-  /** @brief Field v_Forks. */
-  unsigned int v_Forks;
+  /** @brief Field v_forks. */
+  unsigned int v_forks;
   /** @brief Field v_vforks. */
   unsigned int v_vforks;
   /** @brief Field v_rforks. */

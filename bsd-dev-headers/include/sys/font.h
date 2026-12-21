@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/font.h> */
 #ifndef SYS_FONT_H
 #define SYS_FONT_H
 
 /**
  * @file font.h
  * @brief FreeBSD vt(4) console font definitions (<sys/font.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/font.h>`).
  */
 
 /* clang-format off */

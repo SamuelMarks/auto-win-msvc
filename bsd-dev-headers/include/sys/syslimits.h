@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/syslimits.h> */
 #ifndef BSD_SYS_SYSLIMITS_H
 #define BSD_SYS_SYSLIMITS_H
 
 /**
  * @file syslimits.h
  * @brief BSD <sys/syslimits.h> wrapper forwarding to <limits.h> on Win32/DOS.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/syslimits.h>`).
  */
 
 /* clang-format off */

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <fstab.h> */
 #ifndef BSD_FSTAB_H
 #define BSD_FSTAB_H
 
 /**
  * @file fstab.h
  * @brief BSD filesystem table (<fstab.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<fstab.h>`).
  */
 
 /* clang-format off */

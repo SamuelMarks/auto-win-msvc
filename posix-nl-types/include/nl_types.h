@@ -1,22 +1,44 @@
-#ifndef POSIX_NL_TYPES_H
-
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <nl_types.h> */
 /**
  * @file nl_types.h
  * @brief POSIX NLS message catalog (<nl_types.h>) passthrough and polyfill.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<nl_types.h>`).
  */
 
 /* clang-format off */
-#if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__) && (defined(__GNUC__) || defined(__clang__))
+#if !defined(POSIX_NL_TYPES_H) && !defined(_WIN32) && !defined(__DOS__) &&     \
+    !defined(__MSDOS__) && !defined(__WATCOMC__)
+#if defined(__has_include_next)
+#if __has_include_next(<nl_types.h>)
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC system_header
+#endif
+#include_next <nl_types.h>
+#ifndef POSIX_NL_TYPES_H
+/** @brief Indicates the host provides a native <nl_types.h> header. */
+#define AWM_HAS_HOST_NL_TYPES 1
+#endif
+#endif
+#elif !defined(__CYGWIN__) && (defined(__GNUC__) || defined(__clang__))
 #pragma GCC system_header
 #include_next <nl_types.h>
+#ifndef POSIX_NL_TYPES_H
+/** @brief Indicates the host provides a native <nl_types.h> header. */
 #define AWM_HAS_HOST_NL_TYPES 1
-#else
+#endif
+#endif
+#endif
+
+#ifndef POSIX_NL_TYPES_H
+/** @brief Header guard for <nl_types.h>. */
+#define POSIX_NL_TYPES_H
+
+#if !defined(AWM_HAS_HOST_NL_TYPES)
 #include <stddef.h>
 #endif
 /* clang-format on */
-
-#ifndef POSIX_NL_TYPES_H
-#define POSIX_NL_TYPES_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -94,4 +116,3 @@ static __inline__ char *awm_musl_catgets(nl_catd catd, int set_id, int msg_id,
 #endif /* __cplusplus */
 
 #endif /* POSIX_NL_TYPES_H */
-#endif /* !POSIX_NL_TYPES_H */

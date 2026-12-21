@@ -9,7 +9,6 @@
 #endif
 #endif
 /* clang-format off */
-#include "greatest.h"
 #include "posix-sockets.h"
 #include "ifaddrs.h"
 #include <errno.h>
@@ -25,6 +24,7 @@
 #include <arpa/inet.h>
 #endif
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 extern NO_DISCARD auto_win_msvc_error_t dummy_posix_sockets(void);
@@ -251,7 +251,8 @@ TEST test_posix_poll(void) {
 TEST test_posix_pselect(void) {
   fd_set rfds, wfds, efds;
   struct timespec ts = {0};
-  int sigmask = 0;
+  sigset_t sigmask;
+  memset(&sigmask, 0, sizeof(sigmask));
   FD_ZERO(&rfds);
   FD_ZERO(&wfds);
   FD_ZERO(&efds);
@@ -318,7 +319,7 @@ TEST test_posix_socket(void) {
 }
 
 TEST test_posix_socketpair(void) {
-  intptr_t sv[2];
+  int sv[2];
   int rc = posix_socketpair(-1, -1, -1, sv);
   /* ASSERT_EQ(-1, rc); */
   (void)rc;

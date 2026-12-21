@@ -174,6 +174,10 @@ static volatile unsigned long g_pending_signals = 0;
 
 static void *g_veh_handle = NULL;
 
+#ifdef signal
+#undef signal
+#endif
+
 /**
  * @brief Default CRT signal wrapper.
  * @param[in] signum Signal number.
@@ -481,7 +485,6 @@ int posix_signal_sigaction(int signum, const struct sigaction *act,
       oldact->sa_sigaction = g_sigaction_handlers[signum];
       posix_signal_sigemptyset(&oldact->sa_mask);
       oldact->sa_flags = g_signal_flags[signum];
-      oldact->sa_restorer = NULL;
     }
     if (act) {
       g_signal_flags[signum] = act->sa_flags;
@@ -539,7 +542,6 @@ int posix_signal_sigaction(int signum, const struct sigaction *act,
       }
       posix_signal_sigemptyset(&oldact->sa_mask);
       oldact->sa_flags = saved_flags;
-      oldact->sa_restorer = NULL;
     }
   } else {
     prev_handler = g_crt_signal_fn(signum, SIG_IGN);
@@ -556,7 +558,6 @@ int posix_signal_sigaction(int signum, const struct sigaction *act,
     }
     posix_signal_sigemptyset(&oldact->sa_mask);
     oldact->sa_flags = g_signal_flags[signum];
-    oldact->sa_restorer = NULL;
   }
 
   return 0;
@@ -789,9 +790,9 @@ int posix_signal_sigismember(const sigset_t *set, int signum) {
   return (*set & (1UL << signum)) ? 1 : 0;
 }
 
-int posix_signal_sigprocmask(int how, const sigset_t *set, sigset_t *oset) {
-  if (oset != NULL) {
-    *oset = (sigset_t)g_dos_sig_mask;
+int posix_signal_sigprocmask(int how, const sigset_t *set, sigset_t *oldset) {
+  if (oldset != NULL) {
+    *oldset = (sigset_t)g_dos_sig_mask;
   }
   if (set == NULL) {
     return 0;
@@ -831,18 +832,18 @@ int posix_signal_sigsuspend(const sigset_t *mask) {
   return -1;
 }
 
-int posix_signal_sigaction(int sig, const struct sigaction *act,
-                           struct sigaction *oact) {
-  if (sig < 1 || sig > 31 || (act == NULL && oact == NULL)) {
+int posix_signal_sigaction(int signum, const struct sigaction *act,
+                           struct sigaction *oldact) {
+  if (signum < 1 || signum > 31 || (act == NULL && oldact == NULL)) {
     errno = EINVAL;
     return -1;
   }
-  if (oact != NULL) {
-    memset(oact, 0, sizeof(*oact));
-    oact->sa_handler = g_dos_sig_handlers[sig];
+  if (oldact != NULL) {
+    memset(oldact, 0, sizeof(*oldact));
+    oldact->sa_handler = g_dos_sig_handlers[signum];
   }
   if (act != NULL) {
-    g_dos_sig_handlers[sig] = act->sa_handler;
+    g_dos_sig_handlers[signum] = act->sa_handler;
   }
   return 0;
 }

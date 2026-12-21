@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <unistd.h>
+ */
 #ifndef POSIX_CORE_UNISTD_H
 #define POSIX_CORE_UNISTD_H
 
@@ -18,6 +20,9 @@
 #endif
 #endif
 #else
+#if defined(_WIN32) && !defined(__CYGWIN__)
+#include <winsock2.h>
+#endif
 #include "posix-core.h"
 #endif
 #if defined(__has_include)
@@ -37,7 +42,42 @@ extern "C" {
 /**
  * @file unistd.h
  * @brief Standard symbolic constants and types header.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<unistd.h>`).
  */
+
+#if defined(_WIN32) && !defined(__CYGWIN__)
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+/** @brief Portable C89 inline keyword for unistd.h Win32 helpers. */
+#define AWM_UNISTD_INLINE static __inline
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief Portable C89 inline keyword for unistd.h Win32 helpers. */
+#define AWM_UNISTD_INLINE static __inline__
+#else
+/** @brief Portable C89 inline keyword for unistd.h Win32 helpers. */
+#define AWM_UNISTD_INLINE static
+#endif
+/**
+ * @brief Retrieves the standard host name for the current machine on Windows.
+ * @param[out] name Destination character buffer.
+ * @param[in] namelen Size of name buffer in bytes.
+ * @return 0 on success, or -1 on error with errno set.
+ */
+AWM_UNISTD_INLINE int posix_unistd_gethostname(char *name, size_t namelen) {
+  int max_len;
+  if (name == NULL || namelen == 0U) {
+    errno = EINVAL;
+    return -1;
+  }
+  max_len = (namelen > 2147483647U) ? 2147483647 : (int)namelen;
+  return (gethostname)(name, max_len);
+}
+#ifdef gethostname
+#undef gethostname
+#endif
+/** @brief POSIX gethostname shim accepting size_t namelen on Windows. */
+#define gethostname posix_unistd_gethostname
+#endif
 
 #if defined(__APPLE__)
 /**

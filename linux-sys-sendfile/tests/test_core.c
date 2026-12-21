@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include "sys/sendfile.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -107,6 +106,7 @@ ssize_t mocked_win_sendfile(int out_fd, int in_fd, off_t *offset, size_t count);
 #ifdef DEFINED_MSC_VER_FOR_TEST
 #undef _MSC_VER
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_sendfile_basic(void) {

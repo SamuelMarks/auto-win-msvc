@@ -1,7 +1,6 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-glob.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,6 +16,7 @@
 #define MKDIR(d) mkdir(d, 0777)
 #define RMDIR(d) rmdir(d)
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #define POSIX_GLOB_MOCK_MALLOC 1

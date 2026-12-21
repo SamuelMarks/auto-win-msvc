@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <semaphore.h> */
 #ifndef POSIX_SEMAPHORE_H
 #define POSIX_SEMAPHORE_H
 
@@ -5,6 +7,8 @@
  * @file semaphore.h
  * @brief POSIX <semaphore.h> passthrough on Unix and portable polyfill on
  * Windows/DOS.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<semaphore.h>`).
  */
 
 /* clang-format off */

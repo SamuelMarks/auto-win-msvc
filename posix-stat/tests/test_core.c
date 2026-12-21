@@ -17,7 +17,6 @@
 #endif
 #endif
 /* clang-format off */
-#include "greatest.h"
 #include "posix-stat.h"
 #include "sys/sysmacros.h"
 #include <errno.h>
@@ -81,6 +80,7 @@ extern char *realpath(const char *path, char *resolved_path);
 #define O_RDONLY 0
 #endif
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_posix_stat_get_info(void) {
@@ -1262,7 +1262,7 @@ TEST test_posix_stat_extra_coverage(void) {
     ASSERT_EQ(0, posix_fstat(fd, &pst));
     g_mock_bhfi_mode = 2;
     ASSERT_EQ(0, posix_fstat(fd, &pst));
-    ASSERT_EQ(1, (int)pst.st_ino);
+    ASSERT_EQ((ino_t)0x10000UL, pst.st_ino);
 
     posix_stat_set_win32_hooks(NULL, NULL, NULL, NULL, NULL, NULL, NULL,
                                mock_create_file_fail);

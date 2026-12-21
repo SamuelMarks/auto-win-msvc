@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-sys-uio.h> */
 /* posix-sys-uio.h - Strict C89 Header */
 #ifndef POSIX_SYS_UIO_H
 #define POSIX_SYS_UIO_H
@@ -9,6 +11,8 @@
  * Provides scatter/gather I/O functions (readv, writev, preadv, pwritev)
  * mapped to WSARecv/WSASend and CRT file I/O on Windows, and native sys/uio.h
  * on POSIX systems.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-sys-uio.h>`).
  */
 
 /* clang-format off */
@@ -41,6 +45,16 @@ extern "C" {
 NO_DISCARD auto_win_msvc_error_t posix_sys_uio_get_info(int *out_available);
 
 #if defined(_MSC_VER)
+#if !defined(_SSIZE_T_DEFINED) && !defined(_SSIZE_T_)
+#define _SSIZE_T_DEFINED
+#ifdef _WIN64
+/** @brief Signed byte count type for 64-bit MSVC. */
+typedef __int64 ssize_t;
+#else
+/** @brief Signed byte count type for 32-bit MSVC. */
+typedef long ssize_t;
+#endif
+#endif
 /** @brief 64-bit file offset type for preadv/pwritev on MSVC. */
 typedef __int64 posix_uio_off_t;
 #else
@@ -100,7 +114,7 @@ struct iovec;
  * @param[in] iovcnt Number of elements in the iov array.
  * @return Total bytes read on success, or -1 on error with errno set.
  */
-long posix_readv(int fd, const struct iovec *iov, int iovcnt);
+ssize_t posix_readv(int fd, const struct iovec *iov, int iovcnt);
 
 /**
  * @brief Writes data from multiple buffers.
@@ -109,7 +123,7 @@ long posix_readv(int fd, const struct iovec *iov, int iovcnt);
  * @param[in] iovcnt Number of elements in the iov array.
  * @return Total bytes written on success, or -1 on error with errno set.
  */
-long posix_writev(int fd, const struct iovec *iov, int iovcnt);
+ssize_t posix_writev(int fd, const struct iovec *iov, int iovcnt);
 
 /**
  * @brief Reads data into multiple buffers at a specified file offset.
@@ -119,8 +133,8 @@ long posix_writev(int fd, const struct iovec *iov, int iovcnt);
  * @param[in] offset File offset at which to read.
  * @return Total bytes read on success, or -1 on error with errno set.
  */
-long posix_preadv(int fd, const struct iovec *iov, int iovcnt,
-                  posix_uio_off_t offset);
+ssize_t posix_preadv(int fd, const struct iovec *iov, int iovcnt,
+                     posix_uio_off_t offset);
 
 /**
  * @brief Writes data from multiple buffers at a specified file offset.
@@ -130,8 +144,8 @@ long posix_preadv(int fd, const struct iovec *iov, int iovcnt,
  * @param[in] offset File offset at which to write.
  * @return Total bytes written on success, or -1 on error with errno set.
  */
-long posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
-                   posix_uio_off_t offset);
+ssize_t posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
+                      posix_uio_off_t offset);
 
 #ifdef __cplusplus
 }

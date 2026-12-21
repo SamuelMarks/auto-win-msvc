@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpcsvc/mount.h> */
 #ifndef RPCSVC_MOUNT_H
 #define RPCSVC_MOUNT_H
 
 /**
  * @file mount.h
  * @brief NFS mount protocol definitions (<rpcsvc/mount.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpcsvc/mount.h>`).
  */
 
 /* clang-format off */

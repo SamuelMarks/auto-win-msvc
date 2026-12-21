@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-sys-uio.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -21,6 +20,7 @@
 #else
 #include <unistd.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 extern NO_DISCARD auto_win_msvc_error_t dummy_posix_sys_uio(void);
@@ -161,7 +161,7 @@ TEST test_posix_sys_uio_get_info(void) {
 
 TEST test_posix_uio_readv_writev_file(void) {
   int fd;
-  long res;
+  ssize_t res;
   struct iovec iov[2];
   char buf1[8];
   char buf2[8];

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netlink/netlink.h> */
 #ifndef NETLINK_NETLINK_H
 #define NETLINK_NETLINK_H
 
 /**
  * @file netlink.h
  * @brief FreeBSD Netlink protocol (<netlink/netlink.h>) definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netlink/netlink.h>`).
  */
 
 /* clang-format off */

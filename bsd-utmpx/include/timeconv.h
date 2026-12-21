@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <timeconv.h> */
 #ifndef BSD_TIMECONV_H
 #define BSD_TIMECONV_H
 
 /**
  * @file timeconv.h
  * @brief FreeBSD <timeconv.h> time_t conversion helpers.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<timeconv.h>`).
  */
 
 /* clang-format off */
@@ -30,6 +33,10 @@ typedef int64_t bsd_tc_int64_t;
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): _time_to_long and _long_to_time convert via
+ * 32-bit long on Win64 LLP64 vs 64-bit long on LP64 FreeBSD. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): _time_to_* and _*_to_time helpers are
+ * provided as static __inline functions rather than external libc symbols. */
 /**
  * @brief Converts time_t to 32-bit signed integer.
  * @param t Parameter t.

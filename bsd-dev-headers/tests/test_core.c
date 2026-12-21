@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include <sys/backlight.h>
 #include <sys/soundcard.h>
 #include <dev/speaker/speaker.h>
@@ -30,6 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "auto-win-msvc-error.h"
+#include "greatest.h"
 /* clang-format on */
 
 extern NO_DISCARD auto_win_msvc_error_t
@@ -159,6 +159,8 @@ TEST test_bsd_dev_headers_ioctl(void) {
   ASSERT_STR_EQ("exit", sysdecode_syscallnames(SYSDECODE_ABI_FREEBSD, 1U));
   ASSERT_EQ(NULL, sysdecode_syscallnames(SYSDECODE_ABI_FREEBSD, 9999U));
   ASSERT_EQ(NULL, sysdecode_ioctlname(0UL));
+  ASSERT_STR_EQ("SIGKILL", sysdecode_signal(9));
+  ASSERT_STR_EQ("SIG", sysdecode_signal(15));
   ASSERT_STR_EQ("SIGKILL", sysdecode_signame(9));
   ASSERT_STR_EQ("SIG", sysdecode_signame(15));
   ASSERT_STR_EQ("F_DUPFD", sysdecode_fcntl_cmd(0));

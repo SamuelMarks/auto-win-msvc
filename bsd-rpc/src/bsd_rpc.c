@@ -780,22 +780,22 @@ bool_t xdr_utmp_array(XDR *xdrs, struct utmp_array *objp) {
 /** @brief Open /etc/netconfig iteration handle. */
 void *setnetconfig(void) { return NULL; }
 /* @brief Read next netconfig entry. */
-struct netconfig *getnetconfig(void *h) {
-  (void)h;
+struct netconfig *getnetconfig(void *handlep) {
+  (void)handlep;
   return NULL;
 }
 /* @brief Close /etc/netconfig iteration handle. */
-int endnetconfig(void *h) {
-  (void)h;
+int endnetconfig(void *handlep) {
+  (void)handlep;
   return 0;
 }
 /* @brief Look up netconfig entry by netid. */
-struct netconfig *getnetconfigent(const char *n) {
-  (void)n;
+struct netconfig *getnetconfigent(const char *netid) {
+  (void)netid;
   return NULL;
 }
 /* @brief Free netconfig entry returned by getnetconfigent. */
-void freenetconfigent(struct netconfig *n) { (void)n; }
+void freenetconfigent(struct netconfig *netconfigp) { (void)netconfigp; }
 /** @brief Print netconfig error message to stderr. */
 void nc_perror(const char *s) { (void)s; }
 /** @brief Return string describing last netconfig error. */
@@ -804,43 +804,44 @@ char *nc_sperror(void) {
   return msg;
 }
 /* @brief Open nettype configuration handle. */
-void *__rpc_setconf(const char *n) {
-  (void)n;
+void *__rpc_setconf(const char *nettype) {
+  (void)nettype;
   return NULL;
 }
 /* @brief Close nettype configuration handle. */
-void __rpc_endconf(void *v) { (void)v; }
+void __rpc_endconf(void *vhandle) { (void)vhandle; }
 /* @brief Read next matching netconfig entry for nettype handle. */
-struct netconfig *__rpc_getconf(void *v) {
-  (void)v;
+struct netconfig *__rpc_getconf(void *vhandle) {
+  (void)vhandle;
   return NULL;
 }
 /* @brief Retrieve preferred IP netconfig entry. */
-struct netconfig *__rpc_getconfip(const char *n) {
-  (void)n;
+struct netconfig *__rpc_getconfip(const char *nettype) {
+  (void)nettype;
   return NULL;
 }
 /* @brief Create socket descriptor from netconfig entry. */
-int __rpc_nconf2fd(const struct netconfig *n) {
-  (void)n;
+int __rpc_nconf2fd(const struct netconfig *nconf) {
+  (void)nconf;
   return -1;
 }
 /* @brief Convert netconfig entry to socket parameters. */
-int __rpc_nconf2sockinfo(const struct netconfig *n, struct __rpc_sockinfo *s) {
-  (void)n;
-  (void)s;
+int __rpc_nconf2sockinfo(const struct netconfig *nconf,
+                         struct __rpc_sockinfo *sip) {
+  (void)nconf;
+  (void)sip;
   return 0;
 }
 /* @brief Convert universal address string to netbuf for address family. */
-struct netbuf *__rpc_uaddr2taddr_af(int af, const char *u) {
+struct netbuf *__rpc_uaddr2taddr_af(int af, const char *uaddr) {
   (void)af;
-  (void)u;
+  (void)uaddr;
   return NULL;
 }
 /* @brief Convert netbuf to universal address string for address family. */
-char *__rpc_taddr2uaddr_af(int af, const struct netbuf *n) {
+char *__rpc_taddr2uaddr_af(int af, const struct netbuf *nbuf) {
   (void)af;
-  (void)n;
+  (void)nbuf;
   return NULL;
 }
 /** @brief Broadcast RPC call with explicit backoff timeouts. */
@@ -863,131 +864,73 @@ enum clnt_stat rpc_broadcast_exp(rpcprog_t prog, rpcvers_t vers, rpcproc_t proc,
   return RPC_CANTSEND;
 }
 /* @brief Create RPC client for specified transport netconfig. */
-/*
- * @brief Function clnt_tp_create.
- * @param h Parameter h.
- * @param p Parameter p.
- * @param v Parameter v.
- * @param n Parameter n.
- * @return Resulting status or value.
- */
-CLIENT *clnt_tp_create(const char *h, rpcprog_t p, rpcvers_t v,
-                       const struct netconfig *n) {
-  (void)h;
-  (void)p;
-  (void)v;
-  (void)n;
+CLIENT *clnt_tp_create(const char *hostname, rpcprog_t prog, rpcvers_t vers,
+                       const struct netconfig *nconf) {
+  (void)hostname;
+  (void)prog;
+  (void)vers;
+  (void)nconf;
   return NULL;
 }
 /* @brief Create TLI/socket RPC client handle. */
-/*
- * @brief Function clnt_tli_create.
- * @param fd Parameter fd.
- * @param n Parameter n.
- * @param b Parameter b.
- * @param p Parameter p.
- * @param v Parameter v.
- * @param s Parameter s.
- * @param r Parameter r.
- * @return Resulting status or value.
- */
-CLIENT *clnt_tli_create(int fd, const struct netconfig *n, struct netbuf *b,
-                        rpcprog_t p, rpcvers_t v, u_int s, u_int r) {
+CLIENT *clnt_tli_create(int fd, const struct netconfig *nconf,
+                        struct netbuf *bindaddr, rpcprog_t prog, rpcvers_t vers,
+                        u_int sendsz, u_int recvsz) {
   (void)fd;
-  (void)n;
-  (void)b;
-  (void)p;
-  (void)v;
-  (void)s;
-  (void)r;
+  (void)nconf;
+  (void)bindaddr;
+  (void)prog;
+  (void)vers;
+  (void)sendsz;
+  (void)recvsz;
   return NULL;
 }
 /* @brief Create virtual-circuit (stream) RPC client handle. */
-/*
- * @brief Function clnt_vc_create.
- * @param fd Parameter fd.
- * @param ra Parameter ra.
- * @param p Parameter p.
- * @param v Parameter v.
- * @param s Parameter s.
- * @param r Parameter r.
- * @return Resulting status or value.
- */
-CLIENT *clnt_vc_create(int fd, const struct netbuf *ra, rpcprog_t p,
-                       rpcvers_t v, u_int s, u_int r) {
+CLIENT *clnt_vc_create(int fd, const struct netbuf *raddr, rpcprog_t prog,
+                       rpcvers_t vers, u_int sendsz, u_int recvsz) {
   (void)fd;
-  (void)ra;
-  (void)p;
-  (void)v;
-  (void)s;
-  (void)r;
+  (void)raddr;
+  (void)prog;
+  (void)vers;
+  (void)sendsz;
+  (void)recvsz;
   return NULL;
 }
 /* @brief Create datagram RPC client handle. */
-/*
- * @brief Function clnt_dg_create.
- * @param fd Parameter fd.
- * @param sa Parameter sa.
- * @param p Parameter p.
- * @param v Parameter v.
- * @param s Parameter s.
- * @param r Parameter r.
- * @return Resulting status or value.
- */
-CLIENT *clnt_dg_create(int fd, const struct netbuf *sa, rpcprog_t p,
-                       rpcvers_t v, u_int s, u_int r) {
+CLIENT *clnt_dg_create(int fd, const struct netbuf *svcaddr, rpcprog_t program,
+                       rpcvers_t version, u_int sendsz, u_int recvsz) {
   (void)fd;
-  (void)sa;
-  (void)p;
-  (void)v;
-  (void)s;
-  (void)r;
+  (void)svcaddr;
+  (void)program;
+  (void)version;
+  (void)sendsz;
+  (void)recvsz;
   return NULL;
 }
 /* @brief Create in-process raw memory RPC client handle. */
-/*
- * @brief Function clnt_raw_create.
- * @param p Parameter p.
- * @param v Parameter v.
- * @return Resulting status or value.
- */
-CLIENT *clnt_raw_create(rpcprog_t p, rpcvers_t v) {
-  (void)p;
-  (void)v;
+CLIENT *clnt_raw_create(rpcprog_t prog, rpcvers_t vers) {
+  (void)prog;
+  (void)vers;
   return NULL;
 }
 /* @brief Unregister RPC service mapping from rpcbind. */
-/*
- * @brief Function rpcb_unset.
- * @param p Parameter p.
- * @param v Parameter v.
- * @param n Parameter n.
- * @return Resulting status or value.
- */
-bool_t rpcb_unset(rpcprog_t p, rpcvers_t v, const struct netconfig *n) {
-  (void)p;
-  (void)v;
-  (void)n;
+bool_t rpcb_unset(rpcprog_t program, rpcvers_t version,
+                  const struct netconfig *nconf) {
+  (void)program;
+  (void)version;
+  (void)nconf;
   return FALSE;
 }
 /* @brief Look up transport address for RPC service via rpcbind. */
-/*
- * @brief Function rpcb_getaddr.
- * @param p Parameter p.
- * @param v Parameter v.
- * @param n Parameter n.
- * @param a Parameter a.
- * @param h Parameter h.
- * @return Resulting status or value.
- */
-struct netbuf *rpcb_getaddr(rpcprog_t p, rpcvers_t v, const struct netconfig *n,
-                            struct sockaddr *a, const char *h) {
-  (void)p;
-  (void)v;
-  (void)n;
-  (void)a;
-  (void)h;
-  return NULL;
+bool_t rpcb_getaddr(const rpcprog_t program, const rpcvers_t version,
+                    const struct netconfig *nconf, struct netbuf *address,
+                    const char *host) {
+  (void)program;
+  (void)version;
+  (void)nconf;
+  (void)address;
+  (void)host;
+  return FALSE;
 }
 #endif
 

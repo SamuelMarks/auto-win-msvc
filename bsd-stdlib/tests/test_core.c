@@ -1,6 +1,5 @@
 /* clang-format off */
 #include "bsd/stdlib.h"
-#include "greatest.h"
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,6 +7,7 @@
 #include <time.h>
 #include <wchar.h>
 #include "auto-win-msvc-error.h"
+#include "greatest.h"
 /* clang-format on */
 
 extern NO_DISCARD auto_win_msvc_error_t bsd_stdlib_dummy_for_coverage(void);
@@ -471,10 +471,10 @@ TEST test_bsd_stdlib_io_and_misc(void) {
   fclose(fp);
 
   /* getbsize */
-  ASSERT_EQ(0, getbsize(&hlen, &bsize));
-  ASSERT_EQ(9, hlen);
+  ASSERT_STR_EQ("512-blocks", getbsize(&hlen, &bsize));
+  ASSERT_EQ(10, hlen);
   ASSERT_EQ(512L, bsize);
-  ASSERT_EQ(0, getbsize(NULL, NULL));
+  ASSERT_STR_EQ("512-blocks", getbsize(NULL, NULL));
 
 #if !defined(TEST_HAVE_GLIBC_ARC4RANDOM)
   {

@@ -1,9 +1,14 @@
+/* UPSTREAM_REFERENCE: Solaris | Oracle Solaris 11.4 / illumos-gate |
+ * <solaris-sys-feature-tests.h> */
 #ifndef SOLARIS_SYS_FEATURE_TESTS_H
 #define SOLARIS_SYS_FEATURE_TESTS_H
 
 /**
  * @file solaris-sys-feature-tests.h
  * @brief Polyfill for Solaris <sys/feature_tests.h>.
+ * @par Upstream Standard:
+ * Solaris: Oracle Solaris 11.4 / illumos-gate
+ * (`<solaris-sys-feature-tests.h>`).
  */
 
 /* clang-format off */

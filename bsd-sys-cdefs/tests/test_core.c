@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include "sys/cdefs.h"
 #include <stddef.h>
 #if !defined(_MSC_VER) || _MSC_VER >= 1600
@@ -8,6 +7,7 @@
 typedef unsigned __int64 uint64_t;
 #endif
 #include "auto-win-msvc-error.h"
+#include "greatest.h"
 /* clang-format on */
 
 extern NO_DISCARD auto_win_msvc_error_t sys_cdefs_dummy_for_coverage(void);

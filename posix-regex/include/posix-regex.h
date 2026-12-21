@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-regex.h> */
 #ifndef POSIX_REGEX_H
 #define POSIX_REGEX_H
 
 /**
  * @file posix-regex.h
  * @brief POSIX regular expressions and error codes.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-regex.h>`).
  */
 
 /* clang-format off */
@@ -42,6 +46,10 @@ posix_regex_init(int *out_status);
 #if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__) ||       \
     defined(__MSDOS__) || defined(__WATCOMC__)
 
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): PCRE2-backed regex_t internal fields differ
+ * from glibc and BSD libc regex_t binary layouts. */
+/* ABI_INCOMPATIBLE(CONSTANT_VALUE): BSD-derived REG_* compilation and execution
+ * bitmasks differ numerically from glibc <regex.h> constants. */
 /** @brief Regular expression compiled pattern structure. */
 typedef struct {
   /** @brief Internal magic value. */

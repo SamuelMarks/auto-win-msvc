@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-sys-select.h> */
 #ifndef POSIX_SYS_SELECT_H
 #define POSIX_SYS_SELECT_H
 
 /**
  * @file posix-sys-select.h
  * @brief POSIX sys/select.h compatibility layer.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-sys-select.h>`).
  */
 
 /* clang-format off */

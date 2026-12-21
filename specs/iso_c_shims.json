@@ -1,0 +1,288 @@
+{
+  "alloca.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<alloca.h>",
+    "__dependencies__": [
+      "stddef.h"
+    ],
+    "alloca": {
+      "prototype": "void *alloca(size_t size);",
+      "allow_function_macro": true
+    }
+  },
+  "ctype.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<ctype.h>",
+    "__dependencies__": [],
+    "isalnum": {
+      "prototype": "int isalnum(int c);",
+      "allow_function_macro": true
+    },
+    "isalpha": {
+      "prototype": "int isalpha(int c);",
+      "allow_function_macro": true
+    },
+    "isblank": {
+      "prototype": "int isblank(int c);",
+      "allow_function_macro": true
+    },
+    "iscntrl": {
+      "prototype": "int iscntrl(int c);",
+      "allow_function_macro": true
+    },
+    "isdigit": {
+      "prototype": "int isdigit(int c);",
+      "allow_function_macro": true
+    },
+    "isgraph": {
+      "prototype": "int isgraph(int c);",
+      "allow_function_macro": true
+    },
+    "islower": {
+      "prototype": "int islower(int c);",
+      "allow_function_macro": true
+    },
+    "isprint": {
+      "prototype": "int isprint(int c);",
+      "allow_function_macro": true
+    },
+    "ispunct": {
+      "prototype": "int ispunct(int c);",
+      "allow_function_macro": true
+    },
+    "isspace": {
+      "prototype": "int isspace(int c);",
+      "allow_function_macro": true
+    },
+    "isupper": {
+      "prototype": "int isupper(int c);",
+      "allow_function_macro": true
+    },
+    "isxdigit": {
+      "prototype": "int isxdigit(int c);",
+      "allow_function_macro": true
+    },
+    "tolower": {
+      "prototype": "int tolower(int c);",
+      "allow_function_macro": true
+    },
+    "toupper": {
+      "prototype": "int toupper(int c);",
+      "allow_function_macro": true
+    },
+    "isascii": {
+      "prototype": "int isascii(int c);",
+      "allow_function_macro": true
+    },
+    "toascii": {
+      "prototype": "int toascii(int c);",
+      "allow_function_macro": true
+    }
+  },
+  "inttypes.h": {
+    "__upstream__": "iso_c",
+    "__upstream_version__": "ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017",
+    "__upstream_header__": "<inttypes.h>",
+    "__dependencies__": [
+      "stdint.h"
+    ],
+    "__structs__": {
+      "imaxdiv_t": {
+        "complete": true,
+        "fields": {
+          "quot": "intmax_t",
+          "rem": "intmax_t"
+        }
+      }
+    },
+    "imaxabs": {
+      "prototype": "intmax_t imaxabs(intmax_t j);"
+    },
+    "imaxdiv": {
+      "prototype": "imaxdiv_t imaxdiv(intmax_t numer, intmax_t denom);"
+    },
+    "strtoimax": {
+      "prototype": "intmax_t strtoimax(const char *restrict nptr, char **restrict endptr, int base);"
+    },
+    "strtoumax": {
+      "prototype": "uintmax_t strtoumax(const char *restrict nptr, char **restrict endptr, int base);"
+    }
+  },
+  "stdbool.h": {
+    "__upstream__": "iso_c",
+    "__upstream_version__": "ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017",
+    "__upstream_header__": "<stdbool.h>",
+    "__dependencies__": []
+  },
+  "stdint.h": {
+    "__upstream__": "iso_c",
+    "__upstream_version__": "ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017",
+    "__upstream_header__": "<stdint.h>",
+    "__dependencies__": [],
+    "__typedefs__": {
+      "int8_t": {
+        "type": "signed char",
+        "exact_bits": 8,
+        "signed": true
+      },
+      "uint8_t": {
+        "type": "unsigned char",
+        "exact_bits": 8,
+        "signed": false
+      },
+      "int16_t": {
+        "type": "short",
+        "exact_bits": 16,
+        "signed": true
+      },
+      "uint16_t": {
+        "type": "unsigned short",
+        "exact_bits": 16,
+        "signed": false
+      },
+      "int32_t": {
+        "type": "int",
+        "exact_bits": 32,
+        "signed": true
+      },
+      "uint32_t": {
+        "type": "unsigned int",
+        "exact_bits": 32,
+        "signed": false
+      },
+      "int64_t": {
+        "type": "any",
+        "exact_bits": 64,
+        "signed": true
+      },
+      "uint64_t": {
+        "type": "any",
+        "exact_bits": 64,
+        "signed": false
+      },
+      "int_least8_t": {
+        "type": "any",
+        "min_bits": 8,
+        "signed": true
+      },
+      "uint_least8_t": {
+        "type": "any",
+        "min_bits": 8,
+        "signed": false
+      },
+      "int_least16_t": {
+        "type": "any",
+        "min_bits": 16,
+        "signed": true
+      },
+      "uint_least16_t": {
+        "type": "any",
+        "min_bits": 16,
+        "signed": false
+      },
+      "int_least32_t": {
+        "type": "any",
+        "min_bits": 32,
+        "signed": true
+      },
+      "uint_least32_t": {
+        "type": "any",
+        "min_bits": 32,
+        "signed": false
+      },
+      "int_least64_t": {
+        "type": "any",
+        "min_bits": 64,
+        "signed": true
+      },
+      "uint_least64_t": {
+        "type": "any",
+        "min_bits": 64,
+        "signed": false
+      },
+      "int_fast8_t": {
+        "type": "any",
+        "min_bits": 8,
+        "signed": true
+      },
+      "uint_fast8_t": {
+        "type": "any",
+        "min_bits": 8,
+        "signed": false
+      },
+      "int_fast16_t": {
+        "type": "any",
+        "min_bits": 16,
+        "signed": true
+      },
+      "uint_fast16_t": {
+        "type": "any",
+        "min_bits": 16,
+        "signed": false
+      },
+      "int_fast32_t": {
+        "type": "any",
+        "min_bits": 32,
+        "signed": true
+      },
+      "uint_fast32_t": {
+        "type": "any",
+        "min_bits": 32,
+        "signed": false
+      },
+      "int_fast64_t": {
+        "type": "any",
+        "min_bits": 64,
+        "signed": true
+      },
+      "uint_fast64_t": {
+        "type": "any",
+        "min_bits": 64,
+        "signed": false
+      },
+      "intptr_t": {
+        "type": "any",
+        "pointer_bits": true,
+        "signed": true
+      },
+      "uintptr_t": {
+        "type": "any",
+        "pointer_bits": true,
+        "signed": false
+      },
+      "intmax_t": {
+        "type": "any",
+        "min_bits": 64,
+        "signed": true
+      },
+      "uintmax_t": {
+        "type": "any",
+        "min_bits": 64,
+        "signed": false
+      }
+    }
+  },
+  "stdckdint.h": {
+    "__upstream__": "iso_c",
+    "__upstream_version__": "ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017",
+    "__upstream_header__": "<stdckdint.h>",
+    "__dependencies__": [
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "ckd_add": {
+      "prototype": "bool ckd_add(int *result, int a, int b);",
+      "allow_function_macro": true
+    },
+    "ckd_sub": {
+      "prototype": "bool ckd_sub(int *result, int a, int b);",
+      "allow_function_macro": true
+    },
+    "ckd_mul": {
+      "prototype": "bool ckd_mul(int *result, int a, int b);",
+      "allow_function_macro": true
+    }
+  }
+}

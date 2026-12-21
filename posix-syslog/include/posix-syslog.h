@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-syslog.h> */
 #ifndef POSIX_SYSLOG_H
 #define POSIX_SYSLOG_H
 
 /**
  * @file posix-syslog.h
  * @brief POSIX syslog.h compatibility layer for MSVC.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-syslog.h>`).
  */
 
 /* clang-format off */

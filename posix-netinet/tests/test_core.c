@@ -1,13 +1,13 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "netinet/in.h"
 #include "netinet/ip.h"
 #include "netinet/tcp.h"
 #include "posix-netinet-in.h"
 #include "posix-netinet-tcp.h"
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_posix_netinet_get_info(void) {

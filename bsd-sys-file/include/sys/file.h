@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/file.h> */
 #ifndef SYS_FILE_H
 #define SYS_FILE_H
 
 /**
  * @file file.h
  * @brief Polyfill forwarding header for BSD <sys/file.h>.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/file.h>`).
  */
 
 /* clang-format off */

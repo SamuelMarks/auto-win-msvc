@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/linker.h> */
 #ifndef SYS_LINKER_H
 #define SYS_LINKER_H
 
 /**
  * @file linker.h
  * @brief FreeBSD kernel dynamic linker (<sys/linker.h>) userland interface.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/linker.h>`).
  */
 
 /* clang-format off */
@@ -20,6 +23,11 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): struct kld_file_stat name and pathname
+ * arrays size to Win32 MAXPATHLEN (260) rather than FreeBSD MAXPATHLEN (1024).
+ */
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): struct kld_sym_lookup symvalue uses 32-bit
+ * unsigned long on Win64 LLP64 vs 64-bit unsigned long on LP64 FreeBSD. */
 /** @brief Macro KLDSYM_LOOKUP. */
 #define KLDSYM_LOOKUP 1
 

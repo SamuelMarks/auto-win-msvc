@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <bsd-sys-sysctl.h> */
 #ifndef BSD_SYS_SYSCTL_H
 #define BSD_SYS_SYSCTL_H
 
 /**
  * @file bsd-sys-sysctl.h
  * @brief Polyfill for BSD <sys/sysctl.h>.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<bsd-sys-sysctl.h>`).
  */
 
 /* clang-format off */

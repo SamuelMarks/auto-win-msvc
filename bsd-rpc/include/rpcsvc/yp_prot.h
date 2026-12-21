@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpcsvc/yp_prot.h> */
 #ifndef RPCSVC_YP_PROT_H
 #define RPCSVC_YP_PROT_H
 
 /**
  * @file yp_prot.h
  * @brief NIS/YP protocol definitions (<rpcsvc/yp_prot.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpcsvc/yp_prot.h>`).
  */
 
 /* clang-format off */

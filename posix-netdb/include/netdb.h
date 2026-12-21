@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <netdb.h>
+ */
 #ifndef POSIX_NETDB_NETDB_H
 #if defined(__GNUC__) || defined(__clang__)
 #endif
@@ -7,6 +9,8 @@
 /**
  * @file netdb.h
  * @brief POSIX netdb.h redirection header.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<netdb.h>`).
  */
 
 /* clang-format off */

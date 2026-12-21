@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <resolv.h>
+ */
 #ifndef POSIX_NETDB_RESOLV_H
 #define POSIX_NETDB_RESOLV_H
 
 /**
  * @file resolv.h
  * @brief Cross-platform <resolv.h> compatibility shim.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<resolv.h>`).
  */
 
 /* clang-format off */

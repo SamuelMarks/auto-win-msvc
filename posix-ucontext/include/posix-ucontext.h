@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-ucontext.h> */
 #ifndef POSIX_UCONTEXT_H
 #define POSIX_UCONTEXT_H
 
 /**
  * @file posix-ucontext.h
  * @brief POSIX user context switching interface.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-ucontext.h>`).
  */
 
 /* clang-format off */
@@ -35,6 +39,9 @@ NO_DISCARD auto_win_msvc_error_t posix_ucontext_get_info(int *out_available);
 #if (defined(_WIN32) && !defined(__CYGWIN__)) || defined(__WATCOMC__) ||       \
     defined(__MSDOS__) || defined(__DOS__)
 
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Windows fiber-backed ucontext_t and
+ * posix_mcontext_t differ in register layout and size from Linux/BSD
+ * ucontext_t. */
 /**
  * @brief Structure representing a stack for context execution.
  */

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <sys/ioctl.h> */
 #ifndef POSIX_SYS_IOCTL_SYS_IOCTL_H
 #if defined(__GNUC__)
 #endif
@@ -6,6 +8,8 @@
 /**
  * @file ioctl.h
  * @brief POSIX sys/ioctl.h redirection header.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<sys/ioctl.h>`).
  */
 
 /* clang-format off */

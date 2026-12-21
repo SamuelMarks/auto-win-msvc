@@ -1,19 +1,32 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <bitstring.h> */
 #ifndef BSD_BITSTRING_H
 #define BSD_BITSTRING_H
 
 /**
  * @file bitstring.h
  * @brief BSD bit-string manipulation macros (<bitstring.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<bitstring.h>`).
  */
 
 /* clang-format off */
 #include <stdlib.h>
 #include <string.h>
-#include "auto-win-msvc-error.h"
 /* clang-format on */
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+/** @brief Portable C89 inline specifier for bitstring helpers. */
+#define AWM_BITSTRING_INLINE static __inline
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief Portable C89 inline specifier for bitstring helpers. */
+#define AWM_BITSTRING_INLINE static __inline__
+#else
+/** @brief Portable C89 inline specifier for bitstring helpers. */
+#define AWM_BITSTRING_INLINE static
 #endif
 
 #ifndef BSD_BITSTRING_CALLOC
@@ -30,7 +43,7 @@ typedef unsigned char bitstr_t;
 #define _bit_mask(bit) (1 << ((bit) & 0x7))
 
 /** @brief Number of bytes needed to hold nbits bits. */
-#define bitstr_size(nbits) ((((nbits) - 1) >> 3) + 1)
+#define bitstr_size(nbits) (((nbits) + 7) >> 3)
 
 /** @brief Dynamically allocate a zeroed bitstring of nbits bits. */
 #define bit_alloc(nbits)                                                       \
@@ -56,7 +69,8 @@ typedef unsigned char bitstr_t;
  * @param start First bit index to clear.
  * @param stop Last bit index to clear (inclusive).
  */
-static __inline void __awm_bit_nclear(bitstr_t *name, int start, int stop) {
+AWM_BITSTRING_INLINE void __awm_bit_nclear(bitstr_t *name, int start,
+                                           int stop) {
   int _i;
   for (_i = start; _i <= stop; _i++) {
     bit_clear(name, _i);
@@ -71,7 +85,7 @@ static __inline void __awm_bit_nclear(bitstr_t *name, int start, int stop) {
  * @param start First bit index to set.
  * @param stop Last bit index to set (inclusive).
  */
-static __inline void __awm_bit_nset(bitstr_t *name, int start, int stop) {
+AWM_BITSTRING_INLINE void __awm_bit_nset(bitstr_t *name, int start, int stop) {
   int _i;
   for (_i = start; _i <= stop; _i++) {
     bit_set(name, _i);
@@ -86,8 +100,8 @@ static __inline void __awm_bit_nset(bitstr_t *name, int start, int stop) {
  * @param nbits Total number of bits to inspect.
  * @param[out] value Receives index of first clear bit, or -1 if none.
  */
-static __inline void __awm_bit_ffc(const bitstr_t *name, int nbits,
-                                   int *value) {
+AWM_BITSTRING_INLINE void __awm_bit_ffc(const bitstr_t *name, int nbits,
+                                        int *value) {
   int _awm_i;
   int _awm_res = -1;
   for (_awm_i = 0; _awm_i < nbits; _awm_i++) {
@@ -107,8 +121,8 @@ static __inline void __awm_bit_ffc(const bitstr_t *name, int nbits,
  * @param nbits Total number of bits to inspect.
  * @param[out] value Receives index of first set bit, or -1 if none.
  */
-static __inline void __awm_bit_ffs(const bitstr_t *name, int nbits,
-                                   int *value) {
+AWM_BITSTRING_INLINE void __awm_bit_ffs(const bitstr_t *name, int nbits,
+                                        int *value) {
   int _awm_i;
   int _awm_res = -1;
   for (_awm_i = 0; _awm_i < nbits; _awm_i++) {
@@ -121,12 +135,6 @@ static __inline void __awm_bit_ffs(const bitstr_t *name, int nbits,
 }
 /** @brief Find first bit set in name of nbits length (-1 if none). */
 #define bit_ffs(name, nbits, value) __awm_bit_ffs((name), (nbits), (value))
-
-/**
- * @brief Compilation unit anchor symbol for bsd-bitstring coverage.
- * @return Always 0.
- */
-NO_DISCARD auto_win_msvc_error_t bsd_bitstring_dummy_for_coverage(void);
 
 #ifdef __cplusplus
 }

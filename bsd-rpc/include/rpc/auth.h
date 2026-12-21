@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpc/auth.h> */
 #ifndef RPC_AUTH_H
 #define RPC_AUTH_H
 
 /**
  * @file auth.h
  * @brief SunRPC authentication (<rpc/auth.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpc/auth.h>`).
  */
 
 /* clang-format off */

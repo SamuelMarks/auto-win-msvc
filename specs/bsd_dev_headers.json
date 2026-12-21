@@ -1,0 +1,1562 @@
+{
+  "sdp.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sdp.h>",
+    "__dependencies__": [
+      "stdint.h"
+    ],
+    "__structs__": {
+      "sdp_attr_t": {
+        "fields": {
+          "flags": "uint16_t",
+          "attr": "uint16_t",
+          "vlen": "uint32_t",
+          "value": "uint8_t *"
+        }
+      }
+    },
+    "sdp_open": {
+      "prototype": "void *sdp_open(const bdaddr_t *l, const bdaddr_t *r);"
+    },
+    "sdp_open_local": {
+      "prototype": "void *sdp_open_local(const char *control);"
+    },
+    "sdp_close": {
+      "prototype": "int32_t sdp_close(void *xs);"
+    },
+    "sdp_error": {
+      "prototype": "int32_t sdp_error(void *xs);"
+    },
+    "sdp_search": {
+      "prototype": "int32_t sdp_search(void *xs, uint32_t plen, const uint16_t *pp, uint32_t alen, const uint32_t *ap, uint32_t vlen, sdp_attr_t *vp);"
+    },
+    "sdp_register_service": {
+      "prototype": "int32_t sdp_register_service(void *xss, uint16_t uuid, const bdaddr_t *bdaddr, const uint8_t *data, uint32_t datalen, uint32_t *handle);"
+    },
+    "sdp_unregister_service": {
+      "prototype": "int32_t sdp_unregister_service(void *xss, uint32_t handle);"
+    }
+  },
+  "sysdecode.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sysdecode.h>",
+    "__dependencies__": [
+      "stdio.h"
+    ],
+    "sysdecode_abi_to_freebsd_errno": {
+      "prototype": "int sysdecode_abi_to_freebsd_errno(enum sysdecode_abi abi, int error);"
+    },
+    "sysdecode_freebsd_to_abi_errno": {
+      "prototype": "int sysdecode_freebsd_to_abi_errno(enum sysdecode_abi abi, int error);"
+    },
+    "sysdecode_syscallnames": {
+      "prototype": "const char *sysdecode_syscallnames(enum sysdecode_abi abi, unsigned int code);"
+    },
+    "sysdecode_ioctlname": {
+      "prototype": "const char *sysdecode_ioctlname(unsigned long val);"
+    },
+    "sysdecode_signal": {
+      "prototype": "const char *sysdecode_signal(int sig);"
+    },
+    "sysdecode_signame": {
+      "prototype": "const char *sysdecode_signame(int sig);"
+    },
+    "sysdecode_fcntl_cmd": {
+      "prototype": "const char *sysdecode_fcntl_cmd(int cmd);"
+    },
+    "sysdecode_sockopt_level": {
+      "prototype": "const char *sysdecode_sockopt_level(int level);"
+    },
+    "sysdecode_sockopt_name": {
+      "prototype": "const char *sysdecode_sockopt_name(int level, int optname);"
+    },
+    "sysdecode_open_flags": {
+      "prototype": "int sysdecode_open_flags(FILE *fp, int flags, int *rem);"
+    },
+    "sysdecode_mmap_prot": {
+      "prototype": "int sysdecode_mmap_prot(FILE *fp, int prot, int *rem);"
+    },
+    "sysdecode_mmap_flags": {
+      "prototype": "int sysdecode_mmap_flags(FILE *fp, int flags, int *rem);"
+    }
+  },
+  "protocols/talkd.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<protocols/talkd.h>",
+    "__dependencies__": [
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct tsockaddr": {
+        "complete": true,
+        "fields": {
+          "sa_family": "uint16_t",
+          "sa_data": "char[14]"
+        }
+      },
+      "CTL_MSG": {
+        "complete": true,
+        "fields": {
+          "vers": "unsigned char",
+          "type": "unsigned char",
+          "answer": "unsigned char",
+          "pad": "unsigned char",
+          "id_num": "uint32_t",
+          "addr": "struct tsockaddr",
+          "ctl_addr": "struct tsockaddr",
+          "pid": "int32_t",
+          "l_name": "char[12]",
+          "r_name": "char[12]",
+          "r_tty": "char[16]"
+        }
+      },
+      "CTL_RESPONSE": {
+        "complete": true,
+        "fields": {
+          "vers": "unsigned char",
+          "type": "unsigned char",
+          "answer": "unsigned char",
+          "pad": "unsigned char",
+          "id_num": "uint32_t",
+          "addr": "struct tsockaddr"
+        }
+      }
+    }
+  },
+  "machine/elf.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<machine/elf.h>",
+    "__dependencies__": [
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "Elf64_Addr": {
+        "type": "uint64_t",
+        "exact_bits": 64,
+        "signed": false
+      },
+      "Elf64_Off": {
+        "type": "uint64_t",
+        "exact_bits": 64,
+        "signed": false
+      },
+      "Elf64_Half": {
+        "type": "uint16_t",
+        "exact_bits": 16,
+        "signed": false
+      },
+      "Elf64_Word": {
+        "type": "uint32_t",
+        "exact_bits": 32,
+        "signed": false
+      },
+      "Elf64_Sword": {
+        "type": "int32_t",
+        "exact_bits": 32,
+        "signed": true
+      },
+      "Elf64_Xword": {
+        "type": "uint64_t",
+        "exact_bits": 64,
+        "signed": false
+      },
+      "Elf64_Sxword": {
+        "type": "int64_t",
+        "exact_bits": 64,
+        "signed": true
+      }
+    },
+    "__structs__": {
+      "Elf64_Ehdr": {
+        "complete": true,
+        "fields": {
+          "e_ident": "unsigned char[16]",
+          "e_type": "Elf64_Half",
+          "e_machine": "Elf64_Half",
+          "e_version": "Elf64_Word",
+          "e_entry": "Elf64_Addr",
+          "e_phoff": "Elf64_Off",
+          "e_shoff": "Elf64_Off",
+          "e_flags": "Elf64_Word",
+          "e_ehsize": "Elf64_Half",
+          "e_phentsize": "Elf64_Half",
+          "e_phnum": "Elf64_Half",
+          "e_shentsize": "Elf64_Half",
+          "e_shnum": "Elf64_Half",
+          "e_shstrndx": "Elf64_Half"
+        }
+      },
+      "Elf64_Dyn": {
+        "fields": {
+          "d_tag": "Elf64_Sxword"
+        },
+        "nested_members": {
+          "d_un.d_val": "Elf64_Xword",
+          "d_un.d_ptr": "Elf64_Addr"
+        }
+      },
+      "Elf64_Auxinfo": {
+        "fields": {
+          "a_type": "long"
+        },
+        "nested_members": {
+          "a_un.a_val": "long",
+          "a_un.a_ptr": "void *",
+          "a_un.a_fcn": "void (*)(void)"
+        }
+      }
+    }
+  },
+  "ar.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<ar.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct ar_hdr": {
+        "complete": true,
+        "fields": {
+          "ar_name": "char[16]",
+          "ar_date": "char[12]",
+          "ar_uid": "char[6]",
+          "ar_gid": "char[6]",
+          "ar_mode": "char[8]",
+          "ar_size": "char[10]",
+          "ar_fmag": "char[2]"
+        }
+      }
+    }
+  },
+  "bluetooth.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<bluetooth.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "bdaddr_t": "any",
+      "bdaddr_p": "any"
+    },
+    "__structs__": {
+      "struct sockaddr_rfcomm": {
+        "complete": true,
+        "fields": {
+          "rfcomm_len": "uint8_t",
+          "rfcomm_family": "uint8_t",
+          "rfcomm_bdaddr": "bdaddr_t",
+          "rfcomm_channel": "uint8_t"
+        }
+      }
+    },
+    "bt_aton": {
+      "prototype": "int bt_aton(const char *str, bdaddr_t *ba);"
+    },
+    "bt_ntoa": {
+      "prototype": "const char *bt_ntoa(const bdaddr_t *ba, char *str);"
+    },
+    "bt_gethostbyname": {
+      "prototype": "struct hostent *bt_gethostbyname(const char *name);"
+    },
+    "bt_gethostbyaddr": {
+      "prototype": "struct hostent *bt_gethostbyaddr(const char *addr, int len, int type);"
+    },
+    "bt_getprotobyname": {
+      "prototype": "struct protoent *bt_getprotobyname(const char *name);"
+    },
+    "bt_getprotobynumber": {
+      "prototype": "struct protoent *bt_getprotobynumber(int proto);"
+    }
+  },
+  "cam/cam.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<cam/cam.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "path_id_t": "any",
+      "target_id_t": "any",
+      "lun_id_t": "any"
+    },
+    "__structs__": {
+      "struct ccb_hdr": {
+        "complete": true,
+        "fields": {
+          "status": "uint32_t",
+          "path_id": "path_id_t",
+          "target_id": "target_id_t",
+          "target_lun": "lun_id_t"
+        }
+      },
+      "struct cam_device": {
+        "complete": true,
+        "fields": {
+          "device_path": "char[256]",
+          "given_dev_name": "char[64]",
+          "given_unit_number": "uint32_t",
+          "device_name": "char[64]",
+          "dev_unit_num": "uint32_t",
+          "path_id": "path_id_t",
+          "target_id": "target_id_t",
+          "target_lun": "lun_id_t",
+          "fd": "int"
+        }
+      }
+    },
+    "cam_open_device": {
+      "prototype": "struct cam_device *cam_open_device(const char *path, int flags);"
+    },
+    "cam_open_spec_device": {
+      "prototype": "struct cam_device *cam_open_spec_device(const char *dev_name, int unit, int flags, struct cam_device *device);"
+    },
+    "cam_close_device": {
+      "prototype": "void cam_close_device(struct cam_device *dev);"
+    }
+  },
+  "cam/cam_ccb.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<cam/cam_ccb.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "union ccb": {
+        "is_union": true,
+        "complete": true,
+        "fields": {
+          "ccb_h": "struct ccb_hdr"
+        }
+      }
+    }
+  },
+  "cam/cam_debug.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<cam/cam_debug.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "cam/cam_periph.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<cam/cam_periph.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "cam/scsi/scsi_all.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<cam/scsi/scsi_all.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "cam/scsi/scsi_sa.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<cam/scsi/scsi_sa.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "dev/filemon/filemon.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<dev/filemon/filemon.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdio.h"
+    ]
+  },
+  "dev/speaker/speaker.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<dev/speaker/speaker.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "tone_t": "any"
+    },
+    "__structs__": {
+      "tone_t": {
+        "complete": true,
+        "fields": {
+          "frequency": "int",
+          "duration": "int"
+        }
+      }
+    }
+  },
+  "dev/usb/usbhid.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<dev/usb/usbhid.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "elf.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<elf.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "Elf32_Addr": "any",
+      "Elf32_Half": "any",
+      "Elf32_Off": "any",
+      "Elf32_Sword": "any",
+      "Elf32_Word": "any",
+      "Elf64_Addr": "any",
+      "Elf64_Half": "any",
+      "Elf64_Off": "any",
+      "Elf64_Sword": "any",
+      "Elf64_Word": "any",
+      "Elf64_Xword": "any",
+      "Elf64_Sxword": "any",
+      "Elf32_Ehdr": "any",
+      "Elf64_Ehdr": "any",
+      "Elf32_Shdr": "any",
+      "Elf64_Shdr": "any",
+      "Elf32_Phdr": "any",
+      "Elf64_Phdr": "any",
+      "Elf32_Sym": "any",
+      "Elf64_Sym": "any",
+      "Elf32_Nhdr": "any",
+      "Elf64_Nhdr": "any",
+      "Elf32_Dyn": "any",
+      "Elf64_Dyn": "any",
+      "Elf32_Rel": "any",
+      "Elf32_Rela": "any",
+      "Elf64_Rel": "any",
+      "Elf64_Rela": "any",
+      "Elf32_Chdr": "any",
+      "Elf64_Chdr": "any",
+      "Elf32_Cap": "any",
+      "Elf64_Cap": "any",
+      "Elf32_Move": "any",
+      "Elf64_Move": "any",
+      "Elf32_Syminfo": "any",
+      "Elf64_Syminfo": "any",
+      "Elf_Addr": "any",
+      "Elf_Half": "any",
+      "Elf_Off": "any",
+      "Elf_Sword": "any",
+      "Elf_Sxword": "any",
+      "Elf_Word": "any",
+      "Elf_Xword": "any",
+      "Elf_Ehdr": "any",
+      "Elf_Shdr": "any",
+      "Elf_Phdr": "any",
+      "Elf_Dyn": "any",
+      "Elf_Rel": "any",
+      "Elf_Rela": "any",
+      "Elf_Sym": "any",
+      "Elf32_Auxinfo": "any",
+      "Elf64_Auxinfo": "any",
+      "Elf_Auxinfo": "any"
+    },
+    "__structs__": {
+      "Elf32_Ehdr": {
+        "complete": true,
+        "fields": {
+          "e_ident": "unsigned char[16]",
+          "e_type": "Elf32_Half",
+          "e_machine": "Elf32_Half",
+          "e_version": "Elf32_Word",
+          "e_entry": "Elf32_Addr",
+          "e_phoff": "Elf32_Off",
+          "e_shoff": "Elf32_Off",
+          "e_flags": "Elf32_Word",
+          "e_ehsize": "Elf32_Half",
+          "e_phentsize": "Elf32_Half",
+          "e_phnum": "Elf32_Half",
+          "e_shentsize": "Elf32_Half",
+          "e_shnum": "Elf32_Half",
+          "e_shstrndx": "Elf32_Half"
+        }
+      },
+      "Elf64_Ehdr": {
+        "complete": true,
+        "fields": {
+          "e_ident": "unsigned char[16]",
+          "e_type": "Elf64_Half",
+          "e_machine": "Elf64_Half",
+          "e_version": "Elf64_Word",
+          "e_entry": "Elf64_Addr",
+          "e_phoff": "Elf64_Off",
+          "e_shoff": "Elf64_Off",
+          "e_flags": "Elf64_Word",
+          "e_ehsize": "Elf64_Half",
+          "e_phentsize": "Elf64_Half",
+          "e_phnum": "Elf64_Half",
+          "e_shentsize": "Elf64_Half",
+          "e_shnum": "Elf64_Half",
+          "e_shstrndx": "Elf64_Half"
+        }
+      },
+      "Elf32_Shdr": {
+        "complete": true,
+        "fields": {
+          "sh_name": "Elf32_Word",
+          "sh_type": "Elf32_Word",
+          "sh_flags": "Elf32_Word",
+          "sh_addr": "Elf32_Addr",
+          "sh_offset": "Elf32_Off",
+          "sh_size": "Elf32_Word",
+          "sh_link": "Elf32_Word",
+          "sh_info": "Elf32_Word",
+          "sh_addralign": "Elf32_Word",
+          "sh_entsize": "Elf32_Word"
+        }
+      },
+      "Elf64_Shdr": {
+        "complete": true,
+        "fields": {
+          "sh_name": "Elf64_Word",
+          "sh_type": "Elf64_Word",
+          "sh_flags": "Elf64_Xword",
+          "sh_addr": "Elf64_Addr",
+          "sh_offset": "Elf64_Off",
+          "sh_size": "Elf64_Xword",
+          "sh_link": "Elf64_Word",
+          "sh_info": "Elf64_Word",
+          "sh_addralign": "Elf64_Xword",
+          "sh_entsize": "Elf64_Xword"
+        }
+      },
+      "Elf32_Phdr": {
+        "complete": true,
+        "fields": {
+          "p_type": "Elf32_Word",
+          "p_offset": "Elf32_Off",
+          "p_vaddr": "Elf32_Addr",
+          "p_paddr": "Elf32_Addr",
+          "p_filesz": "Elf32_Word",
+          "p_memsz": "Elf32_Word",
+          "p_flags": "Elf32_Word",
+          "p_align": "Elf32_Word"
+        }
+      },
+      "Elf64_Phdr": {
+        "complete": true,
+        "fields": {
+          "p_type": "Elf64_Word",
+          "p_flags": "Elf64_Word",
+          "p_offset": "Elf64_Off",
+          "p_vaddr": "Elf64_Addr",
+          "p_paddr": "Elf64_Addr",
+          "p_filesz": "Elf64_Xword",
+          "p_memsz": "Elf64_Xword",
+          "p_align": "Elf64_Xword"
+        }
+      },
+      "Elf32_Sym": {
+        "complete": true,
+        "fields": {
+          "st_name": "Elf32_Word",
+          "st_value": "Elf32_Addr",
+          "st_size": "Elf32_Word",
+          "st_info": "unsigned char",
+          "st_other": "unsigned char",
+          "st_shndx": "Elf32_Half"
+        }
+      },
+      "Elf64_Sym": {
+        "complete": true,
+        "fields": {
+          "st_name": "Elf64_Word",
+          "st_info": "unsigned char",
+          "st_other": "unsigned char",
+          "st_shndx": "Elf64_Half",
+          "st_value": "Elf64_Addr",
+          "st_size": "Elf64_Xword"
+        }
+      },
+      "Elf32_Dyn": {
+        "fields": {
+          "d_tag": "Elf32_Sword"
+        }
+      },
+      "Elf64_Dyn": {
+        "fields": {
+          "d_tag": "Elf64_Sxword"
+        }
+      },
+      "Elf32_Rel": {
+        "complete": true,
+        "fields": {
+          "r_offset": "Elf32_Addr",
+          "r_info": "Elf32_Word"
+        }
+      },
+      "Elf32_Rela": {
+        "complete": true,
+        "fields": {
+          "r_offset": "Elf32_Addr",
+          "r_info": "Elf32_Word",
+          "r_addend": "Elf32_Sword"
+        }
+      },
+      "Elf64_Rel": {
+        "complete": true,
+        "fields": {
+          "r_offset": "Elf64_Addr",
+          "r_info": "Elf64_Xword"
+        }
+      },
+      "Elf64_Rela": {
+        "complete": true,
+        "fields": {
+          "r_offset": "Elf64_Addr",
+          "r_info": "Elf64_Xword",
+          "r_addend": "Elf64_Sxword"
+        }
+      },
+      "Elf32_Chdr": {
+        "complete": true,
+        "fields": {
+          "ch_type": "Elf32_Word",
+          "ch_size": "Elf32_Word",
+          "ch_addralign": "Elf32_Word"
+        }
+      },
+      "Elf64_Chdr": {
+        "complete": true,
+        "fields": {
+          "ch_type": "Elf64_Word",
+          "ch_reserved": "Elf64_Word",
+          "ch_size": "Elf64_Xword",
+          "ch_addralign": "Elf64_Xword"
+        }
+      },
+      "Elf32_Cap": {
+        "fields": {
+          "c_tag": "Elf32_Word"
+        }
+      },
+      "Elf64_Cap": {
+        "fields": {
+          "c_tag": "Elf64_Xword"
+        }
+      },
+      "Elf32_Move": {
+        "complete": true,
+        "fields": {
+          "m_value": "Elf64_Xword",
+          "m_info": "Elf32_Word",
+          "m_poffset": "Elf32_Word",
+          "m_repeat": "Elf32_Half",
+          "m_stride": "Elf32_Half"
+        }
+      },
+      "Elf64_Move": {
+        "complete": true,
+        "fields": {
+          "m_value": "Elf64_Xword",
+          "m_info": "Elf64_Xword",
+          "m_poffset": "Elf64_Xword",
+          "m_repeat": "Elf64_Half",
+          "m_stride": "Elf64_Half"
+        }
+      },
+      "Elf32_Syminfo": {
+        "complete": true,
+        "fields": {
+          "si_boundto": "Elf32_Half",
+          "si_flags": "Elf32_Half"
+        }
+      },
+      "Elf64_Syminfo": {
+        "complete": true,
+        "fields": {
+          "si_boundto": "Elf64_Half",
+          "si_flags": "Elf64_Half"
+        }
+      },
+      "Elf32_Auxinfo": {
+        "fields": {
+          "a_type": "int"
+        }
+      },
+      "Elf64_Auxinfo": {
+        "fields": {
+          "a_type": "long"
+        }
+      }
+    }
+  },
+  "hesiod.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<hesiod.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "hesiod_init": {
+      "prototype": "int hesiod_init(void **context);"
+    },
+    "hesiod_end": {
+      "prototype": "void hesiod_end(void *context);"
+    },
+    "hesiod_to_bind": {
+      "prototype": "char *hesiod_to_bind(void *context, const char *name, const char *type);"
+    },
+    "hesiod_resolve": {
+      "prototype": "char **hesiod_resolve(void *context, const char *name, const char *type);"
+    },
+    "hesiod_free_list": {
+      "prototype": "void hesiod_free_list(void *context, char **list);"
+    },
+    "hes_init": {
+      "prototype": "int hes_init(void);"
+    },
+    "hes_to_bind": {
+      "prototype": "char *hes_to_bind(const char *name, const char *type);"
+    },
+    "hes_resolve": {
+      "prototype": "char **hes_resolve(const char *name, const char *type);"
+    },
+    "hes_error": {
+      "prototype": "int hes_error(void);"
+    },
+    "hes_free": {
+      "prototype": "void hes_free(char **hp);"
+    }
+  },
+  "machine/cpu.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<machine/cpu.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "netipsec/ipsec.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netipsec/ipsec.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "ipsec_set_policy": {
+      "prototype": "char *ipsec_set_policy(const char *policy, int policylen);"
+    },
+    "ipsec_get_policylen": {
+      "prototype": "int ipsec_get_policylen(const char *buf);"
+    },
+    "ipsec_strerror": {
+      "prototype": "const char *ipsec_strerror(void);"
+    }
+  },
+  "sys/acct.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/acct.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "comp_t": "any"
+    },
+    "__structs__": {
+      "struct acctv3": {
+        "fields": {
+          "ac_zero": "uint8_t",
+          "ac_version": "uint8_t",
+          "ac_len": "uint16_t",
+          "ac_comm": "char[16]",
+          "ac_utime": "float",
+          "ac_stime": "float",
+          "ac_etime": "float",
+          "ac_btime": "time_t",
+          "ac_uid": "uid_t",
+          "ac_gid": "gid_t",
+          "ac_mem": "float",
+          "ac_io": "float",
+          "ac_tty": "dev_t",
+          "ac_pad0": "uint32_t",
+          "ac_len2": "uint16_t"
+        }
+      },
+      "struct acctv2": {
+        "fields": {
+          "ac_zero": "uint8_t",
+          "ac_version": "uint8_t",
+          "ac_len": "uint16_t",
+          "ac_comm": "char[16]",
+          "ac_utime": "float",
+          "ac_stime": "float",
+          "ac_etime": "float",
+          "ac_btime": "time_t",
+          "ac_uid": "uid_t",
+          "ac_gid": "gid_t",
+          "ac_mem": "float",
+          "ac_io": "float",
+          "ac_tty": "uint32_t",
+          "ac_len2": "uint16_t"
+        }
+      },
+      "struct acctv1": {
+        "complete": true,
+        "fields": {
+          "ac_comm": "char[16]",
+          "ac_utime": "comp_t",
+          "ac_stime": "comp_t",
+          "ac_etime": "comp_t",
+          "ac_btime": "time_t",
+          "ac_uid": "uid_t",
+          "ac_gid": "gid_t",
+          "ac_mem": "uint16_t",
+          "ac_io": "comp_t",
+          "ac_tty": "uint32_t",
+          "ac_flag": "uint8_t"
+        }
+      }
+    }
+  },
+  "sys/arb.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/arb.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/backlight.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/backlight.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct backlight_props": {
+        "complete": true,
+        "fields": {
+          "brightness": "uint32_t",
+          "nlevels": "uint32_t",
+          "levels": "uint32_t[100]"
+        }
+      },
+      "struct backlight_info": {
+        "complete": true,
+        "fields": {
+          "type": "enum backlight_info_type",
+          "name": "char[128]"
+        }
+      }
+    }
+  },
+  "sys/conf.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/conf.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/consio.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/consio.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct vt_mode": {
+        "complete": true,
+        "fields": {
+          "mode": "char",
+          "waitv": "char",
+          "relsig": "short",
+          "acqsig": "short",
+          "frsig": "short"
+        }
+      }
+    }
+  },
+  "sys/disk.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/disk.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/elf.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/elf.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/elf_common.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/elf_common.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdio.h"
+    ],
+    "__typedefs__": {
+      "Elf_Note": "any"
+    },
+    "__structs__": {
+      "Elf_Note": {
+        "complete": true,
+        "fields": {
+          "n_namesz": "uint32_t",
+          "n_descsz": "uint32_t",
+          "n_type": "uint32_t"
+        }
+      }
+    }
+  },
+  "sys/errno.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/errno.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/filio.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/filio.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/fnv_hash.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/fnv_hash.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "Fnv32_t": "any",
+      "Fnv64_t": "any"
+    },
+    "fnv_32_buf": {
+      "prototype": "Fnv32_t fnv_32_buf(const void *buf, size_t len, Fnv32_t hval);"
+    },
+    "fnv_32_str": {
+      "prototype": "Fnv32_t fnv_32_str(const char *str, Fnv32_t hval);"
+    },
+    "fnv_64_buf": {
+      "prototype": "Fnv64_t fnv_64_buf(const void *buf, size_t len, Fnv64_t hval);"
+    },
+    "fnv_64_str": {
+      "prototype": "Fnv64_t fnv_64_str(const char *str, Fnv64_t hval);"
+    }
+  },
+  "sys/font.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/font.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "vfnt_map_t": "any",
+      "vt_font_bitmap_data_t": "any",
+      "FONT_FLAGS": "any",
+      "font_list_t": "any"
+    },
+    "__structs__": {
+      "struct font_info": {
+        "complete": true,
+        "fields": {
+          "fi_checksum": "int32_t",
+          "fi_width": "uint32_t",
+          "fi_height": "uint32_t",
+          "fi_bitmap_size": "uint32_t",
+          "fi_map_count": "uint32_t[4]"
+        }
+      },
+      "struct vfnt_map": {
+        "complete": true,
+        "fields": {
+          "vfm_src": "uint32_t",
+          "vfm_dst": "uint16_t",
+          "vfm_len": "uint16_t"
+        }
+      },
+      "struct vt_font": {
+        "complete": true,
+        "fields": {
+          "vf_map": "vfnt_map_t *[4]",
+          "vf_bytes": "uint8_t *",
+          "vf_height": "uint32_t",
+          "vf_width": "uint32_t",
+          "vf_map_count": "uint32_t[4]",
+          "vf_refcount": "uint32_t"
+        }
+      },
+      "struct vt_font_bitmap_data": {
+        "complete": true,
+        "fields": {
+          "vfbd_width": "uint32_t",
+          "vfbd_height": "uint32_t",
+          "vfbd_compressed_size": "uint32_t",
+          "vfbd_uncompressed_size": "uint32_t",
+          "vfbd_compressed_data": "uint8_t *",
+          "vfbd_font": "struct vt_font *"
+        }
+      },
+      "struct fontlist": {
+        "fields": {
+          "font_name": "char *",
+          "font_flags": "FONT_FLAGS",
+          "font_data": "vt_font_bitmap_data_t *",
+          "font_load": "vt_font_bitmap_data_t *(*)(char *)"
+        }
+      },
+      "struct font_list": {
+        "complete": true,
+        "fields": {
+          "stqh_first": "struct fontlist *",
+          "stqh_last": "struct fontlist **"
+        }
+      },
+      "struct font_header": {
+        "complete": true,
+        "fields": {
+          "fh_magic": "uint8_t[8]",
+          "fh_width": "uint8_t",
+          "fh_height": "uint8_t",
+          "fh_pad": "uint16_t",
+          "fh_glyph_count": "uint32_t",
+          "fh_map_count": "uint32_t[4]"
+        }
+      }
+    }
+  },
+  "sys/gmon.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/gmon.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct gmonhdr": {
+        "complete": true,
+        "fields": {
+          "lpc": "unsigned long",
+          "hpc": "unsigned long",
+          "ncnt": "int",
+          "version": "int",
+          "profrate": "int",
+          "histcounter_type": "int",
+          "spare": "int[2]"
+        }
+      },
+      "struct tostruct": {
+        "complete": true,
+        "fields": {
+          "selfpc": "unsigned long",
+          "count": "long",
+          "link": "unsigned short",
+          "pad": "unsigned short"
+        }
+      },
+      "struct rawarc": {
+        "complete": true,
+        "fields": {
+          "raw_frompc": "unsigned long",
+          "raw_selfpc": "unsigned long",
+          "raw_count": "long"
+        }
+      }
+    }
+  },
+  "sys/ioccom.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/ioccom.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/limits.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/limits.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/linker.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/linker.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct kld_file_stat": {
+        "complete": true,
+        "fields": {
+          "version": "int",
+          "name": "char[1024]",
+          "refs": "int",
+          "id": "int",
+          "address": "caddr_t",
+          "size": "size_t",
+          "pathname": "char[1024]"
+        }
+      },
+      "struct kld_sym_lookup": {
+        "complete": true,
+        "fields": {
+          "version": "int",
+          "symname": "char *",
+          "symvalue": "unsigned long",
+          "symsize": "size_t"
+        }
+      }
+    },
+    "kldload": {
+      "prototype": "int kldload(const char *file);"
+    },
+    "kldunload": {
+      "prototype": "int kldunload(int fileid);"
+    },
+    "kldunloadf": {
+      "prototype": "int kldunloadf(int fileid, int flags);"
+    },
+    "kldfind": {
+      "prototype": "int kldfind(const char *file);"
+    },
+    "kldnext": {
+      "prototype": "int kldnext(int fileid);"
+    },
+    "kldstat": {
+      "prototype": "int kldstat(int fileid, struct kld_file_stat *st);"
+    },
+    "kldfirstmod": {
+      "prototype": "int kldfirstmod(int fileid);"
+    },
+    "kldsym": {
+      "prototype": "int kldsym(int fileid, int cmd, void *data);"
+    }
+  },
+  "sys/mac.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/mac.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "mac_t": "opaque"
+    },
+    "mac_prepare_process_label": {
+      "prototype": "int mac_prepare_process_label(mac_t *label);"
+    },
+    "mac_get_proc": {
+      "prototype": "int mac_get_proc(mac_t label);"
+    },
+    "mac_get_pid": {
+      "prototype": "int mac_get_pid(pid_t pid, mac_t label);"
+    },
+    "mac_to_text": {
+      "prototype": "int mac_to_text(mac_t label, char **text);"
+    },
+    "mac_free": {
+      "prototype": "int mac_free(mac_t label);"
+    }
+  },
+  "sys/mtio.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/mtio.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdio.h"
+    ],
+    "__typedefs__": {
+      "mt_locate_dest_type": "any",
+      "mt_locate_bam": "any",
+      "mt_locate_flags": "any",
+      "mt_ext_get_status": "any",
+      "mt_param_set_type": "any",
+      "mt_param_set_status": "any"
+    },
+    "__structs__": {
+      "struct mtop": {
+        "complete": true,
+        "fields": {
+          "mt_op": "short",
+          "mt_count": "int32_t"
+        }
+      },
+      "struct mtget": {
+        "complete": true,
+        "fields": {
+          "mt_type": "short",
+          "mt_dsreg": "short",
+          "mt_erreg": "short",
+          "mt_resid": "short",
+          "mt_blksiz": "int32_t",
+          "mt_density": "int32_t",
+          "mt_comp": "uint32_t",
+          "mt_blksiz0": "int32_t",
+          "mt_blksiz1": "int32_t",
+          "mt_blksiz2": "int32_t",
+          "mt_blksiz3": "int32_t",
+          "mt_density0": "int32_t",
+          "mt_density1": "int32_t",
+          "mt_density2": "int32_t",
+          "mt_density3": "int32_t",
+          "mt_comp0": "uint32_t",
+          "mt_comp1": "uint32_t",
+          "mt_comp2": "uint32_t",
+          "mt_comp3": "uint32_t",
+          "mt_fileno": "int32_t",
+          "mt_blkno": "int32_t"
+        }
+      },
+      "struct scsi_tape_errors": {
+        "fields": {
+          "io_sense": "uint8_t[32]",
+          "io_resid": "int32_t",
+          "io_cdb": "uint8_t[16]",
+          "ctl_sense": "uint8_t[32]",
+          "ctl_resid": "int32_t",
+          "ctl_cdb": "uint8_t[16]"
+        }
+      },
+      "union mterrstat": {
+        "is_union": true,
+        "complete": true,
+        "fields": {
+          "scsi_errstat": "struct scsi_tape_errors",
+          "_reserved_padding": "char[256]"
+        }
+      },
+      "struct mtrblim": {
+        "complete": true,
+        "fields": {
+          "granularity": "uint32_t",
+          "min_block_length": "uint32_t",
+          "max_block_length": "uint32_t"
+        }
+      },
+      "struct mtlocate": {
+        "complete": true,
+        "fields": {
+          "flags": "mt_locate_flags",
+          "dest_type": "mt_locate_dest_type",
+          "block_address_mode": "mt_locate_bam",
+          "partition": "int64_t",
+          "logical_id": "uint64_t",
+          "reserved": "uint8_t[64]"
+        }
+      },
+      "struct mtextget": {
+        "complete": true,
+        "fields": {
+          "alloc_len": "uint32_t",
+          "status_xml": "char *",
+          "fill_len": "uint32_t",
+          "status": "mt_ext_get_status",
+          "error_str": "char[128]",
+          "reserved": "uint8_t[64]"
+        }
+      },
+      "union mt_param_value": {
+        "is_union": true,
+        "complete": true,
+        "fields": {
+          "value_signed": "int64_t",
+          "value_unsigned": "uint64_t",
+          "value_var_str": "char *",
+          "value_fixed_str": "char[32]",
+          "reserved": "uint8_t[64]"
+        }
+      },
+      "struct mtparamset": {
+        "complete": true,
+        "fields": {
+          "value_name": "char[64]",
+          "value_type": "mt_param_set_type",
+          "value_len": "int",
+          "value": "union mt_param_value",
+          "status": "mt_param_set_status",
+          "error_str": "char[128]"
+        }
+      },
+      "struct mtsetlist": {
+        "complete": true,
+        "fields": {
+          "num_params": "int",
+          "param_len": "int",
+          "params": "struct mtparamset *"
+        }
+      }
+    }
+  },
+  "sys/priority.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/priority.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/qmath.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/qmath.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "s32q_t": "any",
+      "u32q_t": "any",
+      "s64q_t": "any",
+      "u64q_t": "any"
+    }
+  },
+  "sys/sockio.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/sockio.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/soundcard.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/soundcard.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/stats.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/stats.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/stdint.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/stdint.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/syslimits.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/syslimits.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "sys/tty.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/tty.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct xtty": {
+        "complete": true,
+        "fields": {
+          "xt_size": "size_t",
+          "xt_insize": "size_t",
+          "xt_incc": "size_t",
+          "xt_inlow": "size_t",
+          "xt_outsize": "size_t",
+          "xt_outcc": "size_t",
+          "xt_outlow": "size_t",
+          "xt_column": "unsigned int",
+          "xt_pgid": "pid_t",
+          "xt_sid": "pid_t",
+          "xt_flags": "unsigned int",
+          "xt_dev": "uint32_t"
+        }
+      }
+    }
+  },
+  "sys/ttycom.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/ttycom.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "usbhid.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<usbhid.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "report_desc_t": "opaque",
+      "hid_data_t": "opaque",
+      "hid_kind_t": "any",
+      "hid_item_t": "any"
+    },
+    "__structs__": {
+      "struct hid_item": {
+        "complete": true,
+        "fields": {
+          "_usage_page": "uint32_t",
+          "logical_minimum": "int32_t",
+          "logical_maximum": "int32_t",
+          "physical_minimum": "int32_t",
+          "physical_maximum": "int32_t",
+          "unit_exponent": "int32_t",
+          "unit": "int32_t",
+          "report_size": "int32_t",
+          "report_ID": "int32_t",
+          "report_count": "int32_t",
+          "usage": "uint32_t",
+          "usage_minimum": "int32_t",
+          "usage_maximum": "int32_t",
+          "designator_index": "int32_t",
+          "designator_minimum": "int32_t",
+          "designator_maximum": "int32_t",
+          "string_index": "int32_t",
+          "string_minimum": "int32_t",
+          "string_maximum": "int32_t",
+          "set_delimiter": "int32_t",
+          "collection": "int32_t",
+          "collevel": "int",
+          "kind": "enum hid_kind",
+          "flags": "uint32_t",
+          "pos": "uint32_t",
+          "next": "struct hid_item *"
+        }
+      }
+    },
+    "hid_get_report_desc": {
+      "prototype": "report_desc_t hid_get_report_desc(int file);"
+    },
+    "hid_use_report_desc": {
+      "prototype": "report_desc_t hid_use_report_desc(unsigned char *data, unsigned int size);"
+    },
+    "hid_dispose_report_desc": {
+      "prototype": "void hid_dispose_report_desc(report_desc_t d);"
+    },
+    "hid_get_report_id": {
+      "prototype": "int hid_get_report_id(int file);"
+    },
+    "hid_set_immed": {
+      "prototype": "int hid_set_immed(int fd, int enable);"
+    },
+    "hid_start_parse": {
+      "prototype": "hid_data_t hid_start_parse(report_desc_t d, int kindset, int id);"
+    },
+    "hid_end_parse": {
+      "prototype": "void hid_end_parse(hid_data_t s);"
+    },
+    "hid_get_item": {
+      "prototype": "int hid_get_item(hid_data_t s, hid_item_t *h);"
+    },
+    "hid_report_size": {
+      "prototype": "int hid_report_size(report_desc_t d, enum hid_kind k, int id);"
+    },
+    "hid_locate": {
+      "prototype": "int hid_locate(report_desc_t d, unsigned int usage, enum hid_kind k, hid_item_t *h, int id);"
+    },
+    "hid_usage_page": {
+      "prototype": "const char *hid_usage_page(int i);"
+    },
+    "hid_usage_in_page": {
+      "prototype": "const char *hid_usage_in_page(awm_hid_usage_t u);"
+    },
+    "hid_init": {
+      "prototype": "void hid_init(const char *file);"
+    },
+    "hid_parse_usage_in_page": {
+      "prototype": "awm_hid_susage_t hid_parse_usage_in_page(const char *name);"
+    },
+    "hid_parse_usage_page": {
+      "prototype": "int hid_parse_usage_page(const char *name);"
+    },
+    "hid_get_data": {
+      "prototype": "int32_t hid_get_data(const void *p, const hid_item_t *h);"
+    },
+    "hid_set_data": {
+      "prototype": "void hid_set_data(void *p, const hid_item_t *h, int32_t data);"
+    },
+    "hid_get_report": {
+      "prototype": "int hid_get_report(int fd, enum hid_kind k, unsigned char *data, unsigned int size);"
+    },
+    "hid_set_report": {
+      "prototype": "int hid_set_report(int fd, enum hid_kind k, unsigned char *data, unsigned int size);"
+    }
+  }
+}

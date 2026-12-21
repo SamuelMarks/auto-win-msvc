@@ -1,0 +1,120 @@
+{
+  "db.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<db.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stddef.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "DBT": {
+        "fields": {
+          "data": "void *",
+          "size": "size_t"
+        },
+        "complete": true
+      },
+      "BTREEINFO": {
+        "fields": {
+          "flags": "unsigned long",
+          "cachesize": "unsigned int",
+          "maxkeypage": "int",
+          "minkeypage": "int",
+          "psize": "unsigned int",
+          "compare": "int (*)(const DBT *, const DBT *)",
+          "prefix": "size_t (*)(const DBT *, const DBT *)",
+          "lorder": "int"
+        }
+      },
+      "HASHINFO": {
+        "fields": {
+          "bsize": "unsigned int",
+          "ffactor": "unsigned int",
+          "nelem": "unsigned int",
+          "cachesize": "unsigned int",
+          "hash": "uint32_t (*)(const void *, size_t)",
+          "lorder": "int"
+        }
+      },
+      "RECNOINFO": {
+        "fields": {
+          "flags": "unsigned long",
+          "cachesize": "unsigned int",
+          "psize": "unsigned int",
+          "lorder": "int",
+          "reclen": "size_t",
+          "bval": "unsigned char",
+          "bfname": "char *"
+        }
+      },
+      "DB": {
+        "fields": {
+          "type": "DBTYPE",
+          "close": "int (*)(struct __db *)",
+          "del": "int (*)(const struct __db *, const DBT *, unsigned int)",
+          "get": "int (*)(const struct __db *, const DBT *, DBT *, unsigned int)",
+          "put": "int (*)(const struct __db *, DBT *, const DBT *, unsigned int)",
+          "seq": "int (*)(const struct __db *, DBT *, DBT *, unsigned int)",
+          "sync": "int (*)(const struct __db *, unsigned int)",
+          "internal": "void *",
+          "fd": "int (*)(const struct __db *)"
+        }
+      }
+    },
+    "dbopen": {
+      "prototype": "DB *dbopen(const char *file, int flags, int mode, DBTYPE type, const void *openinfo);"
+    }
+  },
+  "ndbm.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<ndbm.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__typedefs__": {
+      "DBM": "any"
+    },
+    "__structs__": {
+      "datum": {
+        "fields": {
+          "dptr": "void *",
+          "dsize": "size_t"
+        },
+        "complete": true
+      }
+    },
+    "dbm_open": {
+      "prototype": "DBM *dbm_open(const char *file, int open_flags, mode_t file_mode);"
+    },
+    "dbm_close": {
+      "prototype": "void dbm_close(DBM *db);"
+    },
+    "dbm_fetch": {
+      "prototype": "datum dbm_fetch(DBM *db, datum key);"
+    },
+    "dbm_firstkey": {
+      "prototype": "datum dbm_firstkey(DBM *db);"
+    },
+    "dbm_nextkey": {
+      "prototype": "datum dbm_nextkey(DBM *db);"
+    },
+    "dbm_delete": {
+      "prototype": "int dbm_delete(DBM *db, datum key);"
+    },
+    "dbm_store": {
+      "prototype": "int dbm_store(DBM *db, datum key, datum content, int store_mode);"
+    },
+    "dbm_error": {
+      "prototype": "int dbm_error(DBM *db);"
+    },
+    "dbm_clearerr": {
+      "prototype": "int dbm_clearerr(DBM *db);"
+    },
+    "dbm_dirfno": {
+      "prototype": "int dbm_dirfno(DBM *db);"
+    }
+  }
+}

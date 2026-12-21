@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <sys/utsname.h> */
 #ifndef SYS_UTSNAME_H
 #define SYS_UTSNAME_H
 
 /**
  * @file utsname.h
  * @brief Forwarding header to posix-utsname.h.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<sys/utsname.h>`).
  */
 
 /* clang-format off */

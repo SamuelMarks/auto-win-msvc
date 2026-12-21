@@ -11,29 +11,16 @@
 #include "auto-win-msvc-error.h"
 /* clang-format on */
 
-#if defined(_WIN32) || defined(__WATCOMC__) || defined(__DOS__) ||             \
-    defined(__MSDOS__)
+#if !defined(AWM_HAS_HOST_NL_TYPES)
 
-/**
- * @brief Opens a message catalog (stub returning 0 handle on Windows/DOS).
- * @param name Catalog path or name.
- * @param oflag Catalog flags.
- * @return Catalog descriptor.
- */
+/** @brief Opens a message catalog (stub returning 0 handle on Windows/DOS). */
 nl_catd catopen(const char *name, int oflag) {
   (void)name;
   (void)oflag;
   return (nl_catd)0;
 }
 
-/**
- * @brief Reads a message from a catalog, returning default fallback string.
- * @param catd Catalog descriptor.
- * @param set_id Message set identifier.
- * @param msg_id Message identifier.
- * @param s Fallback default string.
- * @return Pointer to fallback string s.
- */
+/** @brief Reads a message from a catalog, returning default fallback string. */
 char *catgets(nl_catd catd, int set_id, int msg_id, const char *s) {
   char *res = NULL;
   (void)catd;
@@ -50,11 +37,7 @@ char *catgets(nl_catd catd, int set_id, int msg_id, const char *s) {
   return res;
 }
 
-/**
- * @brief Closes a message catalog descriptor.
- * @param catd Catalog descriptor.
- * @return Always 0.
- */
+/** @brief Closes a message catalog descriptor. */
 int catclose(nl_catd catd) {
   (void)catd;
   return 0;

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <poll.h> */
 #ifndef POSIX_POLL_POLL_H
 #define POSIX_POLL_POLL_H
 
 /**
  * @file poll.h
  * @brief POSIX poll.h redirection header.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<poll.h>`).
  */
 
 /* clang-format off */

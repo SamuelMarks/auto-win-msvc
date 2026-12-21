@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <sched.h>
+ */
 /* sched.h - Strict C89 Header */
 #ifndef POSIX_SCHED_SCHED_H
 #define POSIX_SCHED_SCHED_H
@@ -5,6 +7,8 @@
 /**
  * @file sched.h
  * @brief Standard POSIX sched.h header wrapper for MSVC, Windows, and DOS.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<sched.h>`).
  */
 
 /* clang-format off */

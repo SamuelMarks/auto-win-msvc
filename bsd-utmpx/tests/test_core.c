@@ -1,10 +1,10 @@
 /* clang-format off */
-#include "greatest.h"
 #include <utmpx.h>
 #include <timeconv.h>
 #include <ttyent.h>
 #include <stdlib.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 static int g_mock_utmpx_env_mode = 0;

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <sys/resource.h> */
 #ifndef POSIX_SYS_RESOURCE_SYS_RESOURCE_H
 #if defined(__GNUC__)
 #endif
@@ -6,6 +8,8 @@
 /**
  * @file resource.h
  * @brief POSIX sys/resource.h redirection header.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<sys/resource.h>`).
  */
 
 /* clang-format off */

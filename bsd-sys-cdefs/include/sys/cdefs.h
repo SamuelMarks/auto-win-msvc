@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/cdefs.h> */
 /* clang-format off */
 #ifndef SYS_CDEFS_H_
 #define SYS_CDEFS_H_
@@ -5,6 +6,8 @@
 /**
  * @file cdefs.h
  * @brief Polyfill for FreeBSD/BSD <sys/cdefs.h> compiler attributes and macros.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/cdefs.h>`).
  */
 
 #if (defined(__GNUC__) || defined(__clang__)) && !defined(_WIN32)

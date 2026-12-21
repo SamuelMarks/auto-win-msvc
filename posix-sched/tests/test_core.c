@@ -5,11 +5,11 @@
 #endif
 #include <winsock2.h>
 #endif
-#include "greatest.h"
 #include <sched.h>
 #include "posix-sched.h"
 #include <errno.h>
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_MSC_VER) || defined(_WIN32)
@@ -71,9 +71,10 @@ static BOOL WINAPI mock_sched_CloseHandle(HANDLE h) {
 NO_DISCARD
 auto_win_msvc_error_t mocked_posix_sched_get_info(int *out_available);
 int mocked_posix_sched_yield(void);
-int mocked_posix_sched_setaffinity(int pid, size_t cpusetsize,
+int mocked_posix_sched_setaffinity(pid_t pid, size_t cpusetsize,
                                    const cpu_set_t *mask);
-int mocked_posix_sched_getaffinity(int pid, size_t cpusetsize, cpu_set_t *mask);
+int mocked_posix_sched_getaffinity(pid_t pid, size_t cpusetsize,
+                                   cpu_set_t *mask);
 #define posix_sched_get_info mocked_posix_sched_get_info
 #define posix_sched_yield mocked_posix_sched_yield
 #define posix_sched_setaffinity mocked_posix_sched_setaffinity

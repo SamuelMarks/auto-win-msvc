@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpcsvc/rnusers.h> */
 #ifndef RPCSVC_RNUSERS_H
 #define RPCSVC_RNUSERS_H
 
 /**
  * @file rnusers.h
  * @brief Remote users RPC protocol (<rpcsvc/rnusers.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpcsvc/rnusers.h>`).
  */
 
 /* clang-format off */

@@ -87,7 +87,7 @@ elseif(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-Wall -Wextra -Werror -pedantic -Wformat=2 -Wshadow -Wcast-qual -Wvla -Wpointer-arith -Wundef)
 endif()
 
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 include(FetchContent)
 FetchContent_Declare(
     greatest
@@ -95,10 +95,6 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 
 endif()
 
@@ -120,7 +116,7 @@ endif()
 enable_testing()
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_linux-execinfo ${TEST_SOURCES})
-target_link_libraries(test_linux-execinfo PRIVATE linux-execinfo greatest)
+target_link_libraries(test_linux-execinfo PRIVATE linux-execinfo greatest::greatest)
 add_test(NAME test_linux-execinfo COMMAND test_linux-execinfo)
 
 if(MSVC)

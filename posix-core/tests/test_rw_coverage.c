@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-core.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -12,6 +11,7 @@
 #else
 #include <unistd.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #if !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__)
@@ -495,7 +495,7 @@ TEST test_rw_posix_vproc_and_oom(void) {
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
 extern int posix_socketpair(int domain, int type, int protocol,
-                            intptr_t socket_vector[2]);
+                            int socket_vector[2]);
 extern NO_DISCARD auto_win_msvc_error_t mark_as_socket(intptr_t fd);
 extern NO_DISCARD auto_win_msvc_error_t clear_as_socket(intptr_t fd);
 extern void posix_set_dup_socket(intptr_t fd, intptr_t s);
@@ -877,7 +877,7 @@ static void *mock_rw_null_module_handle_fn(const char *name) {
 
 TEST test_rw_win32_default_wrappers_and_real_sockets(void) {
   struct posix_rw_win32_hooks def;
-  intptr_t sv[2];
+  int sv[2];
   FILE *sf;
   char buf[32];
   void *raw_h;
@@ -1664,8 +1664,8 @@ static unsigned long g_mock_linger_tick = 1000UL;
 static unsigned long mock_rw_linger_tick_fn(void) { return g_mock_linger_tick; }
 
 TEST test_rw_win32_graceful_socket_close(void) {
-  intptr_t sv[2];
-  intptr_t ring_pairs[18][2];
+  int sv[2];
+  int ring_pairs[18][2];
   struct posix_rw_win32_hooks h;
   struct linger abort_linger;
   SOCKET udp_s;
@@ -1754,7 +1754,7 @@ TEST test_rw_win32_graceful_socket_close(void) {
   }
   posix_rw_poll_linger_sockets();
   {
-    intptr_t poll_pair[2] = {-1, -1};
+    int poll_pair[2] = {-1, -1};
     g_mock_linger_tick = 3000UL;
     ASSERT_EQ(0, posix_socketpair(AF_INET, SOCK_STREAM, 0, poll_pair));
     ASSERT_EQ(0, posix_close(poll_pair[0]));

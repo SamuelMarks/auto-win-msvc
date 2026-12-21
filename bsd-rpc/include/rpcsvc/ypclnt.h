@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpcsvc/ypclnt.h> */
 #ifndef RPCSVC_YPCLNT_H
 #define RPCSVC_YPCLNT_H
 
 /**
  * @file ypclnt.h
  * @brief NIS/YP client interface (<rpcsvc/ypclnt.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpcsvc/ypclnt.h>`).
  */
 
 #ifdef __cplusplus

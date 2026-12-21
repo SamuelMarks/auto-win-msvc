@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: Linux | Linux 6.12 UAPI / glibc 2.40 | <alloca.h> */
 #ifndef POSIX_ALLOCA_H
 #define POSIX_ALLOCA_H
 
 /**
  * @file alloca.h
  * @brief Strict C89 polyfill and wrapper for alloca.
+ * @par Upstream Standard:
+ * Linux: Linux 6.12 UAPI / glibc 2.40 (`<alloca.h>`).
  */
 
 /* clang-format off */
@@ -27,12 +30,19 @@
 extern "C" {
 #endif
 
-#if defined(_MSC_VER) && !defined(alloca)
-/** @brief Macro mapping alloca to MSVC _alloca. */
-#define alloca _alloca
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): alloca expands via preprocessor macro to
+ * compiler intrinsic _alloca / __builtin_alloca rather than an exported
+ * external C symbol. */
+#if defined(_MSC_VER)
+#ifdef alloca
+#undef alloca
+#endif
+/** @brief Function-like macro mapping alloca(size) to MSVC _alloca(size). */
+#define alloca(size) _alloca(size)
 #elif (defined(__GNUC__) || defined(__clang__)) && !defined(alloca)
-/** @brief Macro mapping alloca to GCC/Clang built-in alloca. */
-#define alloca __builtin_alloca
+/** @brief Function-like macro mapping alloca(size) to __builtin_alloca(size).
+ */
+#define alloca(size) __builtin_alloca(size)
 #endif
 
 /**

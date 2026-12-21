@@ -1,20 +1,15 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <bsd-sys-cpuset.h> */
 #ifndef BSD_SYS_CPUSET_H
 #define BSD_SYS_CPUSET_H
 
 /**
  * @file bsd-sys-cpuset.h
  * @brief Polyfill for BSD <sys/cpuset.h>.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<bsd-sys-cpuset.h>`).
  */
 
 /* clang-format off */
-#if defined(__linux__)
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE 1
-#endif
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 700
-#endif
-#endif
 #include "auto-win-msvc-error.h"
 #include <stddef.h>
 #if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || \

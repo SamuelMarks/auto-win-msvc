@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/elf_common.h> */
 #ifndef BSD_SYS_ELF_COMMON_H
 #define BSD_SYS_ELF_COMMON_H
 
 /**
  * @file elf_common.h
  * @brief Common ELF constants, machine IDs, and section/program types.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/elf_common.h>`).
  */
 
 /* clang-format off */

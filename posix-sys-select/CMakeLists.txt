@@ -18,7 +18,7 @@ if(MSVC)
 endif()
 
 enable_testing()
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 include(FetchContent)
 FetchContent_Declare(
     greatest
@@ -26,16 +26,11 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_posix-sys-select ${TEST_SOURCES})
-target_include_directories(test_posix-sys-select PRIVATE ${greatest_SOURCE_DIR})
-target_link_libraries(test_posix-sys-select PRIVATE posix-sys-select greatest)
+target_link_libraries(test_posix-sys-select PRIVATE posix-sys-select greatest::greatest)
 if(WIN32 AND NOT CYGWIN)
     target_link_libraries(test_posix-sys-select PRIVATE ws2_32)
 endif()

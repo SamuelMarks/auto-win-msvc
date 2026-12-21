@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <bsd-sys-endian.h> */
 #ifndef BSD_SYS_ENDIAN_H
 #define BSD_SYS_ENDIAN_H
 
 /**
  * @file bsd-sys-endian.h
  * @brief Polyfill for BSD <sys/endian.h>.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<bsd-sys-endian.h>`).
  */
 
 /* clang-format off */
@@ -44,6 +47,9 @@ typedef unsigned __int64 uint64_t;
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): htobe*, htole*, be*toh, le*toh, betoh*,
+ * letoh*, and bswap* expand via preprocessor macros rather than libc symbols.
+ */
 #ifndef _BYTE_ORDER
 #if defined(BYTE_ORDER)
 #define _BYTE_ORDER BYTE_ORDER

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/sockio.h> */
 #ifndef BSD_SYS_SOCKIO_H
 #define BSD_SYS_SOCKIO_H
 
 /**
  * @file sockio.h
  * @brief BSD socket I/O control constants (<sys/sockio.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/sockio.h>`).
  */
 
 /* clang-format off */

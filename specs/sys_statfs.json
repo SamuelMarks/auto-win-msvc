@@ -1,0 +1,96 @@
+{
+  "sys/statfs.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<sys/statfs.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__structs__": {
+      "struct statfs": {
+        "complete": true,
+        "fields": {
+          "f_type": "long",
+          "f_bsize": "long",
+          "f_blocks": [
+            "fsblkcnt_t",
+            "long"
+          ],
+          "f_bfree": [
+            "fsblkcnt_t",
+            "long"
+          ],
+          "f_bavail": [
+            "fsblkcnt_t",
+            "long"
+          ],
+          "f_files": [
+            "fsfilcnt_t",
+            "long"
+          ],
+          "f_ffree": [
+            "fsfilcnt_t",
+            "long"
+          ],
+          "f_fsid": [
+            "fsid_t",
+            "long[2]"
+          ],
+          "f_namelen": "long",
+          "f_frsize": "long",
+          "f_flags": "long",
+          "f_spare": "long[4]"
+        },
+        "win32_extra_fields": {
+          "f_iosize": "long",
+          "f_syncwrites": "long",
+          "f_asyncwrites": "long",
+          "f_syncreads": "long",
+          "f_asyncreads": "long",
+          "f_owner": "unsigned int",
+          "f_fstypename": "char[16]",
+          "f_mntfromname": "char[1024]",
+          "f_mntonname": "char[1024]"
+        }
+      }
+    },
+    "statfs": {
+      "prototype": "int statfs(const char *path, struct statfs *buf);"
+    },
+    "fstatfs": {
+      "prototype": "int fstatfs(int fd, struct statfs *buf);"
+    }
+  },
+  "sys/statvfs.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/statvfs.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__structs__": {
+      "struct statvfs": {
+        "complete": true,
+        "fields": {
+          "f_bsize": "unsigned long",
+          "f_frsize": "unsigned long",
+          "f_blocks": "fsblkcnt_t",
+          "f_bfree": "fsblkcnt_t",
+          "f_bavail": "fsblkcnt_t",
+          "f_files": "fsfilcnt_t",
+          "f_ffree": "fsfilcnt_t",
+          "f_favail": "fsfilcnt_t",
+          "f_fsid": "unsigned long",
+          "f_flag": "unsigned long",
+          "f_namemax": "unsigned long"
+        }
+      }
+    },
+    "statvfs": {
+      "prototype": "int statvfs(const char *restrict path, struct statvfs *restrict buf);"
+    },
+    "fstatvfs": {
+      "prototype": "int fstatvfs(int fildes, struct statvfs *buf);"
+    }
+  }
+}

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/extattr.h> */
 #ifndef SYS_EXTATTR_H
 #define SYS_EXTATTR_H
 
 /**
  * @file extattr.h
  * @brief FreeBSD extended attributes (<sys/extattr.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/extattr.h>`).
  */
 
 /* clang-format off */

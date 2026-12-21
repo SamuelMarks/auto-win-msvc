@@ -1,0 +1,396 @@
+{
+  "sys/capsicum.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/capsicum.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "cap_rights_t": {
+        "fields": {
+          "cr_rights": "uint64_t[CAP_RIGHTS_VERSION + 2]"
+        }
+      }
+    },
+    "cap_enter": {
+      "prototype": "int cap_enter(void);"
+    },
+    "cap_getmode": {
+      "prototype": "int cap_getmode(unsigned int *modep);"
+    },
+    "cap_sandboxed": {
+      "prototype": "int cap_sandboxed(void);"
+    },
+    "cap_rights_is_valid": {
+      "prototype": "int cap_rights_is_valid(const cap_rights_t *rights);"
+    },
+    "cap_rights_merge": {
+      "prototype": "cap_rights_t *cap_rights_merge(cap_rights_t *dst, const cap_rights_t *src);"
+    },
+    "cap_rights_remove": {
+      "prototype": "cap_rights_t *cap_rights_remove(cap_rights_t *dst, const cap_rights_t *src);"
+    },
+    "cap_rights_contains": {
+      "prototype": "int cap_rights_contains(const cap_rights_t *big, const cap_rights_t *little);"
+    },
+    "cap_rights_limit": {
+      "prototype": "int cap_rights_limit(int fd, const cap_rights_t *rights);"
+    },
+    "cap_ioctls_limit": {
+      "prototype": "int cap_ioctls_limit(int fd, const unsigned long *cmds, size_t ncmds);"
+    },
+    "cap_ioctls_get": {
+      "prototype": "ssize_t cap_ioctls_get(int fd, unsigned long *cmds, size_t maxcmds);"
+    },
+    "cap_fcntls_limit": {
+      "prototype": "int cap_fcntls_limit(int fd, uint32_t fcntlrights);"
+    }
+  },
+  "sys/procdesc.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/procdesc.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "pdfork": {
+      "prototype": "pid_t pdfork(int *fdp, int flags);"
+    },
+    "pdgetpid": {
+      "prototype": "int pdgetpid(int fd, pid_t *pidp);"
+    },
+    "pdkill": {
+      "prototype": "int pdkill(int fd, int signum);"
+    }
+  },
+  "casper/cap_grp.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<casper/cap_grp.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "cap_getgrnam": {
+      "prototype": "struct group *cap_getgrnam(cap_channel_t *chan, const char *name);"
+    },
+    "cap_getgrgid": {
+      "prototype": "struct group *cap_getgrgid(cap_channel_t *chan, gid_t gid);"
+    },
+    "cap_setgrent": {
+      "prototype": "int cap_setgrent(cap_channel_t *chan);"
+    },
+    "cap_endgrent": {
+      "prototype": "void cap_endgrent(cap_channel_t *chan);"
+    }
+  },
+  "casper/cap_pwd.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<casper/cap_pwd.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "cap_getpwnam": {
+      "prototype": "struct passwd *cap_getpwnam(cap_channel_t *chan, const char *login);"
+    },
+    "cap_getpwuid": {
+      "prototype": "struct passwd *cap_getpwuid(cap_channel_t *chan, uid_t uid);"
+    },
+    "cap_setpwent": {
+      "prototype": "void cap_setpwent(cap_channel_t *chan);"
+    },
+    "cap_endpwent": {
+      "prototype": "void cap_endpwent(cap_channel_t *chan);"
+    }
+  },
+  "casper/cap_sysctl.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<casper/cap_sysctl.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stddef.h"
+    ],
+    "cap_sysctl": {
+      "prototype": "int cap_sysctl(cap_channel_t *chan, const int *name, unsigned int namelen, void *oldp, size_t *oldlenp, const void *newp, size_t newlen);"
+    },
+    "cap_sysctlbyname": {
+      "prototype": "int cap_sysctlbyname(cap_channel_t *chan, const char *name, void *oldp, size_t *oldlenp, const void *newp, size_t newlen);"
+    },
+    "cap_sysctlnametomib": {
+      "prototype": "int cap_sysctlnametomib(cap_channel_t *chan, const char *name, int *mibp, size_t *sizep);"
+    },
+    "cap_sysctl_limit_init": {
+      "prototype": "cap_sysctl_limit_t *cap_sysctl_limit_init(cap_channel_t *chan);"
+    },
+    "cap_sysctl_limit_name": {
+      "prototype": "cap_sysctl_limit_t *cap_sysctl_limit_name(cap_sysctl_limit_t *limit, const char *name, int flags);"
+    },
+    "cap_sysctl_limit_mib": {
+      "prototype": "cap_sysctl_limit_t *cap_sysctl_limit_mib(cap_sysctl_limit_t *limit, const int *mibp, unsigned int miblen, int flags);"
+    },
+    "cap_sysctl_limit": {
+      "prototype": "int cap_sysctl_limit(cap_sysctl_limit_t *limit);"
+    }
+  },
+  "casper/cap_syslog.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<casper/cap_syslog.h>",
+    "__dependencies__": [
+      "stdarg.h"
+    ],
+    "cap_syslog": {
+      "prototype": "void cap_syslog(cap_channel_t *chan, int priority, const char *message, ...);",
+      "variadic_call_probes": [
+        [
+          "int"
+        ]
+      ]
+    },
+    "cap_vsyslog": {
+      "prototype": "void cap_vsyslog(cap_channel_t *chan, int priority, const char *message, va_list args);"
+    },
+    "cap_openlog": {
+      "prototype": "void cap_openlog(cap_channel_t *chan, const char *ident, int logopt, int facility);"
+    },
+    "cap_closelog": {
+      "prototype": "void cap_closelog(cap_channel_t *chan);"
+    },
+    "cap_setlogmask": {
+      "prototype": "int cap_setlogmask(cap_channel_t *chan, int maskpri);"
+    }
+  },
+  "capsicum_helpers.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<capsicum_helpers.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "caph_enter": {
+      "prototype": "int caph_enter(void);"
+    },
+    "caph_enter_casper": {
+      "prototype": "int caph_enter_casper(void);"
+    },
+    "caph_rights_limit": {
+      "prototype": "int caph_rights_limit(int fd, const cap_rights_t *rights);"
+    },
+    "caph_ioctls_limit": {
+      "prototype": "int caph_ioctls_limit(int fd, const unsigned long *cmds, size_t ncmds);"
+    },
+    "caph_fcntls_limit": {
+      "prototype": "int caph_fcntls_limit(int fd, uint32_t fcntlrights);"
+    },
+    "caph_limit_stream": {
+      "prototype": "int caph_limit_stream(int fd, int flags);"
+    },
+    "caph_limit_stderr": {
+      "prototype": "int caph_limit_stderr(void);"
+    },
+    "caph_limit_stdin": {
+      "prototype": "int caph_limit_stdin(void);"
+    },
+    "caph_limit_stdout": {
+      "prototype": "int caph_limit_stdout(void);"
+    },
+    "caph_limit_stdio": {
+      "prototype": "int caph_limit_stdio(void);"
+    },
+    "caph_cache_tzdata": {
+      "prototype": "void caph_cache_tzdata(void);"
+    },
+    "caph_cache_catpages": {
+      "prototype": "void caph_cache_catpages(void);"
+    }
+  },
+  "casper/cap_fileargs.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<casper/cap_fileargs.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdio.h"
+    ],
+    "__typedefs__": {
+      "fileargs_t": "any"
+    },
+    "__structs__": {
+      "struct fileargs": {
+        "complete": true,
+        "fields": {
+          "flags": "int",
+          "mode": "mode_t",
+          "operations": "int"
+        }
+      }
+    },
+    "fileargs_init": {
+      "prototype": "fileargs_t *fileargs_init(int argc, char *argv[], int flags, mode_t mode, cap_rights_t *rightsp, int operations);"
+    },
+    "fileargs_initnv": {
+      "prototype": "fileargs_t *fileargs_initnv(nvlist_t *limits);"
+    },
+    "fileargs_open": {
+      "prototype": "int fileargs_open(fileargs_t *fa, const char *name);"
+    },
+    "fileargs_fopen": {
+      "prototype": "FILE *fileargs_fopen(fileargs_t *fa, const char *name, const char *mode);"
+    },
+    "fileargs_lstat": {
+      "prototype": "int fileargs_lstat(fileargs_t *fa, const char *name, struct posix_stat *sb);"
+    },
+    "fileargs_realpath": {
+      "prototype": "char *fileargs_realpath(fileargs_t *fa, const char *pathname, char *reserved_path);"
+    },
+    "fileargs_caph_enter": {
+      "prototype": "int fileargs_caph_enter(fileargs_t *fa);"
+    },
+    "fileargs_free": {
+      "prototype": "void fileargs_free(fileargs_t *fa);"
+    }
+  },
+  "casper/cap_net.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<casper/cap_net.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "cap_net_limit_t": "opaque"
+    },
+    "cap_bind": {
+      "prototype": "int cap_bind(cap_channel_t *chan, int s, const struct sockaddr *addr, socklen_t addrlen);"
+    },
+    "cap_connect": {
+      "prototype": "int cap_connect(cap_channel_t *chan, int s, const struct sockaddr *name, socklen_t namelen);"
+    },
+    "cap_getaddrinfo": {
+      "prototype": "int cap_getaddrinfo(cap_channel_t *chan, const char *hostname, const char *servname, const struct addrinfo *hints, struct addrinfo **res);"
+    },
+    "cap_getnameinfo": {
+      "prototype": "int cap_getnameinfo(cap_channel_t *chan, const struct sockaddr *sa, socklen_t salen, char *host, size_t hostlen, char *serv, size_t servlen, int flags);"
+    },
+    "cap_gethostbyname": {
+      "prototype": "struct hostent *cap_gethostbyname(cap_channel_t *chan, const char *name);"
+    },
+    "cap_gethostbyname2": {
+      "prototype": "struct hostent *cap_gethostbyname2(cap_channel_t *chan, const char *name, int af);"
+    },
+    "cap_gethostbyaddr": {
+      "prototype": "struct hostent *cap_gethostbyaddr(cap_channel_t *chan, const void *addr, socklen_t len, int af);"
+    },
+    "cap_net_limit_init": {
+      "prototype": "cap_net_limit_t *cap_net_limit_init(cap_channel_t *chan, uint64_t mode);"
+    },
+    "cap_net_limit": {
+      "prototype": "int cap_net_limit(cap_net_limit_t *limit);"
+    },
+    "cap_net_free": {
+      "prototype": "void cap_net_free(cap_net_limit_t *limit);"
+    },
+    "cap_net_limit_addr2name_family": {
+      "prototype": "cap_net_limit_t *cap_net_limit_addr2name_family(cap_net_limit_t *limit, int *family, size_t size);"
+    },
+    "cap_net_limit_addr2name": {
+      "prototype": "cap_net_limit_t *cap_net_limit_addr2name(cap_net_limit_t *limit, const struct sockaddr *sa, socklen_t salen);"
+    },
+    "cap_net_limit_name2addr_family": {
+      "prototype": "cap_net_limit_t *cap_net_limit_name2addr_family(cap_net_limit_t *limit, int *family, size_t size);"
+    },
+    "cap_net_limit_name2addr": {
+      "prototype": "cap_net_limit_t *cap_net_limit_name2addr(cap_net_limit_t *limit, const char *name, const char *serv);"
+    },
+    "cap_net_limit_connect": {
+      "prototype": "cap_net_limit_t *cap_net_limit_connect(cap_net_limit_t *limit, const struct sockaddr *sa, socklen_t salen);"
+    },
+    "cap_net_limit_bind": {
+      "prototype": "cap_net_limit_t *cap_net_limit_bind(cap_net_limit_t *limit, const struct sockaddr *sa, socklen_t salen);"
+    }
+  },
+  "casper/cap_netdb.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<casper/cap_netdb.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "cap_getprotobyname": {
+      "prototype": "struct protoent *cap_getprotobyname(cap_channel_t *chan, const char *name);"
+    }
+  },
+  "libcasper.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<libcasper.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "nvlist_t": "opaque",
+      "cap_channel_t": "any"
+    },
+    "__structs__": {
+      "struct cap_channel": {
+        "complete": true,
+        "fields": {
+          "fd": "int"
+        }
+      }
+    },
+    "cap_init": {
+      "prototype": "cap_channel_t *cap_init(void);"
+    },
+    "cap_wrap": {
+      "prototype": "cap_channel_t *cap_wrap(int sock, int flags);"
+    },
+    "cap_unwrap": {
+      "prototype": "int cap_unwrap(cap_channel_t *chan, int *flags);"
+    },
+    "cap_sock": {
+      "prototype": "int cap_sock(const cap_channel_t *chan);"
+    },
+    "cap_clone": {
+      "prototype": "cap_channel_t *cap_clone(const cap_channel_t *chan);"
+    },
+    "cap_close": {
+      "prototype": "void cap_close(cap_channel_t *chan);"
+    },
+    "cap_service_open": {
+      "prototype": "cap_channel_t *cap_service_open(const cap_channel_t *chan, const char *name);"
+    },
+    "cap_limit_set": {
+      "prototype": "int cap_limit_set(const cap_channel_t *chan, nvlist_t *limits);"
+    },
+    "cap_limit_get": {
+      "prototype": "int cap_limit_get(const cap_channel_t *chan, nvlist_t **limitsp);"
+    },
+    "cap_send_nvlist": {
+      "prototype": "int cap_send_nvlist(const cap_channel_t *chan, const nvlist_t *nvl);"
+    },
+    "cap_recv_nvlist": {
+      "prototype": "nvlist_t *cap_recv_nvlist(const cap_channel_t *chan);"
+    },
+    "cap_xfer_nvlist": {
+      "prototype": "nvlist_t *cap_xfer_nvlist(const cap_channel_t *chan, nvlist_t *nvl);"
+    }
+  },
+  "sys/caprights.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/caprights.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  }
+}

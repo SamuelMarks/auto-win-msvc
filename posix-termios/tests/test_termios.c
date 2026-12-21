@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-termios.h"
 #include <errno.h>
 #include <stddef.h>
@@ -16,6 +15,7 @@
 #include <share.h>
 #endif
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 extern NO_DISCARD auto_win_msvc_error_t dummy_posix_termios(void);

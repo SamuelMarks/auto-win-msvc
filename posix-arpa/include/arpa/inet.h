@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <arpa/inet.h> */
 #ifndef AUTO_WIN_MSVC_ARPA_INET_H
 #define AUTO_WIN_MSVC_ARPA_INET_H
 
 /**
  * @file arpa/inet.h
  * @brief Compatibility header forwarding to posix-arpa-inet.h.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<arpa/inet.h>`).
  */
 
 /* clang-format off */

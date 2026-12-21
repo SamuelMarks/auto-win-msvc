@@ -1,10 +1,13 @@
-
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-utsname.h> */
 #ifndef POSIX_UTSNAME_H
 #define POSIX_UTSNAME_H
 
 /**
  * @file posix-utsname.h
  * @brief POSIX sys/utsname.h compatibility layer for MSVC.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-utsname.h>`).
  */
 
 /* clang-format off */

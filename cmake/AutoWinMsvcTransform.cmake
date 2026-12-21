@@ -373,6 +373,7 @@ function(_auto_win_msvc_resolve_cdd_c_transform_uncached _out_exe)
         endforeach()
     endif()
 
+    set(_cdd_fetched_master FALSE)
     if("${_cdd_src}" STREQUAL "")
         set(_cdd_src "${_eff_bin_dir}/_awm_host_cdd_c/src")
         if(NOT CMAKE_SCRIPT_MODE_FILE)
@@ -396,7 +397,22 @@ function(_auto_win_msvc_resolve_cdd_c_transform_uncached _out_exe)
                 message(FATAL_ERROR "Failed to clone cdd-c for host cdd-c-transform bootstrap (${_clone_rc})")
             endif()
         endif()
+        set(_cdd_fetched_master TRUE)
     endif()
+
+    set(_host_wrap_dir "${_eff_bin_dir}/_awm_host_cdd_c/host_wrapper")
+    file(MAKE_DIRECTORY "${_host_wrap_dir}")
+    file(WRITE "${_host_wrap_dir}/CMakeLists.txt"
+"cmake_minimum_required(VERSION 3.18...4.0)\n"
+"project(awm_host_cdd_bootstrap LANGUAGES C)\n"
+"set(CMAKE_RUNTIME_OUTPUT_DIRECTORY \"\${CMAKE_BINARY_DIR}\")\n"
+"add_compile_definitions(\n"
+"    _CRT_SECURE_NO_WARNINGS\n"
+"    _CRT_NONSTDC_NO_DEPRECATE\n"
+"    _CRT_NONSTDC_NO_WARNINGS\n"
+")\n"
+"add_subdirectory(\"\${AWM_CDD_C_SOURCE_DIR}\" \"\${CMAKE_BINARY_DIR}/cdd_c\")\n"
+    )
 
     set(_host_bld "${_eff_bin_dir}/_awm_host_cdd_c/build")
     file(MAKE_DIRECTORY "${_host_bld}")
@@ -413,6 +429,16 @@ function(_auto_win_msvc_resolve_cdd_c_transform_uncached _out_exe)
         if(EXISTS "/usr/bin/gcc")
             list(APPEND _host_cmake_extra_args "-DCMAKE_C_COMPILER=/usr/bin/gcc")
         endif()
+    elseif(MINGW AND NOT CMAKE_CROSSCOMPILING)
+        if(CMAKE_GENERATOR)
+            list(APPEND _host_cmake_extra_args -G "${CMAKE_GENERATOR}")
+        endif()
+        if(CMAKE_MAKE_PROGRAM AND EXISTS "${CMAKE_MAKE_PROGRAM}")
+            list(APPEND _host_cmake_extra_args "-DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}")
+        endif()
+        if(CMAKE_C_COMPILER AND EXISTS "${CMAKE_C_COMPILER}")
+            list(APPEND _host_cmake_extra_args "-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}")
+        endif()
     endif()
     message(STATUS "[auto-win-msvc] Bootstrapping host cdd-c-transform from ${_cdd_src}")
     execute_process(
@@ -427,9 +453,10 @@ function(_auto_win_msvc_resolve_cdd_c_transform_uncached _out_exe)
             --unset=RANLIB
             --unset=CMAKE_TOOLCHAIN_FILE
             "${CMAKE_COMMAND}"
-            -S "${_cdd_src}"
+            -S "${_host_wrap_dir}"
             -B "${_host_bld}"
             ${_host_cmake_extra_args}
+            "-DAWM_CDD_C_SOURCE_DIR=${_cdd_src}"
             -DCMAKE_BUILD_TYPE=Release
             -DCDD_C_TRANSFORMER_ONLY=ON
             -DBUILD_TESTING=OFF
@@ -447,7 +474,7 @@ function(_auto_win_msvc_resolve_cdd_c_transform_uncached _out_exe)
     endif()
     if(NOT _bld_rc EQUAL 0)
         set(_fallback_src "${_eff_bin_dir}/_awm_host_cdd_c/master_src")
-        if(NOT "${_cdd_src}" STREQUAL "${_fallback_src}")
+        if(NOT _cdd_fetched_master AND NOT "${_cdd_src}" STREQUAL "${_fallback_src}")
             message(STATUS "[auto-win-msvc] Local cdd-c tree ${_cdd_src} failed to build (${_bld_rc}); falling back to SamuelMarks/cdd-c@master")
             if(NOT CMAKE_SCRIPT_MODE_FILE)
                 include(FetchContent)
@@ -484,9 +511,10 @@ function(_auto_win_msvc_resolve_cdd_c_transform_uncached _out_exe)
                     --unset=RANLIB
                     --unset=CMAKE_TOOLCHAIN_FILE
                     "${CMAKE_COMMAND}"
-                    -S "${_fallback_src}"
+                    -S "${_host_wrap_dir}"
                     -B "${_host_bld}"
                     ${_host_cmake_extra_args}
+                    "-DAWM_CDD_C_SOURCE_DIR=${_fallback_src}"
                     -DCMAKE_BUILD_TYPE=Release
                     -DCDD_C_TRANSFORMER_ONLY=ON
                     -DBUILD_TESTING=OFF
@@ -883,6 +911,9 @@ function(_auto_win_msvc_stage_cdd_int128 _out_dir _cdd_bin)
         get_filename_component(_cand_root "${_bin_dir}/${_rel}" ABSOLUTE)
         if(EXISTS "${_cand_root}/include/cdd_int128.h")
             set(_cdd_inc "${_cand_root}/include")
+            break()
+        elseif(EXISTS "${_cand_root}/src/include/cdd_int128.h")
+            set(_cdd_inc "${_cand_root}/src/include")
             break()
         endif()
     endforeach()

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <netinet/in.h> */
 #ifndef POSIX_NETINET_IN_WRAPPER_H
 #if defined(__GNUC__)
 #endif
@@ -6,6 +8,8 @@
 /**
  * @file in.h
  * @brief POSIX netinet/in.h redirection header.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<netinet/in.h>`).
  */
 
 /* clang-format off */

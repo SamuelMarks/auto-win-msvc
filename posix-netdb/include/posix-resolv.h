@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-resolv.h> */
 #ifndef POSIX_NETDB_POSIX_RESOLV_H
 #define POSIX_NETDB_POSIX_RESOLV_H
 
@@ -5,6 +7,8 @@
  * @file posix-resolv.h
  * @brief Cross-platform BSD/POSIX resolver (<resolv.h>) definitions for Windows
  * and DOS.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-resolv.h>`).
  */
 
 /* clang-format off */
@@ -27,6 +31,11 @@ extern "C" {
 #if defined(_WIN32) || defined(__WATCOMC__) || defined(__MSDOS__) ||           \
     defined(__DOS__)
 
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Minimal Windows/DOS struct __res_state
+ * exposes core retrans/retry/options/nscount/nsaddr_list fields rather than
+ * full glibc/BSD resolver state. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): res_init is provided as a static __inline
+ * shim and _res expands via posix_res_state_ptr() macro on Windows/DOS. */
 #ifndef MAXNS
 /** @brief Maximum number of nameservers tracked in _res. */
 #define MAXNS 3

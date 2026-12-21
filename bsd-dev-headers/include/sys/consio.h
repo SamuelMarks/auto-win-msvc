@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/consio.h> */
 #ifndef SYS_CONSIO_H
 #define SYS_CONSIO_H
 
 /**
  * @file consio.h
  * @brief FreeBSD console ioctl commands (<sys/consio.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/consio.h>`).
  */
 
 /* clang-format off */

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <mqueue.h>
+ */
 #ifndef POSIX_MQUEUE_H
 #define POSIX_MQUEUE_H
 
@@ -5,6 +7,8 @@
  * @file mqueue.h
  * @brief POSIX <mqueue.h> passthrough on Linux/FreeBSD and portable polyfill on
  * macOS/Windows/DOS.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<mqueue.h>`).
  */
 
 /* clang-format off */

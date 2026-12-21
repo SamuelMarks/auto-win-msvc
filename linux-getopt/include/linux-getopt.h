@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: Linux | Linux 6.12 UAPI / glibc 2.40 | <linux-getopt.h>
+ */
 #ifndef LINUX_GETOPT_H
 #define LINUX_GETOPT_H
 
 /**
  * @file linux-getopt.h
  * @brief Polyfill for GNU getopt and getopt_long command-line parser.
+ * @par Upstream Standard:
+ * Linux: Linux 6.12 UAPI / glibc 2.40 (`<linux-getopt.h>`).
  */
 
 /* clang-format off */

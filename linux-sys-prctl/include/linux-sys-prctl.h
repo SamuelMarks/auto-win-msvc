@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: Linux | Linux 6.12 UAPI / glibc 2.40 |
+ * <linux-sys-prctl.h> */
 #ifndef LINUX_SYS_PRCTL_H
 #define LINUX_SYS_PRCTL_H
 
 /**
  * @file linux-sys-prctl.h
  * @brief Polyfill for Linux <sys/prctl.h> process control operations.
+ * @par Upstream Standard:
+ * Linux: Linux 6.12 UAPI / glibc 2.40 (`<linux-sys-prctl.h>`).
  */
 
 /* clang-format off */

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <pthread.h>
+ */
 /* pthread.h - Strict C89 Header */
 #ifndef AUTO_WIN_MSVC_PTHREAD_SHIM_H
 #define AUTO_WIN_MSVC_PTHREAD_SHIM_H
@@ -6,6 +8,8 @@
  * @file pthread.h
  * @brief POSIX <pthread.h> passthrough on Unix and portable polyfill on
  * Windows/DOS.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<pthread.h>`).
  */
 
 /* clang-format off */

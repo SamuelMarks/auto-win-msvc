@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <usbhid.h> */
 #ifndef BSD_USBHID_H
 #define BSD_USBHID_H
 
 /**
  * @file usbhid.h
  * @brief BSD USB Human Interface Device (<usbhid.h>) descriptor and data API.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<usbhid.h>`).
  */
 
 /* clang-format off */

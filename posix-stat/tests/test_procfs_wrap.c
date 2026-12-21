@@ -14,8 +14,8 @@
 #endif
 /* clang-format off */
 #include "posix-stat.h"
-#include "greatest.h"
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_posix_stat_procfs_wrappers(void) {

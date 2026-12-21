@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netinet/sctp.h> */
 #ifndef NETINET_SCTP_H
 #define NETINET_SCTP_H
 
 /**
  * @file sctp.h
  * @brief FreeBSD SCTP protocol definitions (<netinet/sctp.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netinet/sctp.h>`).
  */
 
 /* clang-format off */

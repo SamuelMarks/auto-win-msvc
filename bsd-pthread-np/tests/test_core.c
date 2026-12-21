@@ -2,7 +2,6 @@
 #if (defined(__linux__) || defined(__CYGWIN__)) && !defined(_GNU_SOURCE)
 #define _GNU_SOURCE 1
 #endif
-#include "greatest.h"
 #include "bsd-pthread-np.h"
 #include <errno.h>
 #include <stdio.h>
@@ -15,6 +14,7 @@
 #elif defined(__linux__) || defined(__CYGWIN__)
 #include <sched.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_bsd_pthread_np_init(void) {

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/stdint.h> */
 #ifndef SYS_STDINT_H
 #define SYS_STDINT_H
 
 /**
  * @file stdint.h
  * @brief FreeBSD <sys/stdint.h> compatibility wrapper forwarding to <stdint.h>.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/stdint.h>`).
  */
 
 /* clang-format off */

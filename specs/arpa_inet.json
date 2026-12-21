@@ -1,21 +1,74 @@
 {
-    "arpa/inet.h": {
-        "inet_addr": {
-            "prototype": "in_addr_t inet_addr(const char *cp);",
-            "description": "The inet_addr() function shall convert the string pointed to by  cp, in the standard IPv4 dotted decimal notation, to an integer  value suitable for use as an Internet address."
+  "arpa/inet.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<arpa/inet.h>",
+    "inet_addr": {
+      "prototype": "in_addr_t inet_addr(const char *cp);",
+      "description": "The inet_addr() function shall convert the string pointed to by  cp, in the standard IPv4 dotted decimal notation, to an integer  value suitable for use as an Internet address."
+    },
+    "inet_ntoa": {
+      "prototype": "char *inet_ntoa(struct in_addr in);",
+      "description": "The inet_addr() function shall convert the string pointed to by  cp, in the standard IPv4 dotted decimal notation, to an integer  value suitable for use as an Internet address."
+    },
+    "inet_pton": {
+      "prototype": "int inet_pton(int af, const char *restrict src, void *restrict dst);",
+      "description": "The inet_ntop() function shall convert a numeric address into a  text string suitable for presentation. The af argument shall  specify the family of the address. This can be AF_INET or  AF_INET6. The src argument points to a buffer holding an IPv4  address if the af argument is AF_INET, or an IPv6 address if the  af argument is AF_INET6; the address must be in network byte  order. The dst argument points to a buffer where the function  stores the resulting text string; it shall not be NULL. The size  argument specifies the size of this buffer, which shall be large  enough to hold the text string (INET_ADDRSTRLEN characters for  IPv4, INET6_ADDRSTRLEN characters for IPv6)."
+    },
+    "__dependencies__": [
+      "netinet/in.h",
+      "inttypes.h"
+    ],
+    "__include_next__": true,
+    "__typedefs__": {
+      "in_port_t": {
+        "type": "any",
+        "exact_bits": 16,
+        "signed": false
+      },
+      "in_addr_t": {
+        "type": "any",
+        "exact_bits": 32,
+        "signed": false
+      },
+      "socklen_t": {
+        "type": "any",
+        "exact_bits": 32,
+        "signed": true
+      }
+    },
+    "__structs__": {
+      "struct in_addr": {
+        "fields": {
+          "s_addr": [
+            "in_addr_t",
+            "unsigned long"
+          ]
+        }
+      },
+      "struct in6_addr": {
+        "fields": {
+          "s6_addr": "uint8_t[16]"
         },
-        "inet_ntoa": {
-            "prototype": "char *inet_ntoa(struct in_addr in);",
-            "description": "The inet_addr() function shall convert the string pointed to by  cp, in the standard IPv4 dotted decimal notation, to an integer  value suitable for use as an Internet address."
-        },
-        "inet_pton": {
-            "prototype": "int inet_pton(int af, const char *restrict src, void *restrict dst);",
-            "description": "The inet_ntop() function shall convert a numeric address into a  text string suitable for presentation. The af argument shall  specify the family of the address. This can be AF_INET or  AF_INET6. The src argument points to a buffer holding an IPv4  address if the af argument is AF_INET, or an IPv6 address if the  af argument is AF_INET6; the address must be in network byte  order. The dst argument points to a buffer where the function  stores the resulting text string; it shall not be NULL. The size  argument specifies the size of this buffer, which shall be large  enough to hold the text string (INET_ADDRSTRLEN characters for  IPv4, INET6_ADDRSTRLEN characters for IPv6)."
-        },
-        "__dependencies__": [
-            "netinet/in.h",
-            "inttypes.h"
-        ],
-        "__include_next__": true
+        "nested_members": {
+          "s6_addr": "uint8_t[16]"
+        }
+      }
+    },
+    "inet_ntop": {
+      "prototype": "const char *inet_ntop(int af, const void *restrict src, char *restrict dst, socklen_t size);"
+    },
+    "htons": {
+      "prototype": "uint16_t htons(uint16_t hostshort);"
+    },
+    "htonl": {
+      "prototype": "uint32_t htonl(uint32_t hostlong);"
+    },
+    "ntohs": {
+      "prototype": "uint16_t ntohs(uint16_t netshort);"
+    },
+    "ntohl": {
+      "prototype": "uint32_t ntohl(uint32_t netlong);"
     }
+  }
 }

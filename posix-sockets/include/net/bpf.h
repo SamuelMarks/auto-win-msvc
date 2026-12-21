@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <net/bpf.h> */
 #ifndef NET_BPF_H
 #define NET_BPF_H
 
 /**
  * @file bpf.h
  * @brief BSD Packet Filter (<net/bpf.h>) definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<net/bpf.h>`).
  */
 
 /* clang-format off */

@@ -344,8 +344,8 @@ TEST test_cfg_pthread_once_and_dup2(void) {
   FILE *tmpf;
   int dup_fd;
 
-  ASSERT_EQ(-1, auto_win_msvc_pthread_once(NULL, sample_once_init));
-  ASSERT_EQ(-1, auto_win_msvc_pthread_once(&once_ctl, NULL));
+  ASSERT_EQ(EINVAL, auto_win_msvc_pthread_once(NULL, sample_once_init));
+  ASSERT_EQ(EINVAL, auto_win_msvc_pthread_once(&once_ctl, NULL));
 
   g_once_counter = 0;
   ASSERT_EQ(0, auto_win_msvc_pthread_once(&once_ctl, sample_once_init));

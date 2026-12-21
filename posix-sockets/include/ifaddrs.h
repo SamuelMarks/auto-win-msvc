@@ -1,6 +1,9 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <ifaddrs.h> */
 /**
  * @file ifaddrs.h
  * @brief Portability declarations for ifaddrs.h (posix-sockets).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<ifaddrs.h>`).
  */
 #ifndef IFADDRS_H
 #define IFADDRS_H
@@ -50,6 +53,8 @@ struct ifaddrs {
 #define ifa_dstaddr ifa_ifu.ifu_dstaddr
 #endif
 
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): getifaddrs and freeifaddrs redirect via
+ * #define macros to posix_getifaddrs and posix_freeifaddrs on Windows/DOS. */
 #define getifaddrs posix_getifaddrs
 #define freeifaddrs posix_freeifaddrs
 

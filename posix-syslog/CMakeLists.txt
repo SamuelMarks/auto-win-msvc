@@ -95,7 +95,7 @@ endif()
 
 enable_testing()
 
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 include(FetchContent)
 FetchContent_Declare(
     greatest
@@ -103,16 +103,12 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 
 
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_posix-syslog ${TEST_SOURCES})
-target_include_directories(test_posix-syslog PRIVATE "${greatest_SOURCE_DIR}")
+target_link_libraries(test_posix-syslog PRIVATE greatest::greatest)
 target_link_libraries(test_posix-syslog PRIVATE posix-syslog)
 add_test(NAME test_posix-syslog COMMAND test_posix-syslog)
 

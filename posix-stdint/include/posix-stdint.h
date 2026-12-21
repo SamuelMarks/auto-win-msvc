@@ -1,8 +1,12 @@
+/* UPSTREAM_REFERENCE: ISO-C | ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017 |
+ * <stdint.h> */
 #ifndef POSIX_STDINT_H
 
 /**
  * @file posix-stdint.h
  * @brief Polyfill for C99 <stdint.h> integer types and limits.
+ * @par Upstream Standard:
+ * ISO-C: ISO/IEC 9899:1999 (C99) / IEEE Std 1003.1-2017 (`<stdint.h>`).
  */
 
 /* clang-format off */

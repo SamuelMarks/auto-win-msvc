@@ -7,10 +7,10 @@
 #elif defined(__APPLE__)
 #include <time.h>
 #endif
-#include "greatest.h"
 #include "linux-sys-procfs.h"
 #include "sys/sysinfo.h"
 #include <stdio.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32)

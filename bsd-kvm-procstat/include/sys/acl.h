@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/acl.h> */
 #ifndef SYS_ACL_H
 #define SYS_ACL_H
 
 /**
  * @file acl.h
  * @brief FreeBSD POSIX.1e / NFSv4 Access Control Lists (<sys/acl.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/acl.h>`).
  */
 
 /* clang-format off */

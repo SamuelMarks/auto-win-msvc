@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-signal.h> */
 /* posix-signal.h - Strict C89 Implementation */
 #ifndef POSIX_SIGNAL_H
 #define POSIX_SIGNAL_H
@@ -5,6 +7,8 @@
 /**
  * @file posix-signal.h
  * @brief Strict C89 POSIX signal compatibility interface and types.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-signal.h>`).
  */
 
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
@@ -85,6 +89,9 @@ typedef long posix_sig_atomic_t;
 typedef unsigned long sigset_t;
 #endif
 
+/* ABI_INCOMPATIBLE(CONSTANT_VALUE): Signal numbers follow Microsoft UCRT
+ * <signal.h> (e.g. SIGABRT=22, SIGBREAK=21) with synthetic POSIX numbers for
+ * non-UCRT signals, differing from Linux/BSD/Darwin signal numbers. */
 #ifndef SIGHUP
 /** \brief Hangup detected. */
 #define SIGHUP 1
@@ -183,6 +190,59 @@ typedef int uid_t;
 typedef int gid_t;
 #endif
 
+#ifndef _SIGVAL_DEFINED
+#define _SIGVAL_DEFINED
+/** @brief Data passed with a signal notification. */
+union sigval {
+  /** @brief Integer signal value. */
+  int sival_int;
+  /** @brief Pointer signal value. */
+  void *sival_ptr;
+};
+#endif
+
+#ifndef _AWM_PTHREAD_ATTR_T_DEFINED
+/** @brief Guard macro indicating pthread_attr_t is defined. */
+#define _AWM_PTHREAD_ATTR_T_DEFINED 1
+/** @brief POSIX thread creation attributes. */
+typedef struct {
+  void *ptr; /**< Pointer to internal attribute storage. */
+} pthread_attr_t;
+#endif
+
+#ifndef SIGEV_NONE
+/** @brief No asynchronous notification is delivered when the event occurs. */
+#define SIGEV_NONE 0
+#endif
+#ifndef SIGEV_SIGNAL
+/** @brief A queued signal with an application-defined value is generated. */
+#define SIGEV_SIGNAL 1
+#endif
+#ifndef SIGEV_THREAD
+/** @brief A notification function is called to perform notification. */
+#define SIGEV_THREAD 2
+#endif
+
+#ifndef _SIGEVENT_DEFINED
+/** @brief Guard macro indicating struct sigevent is defined. */
+#define _SIGEVENT_DEFINED 1
+/**
+ * @brief Asynchronous event notification descriptor (POSIX.1-2017 <signal.h>).
+ */
+struct sigevent {
+  /** @brief Notification mode (SIGEV_NONE, SIGEV_SIGNAL, SIGEV_THREAD). */
+  int sigev_notify;
+  /** @brief Signal number for SIGEV_SIGNAL. */
+  int sigev_signo;
+  /** @brief Application-defined signal value passed to handler or thread. */
+  union sigval sigev_value;
+  /** @brief Notification callback invoked for SIGEV_THREAD. */
+  void (*sigev_notify_function)(union sigval);
+  /** @brief Thread attributes pointer for SIGEV_THREAD. */
+  pthread_attr_t *sigev_notify_attributes;
+};
+#endif
+
 #ifndef _SIGINFO_T_DEFINED
 #define _SIGINFO_T_DEFINED
 /**
@@ -205,6 +265,8 @@ typedef struct {
   int si_status;
   /** @brief Band event for SIGPOLL. */
   long si_band;
+  /** @brief Signal value. */
+  union sigval si_value;
 } siginfo_t;
 #endif
 
@@ -227,8 +289,6 @@ struct sigaction {
   sigset_t sa_mask;
   /** @brief Special flags affecting the signal behavior. */
   int sa_flags;
-  /** @brief Signal handler restorer function pointer. */
-  void (*sa_restorer)(void);
 };
 
 /**
@@ -392,6 +452,33 @@ NO_DISCARD auto_win_msvc_error_t posix_signal_reset(int *out_status);
 #define SIG_SETMASK 2
 #endif
 
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+/** @brief Portable C89 inline specifier for posix-signal wrappers. */
+#define AWM_POSIX_SIGNAL_INLINE static __inline
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief Portable C89 inline specifier for posix-signal wrappers. */
+#define AWM_POSIX_SIGNAL_INLINE static __inline__
+#else
+/** @brief Portable C89 inline specifier for posix-signal wrappers. */
+#define AWM_POSIX_SIGNAL_INLINE static
+#endif
+
+#ifndef sigaction
+/**
+ * @brief Examine and change a signal action without clobbering struct
+ * sigaction.
+ * @param[in] sig Signal number to examine or modify.
+ * @param[in] act New action to install, or NULL to query only.
+ * @param[out] oact Pointer receiving previous action, or NULL.
+ * @return 0 on success, or -1 on error with errno set.
+ */
+AWM_POSIX_SIGNAL_INLINE int sigaction(int sig, const struct sigaction *act,
+                                      struct sigaction *oact) {
+  return posix_signal_sigaction(sig, act, oact);
+}
+#endif
+
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef sigemptyset
 #define sigemptyset posix_signal_sigemptyset
 #endif
@@ -416,11 +503,8 @@ NO_DISCARD auto_win_msvc_error_t posix_signal_reset(int *out_status);
 #ifndef sigsuspend
 #define sigsuspend posix_signal_sigsuspend
 #endif
-#ifndef sigaction
-#define sigaction(sig, act, oact) posix_signal_sigaction((sig), (act), (oact))
-#endif
 #ifndef signal
-#define signal(sig, handler) posix_signal_signal((sig), (handler))
+#define signal posix_signal_signal
 #endif
 #ifndef kill
 #define kill posix_signal_kill
@@ -428,6 +512,7 @@ NO_DISCARD auto_win_msvc_error_t posix_signal_reset(int *out_status);
 #ifndef killpg
 #define killpg posix_signal_killpg
 #endif
+#endif /* AUTO_WIN_MSVC_NO_FUNCTION_MACROS */
 
 #elif defined(__EMSCRIPTEN__)
 

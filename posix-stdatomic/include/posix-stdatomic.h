@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: ISO-C | ISO/IEC 9899:2011 (C11) | <stdatomic.h> */
 #ifndef POSIX_STDATOMIC_H
 #define POSIX_STDATOMIC_H
 
 /**
  * @file posix-stdatomic.h
  * @brief Polyfill for C11 <stdatomic.h> atomic operations.
+ * @par Upstream Standard:
+ * ISO-C: ISO/IEC 9899:2011 (C11) (`<stdatomic.h>`).
  */
 
 /* clang-format off */
@@ -18,6 +21,11 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): atomic_int and atomic_long both map to
+ * volatile long (32-bit on Win64 LLP64) for _Interlocked* intrinsic parity. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): atomic_* operations expand to compiler
+ * intrinsics and preprocessor macros rather than external C11 library symbols.
+ */
 /** @brief Macro mapping _Atomic type qualifier. */
 #define _Atomic(X) volatile X
 

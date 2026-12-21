@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <sys/statvfs.h> */
 #ifndef SYS_STATVFS_H
 #define SYS_STATVFS_H
 
 /**
  * @file statvfs.h
  * @brief Forwarding header to linux-sys-statfs.h for POSIX statvfs support.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<sys/statvfs.h>`).
  */
 
 /* clang-format off */

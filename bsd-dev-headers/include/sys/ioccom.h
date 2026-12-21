@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/ioccom.h> */
 #ifndef SYS_IOCCOM_H
 #define SYS_IOCCOM_H
 
 /**
  * @file ioccom.h
  * @brief BSD ioctl command encoding macros (<sys/ioccom.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/ioccom.h>`).
  */
 
 /* clang-format off */
@@ -27,6 +30,10 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): _IOC encodes ioctl request masks as 32-bit
+ * unsigned long on Win64 LLP64 vs 64-bit unsigned long on LP64 FreeBSD. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): _IOC, _IO, _IOR, _IOW, and _IOWR are
+ * compile-time preprocessor macros. */
 #ifndef IOCPARM_SHIFT
 /** @brief Macro IOCPARM_SHIFT. */
 #define IOCPARM_SHIFT 13

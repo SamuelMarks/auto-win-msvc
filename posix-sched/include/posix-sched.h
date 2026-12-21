@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-sched.h> */
 #ifndef POSIX_SCHED_H
 #define POSIX_SCHED_H
 
@@ -7,12 +9,15 @@
  *
  * This header maps thread scheduling and CPU affinity functions
  * using Windows process APIs.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-sched.h>`).
  */
 
 /* clang-format off */
 #include "auto-win-msvc-error.h"
 #include <stddef.h>
 #include <string.h>
+#include <sys/types.h>
 #if !defined(_MSC_VER) && !defined(_WIN32) && !defined(__MSDOS__) && !defined(__WATCOMC__) && !defined(POSIX_SCHED_SCHED_H)
 #include <sched.h>
 #endif
@@ -20,6 +25,14 @@
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+
+#if defined(_WIN32) && !defined(_PID_T_DEFINED) && !defined(_PID_T_) &&        \
+    !defined(__MINGW32__)
+#define _PID_T_DEFINED
+#define _PID_T_
+/** @brief Process identifier type for Windows. */
+typedef int pid_t;
 #endif
 
 #ifndef CPU_SETSIZE
@@ -211,7 +224,8 @@ int posix_sched_yield(void);
  * @param mask Pointer to the new cpu_set_t mask.
  * @return 0 on success, -1 on error.
  */
-int posix_sched_setaffinity(int pid, size_t cpusetsize, const cpu_set_t *mask);
+int posix_sched_setaffinity(pid_t pid, size_t cpusetsize,
+                            const cpu_set_t *mask);
 
 /**
  * @brief Get a process's CPU affinity mask.
@@ -221,7 +235,7 @@ int posix_sched_setaffinity(int pid, size_t cpusetsize, const cpu_set_t *mask);
  * @param mask Pointer to the cpu_set_t mask to be populated.
  * @return 0 on success, -1 on error.
  */
-int posix_sched_getaffinity(int pid, size_t cpusetsize, cpu_set_t *mask);
+int posix_sched_getaffinity(pid_t pid, size_t cpusetsize, cpu_set_t *mask);
 
 #ifndef sched_yield
 /** @brief POSIX sched_yield alias. */

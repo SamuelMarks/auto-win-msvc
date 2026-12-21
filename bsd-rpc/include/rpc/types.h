@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpc/types.h> */
 #ifndef RPC_TYPES_H
 #define RPC_TYPES_H
 
 /**
  * @file types.h
  * @brief SunRPC fundamental types (<rpc/types.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpc/types.h>`).
  */
 
 /* clang-format off */
@@ -19,6 +22,10 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): struct netconfig unsigned long fields are
+ * 32-bit on Win64 LLP64 vs 64-bit on LP64 FreeBSD. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): mem_alloc and mem_free expand as calloc
+ * and free preprocessor macros rather than external SunRPC symbols. */
 /** @brief Typedef bool_t. */
 typedef int bool_t;
 /** @brief Typedef enum_t. */

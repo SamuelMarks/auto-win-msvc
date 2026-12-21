@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include <sys/capsicum.h>
 #include <capsicum_helpers.h>
 #include <libcasper.h>
@@ -31,6 +30,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 extern void *(*g_bsd_capsicum_calloc)(size_t, size_t);
@@ -128,6 +128,17 @@ TEST test_bsd_capsicum_rights_and_helpers(void) {
   ASSERT(__cap_rights_clear(&rights, CAP_WRITE, (uint64_t)0) == &rights);
   ASSERT_EQ(0, __cap_rights_is_set(&rights, CAP_WRITE, (uint64_t)0));
 
+  /* Word-1 capability rights (CAP_EVENT, CAP_FCHROOT) */
+  ASSERT(__cap_rights_init(CAP_RIGHTS_VERSION, &rights, CAP_EVENT,
+                           (uint64_t)0) == &rights);
+  ASSERT_EQ(1, cap_rights_is_set(&rights, CAP_EVENT));
+  ASSERT(__cap_rights_set(&rights, CAP_FCHROOT, (uint64_t)0) == &rights);
+  ASSERT_EQ(1,
+            __cap_rights_is_set(&rights, CAP_EVENT, CAP_FCHROOT, (uint64_t)0));
+  ASSERT_EQ(0, __cap_rights_is_set(&rights, CAP_IOCTL, (uint64_t)0));
+  ASSERT(__cap_rights_clear(&rights, CAP_FCHROOT, (uint64_t)0) == &rights);
+  ASSERT_EQ(0, __cap_rights_is_set(&rights, CAP_FCHROOT, (uint64_t)0));
+
   /* C89 fallback cap_rights_* functions (NULL + valid) */
   ASSERT(cap_rights_init(NULL) == NULL);
   ASSERT(cap_rights_init(&rights, CAP_READ, CAP_WRITE) == &rights);
@@ -141,13 +152,16 @@ TEST test_bsd_capsicum_rights_and_helpers(void) {
   ASSERT_EQ(0, cap_rights_is_set(&rights, CAP_WRITE));
 
   /* merge, remove, contains */
-  __cap_rights_init(CAP_RIGHTS_VERSION, &rights, CAP_READ, CAP_WRITE,
+  __cap_rights_init(CAP_RIGHTS_VERSION, &rights, CAP_READ, CAP_WRITE, CAP_EVENT,
                     (uint64_t)0);
   __cap_rights_init(CAP_RIGHTS_VERSION, &r2, CAP_READ, (uint64_t)0);
   ASSERT_EQ(0, cap_rights_contains(NULL, &r2));
   ASSERT_EQ(0, cap_rights_contains(&rights, NULL));
   ASSERT_EQ(1, cap_rights_contains(&rights, &r2));
   ASSERT_EQ(0, cap_rights_contains(&r2, &rights));
+  __cap_rights_set(&r2, CAP_IOCTL, (uint64_t)0);
+  ASSERT_EQ(0, cap_rights_contains(&rights, &r2));
+  __cap_rights_clear(&r2, CAP_IOCTL, (uint64_t)0);
 
   ASSERT(cap_rights_merge(NULL, &r2) == NULL);
   ASSERT(cap_rights_merge(&r2, NULL) == &r2);
@@ -405,7 +419,7 @@ TEST test_bsd_casper_service_headers(void) {
   sa.sa_family = AF_INET;
 
   /* 1. casper/cap_grp.h (all 11 functions) */
-  cap_setgrent(ch);
+  ASSERT_EQ(1, cap_setgrent(ch));
   grp_ptr = cap_getgrent(ch);
   ASSERT(grp_ptr == NULL || grp_ptr->gr_name != NULL);
   grp_ptr = cap_getgrnam(ch, "wheel");

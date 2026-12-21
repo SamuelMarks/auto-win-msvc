@@ -2,7 +2,6 @@
  * posix-sockets.c */
 #define AUTO_WIN_MSVC_NO_FUNCTION_MACROS 1
 /* clang-format off */
-#include "greatest.h"
 #include "posix-sockets.h"
 #include <errno.h>
 #include <stdio.h>
@@ -16,6 +15,7 @@
 #include <io.h>
 #endif
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32)
@@ -1303,7 +1303,7 @@ TEST test_win32_conn_sockopt_socket_socketpair(void) {
   struct timeval tv;
   posix_socklen_t len;
   int opt_val;
-  intptr_t sv[2];
+  int sv[2];
   size_t i;
 
   install_mock_hooks();

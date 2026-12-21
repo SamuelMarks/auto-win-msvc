@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <capsicum_helpers.h> */
 #ifndef CAPSICUM_HELPERS_H
 #define CAPSICUM_HELPERS_H
 
 /**
  * @file capsicum_helpers.h
  * @brief FreeBSD Capsicum helper functions polyfill for Windows and DOS.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<capsicum_helpers.h>`).
  */
 
 /* clang-format off */
@@ -15,6 +18,10 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): caph_ioctls_limit accepts const unsigned long
+ * ioctl command arrays (32-bit on Win64 LLP64 vs 64-bit on LP64 FreeBSD). */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): caph_* helpers are header-only static
+ * inline functions rather than exported DLL/LIB entry points. */
 /** @brief Ignore EBADF when limiting streams. */
 #define CAPH_IGNORE_EBADF 0x0001
 /** @brief Allow reading on stream. */

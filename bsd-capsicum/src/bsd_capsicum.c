@@ -78,7 +78,7 @@ cap_rights_t *__cap_rights_init(int version, cap_rights_t *rights, ...) {
   rights->cr_rights[1] = 0;
   va_start(ap, rights);
   while ((r = va_arg(ap, uint64_t)) != ((uint64_t)0UL)) {
-    rights->cr_rights[0] |= r;
+    rights->cr_rights[(size_t)((r >> 58) & 1U)] |= r;
   }
   va_end(ap);
   return rights;
@@ -92,7 +92,7 @@ cap_rights_t *__cap_rights_set(cap_rights_t *rights, ...) {
   }
   va_start(ap, rights);
   while ((r = va_arg(ap, uint64_t)) != ((uint64_t)0UL)) {
-    rights->cr_rights[0] |= r;
+    rights->cr_rights[(size_t)((r >> 58) & 1U)] |= r;
   }
   va_end(ap);
   return rights;
@@ -106,7 +106,7 @@ cap_rights_t *__cap_rights_clear(cap_rights_t *rights, ...) {
   }
   va_start(ap, rights);
   while ((r = va_arg(ap, uint64_t)) != ((uint64_t)0UL)) {
-    rights->cr_rights[0] &= ~r;
+    rights->cr_rights[(size_t)((r >> 58) & 1U)] &= ~r;
   }
   va_end(ap);
   return rights;
@@ -120,7 +120,7 @@ int __cap_rights_is_set(const cap_rights_t *rights, ...) {
   }
   va_start(ap, rights);
   while ((r = va_arg(ap, uint64_t)) != ((uint64_t)0UL)) {
-    if ((rights->cr_rights[0] & r) != r) {
+    if ((rights->cr_rights[(size_t)((r >> 58) & 1U)] & r) != r) {
       va_end(ap);
       return 0;
     }
@@ -148,7 +148,10 @@ cap_rights_t *cap_rights_clear(cap_rights_t *rights, ...) {
 }
 
 int cap_rights_is_set(const cap_rights_t *rights, ...) {
-  return (rights != NULL && rights->cr_rights[0] != 0) ? 1 : 0;
+  return (rights != NULL &&
+          (rights->cr_rights[0] != 0 || rights->cr_rights[1] != 0))
+             ? 1
+             : 0;
 }
 
 int cap_rights_is_valid(const cap_rights_t *rights) {
@@ -175,7 +178,9 @@ int cap_rights_contains(const cap_rights_t *big, const cap_rights_t *little) {
   if (big == NULL || little == NULL) {
     return 0;
   }
-  return ((big->cr_rights[0] & little->cr_rights[0]) == little->cr_rights[0])
+  return (((big->cr_rights[0] & little->cr_rights[0]) ==
+           little->cr_rights[0]) &&
+          ((big->cr_rights[1] & little->cr_rights[1]) == little->cr_rights[1]))
              ? 1
              : 0;
 }

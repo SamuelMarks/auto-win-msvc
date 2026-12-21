@@ -1,0 +1,93 @@
+{
+  "endian.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<endian.h>",
+    "__dependencies__": [
+      "stdint.h"
+    ],
+    "htobe16": {
+      "prototype": "uint16_t htobe16(uint16_t host_16bits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "htole16": {
+      "prototype": "uint16_t htole16(uint16_t host_16bits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "be16toh": {
+      "prototype": "uint16_t be16toh(uint16_t big_endian_16bits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "le16toh": {
+      "prototype": "uint16_t le16toh(uint16_t little_endian_16bits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "htobe32": {
+      "prototype": "uint32_t htobe32(uint32_t host_32bits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "htole32": {
+      "prototype": "uint32_t htole32(uint32_t host_32bits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "be32toh": {
+      "prototype": "uint32_t be32toh(uint32_t big_endian_32bits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "le32toh": {
+      "prototype": "uint32_t le32toh(uint32_t little_endian_32bits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "htobe64": {
+      "prototype": "uint64_t htobe64(uint64_t host_64bits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "htole64": {
+      "prototype": "uint64_t htole64(uint64_t host_64bits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "be64toh": {
+      "prototype": "uint64_t be64toh(uint64_t big_endian_64bits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "le64toh": {
+      "prototype": "uint64_t le64toh(uint64_t little_endian_64bits);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    }
+  },
+  "byteswap.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<byteswap.h>",
+    "__dependencies__": [
+      "stdint.h"
+    ],
+    "bswap_16": {
+      "prototype": "uint16_t bswap_16(uint16_t x);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "bswap_32": {
+      "prototype": "uint32_t bswap_32(uint32_t x);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    },
+    "bswap_64": {
+      "prototype": "uint64_t bswap_64(uint64_t x);",
+      "allow_macro": true,
+      "allow_function_macro": true
+    }
+  }
+}

@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-wait.h> */
 #ifndef POSIX_WAIT_H
 #define POSIX_WAIT_H
 
 /**
  * @file posix-wait.h
  * @brief POSIX sys/wait.h implementation and compatibility layer.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-wait.h>`).
  */
 
 /* clang-format off */
@@ -84,17 +88,40 @@ typedef enum { P_ALL, P_PID, P_PGID } idtype_t;
 #define P_PGID P_PGID
 #endif
 
+#if !defined(_UID_T_DEFINED) && !defined(__WATCOMC__)
+#define _UID_T_DEFINED
+/** @brief User ID type. */
+typedef int uid_t;
+/** @brief Group ID type. */
+typedef int gid_t;
+#endif
+
+#ifndef _SIGVAL_DEFINED
+#define _SIGVAL_DEFINED
+/** @brief Data passed with a signal notification. */
+union sigval {
+  /** @brief Integer signal value. */
+  int sival_int;
+  /** @brief Pointer signal value. */
+  void *sival_ptr;
+};
+#endif
+
 /**
- * @brief Signal info structure for waitid.
+ * @brief Signal info structure for waitid and SA_SIGINFO.
  */
 #ifndef _SIGINFO_T_DEFINED
 #define _SIGINFO_T_DEFINED
 typedef struct {
-  int si_signo;  /**< Signal number */
-  int si_code;   /**< Signal code */
-  int si_pid;    /**< Sending process ID */
-  int si_uid;    /**< Real user ID of sending process */
-  int si_status; /**< Exit value or signal */
+  int si_signo;          /**< Signal number */
+  int si_code;           /**< Signal code */
+  int si_errno;          /**< Errno value associated with this signal */
+  pid_t si_pid;          /**< Sending process ID */
+  uid_t si_uid;          /**< Real user ID of sending process */
+  void *si_addr;         /**< Address of faulting instruction */
+  int si_status;         /**< Exit value or signal */
+  long si_band;          /**< Band event for SIGPOLL */
+  union sigval si_value; /**< Signal value */
 } siginfo_t;
 #endif
 

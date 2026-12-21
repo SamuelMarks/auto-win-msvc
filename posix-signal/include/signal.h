@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) | <signal.h>
+ */
 /* signal.h - Strict C89 Header */
 #ifndef POSIX_SIGNAL_SIGNAL_H
 #define POSIX_SIGNAL_SIGNAL_H
@@ -5,6 +7,8 @@
 /**
  * @file signal.h
  * @brief Standard POSIX signal.h header wrapper for MSVC, Windows, and DOS.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<signal.h>`).
  */
 
 /* clang-format off */
@@ -29,10 +33,6 @@
 #else
 #include <signal.h>
 #endif
-#ifndef sigisemptyset
-/** @brief Tests whether a signal set bitmask is empty. */
-#define sigisemptyset(set) (*(const unsigned long *)(set) == 0)
-#endif
 #else
 #if defined(_MSC_VER) && _MSC_VER >= 1900
 #include <../ucrt/signal.h>
@@ -45,15 +45,26 @@
 #include <signal.h>
 #endif
 #include "posix-signal.h"
-#ifndef sigisemptyset
-/** @brief Tests whether a signal set bitmask is empty. */
-#define sigisemptyset(set) (*(const sigset_t *)(set) == 0)
-#endif
 #endif
 /* clang-format on */
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+
+#if !(defined(AUTO_WIN_MSVC_TARGET_CONSTANTS_ONLY) &&                          \
+      (AUTO_WIN_MSVC_TARGET_CONSTANTS_ONLY != 0))
+#ifndef sigisemptyset
+/** @brief Safely indexes 32-bit/int word idx within sigset_t without OOB read.
+ */
+#define AWM_SIGSET_WORD(set, idx)                                              \
+  (((const unsigned int *)(const void *)(set))                                 \
+       [(sizeof(*(set)) / sizeof(unsigned int) > (idx)) ? (idx) : 0U])
+/** @brief Tests whether a signal set bitmask is empty across all signals. */
+#define sigisemptyset(set)                                                     \
+  (AWM_SIGSET_WORD((set), 0U) == 0U && AWM_SIGSET_WORD((set), 1U) == 0U &&     \
+   AWM_SIGSET_WORD((set), 2U) == 0U && AWM_SIGSET_WORD((set), 3U) == 0U)
+#endif
 #endif
 
 #if defined(AUTO_WIN_MSVC_TARGET_CONSTANTS_ONLY) &&                            \

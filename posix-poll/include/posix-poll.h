@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-poll.h> */
 #ifndef POSIX_POLL_H
 #define POSIX_POLL_H
 
 /**
  * @file posix-poll.h
  * @brief POSIX poll.h implementation for MSVC.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-poll.h>`).
  */
 
 #if !defined(_WIN32) && !defined(_MSC_VER) && !defined(__APPLE__)
@@ -130,7 +134,7 @@ NO_DISCARD auto_win_msvc_error_t posix_poll_get_info(int *out_available);
  * @param nfds Parameter nfds.
  * @param timeout Parameter timeout.
  */
-int posix_poll(struct pollfd *fds, unsigned long nfds, int timeout);
+int posix_poll(struct pollfd *fds, nfds_t nfds, int timeout);
 
 struct timespec;
 
@@ -143,9 +147,10 @@ struct timespec;
  * @param tmo_p Parameter tmo_p.
  * @param sigmask Parameter sigmask.
  */
-int posix_ppoll(struct pollfd *fds, unsigned long nfds,
-                const struct timespec *tmo_p, const sigset_t *sigmask);
+int posix_ppoll(struct pollfd *fds, nfds_t nfds, const struct timespec *tmo_p,
+                const sigset_t *sigmask);
 
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef poll
 #define poll posix_poll
 #endif
@@ -155,6 +160,7 @@ int posix_ppoll(struct pollfd *fds, unsigned long nfds,
 #ifndef ppoll
 #define ppoll posix_ppoll
 #endif
+#endif /* AUTO_WIN_MSVC_NO_FUNCTION_MACROS */
 
 #ifdef __cplusplus
 }

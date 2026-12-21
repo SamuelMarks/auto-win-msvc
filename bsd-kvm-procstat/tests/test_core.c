@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include <kvm.h>
 #include <libprocstat.h>
 #include <libutil.h>
@@ -23,6 +22,7 @@
 #elif defined(_WIN32)
 #include <winsock2.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 static int g_kvm_oom_countdown = 0;
@@ -145,7 +145,7 @@ TEST test_bsd_kvm_procstat(void) {
   char readbuf[16];
   long cp_time[5];
   struct nlist nl_empty[2];
-  struct nlist nl_null[2];
+  struct kvm_nlist nl_null[3];
   struct kvm_swap sw;
   kvm_t *kd;
   struct kinfo_proc *kp;
@@ -258,9 +258,15 @@ TEST test_bsd_kvm_procstat(void) {
   nl_empty[0].n_name = "_hz";
   nl_empty[1].n_name = "";
   ASSERT_EQ(0, kvm_nlist(kd, nl_empty));
+  nl_empty[1].n_name = NULL;
+  ASSERT_EQ(0, kvm_nlist(kd, nl_empty));
 
+  ASSERT_EQ(-1, kvm_nlist2(kd, NULL));
   memset(nl_null, 0, sizeof(nl_null));
   nl_null[0].n_name = "_tick";
+  nl_null[1].n_name = "";
+  nl_null[2].n_name = NULL;
+  ASSERT_EQ(0, kvm_nlist2(kd, nl_null));
   nl_null[1].n_name = NULL;
   ASSERT_EQ(0, kvm_nlist2(kd, nl_null));
 

@@ -334,9 +334,10 @@ const char *sysdecode_ioctlname(unsigned long val) {
 }
 
 /** @brief Decode signal number to symbolic name. */
-const char *sysdecode_signame(int sig) {
-  return (sig == 9) ? "SIGKILL" : "SIG";
-}
+const char *sysdecode_signal(int sig) { return (sig == 9) ? "SIGKILL" : "SIG"; }
+
+/** @brief Decode signal number to symbolic name (alias). */
+const char *sysdecode_signame(int sig) { return sysdecode_signal(sig); }
 
 /** @brief Decode fcntl command constant to symbolic name. */
 const char *sysdecode_fcntl_cmd(int cmd) {
@@ -912,18 +913,18 @@ void *sdp_open_local(const char *control) {
   return NULL;
 }
 /** @brief Close Bluetooth SDP session. */
-int sdp_close(void *xs) {
+int32_t sdp_close(void *xs) {
   (void)xs;
   return 0;
 }
 /** @brief Retrieve last error code on Bluetooth SDP session. */
-int sdp_error(void *xs) {
+int32_t sdp_error(void *xs) {
   (void)xs;
   return ENOSYS;
 }
 /** @brief Search remote Bluetooth SDP service attributes. */
-int sdp_search(void *xss, uint32_t plen, const uint16_t *sp, uint32_t alen,
-               const uint32_t *ap, uint32_t vlen, sdp_attr_t *vp) {
+int32_t sdp_search(void *xss, uint32_t plen, const uint16_t *sp, uint32_t alen,
+                   const uint32_t *ap, uint32_t vlen, sdp_attr_t *vp) {
   (void)xss;
   (void)plen;
   (void)sp;
@@ -934,9 +935,9 @@ int sdp_search(void *xss, uint32_t plen, const uint16_t *sp, uint32_t alen,
   return -1;
 }
 /** @brief Register Bluetooth SDP service record. */
-int sdp_register_service(void *xss, uint16_t uuid, const bdaddr_t *bdaddr,
-                         const uint8_t *data, uint32_t datalen,
-                         uint32_t *handle) {
+int32_t sdp_register_service(void *xss, uint16_t uuid, const bdaddr_t *bdaddr,
+                             const uint8_t *data, uint32_t datalen,
+                             uint32_t *handle) {
   (void)xss;
   (void)uuid;
   (void)bdaddr;
@@ -946,7 +947,7 @@ int sdp_register_service(void *xss, uint16_t uuid, const bdaddr_t *bdaddr,
   return -1;
 }
 /** @brief Unregister Bluetooth SDP service record. */
-int sdp_unregister_service(void *xss, uint32_t handle) {
+int32_t sdp_unregister_service(void *xss, uint32_t handle) {
   (void)xss;
   (void)handle;
   return -1;

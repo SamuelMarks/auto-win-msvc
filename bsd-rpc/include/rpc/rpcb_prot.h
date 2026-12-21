@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpc/rpcb_prot.h> */
 #ifndef RPC_RPCB_PROT_H
 #define RPC_RPCB_PROT_H
 
 /**
  * @file rpcb_prot.h
  * @brief SunRPC rpcbind v3/v4 protocol (<rpc/rpcb_prot.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpc/rpcb_prot.h>`).
  */
 
 /* clang-format off */

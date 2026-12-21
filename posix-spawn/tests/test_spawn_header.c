@@ -1,10 +1,10 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "spawn.h"
 #include <stdio.h>
 #include <stddef.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_spawn_header_redirection(void) {

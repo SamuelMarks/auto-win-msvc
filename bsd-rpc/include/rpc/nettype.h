@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpc/nettype.h> */
 #ifndef RPC_NETTYPE_H
 #define RPC_NETTYPE_H
 
 /**
  * @file nettype.h
  * @brief TI-RPC network type helpers (<rpc/nettype.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpc/nettype.h>`).
  */
 
 /* clang-format off */

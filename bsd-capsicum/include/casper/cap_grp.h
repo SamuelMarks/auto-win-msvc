@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <casper/cap_grp.h> */
 #ifndef CASPER_CAP_GRP_H
 #define CASPER_CAP_GRP_H
 
 /**
  * @file cap_grp.h
  * @brief FreeBSD Casper system.grp service passthrough shim.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<casper/cap_grp.h>`).
  */
 
 /* clang-format off */
@@ -102,10 +105,12 @@ static AUTO_WIN_MSVC_ERROR_INLINE int cap_setgroupent(cap_channel_t *chan,
 /**
  * @brief Rewind group database via Casper grp channel.
  * @param chan Parameter chan.
+ * @return 1 on success.
  */
-static AUTO_WIN_MSVC_ERROR_INLINE void cap_setgrent(cap_channel_t *chan) {
+static AUTO_WIN_MSVC_ERROR_INLINE int cap_setgrent(cap_channel_t *chan) {
   (void)chan;
   setgrent();
+  return 1;
 }
 
 /**

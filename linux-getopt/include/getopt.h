@@ -1,6 +1,9 @@
+/* UPSTREAM_REFERENCE: Linux | Linux 6.12 UAPI / glibc 2.40 | <getopt.h> */
 /**
  * @file getopt.h
  * @brief Forwarding header to linux-getopt.h or system <getopt.h>.
+ * @par Upstream Standard:
+ * Linux: Linux 6.12 UAPI / glibc 2.40 (`<getopt.h>`).
  */
 
 /* clang-format off */

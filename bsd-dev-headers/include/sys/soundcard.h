@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/soundcard.h> */
 #ifndef SYS_SOUNDCARD_H
 #define SYS_SOUNDCARD_H
 
@@ -5,6 +6,8 @@
  * @file soundcard.h
  * @brief OSS/FreeBSD audio and MIDI device ioctl definitions
  * (<sys/soundcard.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/soundcard.h>`).
  */
 
 /* clang-format off */

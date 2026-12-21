@@ -1,11 +1,11 @@
 /* clang-format off */
-#include "greatest.h"
 #include "netdb.h"
 #include "posix-netdb.h"
 #include "resolv.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32)

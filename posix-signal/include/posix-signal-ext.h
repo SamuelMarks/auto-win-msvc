@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-signal-ext.h> */
 /* posix-signal-ext.h - Strict C89 Implementation */
 #ifndef POSIX_SIGNAL_EXT_H
 #define POSIX_SIGNAL_EXT_H
@@ -5,6 +7,8 @@
 /**
  * @file posix-signal-ext.h
  * @brief Extended POSIX signal constants and definitions.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-signal-ext.h>`).
  */
 
 /* clang-format off */

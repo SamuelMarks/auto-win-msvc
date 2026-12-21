@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <libprocstat.h> */
 #ifndef BSD_LIBPROCSTAT_H
 #define BSD_LIBPROCSTAT_H
 
@@ -5,10 +6,13 @@
  * @file libprocstat.h
  * @brief FreeBSD process and file inspection library (<libprocstat.h>)
  * polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<libprocstat.h>`).
  */
 
 /* clang-format off */
 #include <sys/types.h>
+#include <sys/caprights.h>
 #include <sys/user.h>
 #include <elf.h>
 #include <sys/resource.h>

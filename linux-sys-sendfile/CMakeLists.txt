@@ -20,7 +20,7 @@ else()
 
 endif()
 
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
     include(FetchContent)
     FetchContent_Declare(
         greatest
@@ -28,18 +28,14 @@ if(NOT TARGET greatest)
         GIT_TAG "master"
     )
     FetchContent_MakeAvailable(greatest)
-    if(NOT TARGET greatest)
-        add_library(greatest INTERFACE)
-        target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-    endif()
 endif()
 enable_testing()
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_linux-sys-sendfile ${TEST_SOURCES})
 if(TARGET linux-sys-sendfile)
-    target_link_libraries(test_linux-sys-sendfile PRIVATE linux-sys-sendfile greatest)
+    target_link_libraries(test_linux-sys-sendfile PRIVATE linux-sys-sendfile greatest::greatest)
 else()
-    target_link_libraries(test_linux-sys-sendfile PRIVATE greatest)
+    target_link_libraries(test_linux-sys-sendfile PRIVATE greatest::greatest)
 endif()
 add_test(NAME test_linux-sys-sendfile COMMAND test_linux-sys-sendfile)
 

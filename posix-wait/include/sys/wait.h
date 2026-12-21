@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <sys/wait.h> */
 /* sys/wait.h - Strict C89 Header */
 #ifndef SYS_WAIT_WRAPPER_H
 #if defined(__GNUC__)
@@ -7,6 +9,8 @@
 /**
  * @file wait.h
  * @brief Standard POSIX sys/wait.h header wrapper.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<sys/wait.h>`).
  */
 
 /* clang-format off */

@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <paths.h> */
 #ifndef POSIX_CORE_PATHS_H
 #define POSIX_CORE_PATHS_H
 
@@ -23,6 +24,8 @@ extern "C" {
 /**
  * @file paths.h
  * @brief Standard path definitions for POSIX environments and Windows polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<paths.h>`).
  */
 
 #if defined(_WIN32) || defined(_MSC_VER) || defined(__WATCOMC__) ||            \

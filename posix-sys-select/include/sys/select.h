@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <sys/select.h> */
 #ifndef POSIX_SYS_SELECT_SYS_SELECT_H
 #if defined(__GNUC__)
 #endif
@@ -7,6 +9,8 @@
 /**
  * @file select.h
  * @brief POSIX sys/select.h header and MSVC fd_set helpers.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<sys/select.h>`).
  */
 
 /* clang-format off */
@@ -98,6 +102,12 @@ int select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds,
 #endif
 
 #if defined(_WIN32)
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Winsock fd_set stores an array of SOCKET
+ * handles (fd_count + fd_array[FD_SETSIZE]) rather than a POSIX fd bitmask. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): select redirects via #define macro to
+ * posix_select / posix_sys_select_cdecl on Windows. */
+/* ABI_INCOMPATIBLE(CALLING_CONVENTION): Underlying Winsock select uses WSAAPI
+ * (__stdcall on 32-bit x86), bridged to __cdecl by posix_select. */
 
 #if defined(_MSC_VER)
 #undef FD_ZERO
@@ -121,6 +131,52 @@ void auto_win_msvc_fd_set(SOCKET fd, fd_set *set);
  * @param set Pointer to fd_set.
  */
 void auto_win_msvc_fd_clr(SOCKET fd, fd_set *set);
+
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+/** @brief Portable C89 inline keyword for sys/select.h __cdecl wrappers. */
+#define AWM_SYS_SELECT_INLINE static __inline
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief Portable C89 inline keyword for sys/select.h __cdecl wrappers. */
+#define AWM_SYS_SELECT_INLINE static __inline__
+#else
+/** @brief Portable C89 inline keyword for sys/select.h __cdecl wrappers. */
+#define AWM_SYS_SELECT_INLINE static
+#endif
+
+#if defined(POSIX_CORE_LINKED) || defined(POSIX_SOCKETS_H)
+/** @brief POSIX __cdecl select implementation accepting CRT and socket fds. */
+int posix_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds,
+                 struct timeval *timeout);
+#if !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS) &&                              \
+    !defined(AUTO_WIN_MSVC_NO_SOCKET_MACROS) && !defined(__cplusplus)
+#undef select
+/** @brief Maps select to POSIX __cdecl posix_select on Windows. */
+#define select posix_select
+#endif
+#else
+/**
+ * @brief Standalone __cdecl wrapper over Winsock WSAAPI select with POSIX
+ * non-const timeout parameter type.
+ * @param[in] nfds Highest descriptor plus one (ignored by Winsock).
+ * @param[in,out] readfds Optional read readiness descriptor set.
+ * @param[in,out] writefds Optional write readiness descriptor set.
+ * @param[in,out] errorfds Optional exceptional condition descriptor set.
+ * @param[in,out] timeout Optional maximum wait interval.
+ * @return Number of ready descriptors, 0 on timeout, or -1 on error.
+ */
+AWM_SYS_SELECT_INLINE int posix_sys_select_cdecl(int nfds, fd_set *readfds,
+                                                 fd_set *writefds,
+                                                 fd_set *errorfds,
+                                                 struct timeval *timeout) {
+  return (select)(nfds, readfds, writefds, errorfds, timeout);
+}
+#if !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS) &&                              \
+    !defined(AUTO_WIN_MSVC_NO_SOCKET_MACROS) && !defined(__cplusplus)
+#undef select
+/** @brief Maps select to __cdecl posix_sys_select_cdecl when standalone. */
+#define select posix_sys_select_cdecl
+#endif
+#endif
 
 #endif /* defined(_WIN32) */
 

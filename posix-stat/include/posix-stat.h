@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-stat.h> */
 /* posix-stat.h - Strict C89 Header */
 #ifndef POSIX_STAT_H
 #define POSIX_STAT_H
@@ -5,6 +7,8 @@
 /**
  * @file posix-stat.h
  * @brief Strict C89 POSIX sys/stat.h header and polyfills for MSVC.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-stat.h>`).
  */
 
 /** @cond INTERNAL */
@@ -118,8 +122,13 @@ struct timespec {
 #define _MODE_T_DEFINED_
 #define _MODE_T_
 #define HAVE_MODE_T 1
-/** @brief POSIX file mode type. */
+#if defined(__MINGW32__)
+/** @brief POSIX file mode type (MinGW). */
 typedef unsigned short mode_t;
+#else
+/** @brief 32-bit POSIX file mode type on Windows/MSVC. */
+typedef unsigned int mode_t;
+#endif
 #endif
 #endif /* _WIN32 */
 
@@ -418,15 +427,112 @@ int fchflags(int fd, unsigned long flags);
 #endif
 
 #if defined(_WIN32)
+/** @cond INTERNAL */
+#if !defined(_DEV_T_DEFINED) && !defined(__WATCOMC__)
+#define _DEV_T_DEFINED
+#if !defined(__MINGW32__) && !defined(__CYGWIN__)
+typedef unsigned int _dev_t;
+#endif
+typedef unsigned int dev_t;
+#endif
+#if !defined(_AWM_POSIX_INO_T_DEFINED) && !defined(__MINGW32__) &&             \
+    !defined(__CYGWIN__) && !defined(__WATCOMC__)
+#define _AWM_POSIX_INO_T_DEFINED 1
+#if defined(_MSC_VER)
+typedef unsigned __int64 posix_ino_t;
+#elif defined(__GNUC__) || defined(__clang__)
+__extension__ typedef unsigned long long posix_ino_t;
+#else
+typedef unsigned long posix_ino_t;
+#endif
+#if !defined(_INO_T_DEFINED)
+#define _INO_T_DEFINED
+typedef unsigned short _ino_t;
+typedef posix_ino_t ino_t;
+#else
+#undef ino_t
+#define ino_t posix_ino_t
+#endif
+#elif !defined(_AWM_POSIX_INO_T_DEFINED) && !defined(_INO_T_DEFINED) &&        \
+    !defined(__WATCOMC__)
+#define _INO_T_DEFINED
+typedef unsigned short ino_t;
+#endif
+#if !defined(_MODE_T_DEFINED) && !defined(_MODE_T_DEFINED_) &&                 \
+    !defined(_MODE_T_) && !defined(__WATCOMC__)
+#define _MODE_T_DEFINED
+#define _MODE_T_DEFINED_
+#define _MODE_T_
+#ifndef HAVE_MODE_T
+#define HAVE_MODE_T 1
+#endif
+#if defined(__MINGW32__)
+typedef unsigned short mode_t;
+#else
+typedef unsigned int mode_t;
+#endif
+#endif
+#if !defined(_NLINK_T_DEFINED) && !defined(__WATCOMC__)
+#define _NLINK_T_DEFINED
+typedef short nlink_t;
+#endif
+#if !defined(_UID_T_DEFINED) && !defined(__WATCOMC__)
+#define _UID_T_DEFINED
+typedef int uid_t;
+#endif
+#if !defined(_GID_T_DEFINED) && !defined(__WATCOMC__)
+#define _GID_T_DEFINED
+typedef int gid_t;
+#endif
+#if !defined(_AWM_POSIX_OFF_T_DEFINED) && !defined(__MINGW32__) &&             \
+    !defined(__CYGWIN__) && !defined(__WATCOMC__)
+#define _AWM_POSIX_OFF_T_DEFINED 1
+#if defined(_MSC_VER)
+typedef __int64 posix_off_t;
+#elif defined(__GNUC__) || defined(__clang__)
+__extension__ typedef long long posix_off_t;
+#else
+typedef long posix_off_t;
+#endif
+#if !defined(_OFF_T_DEFINED)
+#define _OFF_T_DEFINED
+typedef long _off_t;
+typedef posix_off_t off_t;
+#else
+#undef off_t
+#define off_t posix_off_t
+#endif
+#elif !defined(_AWM_POSIX_OFF_T_DEFINED) && !defined(_OFF_T_DEFINED) &&        \
+    !defined(__WATCOMC__)
+#define _OFF_T_DEFINED
+#if defined(_MSC_VER)
+typedef __int64 off_t;
+#elif defined(__GNUC__) || defined(__clang__)
+__extension__ typedef long long off_t;
+#else
+typedef long off_t;
+#endif
+#endif
+/** @endcond */
 #ifndef _BLKSIZE_T_DEFINED
 #define _BLKSIZE_T_DEFINED
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): 32-bit long blksize_t on Win64 LLP64 vs
+ * 64-bit signed integer blksize_t on 64-bit LP64 POSIX platforms. */
 /** @brief Block size type. */
 typedef long blksize_t;
 #endif
 #ifndef _BLKCNT_T_DEFINED
 #define _BLKCNT_T_DEFINED
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+/** @brief 64-bit POSIX block count type. */
+typedef __int64 blkcnt_t;
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief 64-bit POSIX block count type. */
+__extension__ typedef long long blkcnt_t;
+#else
 /** @brief Block count type. */
 typedef long blkcnt_t;
+#endif
 #endif
 
 #ifdef st_blocks
@@ -437,30 +543,41 @@ typedef long blkcnt_t;
 #endif
 
 /**
- * @brief 64-bit file status structure compatible with struct _stat64 and
- * POSIX.1-2008 struct stat.
+ * @brief POSIX.1-2008 64-bit file status structure decoupled from UCRT
+ * `struct _stat64` layout, exposing nanosecond `struct timespec` fields and
+ * widened 32-bit `mode_t`/`uid_t`/`gid_t` and 64-bit
+ * `ino_t`/`off_t`/`blkcnt_t`.
  */
 struct posix_stat {
-  _dev_t st_dev;               /**< ID of device containing file. */
-  _ino_t st_ino;               /**< Inode number. */
-  unsigned short st_mode;      /**< File type and mode. */
-  short st_nlink;              /**< Number of hard links. */
-  short st_uid;                /**< User ID of owner. */
-  short st_gid;                /**< Group ID of owner. */
-  _dev_t st_rdev;              /**< Device ID (if special file). */
-  __int64 st_size;             /**< Total size, in bytes. */
-  __time64_t st_atime;         /**< Time of last access (seconds). */
-  __time64_t st_mtime;         /**< Time of last modification (seconds). */
-  __time64_t st_ctime;         /**< Time of last status change (seconds). */
-  blksize_t st_blksize;        /**< Block size for filesystem I/O. */
-  blkcnt_t st_blocks;          /**< Number of 512B blocks allocated. */
-  struct timespec st_atim;     /**< Time of last access (timespec). */
-  struct timespec st_mtim;     /**< Time of last modification (timespec). */
-  struct timespec st_ctim;     /**< Time of last status change (timespec). */
+  dev_t st_dev;            /**< ID of device containing file. */
+  ino_t st_ino;            /**< 64-bit inode / NTFS file index. */
+  mode_t st_mode;          /**< 32-bit file type and mode. */
+  nlink_t st_nlink;        /**< Number of hard links. */
+  uid_t st_uid;            /**< 32-bit user ID of owner. */
+  gid_t st_gid;            /**< 32-bit group ID of owner. */
+  dev_t st_rdev;           /**< Device ID (if special file). */
+  off_t st_size;           /**< 64-bit total size, in bytes. */
+  struct timespec st_atim; /**< Time of last access (POSIX.1-2008). */
+  struct timespec st_mtim; /**< Time of last modification (POSIX.1-2008). */
+  struct timespec st_ctim; /**< Time of last status change (POSIX.1-2008). */
+  blksize_t st_blksize;    /**< Block size for filesystem I/O. */
+  blkcnt_t st_blocks;      /**< 64-bit number of 512B blocks allocated. */
   struct timespec st_birthtim; /**< BSD creation time (timespec). */
   unsigned long st_flags;      /**< BSD user-defined flags for file. */
   unsigned long st_gen;        /**< BSD file generation number. */
 };
+#ifndef st_atime
+/** @brief POSIX.1-2008 seconds compatibility macro mapped to st_atim.tv_sec. */
+#define st_atime st_atim.tv_sec
+#endif
+#ifndef st_mtime
+/** @brief POSIX.1-2008 seconds compatibility macro mapped to st_mtim.tv_sec. */
+#define st_mtime st_mtim.tv_sec
+#endif
+#ifndef st_ctime
+/** @brief POSIX.1-2008 seconds compatibility macro mapped to st_ctim.tv_sec. */
+#define st_ctime st_ctim.tv_sec
+#endif
 #ifndef st_atimespec
 #define st_atimespec st_atim
 #endif
@@ -514,6 +631,51 @@ int posix_fstat(int fd, struct posix_stat *statbuf);
  */
 int posix_lstat(const char *pathname, struct posix_stat *statbuf);
 
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+/** @brief Portable C89 inline specifier for posix-stat Win32 wrappers. */
+#define AWM_POSIX_STAT_INLINE static __inline
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief Portable C89 inline specifier for posix-stat Win32 wrappers. */
+#define AWM_POSIX_STAT_INLINE static __inline__
+#else
+/** @brief Portable C89 inline specifier for posix-stat Win32 wrappers. */
+#define AWM_POSIX_STAT_INLINE static
+#endif
+/**
+ * @brief Changes file mode bits with POSIX mode_t signature on Windows.
+ * @param[in] path File path.
+ * @param[in] mode File permission bits.
+ * @return 0 on success, or -1 on error.
+ */
+AWM_POSIX_STAT_INLINE int posix_stat_chmod(const char *path, mode_t mode) {
+  return _chmod(path, (int)mode);
+}
+/**
+ * @brief Sets and returns file mode creation mask with POSIX mode_t signature.
+ * @param[in] cmask New file creation mode mask.
+ * @return Previous file mode creation mask.
+ */
+AWM_POSIX_STAT_INLINE mode_t posix_stat_umask(mode_t cmask) {
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+  int old_mask = 0;
+  (void)_umask_s(((int)cmask) & (_S_IREAD | _S_IWRITE), &old_mask);
+  return (mode_t)old_mask;
+#else
+  return (mode_t)_umask((int)cmask);
+#endif
+}
+/**
+ * @brief Creates a new directory with POSIX (path, mode) signature on Windows.
+ * @param[in] path Directory path to create.
+ * @param[in] mode File permission bits (ignored on Windows).
+ * @return 0 on success, or -1 on error with errno set.
+ */
+AWM_POSIX_STAT_INLINE int posix_stat_mkdir(const char *path, mode_t mode) {
+  (void)mode;
+  return _mkdir(path);
+}
+#if !defined(AUTO_WIN_MSVC_NO_STAT_MACROS) &&                                  \
+    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS)
 #undef stat
 /** @brief Shim for standard stat mapping to posix_stat on Windows. */
 #define stat posix_stat
@@ -523,17 +685,42 @@ int posix_lstat(const char *pathname, struct posix_stat *statbuf);
 #undef lstat
 /** @brief Shim for standard lstat mapping to posix_lstat on Windows. */
 #define lstat posix_lstat
+#else
+/**
+ * @brief Direct struct stat layout matching struct posix_stat when stat
+ * function macros are suppressed.
+ */
+struct stat {
+  dev_t st_dev;            /**< ID of device containing file. */
+  ino_t st_ino;            /**< 64-bit inode / NTFS file index. */
+  mode_t st_mode;          /**< 32-bit file type and mode. */
+  nlink_t st_nlink;        /**< Number of hard links. */
+  uid_t st_uid;            /**< 32-bit user ID of owner. */
+  gid_t st_gid;            /**< 32-bit group ID of owner. */
+  dev_t st_rdev;           /**< Device ID (if special file). */
+  off_t st_size;           /**< 64-bit total size, in bytes. */
+  struct timespec st_atim; /**< Time of last access (POSIX.1-2008). */
+  struct timespec st_mtim; /**< Time of last modification (POSIX.1-2008). */
+  struct timespec st_ctim; /**< Time of last status change (POSIX.1-2008). */
+  blksize_t st_blksize;    /**< Block size for filesystem I/O. */
+  blkcnt_t st_blocks;      /**< 64-bit number of 512B blocks allocated. */
+  struct timespec st_birthtim; /**< BSD creation time (timespec). */
+  unsigned long st_flags;      /**< BSD user-defined flags for file. */
+  unsigned long st_gen;        /**< BSD file generation number. */
+};
+#endif
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef chmod
-/** @brief Shim for standard chmod mapping to _chmod on Windows. */
-#define chmod _chmod
+/** @brief Shim for standard chmod mapping to posix_stat_chmod on Windows. */
+#define chmod posix_stat_chmod
 #endif
 #ifndef umask
-/** @brief Shim for standard umask mapping to _umask on Windows. */
-#define umask _umask
+/** @brief Shim for standard umask mapping to posix_stat_umask on Windows. */
+#define umask posix_stat_umask
 #endif
-#ifndef mkdir
-/** @brief Shim for standard mkdir mapping to _mkdir on Windows. */
-#define mkdir(path, mode) _mkdir(path)
+#undef mkdir
+/** @brief Shim for standard mkdir mapping to posix_stat_mkdir on Windows. */
+#define mkdir posix_stat_mkdir
 #endif
 
 /**
@@ -597,7 +784,8 @@ int fchmodat(int dirfd, const char *pathname, mode_t mode, int flags);
  * @param[in] flags Flags controlling behavior (e.g. AT_SYMLINK_NOFOLLOW).
  * @return 0 on success, -1 on failure with errno set.
  */
-int fstatat(int dirfd, const char *pathname, void *statbuf, int flags);
+int fstatat(int dirfd, const char *pathname, struct posix_stat *statbuf,
+            int flags);
 
 /**
  * @brief Sets file access and modification times by file descriptor.
@@ -614,7 +802,7 @@ int futimens(int fd, const struct timespec times[2]);
  * @param[in] dev Device identifier.
  * @return 0 on success, -1 on failure with errno set.
  */
-int mknod(const char *pathname, mode_t mode, unsigned int dev);
+int mknod(const char *pathname, mode_t mode, dev_t dev);
 
 /**
  * @brief Creates a filesystem node relative to a directory file descriptor.
@@ -624,7 +812,7 @@ int mknod(const char *pathname, mode_t mode, unsigned int dev);
  * @param[in] dev Device identifier.
  * @return 0 on success, -1 on failure with errno set.
  */
-int mknodat(int dirfd, const char *pathname, mode_t mode, unsigned int dev);
+int mknodat(int dirfd, const char *pathname, mode_t mode, dev_t dev);
 
 /**
  * @brief Creates a directory relative to a directory file descriptor.
@@ -689,12 +877,26 @@ void posix_stat_set_win32_hooks(
 #else /* !_WIN32 */
 
 #if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
-#ifndef mkdir
-/** @brief Shim for standard mkdir mapping to _mkdir on DOS/OpenWatcom. */
-#define mkdir(path, mode) _mkdir(path)
+/**
+ * @brief Creates a new directory with POSIX (path, mode) signature on DOS.
+ * @param[in] path Directory path to create.
+ * @param[in] mode File permission bits (ignored on DOS).
+ * @return 0 on success, or -1 on error with errno set.
+ */
+static __inline int posix_dos_mkdir(const char *path, mode_t mode) {
+  (void)mode;
+  return _mkdir(path);
+}
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
+#undef mkdir
+/** @brief Shim for standard mkdir mapping to posix_dos_mkdir on DOS/OpenWatcom.
+ */
+#define mkdir posix_dos_mkdir
 #endif
 #ifndef _BLKSIZE_T_DEFINED
 #define _BLKSIZE_T_DEFINED
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): 32-bit long blksize_t/blkcnt_t on Win64 LLP64
+ * vs 64-bit signed integer types on 64-bit LP64 POSIX platforms. */
 /** @brief Block size type. */
 typedef long blksize_t;
 #endif
@@ -791,7 +993,8 @@ extern int fchmod(int fd, mode_t mode);
 extern int fchmodat(int dirfd, const char *pathname, mode_t mode, int flags);
 #if defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
 /** @brief Obtain file status relative to a directory fd on DOS. */
-extern int fstatat(int dirfd, const char *pathname, void *statbuf, int flags);
+extern int fstatat(int dirfd, const char *pathname, struct posix_stat *statbuf,
+                   int flags);
 #else
 /**
  * @brief Obtain file status relative to a directory fd.

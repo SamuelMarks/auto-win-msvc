@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netipsec/ipsec.h> */
 #ifndef NETIPSEC_IPSEC_H
 #define NETIPSEC_IPSEC_H
 
@@ -5,6 +6,8 @@
  * @file ipsec.h
  * @brief FreeBSD IPsec policy management (<netipsec/ipsec.h>) compatibility
  * header.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netipsec/ipsec.h>`).
  */
 
 /* clang-format off */

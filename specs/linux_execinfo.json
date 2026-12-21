@@ -1,0 +1,66 @@
+{
+  "execinfo.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<execinfo.h>",
+    "__dependencies__": [],
+    "backtrace": {
+      "prototype": "int backtrace(void **buffer, int size);"
+    },
+    "backtrace_symbols": {
+      "prototype": "char **backtrace_symbols(void *const *buffer, int size);"
+    },
+    "backtrace_symbols_fd": {
+      "prototype": "void backtrace_symbols_fd(void *const *buffer, int size, int fd);"
+    }
+  },
+  "sys/prctl.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<sys/prctl.h>",
+    "__dependencies__": [],
+    "prctl": {
+      "prototype": "int prctl(int option, ...);",
+      "variadic_call_probes": [
+        [
+          "unsigned long",
+          "unsigned long",
+          "unsigned long",
+          "unsigned long"
+        ]
+      ]
+    }
+  },
+  "linux-execinfo.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<linux-execinfo.h>",
+    "__dependencies__": [],
+    "backtrace": {
+      "prototype": "int backtrace(void **buffer, int size);"
+    },
+    "backtrace_symbols": {
+      "prototype": "char **backtrace_symbols(void *const *buffer, int size);"
+    },
+    "backtrace_symbols_fd": {
+      "prototype": "void backtrace_symbols_fd(void *const *buffer, int size, int fd);"
+    }
+  },
+  "linux-sys-prctl.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<linux-sys-prctl.h>",
+    "__dependencies__": [],
+    "prctl": {
+      "prototype": "int prctl(int option, ...);",
+      "variadic_call_probes": [
+        [
+          "unsigned long",
+          "unsigned long",
+          "unsigned long",
+          "unsigned long"
+        ]
+      ]
+    }
+  }
+}

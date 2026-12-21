@@ -31,7 +31,7 @@ int port_create(void) {
 /**
  * @brief Associates a specific event source and object with an event port.
  */
-int port_associate(int port, int source, unsigned int object, int events,
+int port_associate(int port, int source, uintptr_t object, int events,
                    void *user) {
   if (port || source || object || events || user) {
     /* parameters checked */
@@ -43,9 +43,9 @@ int port_associate(int port, int source, unsigned int object, int events,
 /**
  * @brief Retrieves one or more events from an event port.
  */
-int port_getn(int port, struct port_event *list, unsigned int max,
+int port_getn(int port, struct port_event *list, unsigned int max_events,
               unsigned int *nget, const struct timespec *timeout) {
-  if (port || list || max || nget || timeout) {
+  if (port || list || max_events || nget || timeout) {
     /* parameters checked */
   }
   errno = ENOSYS;

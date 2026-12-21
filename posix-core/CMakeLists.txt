@@ -106,7 +106,7 @@ target_include_directories(posix-core PUBLIC
 )
 
 enable_testing()
-if(NOT TARGET greatest)
+if(NOT TARGET greatest::greatest)
 include(FetchContent)
 FetchContent_Declare(
     greatest
@@ -114,10 +114,6 @@ FetchContent_Declare(
     GIT_TAG "master"
 )
 FetchContent_MakeAvailable(greatest)
-if(NOT TARGET greatest)
-    add_library(greatest INTERFACE)
-    target_include_directories(greatest INTERFACE "${greatest_SOURCE_DIR}")
-endif()
 endif()
 
 
@@ -168,7 +164,7 @@ endif()
 
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_posix-core ${TEST_SOURCES})
-target_include_directories(test_posix-core PRIVATE ${greatest_SOURCE_DIR})
+target_link_libraries(test_posix-core PRIVATE greatest::greatest)
 target_link_libraries(test_posix-core PRIVATE posix-core)
 target_link_libraries(posix-core PUBLIC posix-sockets linux-epoll posix-wait)
 set_target_properties(posix-core PROPERTIES DEFINE_SYMBOL "posix_core_BUILD_DLL")

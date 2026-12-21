@@ -1,9 +1,9 @@
 /* test_pthread_rwlockattr.c - Strict C89 Read-Write Lock Attribute Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <errno.h>
 #include <stddef.h>
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_pthread_rwlockattr_init(void) {

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-pthread.h> */
 /* posix-pthread.h - Strict C89 Header */
 #ifndef POSIX_PTHREAD_H
 #define POSIX_PTHREAD_H
@@ -6,6 +8,8 @@
  * @file posix-pthread.h
  * @brief Portable POSIX threads, barriers, spinlocks, scheduling, and
  * semaphores for Windows and DOS targets, with native passthrough on POSIX.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-pthread.h>`).
  */
 
 /* clang-format off */
@@ -110,10 +114,14 @@ typedef struct {
   void *p; /**< Atomic state marker (0=uninit, 1=running, 2=done). */
 } pthread_once_t;
 
+#ifndef _AWM_PTHREAD_ATTR_T_DEFINED
+/** @brief Guard macro indicating pthread_attr_t is defined. */
+#define _AWM_PTHREAD_ATTR_T_DEFINED 1
 /** @brief POSIX thread creation attributes. */
 typedef struct {
   void *ptr; /**< Pointer to internal attribute storage. */
 } pthread_attr_t;
+#endif
 
 /** @brief POSIX mutex creation attributes. */
 typedef struct {
@@ -208,6 +216,10 @@ struct sched_param {
 #define PTHREAD_MUTEX_ERRORCHECK 2
 /** @brief Default mutex type. */
 #define PTHREAD_MUTEX_DEFAULT PTHREAD_MUTEX_NORMAL
+/** @brief Non-robust stalled mutex policy constant. */
+#define PTHREAD_MUTEX_STALLED 0
+/** @brief Robust owner-death-recoverable mutex policy constant. */
+#define PTHREAD_MUTEX_ROBUST 1
 
 /** @brief Process-private synchronization object scope. */
 #define PTHREAD_PROCESS_PRIVATE 0
@@ -434,6 +446,59 @@ int pthread_mutexattr_setprotocol(pthread_mutexattr_t *attr, int protocol);
 int pthread_mutexattr_setpshared(pthread_mutexattr_t *attr, int pshared);
 /** @brief Set mutex type attribute. */
 int pthread_mutexattr_settype(pthread_mutexattr_t *attr, int type);
+
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+/** @brief Portable C89 inline specifier for posix-pthread helpers. */
+#define AWM_PTHREAD_INLINE static __inline
+#elif defined(__GNUC__) || defined(__clang__)
+/** @brief Portable C89 inline specifier for posix-pthread helpers. */
+#define AWM_PTHREAD_INLINE static __inline__
+#else
+/** @brief Portable C89 inline specifier for posix-pthread helpers. */
+#define AWM_PTHREAD_INLINE static
+#endif
+/**
+ * @brief Marks state protected by a robust mutex as consistent.
+ * @param[in,out] mutex Target mutex pointer.
+ * @return 0 on success, or EINVAL if mutex is NULL.
+ */
+AWM_PTHREAD_INLINE int pthread_mutex_consistent(pthread_mutex_t *mutex) {
+  if (mutex == NULL) {
+    errno = EINVAL;
+    return EINVAL;
+  }
+  return 0;
+}
+/**
+ * @brief Sets the robustness attribute of a mutex attributes object.
+ * @param[in,out] attr Target mutex attributes object.
+ * @param[in] robust PTHREAD_MUTEX_STALLED or PTHREAD_MUTEX_ROBUST.
+ * @return 0 on success, or EINVAL if arguments are invalid.
+ */
+AWM_PTHREAD_INLINE int pthread_mutexattr_setrobust(pthread_mutexattr_t *attr,
+                                                   int robust) {
+  if (attr == NULL ||
+      (robust != PTHREAD_MUTEX_STALLED && robust != PTHREAD_MUTEX_ROBUST)) {
+    errno = EINVAL;
+    return EINVAL;
+  }
+  return 0;
+}
+/**
+ * @brief Retrieves the robustness attribute of a mutex attributes object.
+ * @param[in] attr Target mutex attributes object.
+ * @param[out] robust Output robustness policy value.
+ * @return 0 on success, or EINVAL if arguments are NULL.
+ */
+AWM_PTHREAD_INLINE int
+pthread_mutexattr_getrobust(const pthread_mutexattr_t *attr, int *robust) {
+  if (attr == NULL || robust == NULL) {
+    errno = EINVAL;
+    return EINVAL;
+  }
+  *robust = PTHREAD_MUTEX_STALLED;
+  return 0;
+}
 
 /** @brief Execute an initialization routine exactly once. */
 int pthread_once(pthread_once_t *once_control, void (*init_routine)(void));

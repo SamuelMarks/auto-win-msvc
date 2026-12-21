@@ -1,3 +1,7 @@
 {
-    "linux/magic.h": {}
+  "linux/magic.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<linux/magic.h>"
+  }
 }

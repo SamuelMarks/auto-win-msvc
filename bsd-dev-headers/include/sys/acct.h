@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/acct.h> */
 #ifndef SYS_ACCT_H
 #define SYS_ACCT_H
 
 /**
  * @file acct.h
  * @brief FreeBSD process accounting structures (<sys/acct.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/acct.h>`).
  */
 
 /* clang-format off */

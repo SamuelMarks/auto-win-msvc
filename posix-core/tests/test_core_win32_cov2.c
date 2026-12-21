@@ -4,7 +4,6 @@
  */
 
 /* clang-format off */
-#include "greatest.h"
 #include "posix-core.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -19,6 +18,7 @@
 #else
 #include <unistd.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
@@ -1009,8 +1009,35 @@ TEST test_core_win32_fork_vfork_exec(void) {
   ASSERT_EQ(9 << 8, st);
   ASSERT_EQ(0, awm_vfork_try_reap(0, &st));
 
-  /* posix_execve / posix_execv */
+  /* posix_execve / posix_execv / posix_execl / posix_execle / posix_execlp */
   g_w32_osfh_default = 100;
+  ASSERT_EQ(-1, posix_execl(NULL, NULL));
+  ASSERT_EQ(-1, posix_execl(NULL, "a0", "a1", (const char *)NULL));
+  ASSERT_EQ(-1, posix_execle(NULL, NULL, envp_q));
+  ASSERT_EQ(-1, posix_execle(NULL, "a0", "a1", (const char *)NULL, envp_q));
+  ASSERT_EQ(-1, posix_execlp(NULL, NULL));
+  ASSERT_EQ(-1, posix_execlp(NULL, "a0", "a1", (const char *)NULL));
+  ASSERT_EQ(-1,
+            posix_execl(NULL, "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+                        "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0",
+                        "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "1",
+                        "2", "3", "4", "5", "6", "7", "8", "9", "0", "1", "2",
+                        "3", "4", "5", "6", "7", "8", "9", "0", "1", "2", "3",
+                        "4", "5", "6", "7", "8", "9", "0", "1", "2", "3"));
+  ASSERT_EQ(-1,
+            posix_execle(NULL, "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+                         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0",
+                         "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "1",
+                         "2", "3", "4", "5", "6", "7", "8", "9", "0", "1", "2",
+                         "3", "4", "5", "6", "7", "8", "9", "0", "1", "2", "3",
+                         "4", "5", "6", "7", "8", "9", "0", "1", "2", envp_q));
+  ASSERT_EQ(-1,
+            posix_execlp(NULL, "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+                         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0",
+                         "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "1",
+                         "2", "3", "4", "5", "6", "7", "8", "9", "0", "1", "2",
+                         "3", "4", "5", "6", "7", "8", "9", "0", "1", "2", "3",
+                         "4", "5", "6", "7", "8", "9", "0", "1", "2", "3"));
   ASSERT_EQ(-1, posix_execve(NULL, argv_q, NULL));
   ASSERT_EQ(-1, posix_execve("p", NULL, NULL));
 

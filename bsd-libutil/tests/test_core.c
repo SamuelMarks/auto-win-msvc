@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include <libutil.h>
 #include <login_cap.h>
 #include <pwd.h>
@@ -13,6 +12,7 @@
 #else
 #include <unistd.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 static int g_libutil_oom_countdown = 0;

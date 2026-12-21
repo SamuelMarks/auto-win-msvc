@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netinet/tcp_seq.h> */
 #ifndef NETINET_TCP_SEQ_H
 #define NETINET_TCP_SEQ_H
 
 /**
  * @file tcp_seq.h
  * @brief BSD TCP sequence number macros (<netinet/tcp_seq.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netinet/tcp_seq.h>`).
  */
 
 /* clang-format off */

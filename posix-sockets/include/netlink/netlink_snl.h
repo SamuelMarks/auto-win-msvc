@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netlink/netlink_snl.h> */
 #ifndef NETLINK_NETLINK_SNL_H
 #define NETLINK_NETLINK_SNL_H
 
 /**
  * @file netlink_snl.h
  * @brief FreeBSD Simple Netlink library (<netlink/netlink_snl.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netlink/netlink_snl.h>`).
  */
 
 /* clang-format off */
@@ -30,6 +33,10 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Compact Windows/DOS polyfill struct
+ * snl_state and snl_writer omit FreeBSD internal linear-buffer arena fields. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): snl_* entry points are header-only
+ * static __inline shims rather than external library symbols. */
 /** @brief Simple Netlink session state. */
 struct snl_state {
   /** @brief Netlink socket descriptor. */

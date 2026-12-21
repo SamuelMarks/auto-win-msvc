@@ -1,16 +1,44 @@
 {
-    "bsd/string.h": {
-        "strlcpy": {
-            "prototype": "size_t strlcpy(char *dst, const char *src, size_t size);",
-            "description": "Copy strings safely."
-        },
-        "strlcat": {
-            "prototype": "size_t strlcat(char *dst, const char *src, size_t size);",
-            "description": "Concatenate strings safely."
-        },
-        "__dependencies__": [
-            "sys/types.h",
-            "stddef.h"
-        ]
+  "bsd/string.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE / OpenBSD 7.6",
+    "__upstream_header__": "<bsd/string.h>",
+    "strlcpy": {
+      "prototype": "size_t strlcpy(char *dst, const char *src, size_t size);"
+    },
+    "strlcat": {
+      "prototype": "size_t strlcat(char *dst, const char *src, size_t size);"
+    },
+    "__dependencies__": [
+      "sys/types.h",
+      "stddef.h"
+    ],
+    "strnstr": {
+      "prototype": "char *strnstr(const char *big, const char *little, size_t len);"
+    },
+    "strmode": {
+      "prototype": "void strmode(int mode, char *bp);"
+    },
+    "explicit_bzero": {
+      "prototype": "void explicit_bzero(void *buf, size_t len);"
+    },
+    "timingsafe_bcmp": {
+      "prototype": "int timingsafe_bcmp(const void *b1, const void *b2, size_t n);"
+    },
+    "timingsafe_memcmp": {
+      "prototype": "int timingsafe_memcmp(const void *b1, const void *b2, size_t len);"
+    },
+    "fflagstostr": {
+      "prototype": "char *fflagstostr(unsigned long flags);"
+    },
+    "strtofflags": {
+      "prototype": "int strtofflags(char **stringp, unsigned long *setp, unsigned long *clrp);"
+    },
+    "strcasestr": {
+      "prototype": "char *strcasestr(const char *s, const char *find);"
+    },
+    "strsep": {
+      "prototype": "char *strsep(char **stringp, const char *delim);"
     }
+  }
 }

@@ -16,7 +16,7 @@
 #define ENOSYS 38
 #endif
 
-#if defined(_MSC_VER) && !defined(__clang__)
+#if defined(_WIN32) && !defined(__CYGWIN__)
 __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId(void);
 
 /**

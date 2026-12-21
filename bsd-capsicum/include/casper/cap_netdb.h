@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <casper/cap_netdb.h> */
 #ifndef CASPER_CAP_NETDB_H
 #define CASPER_CAP_NETDB_H
 
 /**
  * @file cap_netdb.h
  * @brief FreeBSD Casper system.netdb service passthrough shim.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<casper/cap_netdb.h>`).
  */
 
 /* clang-format off */

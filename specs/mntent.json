@@ -1,0 +1,35 @@
+{
+  "mntent.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<mntent.h>",
+    "__dependencies__": [
+      "stdio.h"
+    ],
+    "__structs__": {
+      "struct mntent": {
+        "fields": {
+          "mnt_fsname": "char *",
+          "mnt_dir": "char *",
+          "mnt_type": "char *",
+          "mnt_opts": "char *",
+          "mnt_freq": "int",
+          "mnt_passno": "int"
+        },
+        "complete": true
+      }
+    },
+    "setmntent": {
+      "prototype": "FILE *setmntent(const char *filename, const char *type);"
+    },
+    "getmntent": {
+      "prototype": "struct mntent *getmntent(FILE *stream);"
+    },
+    "endmntent": {
+      "prototype": "int endmntent(FILE *streamp);"
+    },
+    "hasmntopt": {
+      "prototype": "char *hasmntopt(const struct mntent *mnt, const char *opt);"
+    }
+  }
+}

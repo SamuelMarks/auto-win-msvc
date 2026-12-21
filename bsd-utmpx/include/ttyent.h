@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <ttyent.h> */
 #ifndef BSD_TTYENT_H
 #define BSD_TTYENT_H
 
 /**
  * @file ttyent.h
  * @brief BSD terminal configuration database (<ttyent.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<ttyent.h>`).
  */
 
 #ifdef __cplusplus

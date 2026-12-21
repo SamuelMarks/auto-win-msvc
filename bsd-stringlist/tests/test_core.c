@@ -1,8 +1,8 @@
 /* clang-format off */
-#include "greatest.h"
 #include <stringlist.h>
 #include <stdlib.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 extern void *(*g_bsd_sl_calloc)(size_t, size_t);

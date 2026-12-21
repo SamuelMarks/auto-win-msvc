@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpc/pmap_prot.h> */
 #ifndef RPC_PMAP_PROT_H
 #define RPC_PMAP_PROT_H
 
 /**
  * @file pmap_prot.h
  * @brief SunRPC portmapper protocol (<rpc/pmap_prot.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpc/pmap_prot.h>`).
  */
 
 /* clang-format off */

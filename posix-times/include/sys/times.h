@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <sys/times.h> */
 #ifndef POSIX_SYS_TIMES_H
 #if defined(__GNUC__)
 #endif
@@ -6,6 +8,8 @@
 /**
  * @file sys/times.h
  * @brief POSIX <sys/times.h> compatibility definitions and functions.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<sys/times.h>`).
  */
 
 /* clang-format off */
@@ -29,6 +33,10 @@ extern "C" {
 #if defined(_MSC_VER) || defined(_WIN32) || defined(__WATCOMC__) ||            \
     defined(__MSDOS__) || defined(__DOS__)
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): struct tms fields use 32-bit long clock_t on
+ * Win64 LLP64 vs 64-bit clock_t on LP64 Unix targets. */
+/* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): times redirects via #define macro to
+ * posix_times on Windows and DOS. */
 #ifndef _STRUCT_TMS_DEFINED
 #define _STRUCT_TMS_DEFINED
 /**

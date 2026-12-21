@@ -1,8 +1,8 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-regex.h"
 #include <stdio.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)

@@ -1,9 +1,9 @@
 /* test_pthread_spin.c - Strict C89 Spinlock Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <errno.h>
 #include <stddef.h>
+#include "greatest.h"
 /* clang-format on */
 
 #if !defined(__APPLE__)

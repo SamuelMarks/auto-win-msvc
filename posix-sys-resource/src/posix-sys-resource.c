@@ -227,12 +227,12 @@ int posix_setrlimit(int resource, const struct rlimit *rlp) {
  * @brief Gets simulated or native program scheduling priority.
  * @return Priority in [-20, 19] on success, or -1 with errno=EINVAL on error.
  */
-int posix_getpriority(int which, int who) {
+int posix_getpriority(int which, id_t who) {
   if (which != PRIO_PROCESS && which != PRIO_PGRP && which != PRIO_USER) {
     errno = EINVAL;
     return -1;
   }
-  if (who < 0) {
+  if ((int)who < 0) {
     errno = EINVAL;
     return -1;
   }
@@ -243,12 +243,12 @@ int posix_getpriority(int which, int who) {
  * @brief Sets simulated program scheduling priority clamped to [-20, 19].
  * @return 0 on success, or -1 with errno=EINVAL on error.
  */
-int posix_setpriority(int which, int who, int prio) {
+int posix_setpriority(int which, id_t who, int prio) {
   if (which != PRIO_PROCESS && which != PRIO_PGRP && which != PRIO_USER) {
     errno = EINVAL;
     return -1;
   }
-  if (who < 0) {
+  if ((int)who < 0) {
     errno = EINVAL;
     return -1;
   }

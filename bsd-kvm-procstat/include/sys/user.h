@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/user.h> */
 #ifndef SYS_USER_H
 #define SYS_USER_H
 
@@ -5,6 +6,8 @@
  * @file user.h
  * @brief FreeBSD kernel/user process, file, and vmmap inspection structures
  * (<sys/user.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/user.h>`).
  */
 
 /* clang-format off */
@@ -37,6 +40,11 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): struct kinfo_proc spare and resource fields
+ * typed as long are 32-bit on Win64 LLP64 vs 64-bit on LP64 FreeBSD. */
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Portable struct kinfo_proc, kinfo_file, and
+ * kinfo_vmentry polyfills expose documented userland fields rather than full
+ * FreeBSD kernel ABI padding. */
 /** @brief Macro KI_NSPARE_INT. */
 #define KI_NSPARE_INT 4
 /** @brief Macro KI_NSPARE_LONG. */

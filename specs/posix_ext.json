@@ -1,0 +1,435 @@
+{
+  "sys/uio.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/uio.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__structs__": {
+      "struct iovec": {
+        "fields": {
+          "iov_base": "void *",
+          "iov_len": "size_t"
+        },
+        "complete": true
+      }
+    },
+    "readv": {
+      "prototype": "ssize_t readv(int fildes, const struct iovec *iov, int iovcnt);"
+    },
+    "writev": {
+      "prototype": "ssize_t writev(int fildes, const struct iovec *iov, int iovcnt);"
+    }
+  },
+  "nl_types.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<nl_types.h>",
+    "__dependencies__": [],
+    "__typedefs__": {
+      "nl_catd": "any",
+      "nl_item": "int"
+    },
+    "catopen": {
+      "prototype": "nl_catd catopen(const char *name, int oflag);"
+    },
+    "catgets": {
+      "prototype": "char *catgets(nl_catd catd, int set_id, int msg_id, const char *s);"
+    },
+    "catclose": {
+      "prototype": "int catclose(nl_catd catd);"
+    }
+  },
+  "sys/utsname.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/utsname.h>",
+    "__dependencies__": [],
+    "__structs__": {
+      "struct utsname": {
+        "fields": {
+          "sysname": "char[]",
+          "nodename": "char[]",
+          "release": "char[]",
+          "version": "char[]",
+          "machine": "char[]"
+        }
+      }
+    },
+    "uname": {
+      "prototype": "int uname(struct utsname *name);"
+    }
+  },
+  "sys/resource.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/resource.h>",
+    "__dependencies__": [
+      "sys/time.h"
+    ],
+    "__typedefs__": {
+      "rlim_t": "any"
+    },
+    "__structs__": {
+      "struct rlimit": {
+        "complete": true,
+        "fields": {
+          "rlim_cur": "rlim_t",
+          "rlim_max": "rlim_t"
+        }
+      },
+      "struct rusage": {
+        "complete": true,
+        "fields": {
+          "ru_utime": "struct timeval",
+          "ru_stime": "struct timeval",
+          "ru_maxrss": "long",
+          "ru_ixrss": "long",
+          "ru_idrss": "long",
+          "ru_isrss": "long",
+          "ru_minflt": "long",
+          "ru_majflt": "long",
+          "ru_nswap": "long",
+          "ru_inblock": "long",
+          "ru_oublock": "long",
+          "ru_msgsnd": "long",
+          "ru_msgrcv": "long",
+          "ru_nsignals": "long",
+          "ru_nvcsw": "long",
+          "ru_nivcsw": "long"
+        }
+      }
+    },
+    "getrlimit": {
+      "prototype": "int getrlimit(int resource, struct rlimit *rlp);"
+    },
+    "setrlimit": {
+      "prototype": "int setrlimit(int resource, const struct rlimit *rlp);"
+    },
+    "getrusage": {
+      "prototype": "int getrusage(int who, struct rusage *r_usage);"
+    },
+    "getpriority": {
+      "prototype": "int getpriority(int which, id_t who);"
+    },
+    "setpriority": {
+      "prototype": "int setpriority(int which, id_t who, int value);"
+    }
+  },
+  "sched.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sched.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "sched_yield": {
+      "prototype": "int sched_yield(void);"
+    }
+  },
+  "dlfcn.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<dlfcn.h>",
+    "__dependencies__": [],
+    "__structs__": {
+      "Dl_info": {
+        "fields": {
+          "dli_fname": "const char *",
+          "dli_fbase": "void *",
+          "dli_sname": "const char *",
+          "dli_saddr": "void *"
+        }
+      }
+    },
+    "dlopen": {
+      "prototype": "void *dlopen(const char *file, int mode);"
+    },
+    "dlsym": {
+      "prototype": "void *dlsym(void *restrict handle, const char *restrict name);"
+    },
+    "dlclose": {
+      "prototype": "int dlclose(void *handle);"
+    },
+    "dlerror": {
+      "prototype": "char *dlerror(void);"
+    }
+  },
+  "pwd.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<pwd.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__structs__": {
+      "struct passwd": {
+        "complete": true,
+        "fields": {
+          "pw_name": "char *",
+          "pw_passwd": "char *",
+          "pw_uid": "uid_t",
+          "pw_gid": "gid_t",
+          "pw_gecos": "char *",
+          "pw_dir": "char *",
+          "pw_shell": "char *"
+        },
+        "win32_extra_fields": {
+          "pw_change": "long",
+          "pw_class": "char *",
+          "pw_expire": "long",
+          "pw_fields": "int"
+        }
+      }
+    },
+    "getpwnam": {
+      "prototype": "struct passwd *getpwnam(const char *name);"
+    },
+    "getpwuid": {
+      "prototype": "struct passwd *getpwuid(uid_t uid);"
+    },
+    "getpwnam_r": {
+      "prototype": "int getpwnam_r(const char *name, struct passwd *pwd, char *buffer, size_t bufsize, struct passwd **result);"
+    },
+    "getpwuid_r": {
+      "prototype": "int getpwuid_r(uid_t uid, struct passwd *pwd, char *buffer, size_t bufsize, struct passwd **result);"
+    },
+    "getpwent": {
+      "prototype": "struct passwd *getpwent(void);"
+    },
+    "setpwent": {
+      "prototype": "void setpwent(void);"
+    },
+    "endpwent": {
+      "prototype": "void endpwent(void);"
+    }
+  },
+  "grp.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<grp.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__structs__": {
+      "struct group": {
+        "complete": true,
+        "fields": {
+          "gr_name": "char *",
+          "gr_passwd": "char *",
+          "gr_gid": "gid_t",
+          "gr_mem": "char **"
+        }
+      }
+    },
+    "getgrnam": {
+      "prototype": "struct group *getgrnam(const char *name);"
+    },
+    "getgrgid": {
+      "prototype": "struct group *getgrgid(gid_t gid);"
+    },
+    "getgrnam_r": {
+      "prototype": "int getgrnam_r(const char *name, struct group *grp, char *buffer, size_t bufsize, struct group **result);"
+    },
+    "getgrgid_r": {
+      "prototype": "int getgrgid_r(gid_t gid, struct group *grp, char *buffer, size_t bufsize, struct group **result);"
+    },
+    "getgrent": {
+      "prototype": "struct group *getgrent(void);"
+    },
+    "setgrent": {
+      "prototype": "void setgrent(void);"
+    },
+    "endgrent": {
+      "prototype": "void endgrent(void);"
+    }
+  },
+  "glob.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<glob.h>",
+    "__dependencies__": [
+      "stddef.h"
+    ],
+    "__structs__": {
+      "glob_t": {
+        "fields": {
+          "gl_pathc": "size_t",
+          "gl_pathv": "char **",
+          "gl_offs": "size_t"
+        }
+      }
+    },
+    "glob": {
+      "prototype": "int glob(const char *restrict pattern, int flags, int (*errfunc)(const char *epath, int eerrno), glob_t *restrict pglob);"
+    },
+    "globfree": {
+      "prototype": "void globfree(glob_t *pglob);"
+    }
+  },
+  "fnmatch.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<fnmatch.h>",
+    "__dependencies__": [],
+    "fnmatch": {
+      "prototype": "int fnmatch(const char *pattern, const char *string, int flags);"
+    }
+  },
+  "spawn.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<spawn.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "sched.h",
+      "signal.h"
+    ],
+    "__typedefs__": {
+      "posix_spawnattr_t": "any",
+      "posix_spawn_file_actions_t": "any"
+    },
+    "posix_spawn": {
+      "prototype": "int posix_spawn(pid_t *restrict pid, const char *restrict path, const posix_spawn_file_actions_t *file_actions, const posix_spawnattr_t *restrict attrp, char *const argv[], char *const envp[]);"
+    },
+    "posix_spawnp": {
+      "prototype": "int posix_spawnp(pid_t *restrict pid, const char *restrict file, const posix_spawn_file_actions_t *file_actions, const posix_spawnattr_t *restrict attrp, char *const argv[], char *const envp[]);"
+    },
+    "posix_spawn_file_actions_init": {
+      "prototype": "int posix_spawn_file_actions_init(posix_spawn_file_actions_t *file_actions);"
+    },
+    "posix_spawn_file_actions_destroy": {
+      "prototype": "int posix_spawn_file_actions_destroy(posix_spawn_file_actions_t *file_actions);"
+    },
+    "posix_spawn_file_actions_addclose": {
+      "prototype": "int posix_spawn_file_actions_addclose(posix_spawn_file_actions_t *file_actions, int fildes);"
+    },
+    "posix_spawn_file_actions_adddup2": {
+      "prototype": "int posix_spawn_file_actions_adddup2(posix_spawn_file_actions_t *file_actions, int fildes, int newfildes);"
+    },
+    "posix_spawn_file_actions_addopen": {
+      "prototype": "int posix_spawn_file_actions_addopen(posix_spawn_file_actions_t *restrict file_actions, int fildes, const char *restrict path, int oflag, mode_t mode);"
+    },
+    "posix_spawnattr_init": {
+      "prototype": "int posix_spawnattr_init(posix_spawnattr_t *attr);"
+    },
+    "posix_spawnattr_destroy": {
+      "prototype": "int posix_spawnattr_destroy(posix_spawnattr_t *attr);"
+    },
+    "posix_spawnattr_getflags": {
+      "prototype": "int posix_spawnattr_getflags(const posix_spawnattr_t *restrict attr, short *restrict flags);"
+    },
+    "posix_spawnattr_setflags": {
+      "prototype": "int posix_spawnattr_setflags(posix_spawnattr_t *attr, short flags);"
+    }
+  },
+  "syslog.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<syslog.h>",
+    "__dependencies__": [
+      "stdarg.h"
+    ],
+    "closelog": {
+      "prototype": "void closelog(void);"
+    },
+    "openlog": {
+      "prototype": "void openlog(const char *ident, int logopt, int facility);"
+    },
+    "setlogmask": {
+      "prototype": "int setlogmask(int maskpri);"
+    },
+    "syslog": {
+      "prototype": "void syslog(int priority, const char *message, ...);",
+      "variadic_call_probes": [
+        [
+          "int"
+        ],
+        [
+          "const char *",
+          "int"
+        ]
+      ]
+    }
+  },
+  "strings.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<strings.h>",
+    "__dependencies__": [
+      "stddef.h"
+    ],
+    "ffs": {
+      "prototype": "int ffs(int i);"
+    },
+    "strcasecmp": {
+      "prototype": "int strcasecmp(const char *s1, const char *s2);",
+      "allow_macro": true
+    },
+    "strncasecmp": {
+      "prototype": "int strncasecmp(const char *s1, const char *s2, size_t n);",
+      "allow_macro": true
+    }
+  },
+  "libgen.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<libgen.h>",
+    "__dependencies__": [],
+    "basename": {
+      "prototype": "char *basename(char *path);"
+    },
+    "dirname": {
+      "prototype": "char *dirname(char *path);"
+    }
+  },
+  "langinfo.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<langinfo.h>",
+    "__dependencies__": [
+      "nl_types.h"
+    ],
+    "nl_langinfo": {
+      "prototype": "char *nl_langinfo(nl_item item);"
+    }
+  },
+  "netdb.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<netdb.h>",
+    "__dependencies__": [
+      "sys/socket.h"
+    ],
+    "__structs__": {
+      "struct addrinfo": {
+        "complete": true,
+        "fields": {
+          "ai_flags": "int",
+          "ai_family": "int",
+          "ai_socktype": "int",
+          "ai_protocol": "int",
+          "ai_addrlen": [
+            "socklen_t",
+            "size_t"
+          ],
+          "ai_addr": "struct sockaddr *",
+          "ai_canonname": "char *",
+          "ai_next": "struct addrinfo *"
+        },
+        "allow_win32_reorder": true,
+        "allow_host_reorder": true
+      }
+    },
+    "getaddrinfo": {
+      "prototype": "int getaddrinfo(const char *restrict nodename, const char *restrict servname, const struct addrinfo *restrict hints, struct addrinfo **restrict res);"
+    },
+    "freeaddrinfo": {
+      "prototype": "void freeaddrinfo(struct addrinfo *ai);"
+    },
+    "gai_strerror": {
+      "prototype": "const char *gai_strerror(int ecode);"
+    }
+  }
+}

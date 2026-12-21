@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <machine/cpu.h> */
 #ifndef MACHINE_CPU_H
 #define MACHINE_CPU_H
 
 /**
  * @file cpu.h
  * @brief FreeBSD <machine/cpu.h> compatibility header.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<machine/cpu.h>`).
  */
 
 /* clang-format off */

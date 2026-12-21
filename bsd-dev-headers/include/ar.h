@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <ar.h> */
 #ifndef BSD_AR_H
 #define BSD_AR_H
 
 /**
  * @file ar.h
  * @brief BSD/SVR4 archive file format (<ar.h>) definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<ar.h>`).
  */
 
 /* clang-format off */

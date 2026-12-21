@@ -1,0 +1,938 @@
+{
+  "rpc/xdr.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpc/xdr.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "__structs__": {
+      "XDR": {
+        "fields": {
+          "x_op": "enum xdr_op",
+          "x_ops": "const struct xdr_ops *",
+          "x_public": "caddr_t",
+          "x_private": "caddr_t",
+          "x_base": "caddr_t",
+          "x_handy": "u_int"
+        }
+      }
+    },
+    "xdr_void": {
+      "prototype": "bool_t xdr_void(void);"
+    },
+    "xdr_int": {
+      "prototype": "bool_t xdr_int(XDR *xdrs, int *ip);"
+    },
+    "xdr_u_int": {
+      "prototype": "bool_t xdr_u_int(XDR *xdrs, u_int *up);"
+    },
+    "xdr_long": {
+      "prototype": "bool_t xdr_long(XDR *xdrs, long *lp);"
+    },
+    "xdr_u_long": {
+      "prototype": "bool_t xdr_u_long(XDR *xdrs, u_long *ulp);"
+    },
+    "xdr_short": {
+      "prototype": "bool_t xdr_short(XDR *xdrs, short *sp);"
+    },
+    "xdr_u_short": {
+      "prototype": "bool_t xdr_u_short(XDR *xdrs, u_short *usp);"
+    }
+  },
+  "rpcsvc/ypclnt.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpcsvc/ypclnt.h>",
+    "__dependencies__": [],
+    "__structs__": {
+      "struct ypall_callback": {
+        "fields": {
+          "foreach": "int (*)(int, char *, int, char *, int, char *)",
+          "data": "char *"
+        }
+      }
+    },
+    "yp_bind": {
+      "prototype": "int yp_bind(const char *dom);"
+    },
+    "yp_unbind": {
+      "prototype": "void yp_unbind(const char *dom);"
+    },
+    "yp_get_default_domain": {
+      "prototype": "int yp_get_default_domain(char **domp);"
+    },
+    "yp_match": {
+      "prototype": "int yp_match(const char *indomain, const char *inmap, const char *inkey, int inkeylen, char **outval, int *outvallen);"
+    },
+    "yp_first": {
+      "prototype": "int yp_first(const char *indomain, const char *inmap, char **outkey, int *outkeylen, char **outval, int *outvallen);"
+    },
+    "yp_next": {
+      "prototype": "int yp_next(const char *indomain, const char *inmap, const char *inkey, int inkeylen, char **outkey, int *outkeylen, char **outval, int *outvallen);"
+    },
+    "yp_master": {
+      "prototype": "int yp_master(const char *indomain, const char *inmap, char **outname);"
+    },
+    "yp_order": {
+      "prototype": "int yp_order(const char *indomain, const char *inmap, int *outorder);"
+    },
+    "yp_all": {
+      "prototype": "int yp_all(const char *indomain, const char *inmap, struct ypall_callback *incallback);"
+    },
+    "yperr_string": {
+      "prototype": "const char *yperr_string(int incode);"
+    },
+    "ypprot_err": {
+      "prototype": "int ypprot_err(unsigned int incode);"
+    }
+  },
+  "netconfig.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<netconfig.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "setnetconfig": {
+      "prototype": "void *setnetconfig(void);"
+    },
+    "getnetconfig": {
+      "prototype": "struct netconfig *getnetconfig(void *handlep);"
+    },
+    "endnetconfig": {
+      "prototype": "int endnetconfig(void *handlep);"
+    },
+    "getnetconfigent": {
+      "prototype": "struct netconfig *getnetconfigent(const char *netid);"
+    },
+    "freenetconfigent": {
+      "prototype": "void freenetconfigent(struct netconfig *netconfigp);"
+    },
+    "nc_perror": {
+      "prototype": "void nc_perror(const char *s);"
+    },
+    "nc_sperror": {
+      "prototype": "char *nc_sperror(void);"
+    }
+  },
+  "rpc/auth.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpc/auth.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__typedefs__": {
+      "AUTH": "any"
+    },
+    "__structs__": {
+      "struct opaque_auth": {
+        "complete": true,
+        "fields": {
+          "oa_flavor": "enum_t",
+          "oa_base": "caddr_t",
+          "oa_length": "u_int"
+        }
+      },
+      "struct __rpc_auth": {
+        "complete": true,
+        "fields": {
+          "ah_cred": "struct opaque_auth",
+          "ah_verf": "struct opaque_auth",
+          "ah_private": "void *"
+        }
+      }
+    },
+    "authunix_create_default": {
+      "prototype": "AUTH *authunix_create_default(void);"
+    },
+    "authnone_create": {
+      "prototype": "AUTH *authnone_create(void);"
+    },
+    "auth_destroy": {
+      "prototype": "void auth_destroy(AUTH *auth);"
+    }
+  },
+  "rpc/clnt.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpc/clnt.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "__typedefs__": {
+      "CLIENT": "any"
+    },
+    "__structs__": {
+      "struct rpc_err": {
+        "fields": {
+          "re_status": "enum clnt_stat",
+          "re_errno": "int"
+        }
+      },
+      "struct rpc_createerr": {
+        "complete": true,
+        "fields": {
+          "cf_stat": "enum clnt_stat",
+          "cf_error": "struct rpc_err"
+        }
+      },
+      "struct clnt_ops": {
+        "complete": true,
+        "fields": {
+          "cl_call": "enum clnt_stat (*)(CLIENT *, rpcproc_t, xdrproc_t, void *, xdrproc_t, void *, struct timeval)",
+          "cl_abort": "void (*)(CLIENT *)",
+          "cl_geterr": "void (*)(CLIENT *, struct rpc_err *)",
+          "cl_freeres": "bool_t (*)(CLIENT *, xdrproc_t, void *)",
+          "cl_destroy": "void (*)(CLIENT *)",
+          "cl_control": "bool_t (*)(CLIENT *, u_int, void *)"
+        }
+      },
+      "struct __rpc_client": {
+        "complete": true,
+        "fields": {
+          "cl_auth": "AUTH *",
+          "cl_ops": "const struct clnt_ops *",
+          "cl_private": "void *",
+          "cl_netid": "char *",
+          "cl_tp": "char *"
+        }
+      }
+    },
+    "clnt_create": {
+      "prototype": "CLIENT *clnt_create(const char *hostname, rpcprog_t prog, rpcvers_t vers, const char *proto);"
+    },
+    "clnt_tp_create": {
+      "prototype": "CLIENT *clnt_tp_create(const char *hostname, rpcprog_t prog, rpcvers_t vers, const struct netconfig *nconf);"
+    },
+    "clnt_tli_create": {
+      "prototype": "CLIENT *clnt_tli_create(int fd, const struct netconfig *nconf, struct netbuf *bindaddr, rpcprog_t prog, rpcvers_t vers, u_int sendsz, u_int recvsz);"
+    },
+    "clnt_vc_create": {
+      "prototype": "CLIENT *clnt_vc_create(int fd, const struct netbuf *raddr, rpcprog_t prog, rpcvers_t vers, u_int sendsz, u_int recvsz);"
+    },
+    "clnt_dg_create": {
+      "prototype": "CLIENT *clnt_dg_create(int fd, const struct netbuf *svcaddr, rpcprog_t program, rpcvers_t version, u_int sendsz, u_int recvsz);"
+    },
+    "clnt_raw_create": {
+      "prototype": "CLIENT *clnt_raw_create(rpcprog_t prog, rpcvers_t vers);"
+    },
+    "rpcb_unset": {
+      "prototype": "bool_t rpcb_unset(rpcprog_t program, rpcvers_t version, const struct netconfig *nconf);"
+    },
+    "rpcb_getaddr": {
+      "prototype": "bool_t rpcb_getaddr(const rpcprog_t program, const rpcvers_t version, const struct netconfig *nconf, struct netbuf *address, const char *host);"
+    },
+    "clntudp_create": {
+      "prototype": "CLIENT *clntudp_create(struct sockaddr_in *raddr, u_long program, u_long version, struct timeval wait, int *sockp);"
+    },
+    "clnttcp_create": {
+      "prototype": "CLIENT *clnttcp_create(struct sockaddr_in *raddr, u_long prog, u_long vers, int *sockp, u_int sendsz, u_int recvsz);"
+    },
+    "clnt_pcreateerror": {
+      "prototype": "void clnt_pcreateerror(const char *s);"
+    },
+    "clnt_spcreateerror": {
+      "prototype": "char *clnt_spcreateerror(const char *s);"
+    },
+    "clnt_perrno": {
+      "prototype": "void clnt_perrno(enum clnt_stat num);"
+    },
+    "clnt_perror": {
+      "prototype": "void clnt_perror(CLIENT *rpch, const char *s);"
+    },
+    "clnt_sperror": {
+      "prototype": "char *clnt_sperror(CLIENT *rpch, const char *s);"
+    },
+    "clnt_sperrno": {
+      "prototype": "char *clnt_sperrno(enum clnt_stat stat);"
+    },
+    "callrpc": {
+      "prototype": "int callrpc(const char *host, int prognum, int versnum, int procnum, xdrproc_t inproc, void *in, xdrproc_t outproc, void *out);"
+    }
+  },
+  "rpc/nettype.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpc/nettype.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__rpc_setconf": {
+      "prototype": "void *__rpc_setconf(const char *nettype);"
+    },
+    "__rpc_endconf": {
+      "prototype": "void __rpc_endconf(void *vhandle);"
+    },
+    "__rpc_getconf": {
+      "prototype": "struct netconfig *__rpc_getconf(void *vhandle);"
+    },
+    "__rpc_getconfip": {
+      "prototype": "struct netconfig *__rpc_getconfip(const char *nettype);"
+    }
+  },
+  "rpc/pmap_clnt.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpc/pmap_clnt.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "__typedefs__": {
+      "resultproc_t": "any",
+      "clnt_broadcast_resultproc_t": "any"
+    },
+    "pmap_set": {
+      "prototype": "bool_t pmap_set(u_long program, u_long version, int protocol, u_short port);"
+    },
+    "pmap_unset": {
+      "prototype": "bool_t pmap_unset(u_long program, u_long version);"
+    },
+    "pmap_getmaps": {
+      "prototype": "struct pmaplist *pmap_getmaps(struct sockaddr_in *address);"
+    },
+    "pmap_getport": {
+      "prototype": "u_short pmap_getport(struct sockaddr_in *address, u_long program, u_long version, u_int protocol);"
+    },
+    "clnt_broadcast": {
+      "prototype": "enum clnt_stat clnt_broadcast(u_long prog, u_long vers, u_long proc, xdrproc_t xargs, void *argsp, xdrproc_t xresults, void *resultsp, resultproc_t eachresult);"
+    }
+  },
+  "rpc/pmap_prot.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpc/pmap_prot.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "__structs__": {
+      "struct pmap": {
+        "complete": true,
+        "fields": {
+          "pm_prog": "unsigned long",
+          "pm_vers": "unsigned long",
+          "pm_prot": "unsigned long",
+          "pm_port": "unsigned long"
+        }
+      },
+      "struct pmaplist": {
+        "complete": true,
+        "fields": {
+          "pml_map": "struct pmap",
+          "pml_next": "struct pmaplist *"
+        }
+      }
+    },
+    "xdr_pmap": {
+      "prototype": "bool_t xdr_pmap(XDR *xdrs, struct pmap *regs);"
+    },
+    "xdr_pmaplist": {
+      "prototype": "bool_t xdr_pmaplist(XDR *xdrs, struct pmaplist **rp);"
+    }
+  },
+  "rpc/rpc.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpc/rpc.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "taddr2uaddr": {
+      "prototype": "char *taddr2uaddr(const struct netconfig *nconf, const struct netbuf *nbuf);"
+    },
+    "uaddr2taddr": {
+      "prototype": "struct netbuf *uaddr2taddr(const struct netconfig *nconf, const char *uaddr);"
+    },
+    "rpc_broadcast": {
+      "prototype": "enum clnt_stat rpc_broadcast(rpcprog_t prog, rpcvers_t vers, rpcproc_t proc, xdrproc_t xargs, caddr_t argsp, xdrproc_t xresults, caddr_t resultsp, resultproc_t eachresult, const char *nettype);"
+    }
+  },
+  "rpc/rpc_com.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpc/rpc_com.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct __rpc_sockinfo": {
+        "complete": true,
+        "fields": {
+          "si_af": "int",
+          "si_proto": "int",
+          "si_socktype": "int",
+          "si_alen": "int"
+        }
+      }
+    },
+    "__rpc_nconf2fd": {
+      "prototype": "int __rpc_nconf2fd(const struct netconfig *nconf);"
+    },
+    "__rpc_nconf2sockinfo": {
+      "prototype": "int __rpc_nconf2sockinfo(const struct netconfig *nconf, struct __rpc_sockinfo *sip);"
+    },
+    "__rpc_uaddr2taddr_af": {
+      "prototype": "struct netbuf *__rpc_uaddr2taddr_af(int af, const char *uaddr);"
+    },
+    "__rpc_taddr2uaddr_af": {
+      "prototype": "char *__rpc_taddr2uaddr_af(int af, const struct netbuf *nbuf);"
+    },
+    "rpc_broadcast_exp": {
+      "prototype": "enum clnt_stat rpc_broadcast_exp(rpcprog_t prog, rpcvers_t vers, rpcproc_t proc, xdrproc_t xargs, caddr_t argsp, xdrproc_t xresults, caddr_t resultsp, resultproc_t eachresult, int inittime, int waittime, const char *nettype);"
+    }
+  },
+  "rpc/rpcb_prot.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpc/rpcb_prot.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "__typedefs__": {
+      "RPCB": "any",
+      "rpcb": "any",
+      "RPCBLIST": "any",
+      "rpcblist": "any",
+      "rpcblist_ptr": "any",
+      "rpcb_rmtcallargs": "any",
+      "rpcb_rmtcallres": "any",
+      "rpcb_entry": "any",
+      "rpcb_entry_list": "any",
+      "rpcb_entry_list_ptr": "any",
+      "rpcbs_addrlist": "any",
+      "rpcbs_addrlist_ptr": "any",
+      "rpcbs_rmtcalllist": "any",
+      "rpcbs_rmtcalllist_ptr": "any",
+      "rpcbs_proc": "any",
+      "rpcb_stat": "any",
+      "rpcb_stat_byvers": "any"
+    },
+    "__structs__": {
+      "struct rpcb": {
+        "complete": true,
+        "fields": {
+          "r_prog": "rpcprog_t",
+          "r_vers": "rpcvers_t",
+          "r_netid": "char *",
+          "r_addr": "char *",
+          "r_owner": "char *"
+        }
+      },
+      "struct rpcblist": {
+        "complete": true,
+        "fields": {
+          "rpcb_map": "RPCB",
+          "rpcb_next": "struct rpcblist *"
+        }
+      },
+      "struct rpcb_rmtcallargs": {
+        "complete": true,
+        "fields": {
+          "prog": "rpcprog_t",
+          "vers": "rpcvers_t",
+          "proc": "rpcproc_t",
+          "arglen": "uint32_t",
+          "args_ptr": "caddr_t",
+          "xdr_args": "xdrproc_t"
+        }
+      },
+      "struct rpcb_rmtcallres": {
+        "complete": true,
+        "fields": {
+          "addr_ptr": "char *",
+          "resultslen": "uint32_t",
+          "results_ptr": "caddr_t",
+          "xdr_results": "xdrproc_t"
+        }
+      },
+      "struct rpcb_entry": {
+        "complete": true,
+        "fields": {
+          "r_maddr": "char *",
+          "r_nc_netid": "char *",
+          "r_nc_semantics": "unsigned int",
+          "r_nc_protofmly": "char *",
+          "r_nc_proto": "char *"
+        }
+      },
+      "struct rpcb_entry_list": {
+        "complete": true,
+        "fields": {
+          "rpcb_entry_map": "rpcb_entry",
+          "rpcb_entry_next": "struct rpcb_entry_list *"
+        }
+      },
+      "struct rpcbs_addrlist": {
+        "complete": true,
+        "fields": {
+          "prog": "rpcprog_t",
+          "vers": "rpcvers_t",
+          "success": "int",
+          "failure": "int",
+          "netid": "char *",
+          "next": "struct rpcbs_addrlist *"
+        }
+      },
+      "struct rpcbs_rmtcalllist": {
+        "complete": true,
+        "fields": {
+          "prog": "rpcprog_t",
+          "vers": "rpcvers_t",
+          "proc": "rpcproc_t",
+          "success": "int",
+          "failure": "int",
+          "indirect": "int",
+          "netid": "char *",
+          "next": "struct rpcbs_rmtcalllist *"
+        }
+      },
+      "struct rpcb_stat": {
+        "complete": true,
+        "fields": {
+          "info": "rpcbs_proc",
+          "setinfo": "int",
+          "unsetinfo": "int",
+          "addrinfo": "rpcbs_addrlist_ptr",
+          "rmtinfo": "rpcbs_rmtcalllist_ptr"
+        }
+      }
+    },
+    "xdr_rpcb": {
+      "prototype": "bool_t xdr_rpcb(XDR *xdrs, RPCB *objp);"
+    },
+    "xdr_rpcblist_ptr": {
+      "prototype": "bool_t xdr_rpcblist_ptr(XDR *xdrs, rpcblist_ptr *objp);"
+    },
+    "xdr_rpcb_rmtcallargs": {
+      "prototype": "bool_t xdr_rpcb_rmtcallargs(XDR *xdrs, rpcb_rmtcallargs *objp);"
+    },
+    "xdr_rpcb_rmtcallres": {
+      "prototype": "bool_t xdr_rpcb_rmtcallres(XDR *xdrs, rpcb_rmtcallres *objp);"
+    },
+    "xdr_rpcb_entry_list_ptr": {
+      "prototype": "bool_t xdr_rpcb_entry_list_ptr(XDR *xdrs, rpcb_entry_list_ptr *objp);"
+    },
+    "xdr_rpcb_stat_byvers": {
+      "prototype": "bool_t xdr_rpcb_stat_byvers(XDR *xdrs, rpcb_stat_byvers objp);"
+    },
+    "xdr_netbuf": {
+      "prototype": "bool_t xdr_netbuf(XDR *xdrs, struct netbuf *objp);"
+    }
+  },
+  "rpc/rpcent.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpc/rpcent.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ],
+    "__structs__": {
+      "struct rpcent": {
+        "complete": true,
+        "fields": {
+          "r_name": "char *",
+          "r_aliases": "char **",
+          "r_number": "int"
+        }
+      }
+    },
+    "getrpcbyname": {
+      "prototype": "struct rpcent *getrpcbyname(const char *rpc_name);"
+    },
+    "getrpcbynumber": {
+      "prototype": "struct rpcent *getrpcbynumber(int number);"
+    },
+    "getrpcent": {
+      "prototype": "struct rpcent *getrpcent(void);"
+    },
+    "setrpcent": {
+      "prototype": "void setrpcent(int stayopen);"
+    },
+    "endrpcent": {
+      "prototype": "void endrpcent(void);"
+    }
+  },
+  "rpc/types.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpc/types.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "__typedefs__": {
+      "bool_t": "any",
+      "enum_t": "any",
+      "rpcprog_t": "any",
+      "rpcvers_t": "any",
+      "rpcproc_t": "any",
+      "rpcprot_t": "any",
+      "rpcport_t": "any",
+      "rpc_inline_t": "any"
+    },
+    "__structs__": {
+      "struct netconfig": {
+        "complete": true,
+        "fields": {
+          "nc_netid": "char *",
+          "nc_semantics": "unsigned long",
+          "nc_flag": "unsigned long",
+          "nc_protofmly": "char *",
+          "nc_proto": "char *",
+          "nc_device": "char *",
+          "nc_nlookups": "unsigned long",
+          "nc_lookups": "char **"
+        }
+      },
+      "struct netbuf": {
+        "complete": true,
+        "fields": {
+          "maxlen": "unsigned int",
+          "len": "unsigned int",
+          "buf": "void *"
+        }
+      }
+    }
+  },
+  "rpcsvc/mount.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpcsvc/mount.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "__typedefs__": {
+      "dirpath": "any",
+      "name": "any",
+      "mountlist": "any",
+      "groups": "any",
+      "exports": "any"
+    },
+    "__structs__": {
+      "struct mountbody": {
+        "complete": true,
+        "fields": {
+          "ml_hostname": "name",
+          "ml_directory": "dirpath",
+          "ml_next": "struct mountbody *"
+        }
+      },
+      "struct groupnode": {
+        "complete": true,
+        "fields": {
+          "gr_name": "name",
+          "gr_next": "struct groupnode *"
+        }
+      },
+      "struct exportnode": {
+        "complete": true,
+        "fields": {
+          "ex_dir": "dirpath",
+          "ex_groups": "groups",
+          "ex_next": "struct exportnode *"
+        }
+      }
+    },
+    "xdr_dirpath": {
+      "prototype": "bool_t xdr_dirpath(XDR *xdrs, dirpath *objp);"
+    },
+    "xdr_mountlist": {
+      "prototype": "bool_t xdr_mountlist(XDR *xdrs, mountlist *objp);"
+    },
+    "xdr_exports": {
+      "prototype": "bool_t xdr_exports(XDR *xdrs, exports *objp);"
+    }
+  },
+  "rpcsvc/rnusers.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpcsvc/rnusers.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "__typedefs__": {
+      "utmpidle": "any",
+      "rusers_utmp": "any",
+      "utmp_array": "any",
+      "utmpidlearr": "any"
+    },
+    "__structs__": {
+      "struct ru_utmp": {
+        "complete": true,
+        "fields": {
+          "ut_line": "char[8]",
+          "ut_name": "char[8]",
+          "ut_host": "char[16]",
+          "ut_time": "int"
+        }
+      },
+      "struct utmpidle": {
+        "complete": true,
+        "fields": {
+          "ui_utmp": "struct ru_utmp",
+          "ui_idle": "u_int"
+        }
+      },
+      "struct rusers_utmp": {
+        "complete": true,
+        "fields": {
+          "ut_user": "char *",
+          "ut_line": "char *",
+          "ut_host": "char *",
+          "ut_type": "int",
+          "ut_time": "int",
+          "ut_idle": "u_int"
+        }
+      },
+      "struct utmp_array": {
+        "complete": true,
+        "fields": {
+          "utmp_array_len": "u_int",
+          "utmp_array_val": "rusers_utmp *"
+        }
+      },
+      "struct utmpidlearr": {
+        "complete": true,
+        "fields": {
+          "uia_arr": "struct utmpidle **",
+          "uia_cnt": "int",
+          "utmpidlearr_len": "u_int",
+          "utmpidlearr_val": "utmpidle *"
+        }
+      }
+    },
+    "xdr_utmpidlearr": {
+      "prototype": "bool_t xdr_utmpidlearr(XDR *xdrs, struct utmpidlearr *objp);"
+    },
+    "xdr_utmp_array": {
+      "prototype": "bool_t xdr_utmp_array(XDR *xdrs, struct utmp_array *objp);"
+    }
+  },
+  "rpcsvc/rquota.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpcsvc/rquota.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "__structs__": {
+      "struct getquota_args": {
+        "complete": true,
+        "fields": {
+          "gqa_pathp": "char *",
+          "gqa_uid": "int"
+        }
+      },
+      "struct ext_getquota_args": {
+        "complete": true,
+        "fields": {
+          "gqa_pathp": "char *",
+          "gqa_type": "int",
+          "gqa_id": "int"
+        }
+      },
+      "struct rquota": {
+        "complete": true,
+        "fields": {
+          "rq_bsize": "int",
+          "rq_active": "bool_t",
+          "rq_bhardlimit": "u_int",
+          "rq_bsoftlimit": "u_int",
+          "rq_curblocks": "u_int",
+          "rq_fhardlimit": "u_int",
+          "rq_fsoftlimit": "u_int",
+          "rq_curfiles": "u_int",
+          "rq_btimeleft": "u_int",
+          "rq_ftimeleft": "u_int"
+        }
+      },
+      "struct getquota_rslt": {
+        "fields": {
+          "status": "enum gqr_status"
+        }
+      }
+    },
+    "xdr_getquota_args": {
+      "prototype": "bool_t xdr_getquota_args(XDR *xdrs, struct getquota_args *objp);"
+    },
+    "xdr_ext_getquota_args": {
+      "prototype": "bool_t xdr_ext_getquota_args(XDR *xdrs, struct ext_getquota_args *objp);"
+    },
+    "xdr_getquota_rslt": {
+      "prototype": "bool_t xdr_getquota_rslt(XDR *xdrs, struct getquota_rslt *objp);"
+    }
+  },
+  "rpcsvc/rstat.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpcsvc/rstat.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "__typedefs__": {
+      "statstime": "any"
+    },
+    "__structs__": {
+      "struct rstat_timeval": {
+        "complete": true,
+        "fields": {
+          "tv_sec": "u_int",
+          "tv_usec": "u_int"
+        }
+      },
+      "struct statstime": {
+        "complete": true,
+        "fields": {
+          "cp_time": "int[4]",
+          "dk_xfer": "int[4]",
+          "v_pgpgin": "u_int",
+          "v_pgpgout": "u_int",
+          "v_pswpin": "u_int",
+          "v_pswpout": "u_int",
+          "v_intr": "u_int",
+          "if_ipackets": "int",
+          "if_ierrors": "int",
+          "if_oerrors": "int",
+          "if_collisions": "int",
+          "v_swtch": "u_int",
+          "avenrun": "int[3]",
+          "boottime": "struct rstat_timeval",
+          "curtime": "struct rstat_timeval",
+          "if_opackets": "int"
+        }
+      }
+    },
+    "xdr_statstime": {
+      "prototype": "bool_t xdr_statstime(XDR *xdrs, struct statstime *objp);"
+    },
+    "rstat": {
+      "prototype": "int rstat(const char *host, struct statstime *statp);"
+    }
+  },
+  "rpcsvc/rwall.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpcsvc/rwall.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "rpcsvc/yp.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpcsvc/yp.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h"
+    ]
+  },
+  "rpcsvc/yp_prot.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<rpcsvc/yp_prot.h>",
+    "__dependencies__": [
+      "sys/types.h",
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "__structs__": {
+      "struct ypmaplist": {
+        "complete": true,
+        "fields": {
+          "map": "char *",
+          "ypml_name": "char[65]",
+          "next": "struct ypmaplist *",
+          "ypml_next": "struct ypmaplist *"
+        }
+      },
+      "struct ypresp_maplist": {
+        "complete": true,
+        "fields": {
+          "status": "unsigned int",
+          "list": "struct ypmaplist *"
+        }
+      },
+      "struct ypbind_binding": {
+        "complete": true,
+        "fields": {
+          "ypbind_binding_addr": "struct in_addr",
+          "ypbind_binding_port": "unsigned short"
+        }
+      },
+      "struct ypbind_resp": {
+        "fields": {
+          "ypbind_status": "int"
+        }
+      },
+      "struct keydat_t": {
+        "complete": true,
+        "fields": {
+          "keydat_len": "unsigned int",
+          "keydat_val": "char *"
+        }
+      },
+      "struct valdat_t": {
+        "complete": true,
+        "fields": {
+          "valdat_len": "unsigned int",
+          "valdat_val": "char *"
+        }
+      },
+      "struct ypreq_key": {
+        "complete": true,
+        "fields": {
+          "domain": "char *",
+          "map": "char *",
+          "key": "struct keydat_t",
+          "keydat": "struct keydat_t"
+        }
+      },
+      "struct ypresp_val": {
+        "complete": true,
+        "fields": {
+          "status": "int",
+          "stat": "int",
+          "val": "struct valdat_t",
+          "valdat": "struct valdat_t"
+        }
+      }
+    },
+    "xdr_domainname": {
+      "prototype": "bool_t xdr_domainname(XDR *xdrs, char **objp);"
+    },
+    "xdr_ypbind_resp": {
+      "prototype": "bool_t xdr_ypbind_resp(XDR *xdrs, struct ypbind_resp *objp);"
+    },
+    "xdr_ypreq_key": {
+      "prototype": "bool_t xdr_ypreq_key(XDR *xdrs, struct ypreq_key *objp);"
+    },
+    "xdr_ypresp_val": {
+      "prototype": "bool_t xdr_ypresp_val(XDR *xdrs, struct ypresp_val *objp);"
+    }
+  }
+}

@@ -1,9 +1,13 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <posix-netinet-in.h> */
 #ifndef POSIX_NETINET_IN_H
 #define POSIX_NETINET_IN_H
 
 /**
  * @file posix-netinet-in.h
  * @brief POSIX netinet/in.h compatibility layer for MSVC.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<posix-netinet-in.h>`).
  */
 
 /* clang-format off */
@@ -14,8 +18,14 @@
 #endif
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#if !defined(_MSC_VER) || _MSC_VER >= 1600
+#include <stdint.h>
+#endif
 #elif defined(__MSDOS__) || defined(__WATCOMC__)
 #include <stddef.h>
+#if !defined(_MSC_VER) || _MSC_VER >= 1600
+#include <stdint.h>
+#endif
 #else
 #include <netinet/in.h>
 #endif
@@ -24,6 +34,41 @@
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+
+#if defined(_MSC_VER) && _MSC_VER < 1600
+#ifndef _A_W_M_STDINT_TYPES_DEFINED
+#define _A_W_M_STDINT_TYPES_DEFINED
+typedef __int8 int8_t;
+typedef unsigned __int8 uint8_t;
+typedef __int16 int16_t;
+typedef unsigned __int16 uint16_t;
+typedef __int32 int32_t;
+typedef unsigned __int32 uint32_t;
+typedef __int64 int64_t;
+typedef unsigned __int64 uint64_t;
+#ifdef _WIN64
+typedef int64_t intptr_t;
+typedef uint64_t uintptr_t;
+#else
+typedef int32_t intptr_t;
+typedef uint32_t uintptr_t;
+#endif
+#endif
+#endif
+
+#if defined(_MSC_VER) || defined(_WIN32) || defined(__MSDOS__) ||              \
+    defined(__WATCOMC__) || defined(__DOS__)
+#if !defined(_IN_PORT_T_DEFINED) && !defined(__in_port_t_defined)
+#define _IN_PORT_T_DEFINED
+/** @brief 16-bit TCP/UDP network port type. */
+typedef uint16_t in_port_t;
+#endif
+#if !defined(_IN_ADDR_T_DEFINED) && !defined(__in_addr_t_defined)
+#define _IN_ADDR_T_DEFINED
+/** @brief 32-bit IPv4 network address type. */
+typedef uint32_t in_addr_t;
+#endif
 #endif
 
 #ifndef IPPROTO_IP
@@ -54,6 +99,16 @@ extern "C" {
 /** @brief Compute and insert IPv6 checksum offset socket option. */
 #define IPV6_CHECKSUM 7
 #endif
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): Winsock struct sockaddr_in and sockaddr_in6
+ * use signed short sin_family/sin6_family (without BSD sin_len) and
+ * union-backed in_addr/in6_addr definitions. */
+/* ABI_INCOMPATIBLE(LLP64_WIDTH): Winsock in_addr.s_addr, sin6_flowinfo, and
+ * sin6_scope_id use 32-bit unsigned long (u_long) rather than uint32_t. */
+/* ABI_INCOMPATIBLE(CONSTANT_VALUE): IP_BIND_ADDRESS_NO_PORT uses synthetic
+ * value 0x400018 on Windows to avoid colliding with Winsock2 IP_RECVIF (24). */
+/* ABI_INCOMPATIBLE(CALLING_CONVENTION): Direct <winsock2.h> byte-order
+ * declarations use WSAAPI (__stdcall on 32-bit x86) and u_long unless
+ * <arpa/inet.h> __cdecl POSIX wrappers are included. */
 #if defined(_MSC_VER) || defined(_WIN32) || defined(__MSDOS__) ||              \
     defined(__WATCOMC__) || defined(__DOS__)
 #ifndef IP_BIND_ADDRESS_NO_PORT

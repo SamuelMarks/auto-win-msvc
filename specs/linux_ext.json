@@ -1,0 +1,74 @@
+{
+  "getopt.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<getopt.h>",
+    "__dependencies__": [],
+    "__structs__": {
+      "struct option": {
+        "complete": true,
+        "fields": {
+          "name": "const char *",
+          "has_arg": "int",
+          "flag": "int *",
+          "val": "int"
+        }
+      }
+    },
+    "getopt": {
+      "prototype": "int getopt(int argc, char *const argv[], const char *optstring);"
+    },
+    "getopt_long": {
+      "prototype": "int getopt_long(int argc, char *const argv[], const char *optstring, const struct option *longopts, int *longindex);"
+    },
+    "getopt_long_only": {
+      "prototype": "int getopt_long_only(int argc, char *const argv[], const char *optstring, const struct option *longopts, int *longindex);"
+    }
+  },
+  "sys/sysmacros.h": {
+    "__upstream__": "posix",
+    "__upstream_version__": "IEEE Std 1003.1-2017 (POSIX.1-2017)",
+    "__upstream_header__": "<sys/sysmacros.h>",
+    "__dependencies__": [
+      "sys/types.h"
+    ],
+    "major": {
+      "prototype": "unsigned int major(dev_t dev);",
+      "allow_function_macro": true
+    },
+    "minor": {
+      "prototype": "unsigned int minor(dev_t dev);",
+      "allow_function_macro": true
+    },
+    "makedev": {
+      "prototype": "dev_t makedev(unsigned int maj, unsigned int min_id);",
+      "allow_function_macro": true
+    }
+  },
+  "sys/procfs.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<sys/procfs.h>",
+    "__dependencies__": []
+  },
+  "sys/syscall.h": {
+    "__upstream__": "linux",
+    "__upstream_version__": "Linux 6.12 UAPI / glibc 2.40",
+    "__upstream_header__": "<sys/syscall.h>",
+    "__dependencies__": [
+      "unistd.h"
+    ],
+    "syscall": {
+      "prototype": "long syscall(long number, ...);",
+      "variadic_call_probes": [
+        [
+          "long"
+        ],
+        [
+          "int",
+          "void *"
+        ]
+      ]
+    }
+  }
+}

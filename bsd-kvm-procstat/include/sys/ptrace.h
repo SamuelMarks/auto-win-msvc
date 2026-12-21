@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/ptrace.h> */
 #ifndef SYS_PTRACE_H
 #define SYS_PTRACE_H
 
 /**
  * @file ptrace.h
  * @brief FreeBSD process trace (<sys/ptrace.h>) definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/ptrace.h>`).
  */
 
 /* clang-format off */

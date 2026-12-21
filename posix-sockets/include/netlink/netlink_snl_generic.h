@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE |
+ * <netlink/netlink_snl_generic.h> */
 #ifndef NETLINK_NETLINK_SNL_GENERIC_H
 #define NETLINK_NETLINK_SNL_GENERIC_H
 
@@ -5,6 +7,9 @@
  * @file netlink_snl_generic.h
  * @brief FreeBSD Simple Netlink Generic (<netlink/netlink_snl_generic.h>)
  * polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE
+ * (`<netlink/netlink_snl_generic.h>`).
  */
 
 /* clang-format off */

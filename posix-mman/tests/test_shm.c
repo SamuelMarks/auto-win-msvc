@@ -12,7 +12,6 @@
 #ifdef _MSC_VER
 #endif /* _MSC_VER */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-mman.h"
 #include <fcntl.h>
 #include <string.h>
@@ -30,6 +29,7 @@
 #include <unistd.h>
 extern int ftruncate(int fd, off_t length);
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_shm_open(void) {

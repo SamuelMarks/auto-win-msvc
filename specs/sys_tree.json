@@ -1,5 +1,8 @@
 {
-    "sys/tree.h": {
-        "__include_next__": false
-    }
+  "sys/tree.h": {
+    "__upstream__": "bsd",
+    "__upstream_version__": "FreeBSD 14.2-RELEASE",
+    "__upstream_header__": "<sys/tree.h>",
+    "__include_next__": false
+  }
 }

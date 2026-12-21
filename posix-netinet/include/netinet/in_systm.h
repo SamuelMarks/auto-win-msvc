@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netinet/in_systm.h> */
 #ifndef NETINET_IN_SYSTM_H
 #define NETINET_IN_SYSTM_H
 
 /**
  * @file in_systm.h
  * @brief BSD network system types (<netinet/in_systm.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netinet/in_systm.h>`).
  */
 
 /* clang-format off */

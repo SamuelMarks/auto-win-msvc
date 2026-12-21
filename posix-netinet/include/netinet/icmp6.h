@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <netinet/icmp6.h> */
 /* netinet/icmp6.h - Strict C89 Header */
 #ifndef POSIX_NETINET_ICMP6_H
 #define POSIX_NETINET_ICMP6_H
@@ -5,6 +6,8 @@
 /**
  * @file icmp6.h
  * @brief POSIX/BSD netinet/icmp6.h implementation for MSVC and Windows.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<netinet/icmp6.h>`).
  */
 
 /* clang-format off */

@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <bluetooth.h> */
 #ifndef BSD_BLUETOOTH_H
 #define BSD_BLUETOOTH_H
 
 /**
  * @file bluetooth.h
  * @brief FreeBSD Bluetooth userland library (<bluetooth.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<bluetooth.h>`).
  */
 
 /* clang-format off */
@@ -26,6 +29,10 @@
 extern "C" {
 #endif
 
+/* ABI_INCOMPATIBLE(CONSTANT_VALUE): FreeBSD AF_BLUETOOTH (36) differs from
+ * Winsock AF_BTH (32). */
+/* ABI_INCOMPATIBLE(STRUCT_LAYOUT): bdaddr_t uses packed struct fbsd_bdaddr tag
+ * on Windows/DOS to avoid colliding with Windows Bluetooth SDK headers. */
 #ifndef AF_BLUETOOTH
 /** @brief Macro AF_BLUETOOTH. */
 #define AF_BLUETOOTH 36

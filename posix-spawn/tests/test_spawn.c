@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include "posix-spawn.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -11,6 +10,7 @@
     !defined(__DOS__)
 #include <sys/wait.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 #if defined(_MSC_VER) || defined(__MINGW32__)

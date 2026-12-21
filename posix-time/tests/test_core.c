@@ -11,7 +11,6 @@
 #endif
 #endif
 /* clang-format off */
-#include "greatest.h"
 #include <stdio.h>
 #include <string.h>
 #if defined(_WIN32)
@@ -48,6 +47,7 @@
 #include <time.h>
 #endif
 #include "posix-time.h"
+#include "greatest.h"
 /* clang-format on */
 
 extern NO_DISCARD auto_win_msvc_error_t dummy_posix_time(void);

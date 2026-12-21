@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/backlight.h> */
 #ifndef SYS_BACKLIGHT_H
 #define SYS_BACKLIGHT_H
 
 /**
  * @file backlight.h
  * @brief FreeBSD display backlight control (<sys/backlight.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/backlight.h>`).
  */
 
 /* clang-format off */

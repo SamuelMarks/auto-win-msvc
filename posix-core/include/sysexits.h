@@ -1,3 +1,4 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sysexits.h> */
 #ifndef POSIX_CORE_SYSEXITS_H
 #define POSIX_CORE_SYSEXITS_H
 
@@ -23,6 +24,8 @@ extern "C" {
 /**
  * @file sysexits.h
  * @brief Standard BSD exit codes.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sysexits.h>`).
  */
 
 #if defined(_WIN32) || defined(_MSC_VER) || defined(__WATCOMC__) ||            \

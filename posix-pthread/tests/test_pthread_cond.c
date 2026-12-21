@@ -1,10 +1,10 @@
 /* test_pthread_cond.c - Strict C89 Condition Variable Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <errno.h>
 #include <stddef.h>
 #include <time.h>
+#include "greatest.h"
 /* clang-format on */
 
 struct cond_worker_ctx {

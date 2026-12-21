@@ -1,12 +1,12 @@
 /* test_pthread_mutexattr.c - Strict C89 Mutex Attribute Tests */
 /* clang-format off */
-#include "greatest.h"
 #include "posix-pthread.h"
 #include <errno.h>
 #include <stddef.h>
 #if !defined(_WIN32) && !defined(__DOS__) && !defined(__MSDOS__) && !defined(__WATCOMC__)
 #include <unistd.h>
 #endif
+#include "greatest.h"
 /* clang-format on */
 
 TEST test_pthread_mutexattr_init(void) {

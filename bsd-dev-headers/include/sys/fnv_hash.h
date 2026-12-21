@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/fnv_hash.h> */
 #ifndef SYS_FNV_HASH_H
 #define SYS_FNV_HASH_H
 
 /**
  * @file fnv_hash.h
  * @brief Fowler-Noll-Vo 32-bit and 64-bit hash functions (<sys/fnv_hash.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/fnv_hash.h>`).
  */
 
 /* clang-format off */

@@ -14,8 +14,17 @@ else()
 endif()
 
 enable_testing()
+if(NOT TARGET greatest::greatest)
+    include(FetchContent)
+    FetchContent_Declare(
+        greatest
+        GIT_REPOSITORY "https://github.com/SamuelMarks/greatest.git"
+        GIT_TAG "master"
+    )
+    FetchContent_MakeAvailable(greatest)
+endif()
 file(GLOB TEST_SOURCES "tests/*.c")
 add_executable(test_bsd-sys-tree ${TEST_SOURCES})
-target_include_directories(test_bsd-sys-tree PRIVATE ${greatest_SOURCE_DIR})
+target_link_libraries(test_bsd-sys-tree PRIVATE greatest::greatest)
 target_link_libraries(test_bsd-sys-tree PRIVATE bsd-sys-tree)
 add_test(NAME test_bsd-sys-tree COMMAND test_bsd-sys-tree)

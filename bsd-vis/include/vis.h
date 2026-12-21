@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE / OpenBSD 7.6 | <vis.h> */
 #ifndef BSD_VIS_H
 #define BSD_VIS_H
 
 /**
  * @file vis.h
  * @brief BSD character encoding/decoding (<vis.h>) polyfill.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE / OpenBSD 7.6 (`<vis.h>`).
  */
 
 /* clang-format off */
@@ -36,16 +39,16 @@ extern "C" {
 #define VIS_HTTP1808 0x0080
 /** @brief Macro VIS_HTTPSTYLE. */
 #define VIS_HTTPSTYLE 0x0080
-/** @brief Macro VIS_MIMESTYLE. */
-#define VIS_MIMESTYLE 0x0100
-/** @brief Macro VIS_HTTP1866. */
-#define VIS_HTTP1866 0x0200
-/** @brief Macro VIS_NOESCAPE. */
-#define VIS_NOESCAPE 0x0400
-/** @brief Macro _VIS_END. */
-#define _VIS_END 0x0800
 /** @brief Macro VIS_GLOB. */
-#define VIS_GLOB 0x1000
+#define VIS_GLOB 0x0100
+/** @brief Macro VIS_MIMESTYLE. */
+#define VIS_MIMESTYLE 0x0200
+/** @brief Macro VIS_HTTP1866. */
+#define VIS_HTTP1866 0x0400
+/** @brief Macro VIS_NOESCAPE. */
+#define VIS_NOESCAPE 0x0800
+/** @brief Macro _VIS_END. */
+#define _VIS_END 0x1000
 /** @brief Macro VIS_SHELL. */
 #define VIS_SHELL 0x2000
 /** @brief Macro VIS_META. */
@@ -65,7 +68,7 @@ extern "C" {
 /** @brief Macro UNVIS_ERROR. */
 #define UNVIS_ERROR -2
 /** @brief Macro UNVIS_END. */
-#define UNVIS_END 1
+#define UNVIS_END _VIS_END
 
 /** @brief Encode a single character visually. */
 char *vis(char *dst, int c, int flag, int nextc);
@@ -83,7 +86,7 @@ int strvis(char *dst, const char *src, int flag);
 /** @brief Visually encode a string into dynamically allocated buffer. */
 int stravis(char **outp, const char *src, int flag);
 /** @brief Visually encode a string into bounded buffer. */
-int strnvis(char *dst, const char *src, size_t dlen, int flag);
+int strnvis(char *dst, size_t dlen, const char *src, int flag);
 /** @brief Visually encode a string with extra characters. */
 int strsvis(char *dst, const char *src, int flag, const char *extra);
 /** @brief Visually encode a string with extra characters into bounded buffer.
@@ -115,7 +118,7 @@ int unvis(char *cp, int c, int *astate, int flag);
 /** @brief Decode a vis-encoded string. */
 int strunvis(char *dst, const char *src);
 /** @brief Decode a vis-encoded string into a bounded buffer. */
-int strnunvis(char *dst, const char *src, size_t dlen);
+int strnunvis(char *dst, size_t dlen, const char *src);
 /** @brief Decode a vis-encoded string with flags. */
 int strunvisx(char *dst, const char *src, int flag);
 /** @brief Decode a vis-encoded string with flags into bounded buffer. */

@@ -1,3 +1,5 @@
+/* UPSTREAM_REFERENCE: POSIX | IEEE Std 1003.1-2017 (POSIX.1-2017) |
+ * <sys/types.h> */
 /* sys/types.h - Strict C89 Header */
 #ifndef SYS_TYPES_WRAPPER_H
 #if defined(__GNUC__)
@@ -7,6 +9,8 @@
 /**
  * @file types.h
  * @brief Standard POSIX sys/types.h header wrapper for MSVC.
+ * @par Upstream Standard:
+ * POSIX: IEEE Std 1003.1-2017 (POSIX.1-2017) (`<sys/types.h>`).
  */
 
 /* clang-format off */

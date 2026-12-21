@@ -1,5 +1,4 @@
 /* clang-format off */
-#include "greatest.h"
 #include <stdlib.h>
 
 static int g_mock_bitstring_oom = 0;
@@ -14,7 +13,10 @@ static void *mock_bitstring_calloc(size_t nmemb, size_t size) {
 #define BSD_BITSTRING_CALLOC mock_bitstring_calloc
 #include <bitstring.h>
 #include "auto-win-msvc-error.h"
+#include "greatest.h"
 /* clang-format on */
+
+extern NO_DISCARD auto_win_msvc_error_t bsd_bitstring_dummy_for_coverage(void);
 
 TEST test_bsd_bitstring_macros(void) {
   bitstr_t *b;

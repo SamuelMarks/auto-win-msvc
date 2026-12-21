@@ -1,9 +1,9 @@
 /* clang-format off */
-#include "greatest.h"
 #include "bsd-malloc-np.h"
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include "greatest.h"
 /* clang-format on */
 
 static size_t g_cb_calls = 0;

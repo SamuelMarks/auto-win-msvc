@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <sys/cpuset.h> */
 #ifndef SYS_CPUSET_H
 #define SYS_CPUSET_H
 
 /**
  * @file cpuset.h
  * @brief Polyfill forwarding header for BSD <sys/cpuset.h>.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<sys/cpuset.h>`).
  */
 
 /* clang-format off */

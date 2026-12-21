@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <rpc/pmap_clnt.h> */
 #ifndef RPC_PMAP_CLNT_H
 #define RPC_PMAP_CLNT_H
 
 /**
  * @file pmap_clnt.h
  * @brief SunRPC portmapper client (<rpc/pmap_clnt.h>).
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<rpc/pmap_clnt.h>`).
  */
 
 /* clang-format off */

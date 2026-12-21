@@ -526,7 +526,7 @@ static NO_DISCARD auto_win_msvc_error_t win32_spawn_create_process(
     const char *const *envp, intptr_t *out_result);
 
 extern int posix_socketpair(int domain, int type, int protocol,
-                            intptr_t socket_vector[2]);
+                            int socket_vector[2]);
 
 #if defined(_MSC_VER) && _MSC_VER >= 1400
 static void null_invalid_param_handler(const wchar_t *expression,
@@ -807,8 +807,7 @@ static int default_win32_ioctlsocket(uintptr_t s, long cmd,
   return ioctlsocket(s, cmd, argp);
 }
 static int default_win32_wsa_get_last_error(void) { return WSAGetLastError(); }
-static int default_win32_socketpair(int dom, int type, int proto,
-                                    intptr_t sv[2]) {
+static int default_win32_socketpair(int dom, int type, int proto, int sv[2]) {
   return posix_socketpair(dom, type, proto, sv);
 }
 static int default_win32_crypt_acquire_context(size_t *prov, const char *cont,
@@ -1233,7 +1232,8 @@ extern intptr_t posix_get_dup_socket(intptr_t fd);
 extern intptr_t posix_lookup_crt_socket(intptr_t fd);
 
 /** @brief Manipulates file descriptor properties and advisory locks. */
-int fcntl(intptr_t fd, int cmd, ...) {
+int fcntl(int fildes, int cmd, ...) {
+  intptr_t fd = (intptr_t)fildes;
   va_list ap;
   SOCKET s;
   va_start(ap, cmd);
@@ -1648,7 +1648,7 @@ int openat(int dirfd, const char *pathname, int flags, ...) {
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Advises the kernel on expected file data access patterns. */
-int posix_fadvise(intptr_t fd, off_t offset, off_t len, int advice) {
+int posix_fadvise(int fd, off_t offset, off_t len, int advice) {
   ptrdiff_t handle = -1;
   if (safe_get_osfhandle(fd, &handle) != AUTO_WIN_MSVC_SUCCESS) {
     return EBADF;
@@ -1725,7 +1725,7 @@ int posix_fadvise(intptr_t fd, off_t offset, off_t len, int advice) {
  * @param advice Parameter advice.
  * @return Resulting status or value.
  */
-int posix_fadvise(intptr_t fd, off_t offset, off_t len, int advice) {
+int posix_fadvise(int fd, off_t offset, off_t len, int advice) {
   if (fd < 0) {
     return EBADF;
   }
@@ -1737,7 +1737,7 @@ int posix_fadvise(intptr_t fd, off_t offset, off_t len, int advice) {
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Ensures disk space is allocated for a file range. */
-int posix_fallocate(intptr_t fd, off_t offset, off_t len) {
+int posix_fallocate(int fd, off_t offset, off_t len) {
   ptrdiff_t handle = -1;
   posix_core_i64_t current_size = 0;
   posix_core_i64_t target_size;
@@ -1795,7 +1795,7 @@ int posix_fallocate(intptr_t fd, off_t offset, off_t len) {
  * @param len Parameter len.
  * @return Resulting status or value.
  */
-int posix_fallocate(intptr_t fd, off_t offset, off_t len) {
+int posix_fallocate(int fd, off_t offset, off_t len) {
   if (fd < 0) {
     return EBADF;
   }
@@ -2105,7 +2105,8 @@ int faccessat(int dirfd, const char *pathname, int mode, int flags) {
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Changes ownership of an open file descriptor. */
-int fchown(intptr_t fd, uid_t owner, gid_t group) {
+int fchown(int fildes, uid_t owner, gid_t group) {
+  intptr_t fd = (intptr_t)fildes;
   ptrdiff_t handle = -1;
   void *kernel32;
   GetFinalPathNameByHandleA_Func pGetFinalPathNameByHandleA;
@@ -2224,7 +2225,7 @@ int fdatasync(int fd) {
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Executes a program specified via an open file descriptor. */
-int fexecve(intptr_t fd, char *const argv[], char *const envp[]) {
+int fexecve(int fd, char *const argv[], char *const envp[]) {
   char *buf = NULL;
   ptrdiff_t handle = -1;
   void *kernel32;
@@ -2290,7 +2291,7 @@ int fexecve(intptr_t fd, char *const argv[], char *const envp[]) {
  * @param envp Parameter envp.
  * @return Resulting status or value.
  */
-int fexecve(intptr_t fd, char *const argv[], char *const envp[]) {
+int fexecve(int fd, char *const argv[], char *const envp[]) {
   if (fd < 0 || !argv || !envp) {
     errno = EINVAL;
     return -1;
@@ -2483,7 +2484,8 @@ int fork(void) {
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Queries configurable limit variables for an open descriptor. */
-long fpathconf(intptr_t fd, int name) {
+long fpathconf(int fildes, int name) {
+  intptr_t fd = (intptr_t)fildes;
   if (fd < 0) {
     errno = EBADF;
     return -1;
@@ -2777,7 +2779,10 @@ int linkat(int olddirfd, const char *oldpath, int newdirfd, const char *newpath,
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Applies, tests, or removes a POSIX record lock on an open file. */
-int lockf(intptr_t fd, int cmd, off_t len) {
+int lockf(int fildes, int function, off_t size) {
+  intptr_t fd = (intptr_t)fildes;
+  int cmd = function;
+  off_t len = size;
   int mode;
   long nbytes;
   ptrdiff_t handle;
@@ -2861,7 +2866,7 @@ int pause(void) {
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Creates an unidirectional interprocess data channel. */
 int pipe(int pipefd[2]) {
-  intptr_t sv[2];
+  int sv[2];
   if (!pipefd) {
     errno = EINVAL;
     return -1;
@@ -2872,15 +2877,15 @@ int pipe(int pipefd[2]) {
   if (g_core_win32_hooks.socketpair_fn(2, 1, 0, sv) != 0) {
     return -1;
   }
-  pipefd[0] = (int)sv[0];
-  pipefd[1] = (int)sv[1];
+  pipefd[0] = sv[0];
+  pipefd[1] = sv[1];
   return 0;
 }
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Creates a pipe with additional descriptor flags. */
 int pipe2(int pipefd[2], int flags) {
-  intptr_t sv[2];
+  int sv[2];
   if (!pipefd || flags < 0) {
     errno = EINVAL;
     return -1;
@@ -2888,8 +2893,8 @@ int pipe2(int pipefd[2], int flags) {
   if (g_core_win32_hooks.socketpair_fn(2, 1, 0, sv) != 0) {
     return -1;
   }
-  pipefd[0] = (int)sv[0];
-  pipefd[1] = (int)sv[1];
+  pipefd[0] = sv[0];
+  pipefd[1] = sv[1];
   return 0;
 }
 #elif defined(__APPLE__) && !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) ||            \
@@ -2905,7 +2910,9 @@ int pipe2(int pipefd[2], int flags) {
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Reads from a file descriptor at a given offset without seeking. */
-ssize_t pread(intptr_t fd, void *buf, size_t count, off_t offset) {
+ssize_t pread(int fildes, void *buf, size_t nbyte, off_t offset) {
+  intptr_t fd = (intptr_t)fildes;
+  size_t count = nbyte;
   local_overlapped ovl = {0};
   posix_core_u64_t uoffset;
   ptrdiff_t handle = -1;
@@ -2942,7 +2949,9 @@ ssize_t pread(intptr_t fd, void *buf, size_t count, off_t offset) {
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Writes to a file descriptor at a given offset without seeking. */
-ssize_t pwrite(intptr_t fd, const void *buf, size_t count, off_t offset) {
+ssize_t pwrite(int fildes, const void *buf, size_t nbyte, off_t offset) {
+  intptr_t fd = (intptr_t)fildes;
+  size_t count = nbyte;
   local_overlapped ovl = {0};
   posix_core_u64_t uoffset;
   ptrdiff_t handle = -1;
@@ -3328,6 +3337,9 @@ long sysconf(int name) {
 #endif
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
     defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+#ifdef isatty
+#undef isatty
+#endif
 /**
  * @brief Checks whether a file descriptor refers to an interactive terminal.
  * @param[in] fd File descriptor to query.
@@ -3371,7 +3383,8 @@ int posix_isatty(intptr_t fd) {
 
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Gets the foreground process group ID of a terminal. */
-pid_t tcgetpgrp(intptr_t fd) {
+pid_t tcgetpgrp(int fildes) {
+  intptr_t fd = (intptr_t)fildes;
   if (posix_isatty(fd)) {
     return 0;
   }
@@ -3381,7 +3394,9 @@ pid_t tcgetpgrp(intptr_t fd) {
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Sets the foreground process group ID of a terminal. */
-int tcsetpgrp(intptr_t fd, pid_t pgrp) {
+int tcsetpgrp(int fildes, pid_t pgid_id) {
+  intptr_t fd = (intptr_t)fildes;
+  pid_t pgrp = pgid_id;
   if (pgrp < 0) {
     errno = EINVAL;
     return -1;
@@ -3413,7 +3428,8 @@ int truncate(const char *path, off_t length) {
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Returns the name of the terminal associated with fd. */
-char *ttyname(intptr_t fd) {
+char *ttyname(int fildes) {
+  intptr_t fd = (intptr_t)fildes;
   static char s_con_name[] = "CON";
   if (posix_isatty(fd)) {
     return s_con_name;
@@ -3424,7 +3440,10 @@ char *ttyname(intptr_t fd) {
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
 /** @brief Reentrantly stores the terminal name associated with fd into buf. */
-int ttyname_r(intptr_t fd, char *buf, size_t buflen) {
+int ttyname_r(int fildes, char *name, size_t namesize) {
+  intptr_t fd = (intptr_t)fildes;
+  char *buf = name;
+  size_t buflen = namesize;
   if (buf == NULL) {
     return EINVAL;
   }
@@ -4153,6 +4172,71 @@ int posix_execve(const char *pathname, char *const argv[], char *const envp[]) {
 /** @brief Synchronous POSIX execv wrapper for Windows/Wine. */
 int posix_execv(const char *pathname, char *const argv[]) {
   return posix_execve(pathname, argv, NULL);
+}
+
+/** @brief Variadic POSIX execl wrapper returning int on Windows/Wine. */
+int posix_execl(const char *pathname, const char *arg0, ...) {
+  const char *argv[64];
+  size_t i = 0;
+  va_list ap;
+  argv[i++] = arg0;
+  if (arg0 != NULL) {
+    va_start(ap, arg0);
+    while (i < 63U) {
+      const char *a = va_arg(ap, const char *);
+      argv[i++] = a;
+      if (a == NULL) {
+        break;
+      }
+    }
+    va_end(ap);
+  }
+  argv[63] = NULL;
+  return posix_execv(pathname, (char *const *)argv);
+}
+
+/** @brief Variadic POSIX execle wrapper returning int on Windows/Wine. */
+int posix_execle(const char *pathname, const char *arg0, ...) {
+  const char *argv[64];
+  char *const *envp = NULL;
+  size_t i = 0;
+  va_list ap;
+  argv[i++] = arg0;
+  va_start(ap, arg0);
+  if (arg0 != NULL) {
+    while (i < 63U) {
+      const char *a = va_arg(ap, const char *);
+      argv[i++] = a;
+      if (a == NULL) {
+        break;
+      }
+    }
+  }
+  envp = va_arg(ap, char *const *);
+  va_end(ap);
+  argv[63] = NULL;
+  return posix_execve(pathname, (char *const *)argv, envp);
+}
+
+/** @brief Variadic POSIX execlp wrapper returning int on Windows/Wine. */
+int posix_execlp(const char *file, const char *arg0, ...) {
+  const char *argv[64];
+  size_t i = 0;
+  va_list ap;
+  argv[i++] = arg0;
+  if (arg0 != NULL) {
+    va_start(ap, arg0);
+    while (i < 63U) {
+      const char *a = va_arg(ap, const char *);
+      argv[i++] = a;
+      if (a == NULL) {
+        break;
+      }
+    }
+    va_end(ap);
+  }
+  argv[63] = NULL;
+  return posix_execvp(file, (char *const *)argv);
 }
 
 /** @brief Synchronous POSIX execvp wrapper for Windows/Wine. */
@@ -5218,7 +5302,8 @@ int fdatasync(int fd) {
   return 0;
 }
 
-int fcntl(intptr_t fd, int cmd, ...) {
+int fcntl(int fildes, int cmd, ...) {
+  intptr_t fd = (intptr_t)fildes;
   if (fd < 0) {
     errno = EBADF;
     return -1;
@@ -5271,7 +5356,8 @@ int chown(const char *pathname, uid_t owner, gid_t group) {
   return 0;
 }
 
-int fchown(intptr_t fd, uid_t owner, gid_t group) {
+int fchown(int fildes, uid_t owner, gid_t group) {
+  intptr_t fd = (intptr_t)fildes;
   (void)owner;
   (void)group;
   if (fd < 0) {
@@ -5384,6 +5470,9 @@ int renameat(int olddirfd, const char *oldpath, int newdirfd,
   return rename(oldpath, newpath);
 }
 
+#ifdef mkdir
+#undef mkdir
+#endif
 /** @brief Create a unique temporary directory on DOS. */
 char *mkdtemp(char *template_str) {
   static unsigned int s_seq = 0;
@@ -5425,7 +5514,9 @@ char *crypt(const char *key, const char *salt) {
   return s_crypt_buf;
 }
 
-ssize_t pread(intptr_t fd, void *buf, size_t count, off_t offset) {
+ssize_t pread(int fildes, void *buf, size_t nbyte, off_t offset) {
+  intptr_t fd = (intptr_t)fildes;
+  size_t count = nbyte;
   off_t old_pos;
   int n;
   if (fd < 0 || !buf || offset < 0) {
@@ -5444,7 +5535,9 @@ ssize_t pread(intptr_t fd, void *buf, size_t count, off_t offset) {
   return (ssize_t)n;
 }
 
-ssize_t pwrite(intptr_t fd, const void *buf, size_t count, off_t offset) {
+ssize_t pwrite(int fildes, const void *buf, size_t nbyte, off_t offset) {
+  intptr_t fd = (intptr_t)fildes;
+  size_t count = nbyte;
   off_t old_pos;
   int n;
   if (fd < 0 || !buf || offset < 0) {
@@ -5481,7 +5574,10 @@ int truncate(const char *path, off_t length) {
   return res;
 }
 
-int lockf(intptr_t fd, int cmd, off_t len) {
+int lockf(int fildes, int function, off_t size) {
+  intptr_t fd = (intptr_t)fildes;
+  int cmd = function;
+  off_t len = size;
   (void)cmd;
   if (fd < 0 || len < 0) {
     errno = EBADF;
@@ -5506,11 +5602,12 @@ size_t confstr(int name, char *buf, size_t len) {
 
 /**
  * @brief Queries configurable limit variables for an open descriptor on DOS.
- * @param[in] fd Open file descriptor.
+ * @param[in] fildes Open file descriptor.
  * @param[in] name Limit selector (_PC_PATH_MAX, _PC_NAME_MAX, etc.).
  * @return Limit value on success, or -1 on error with errno set.
  */
-long fpathconf(intptr_t fd, int name) {
+long fpathconf(int fildes, int name) {
+  intptr_t fd = (intptr_t)fildes;
   if (fd < 0) {
     errno = EBADF;
     return -1;
@@ -5616,19 +5713,23 @@ int getlogin_r(char *buf, size_t bufsize) {
   return 0;
 }
 
-char *ttyname(intptr_t fd) {
-  if (fd >= 0 && isatty((int)fd)) {
+char *ttyname(int fildes) {
+  intptr_t fd = (intptr_t)fildes;
+  if (fd >= 0 && posix_isatty(fd)) {
     return "CON";
   }
   errno = ENOTTY;
   return NULL;
 }
 
-int ttyname_r(intptr_t fd, char *buf, size_t buflen) {
+int ttyname_r(int fildes, char *name, size_t namesize) {
+  intptr_t fd = (intptr_t)fildes;
+  char *buf = name;
+  size_t buflen = namesize;
   if (!buf) {
     return EINVAL;
   }
-  if (fd >= 0 && isatty((int)fd)) {
+  if (fd >= 0 && posix_isatty(fd)) {
     if (buflen < 4) {
       return ERANGE;
     }
@@ -5642,20 +5743,23 @@ int ttyname_r(intptr_t fd, char *buf, size_t buflen) {
   return ENOTTY;
 }
 
-pid_t tcgetpgrp(intptr_t fd) {
-  if (fd >= 0 && isatty((int)fd)) {
+pid_t tcgetpgrp(int fildes) {
+  intptr_t fd = (intptr_t)fildes;
+  if (fd >= 0 && posix_isatty(fd)) {
     return 0;
   }
   errno = ENOTTY;
   return -1;
 }
 
-int tcsetpgrp(intptr_t fd, pid_t pgrp) {
+int tcsetpgrp(int fildes, pid_t pgid_id) {
+  intptr_t fd = (intptr_t)fildes;
+  pid_t pgrp = pgid_id;
   if (pgrp < 0) {
     errno = EINVAL;
     return -1;
   }
-  if (fd >= 0 && isatty((int)fd)) {
+  if (fd >= 0 && posix_isatty(fd)) {
     return 0;
   }
   errno = ENOTTY;

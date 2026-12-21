@@ -1,9 +1,12 @@
+/* UPSTREAM_REFERENCE: BSD | FreeBSD 14.2-RELEASE | <dev/filemon/filemon.h> */
 #ifndef DEV_FILEMON_FILEMON_H
 #define DEV_FILEMON_FILEMON_H
 
 /**
  * @file filemon.h
  * @brief FreeBSD filemon (<dev/filemon/filemon.h>) ioctl definitions.
+ * @par Upstream Standard:
+ * BSD: FreeBSD 14.2-RELEASE (`<dev/filemon/filemon.h>`).
  */
 
 /* clang-format off */

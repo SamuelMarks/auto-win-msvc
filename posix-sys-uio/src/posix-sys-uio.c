@@ -228,7 +228,7 @@ static NO_DISCARD auto_win_msvc_error_t uio_wsa_err_to_errno(int wsaErr,
  * @param[in] iovcnt Count of buffers in iov.
  * @return Total bytes written, or -1 on error.
  */
-long posix_writev(int fd, const struct iovec *iov, int iovcnt) {
+ssize_t posix_writev(int fd, const struct iovec *iov, int iovcnt) {
   DWORD bytesSent = 0;
   int ret;
   WSABUF *bufs;
@@ -272,7 +272,7 @@ long posix_writev(int fd, const struct iovec *iov, int iovcnt) {
     int wsaErr = g_uio_wsagetlasterror();
     int mapped_err = EINVAL;
     if (uio_wsa_err_to_errno(wsaErr, &mapped_err) != AUTO_WIN_MSVC_SUCCESS) {
-      long total = 0;
+      ssize_t total = 0;
       for (i = 0; i < iovcnt; i++) {
         int written =
             g_uio_write(fd, iov[i].iov_base, (unsigned int)iov[i].iov_len);
@@ -294,7 +294,7 @@ long posix_writev(int fd, const struct iovec *iov, int iovcnt) {
     return -1;
   }
 
-  return (long)bytesSent;
+  return (ssize_t)bytesSent;
 }
 
 /**
@@ -304,7 +304,7 @@ long posix_writev(int fd, const struct iovec *iov, int iovcnt) {
  * @param[in] iovcnt Count of buffers in iov.
  * @return Total bytes read, or -1 on error.
  */
-long posix_readv(int fd, const struct iovec *iov, int iovcnt) {
+ssize_t posix_readv(int fd, const struct iovec *iov, int iovcnt) {
   DWORD bytesRecv = 0;
   DWORD flags = 0;
   int ret;
@@ -349,7 +349,7 @@ long posix_readv(int fd, const struct iovec *iov, int iovcnt) {
     int wsaErr = g_uio_wsagetlasterror();
     int mapped_err = EINVAL;
     if (uio_wsa_err_to_errno(wsaErr, &mapped_err) != AUTO_WIN_MSVC_SUCCESS) {
-      long total = 0;
+      ssize_t total = 0;
       for (i = 0; i < iovcnt; i++) {
         int bytes_read =
             g_uio_read(fd, iov[i].iov_base, (unsigned int)iov[i].iov_len);
@@ -371,7 +371,7 @@ long posix_readv(int fd, const struct iovec *iov, int iovcnt) {
     return -1;
   }
 
-  return (long)bytesRecv;
+  return (ssize_t)bytesRecv;
 }
 
 /**
@@ -382,10 +382,10 @@ long posix_readv(int fd, const struct iovec *iov, int iovcnt) {
  * @param[in] offset Target byte offset.
  * @return Total bytes read, or -1 on error.
  */
-long posix_preadv(int fd, const struct iovec *iov, int iovcnt,
-                  posix_uio_off_t offset) {
+ssize_t posix_preadv(int fd, const struct iovec *iov, int iovcnt,
+                     posix_uio_off_t offset) {
   __int64 old_pos;
-  long res;
+  ssize_t res;
 
   if (fd < 0) {
     errno = EBADF;
@@ -412,10 +412,10 @@ long posix_preadv(int fd, const struct iovec *iov, int iovcnt,
  * @param[in] offset Target byte offset.
  * @return Total bytes written, or -1 on error.
  */
-long posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
-                   posix_uio_off_t offset) {
+ssize_t posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
+                      posix_uio_off_t offset) {
   __int64 old_pos;
-  long res;
+  ssize_t res;
 
   if (fd < 0) {
     errno = EBADF;
@@ -436,8 +436,8 @@ long posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
 
 #elif defined(__MSDOS__) || defined(__DOS__) || defined(__WATCOMC__)
 
-long posix_readv(int fd, const struct iovec *iov, int iovcnt) {
-  long total = 0;
+ssize_t posix_readv(int fd, const struct iovec *iov, int iovcnt) {
+  ssize_t total = 0;
   int i;
   if (fd < 0) {
     errno = EBADF;
@@ -460,7 +460,7 @@ long posix_readv(int fd, const struct iovec *iov, int iovcnt) {
       if (r < 0) {
         return (total > 0) ? total : -1;
       }
-      total += (long)r;
+      total += (ssize_t)r;
       if ((size_t)r < iov[i].iov_len) {
         break;
       }
@@ -469,8 +469,8 @@ long posix_readv(int fd, const struct iovec *iov, int iovcnt) {
   return total;
 }
 
-long posix_writev(int fd, const struct iovec *iov, int iovcnt) {
-  long total = 0;
+ssize_t posix_writev(int fd, const struct iovec *iov, int iovcnt) {
+  ssize_t total = 0;
   int i;
   if (fd < 0) {
     errno = EBADF;
@@ -493,7 +493,7 @@ long posix_writev(int fd, const struct iovec *iov, int iovcnt) {
       if (w < 0) {
         return (total > 0) ? total : -1;
       }
-      total += (long)w;
+      total += (ssize_t)w;
       if ((size_t)w < iov[i].iov_len) {
         break;
       }
@@ -502,10 +502,10 @@ long posix_writev(int fd, const struct iovec *iov, int iovcnt) {
   return total;
 }
 
-long posix_preadv(int fd, const struct iovec *iov, int iovcnt,
-                  posix_uio_off_t offset) {
+ssize_t posix_preadv(int fd, const struct iovec *iov, int iovcnt,
+                     posix_uio_off_t offset) {
   long old_pos;
-  long res;
+  ssize_t res;
   if (offset < 0) {
     errno = EINVAL;
     return -1;
@@ -527,10 +527,10 @@ long posix_preadv(int fd, const struct iovec *iov, int iovcnt,
 /**
  * @brief Writes data from multiple buffers at a given file offset on DOS.
  */
-long posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
-                   posix_uio_off_t offset) {
+ssize_t posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
+                      posix_uio_off_t offset) {
   long old_pos;
-  long res;
+  ssize_t res;
   if (offset < 0) {
     errno = EINVAL;
     return -1;
@@ -551,48 +551,48 @@ long posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
 
 #else
 
-long posix_readv(int fd, const struct iovec *iov, int iovcnt) {
+ssize_t posix_readv(int fd, const struct iovec *iov, int iovcnt) {
   if (iovcnt < 0 || iovcnt > 1024 || iov == NULL) {
     errno = EINVAL;
     return -1;
   }
-  return (long)readv(fd, iov, iovcnt);
+  return readv(fd, iov, iovcnt);
 }
 
-long posix_writev(int fd, const struct iovec *iov, int iovcnt) {
+ssize_t posix_writev(int fd, const struct iovec *iov, int iovcnt) {
   if (iovcnt < 0 || iovcnt > 1024 || iov == NULL) {
     errno = EINVAL;
     return -1;
   }
-  return (long)writev(fd, iov, iovcnt);
+  return writev(fd, iov, iovcnt);
 }
 
-long posix_preadv(int fd, const struct iovec *iov, int iovcnt,
-                  posix_uio_off_t offset) {
+ssize_t posix_preadv(int fd, const struct iovec *iov, int iovcnt,
+                     posix_uio_off_t offset) {
   off_t old_pos = lseek(fd, 0, SEEK_CUR);
-  long res;
+  ssize_t res;
   if (old_pos == (off_t)-1) {
-    return (long)readv(fd, iov, iovcnt);
+    return readv(fd, iov, iovcnt);
   }
   if (lseek(fd, (off_t)offset, SEEK_SET) == (off_t)-1) {
     return -1;
   }
-  res = (long)readv(fd, iov, iovcnt);
+  res = readv(fd, iov, iovcnt);
   lseek(fd, old_pos, SEEK_SET);
   return res;
 }
 
-long posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
-                   posix_uio_off_t offset) {
+ssize_t posix_pwritev(int fd, const struct iovec *iov, int iovcnt,
+                      posix_uio_off_t offset) {
   off_t old_pos = lseek(fd, 0, SEEK_CUR);
-  long res;
+  ssize_t res;
   if (old_pos == (off_t)-1) {
-    return (long)writev(fd, iov, iovcnt);
+    return writev(fd, iov, iovcnt);
   }
   if (lseek(fd, (off_t)offset, SEEK_SET) == (off_t)-1) {
     return -1;
   }
-  res = (long)writev(fd, iov, iovcnt);
+  res = writev(fd, iov, iovcnt);
   lseek(fd, old_pos, SEEK_SET);
   return res;
 }
