@@ -67,8 +67,10 @@ struct sched_param {
 #include <sys/types.h>
 
 #ifndef _SIGSET_T_DEFINED
-typedef _sigset_t sigset_t;
 #define _SIGSET_T_DEFINED
+#ifndef _POSIX
+typedef unsigned long sigset_t;
+#endif
 #endif
 
 #elif defined(__MSDOS__) || defined(__WATCOMC__)

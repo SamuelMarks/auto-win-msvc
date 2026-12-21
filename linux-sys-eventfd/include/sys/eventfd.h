@@ -59,7 +59,11 @@ typedef uint64_t eventfd_t;
 #endif
 #ifndef EFD_CLOEXEC
 /** @brief Set the close-on-exec (FD_CLOEXEC) flag on the new fd. */
+#if defined(__I86__) || defined(_M_I86)
+#define EFD_CLOEXEC 0x4000
+#else
 #define EFD_CLOEXEC 0x00080000
+#endif
 #endif
 #ifndef EFD_NONBLOCK
 /** @brief Set the O_NONBLOCK file status flag on the open file description. */

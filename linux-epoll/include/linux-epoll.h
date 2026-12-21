@@ -212,7 +212,8 @@ int posix_epoll_close(int epfd);
 
 #if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
     defined(__WATCOMC__)
-#if !defined(_SIGSET_T_DEFINED) && !defined(_SIGSET_T_)
+#if !defined(_SIGSET_T_DEFINED) &&                                             \
+    (!defined(_SIGSET_T_) || (defined(__MINGW32__) && !defined(_POSIX)))
 #define _SIGSET_T_DEFINED
 /** @brief Signal set bitmask type for epoll_pwait/epoll_pwait2. */
 typedef unsigned long sigset_t;

@@ -139,6 +139,7 @@ struct flock {
 /** @brief Creates a new file or rewrites an existing one. */
 int posix_creat(const char *pathname, mode_t mode);
 
+#undef fcntl
 /** @brief Manipulates file descriptor properties. */
 int fcntl(int fildes, int cmd, ...);
 

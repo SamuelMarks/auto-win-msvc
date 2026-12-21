@@ -14,7 +14,9 @@
 /* clang-format off */
 #include "auto-win-msvc-error.h"
 #include <stddef.h>
-#if !defined(_WIN32) && !defined(__WIN32__) && !defined(WIN32)
+#if defined(__MINGW32__)
+#include <sys/types.h>
+#elif !defined(_WIN32) && !defined(__WIN32__) && !defined(WIN32)
 #if defined(__WATCOMC__)
 #include <direct.h>
 #else
@@ -216,6 +218,7 @@ typedef unsigned long posix_ino_t;
 #endif
 #if !defined(_INO_T_DEFINED)
 #define _INO_T_DEFINED
+typedef unsigned short _ino_t;
 typedef posix_ino_t ino_t;
 #else
 #undef ino_t
@@ -223,6 +226,7 @@ typedef posix_ino_t ino_t;
 #endif
 #elif !defined(_INO_T_DEFINED)
 #define _INO_T_DEFINED
+typedef unsigned short _ino_t;
 typedef unsigned short ino_t;
 #endif
 

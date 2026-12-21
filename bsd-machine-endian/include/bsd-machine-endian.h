@@ -29,22 +29,13 @@ extern "C" {
 /* ABI_INCOMPATIBLE(SYMBOL_LINKAGE): betoh* and letoh* byte-order conversions
  * expand as preprocessor macros over compiler intrinsics rather than symbols.
  */
-#ifndef _BYTE_ORDER
-#if defined(BYTE_ORDER)
-#define _BYTE_ORDER BYTE_ORDER
-#elif defined(__BYTE_ORDER)
-#define _BYTE_ORDER __BYTE_ORDER
-#else
-/** @brief Macro _BYTE_ORDER. */
-#define _BYTE_ORDER 1234
-#endif
-#endif
-
 #ifndef _LITTLE_ENDIAN
-#if defined(LITTLE_ENDIAN)
-#define _LITTLE_ENDIAN LITTLE_ENDIAN
-#elif defined(__LITTLE_ENDIAN)
+#if defined(__ORDER_LITTLE_ENDIAN__)
+#define _LITTLE_ENDIAN __ORDER_LITTLE_ENDIAN__
+#elif defined(__LITTLE_ENDIAN) && ((__LITTLE_ENDIAN + 0) != 0)
 #define _LITTLE_ENDIAN __LITTLE_ENDIAN
+#elif defined(LITTLE_ENDIAN) && ((LITTLE_ENDIAN + 0) != 0)
+#define _LITTLE_ENDIAN LITTLE_ENDIAN
 #else
 /** @brief Macro _LITTLE_ENDIAN. */
 #define _LITTLE_ENDIAN 1234
@@ -52,10 +43,12 @@ extern "C" {
 #endif
 
 #ifndef _BIG_ENDIAN
-#if defined(BIG_ENDIAN)
-#define _BIG_ENDIAN BIG_ENDIAN
-#elif defined(__BIG_ENDIAN)
+#if defined(__ORDER_BIG_ENDIAN__)
+#define _BIG_ENDIAN __ORDER_BIG_ENDIAN__
+#elif defined(__BIG_ENDIAN) && ((__BIG_ENDIAN + 0) != 0)
 #define _BIG_ENDIAN __BIG_ENDIAN
+#elif defined(BIG_ENDIAN) && ((BIG_ENDIAN + 0) != 0)
+#define _BIG_ENDIAN BIG_ENDIAN
 #else
 /** @brief Macro _BIG_ENDIAN. */
 #define _BIG_ENDIAN 4321
@@ -63,13 +56,28 @@ extern "C" {
 #endif
 
 #ifndef _PDP_ENDIAN
-#if defined(PDP_ENDIAN)
-#define _PDP_ENDIAN PDP_ENDIAN
-#elif defined(__PDP_ENDIAN)
+#if defined(__ORDER_PDP_ENDIAN__)
+#define _PDP_ENDIAN __ORDER_PDP_ENDIAN__
+#elif defined(__PDP_ENDIAN) && ((__PDP_ENDIAN + 0) != 0)
 #define _PDP_ENDIAN __PDP_ENDIAN
+#elif defined(PDP_ENDIAN) && ((PDP_ENDIAN + 0) != 0)
+#define _PDP_ENDIAN PDP_ENDIAN
 #else
 /** @brief Macro _PDP_ENDIAN. */
 #define _PDP_ENDIAN 3412
+#endif
+#endif
+
+#ifndef _BYTE_ORDER
+#if defined(__BYTE_ORDER__)
+#define _BYTE_ORDER __BYTE_ORDER__
+#elif defined(__BYTE_ORDER) && ((__BYTE_ORDER + 0) != 0)
+#define _BYTE_ORDER __BYTE_ORDER
+#elif defined(BYTE_ORDER) && ((BYTE_ORDER + 0) != 0)
+#define _BYTE_ORDER BYTE_ORDER
+#else
+/** @brief Macro _BYTE_ORDER. */
+#define _BYTE_ORDER _LITTLE_ENDIAN
 #endif
 #endif
 

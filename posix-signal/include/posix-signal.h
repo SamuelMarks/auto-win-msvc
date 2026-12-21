@@ -85,8 +85,10 @@ typedef long posix_sig_atomic_t;
 
 #ifndef _SIGSET_T_DEFINED
 #define _SIGSET_T_DEFINED
+#if !(defined(__MINGW32__) && defined(_POSIX))
 /** \brief Signal set bitmask type. */
 typedef unsigned long sigset_t;
+#endif
 #endif
 
 /* ABI_INCOMPATIBLE(CONSTANT_VALUE): Signal numbers follow Microsoft UCRT

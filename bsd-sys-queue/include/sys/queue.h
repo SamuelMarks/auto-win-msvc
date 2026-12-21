@@ -765,7 +765,9 @@ extern "C" {
 /*
  * Tail queue definitions.
  */
-#if defined(__GLIBC__) && defined(__STRICT_ANSI__)
+#if (defined(__GLIBC__) || defined(__linux__) || defined(_TAILQ_ENTRY) ||      \
+     defined(_TAILQ_HEAD)) &&                                                  \
+    (!defined(__STDC_VERSION__) || __STDC_VERSION__ < 199901L)
 #undef TAILQ_HEAD
 #undef TAILQ_ENTRY
 #endif

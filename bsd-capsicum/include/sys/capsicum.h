@@ -286,7 +286,9 @@ extern "C" {
   (CAP_FCNTL_GETFL | CAP_FCNTL_SETFL | CAP_FCNTL_GETOWN | CAP_FCNTL_SETOWN)
 
 /** @brief Sentinel indicating all ioctl commands are permitted. */
-#ifdef SSIZE_MAX
+#if defined(__I86__) || defined(_M_I86)
+#define CAP_IOCTLS_ALL ((ssize_t)32767)
+#elif defined(SSIZE_MAX)
 #define CAP_IOCTLS_ALL SSIZE_MAX
 #else
 #define CAP_IOCTLS_ALL ((ssize_t)((~(size_t)0) >> 1))

@@ -1063,6 +1063,7 @@ static __inline void posix_core_swab(const void *src, void *dest,
 /* swab */
 #endif
 #if defined(_WIN32) && !defined(__CYGWIN__)
+#undef fcntl
 /** @brief fcntl */
 int fcntl(int fildes, int cmd, ...);
 #else

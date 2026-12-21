@@ -166,8 +166,10 @@ struct timespec {
 
 #ifndef _SIGSET_T_DEFINED
 #define _SIGSET_T_DEFINED
+#if !(defined(__MINGW32__) && defined(_POSIX))
 /** @brief Signal mask bitset type. */
 typedef unsigned long sigset_t;
+#endif
 #endif
 
 #if !defined(_PID_T_DEFINED) && !defined(_PID_T_)

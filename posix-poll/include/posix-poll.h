@@ -73,7 +73,9 @@ typedef unsigned long nfds_t;
 
 #ifndef _SIGSET_T_DEFINED
 #define _SIGSET_T_DEFINED
+#if !(defined(__MINGW32__) && defined(_POSIX))
 typedef unsigned long sigset_t;
+#endif
 #endif
 #endif
 

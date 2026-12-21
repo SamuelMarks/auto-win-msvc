@@ -70,12 +70,21 @@ extern "C" {
                     (((unsigned short)(x) & 0xff00U) >> 8)))
 #endif
 #ifndef bswap_32
+#if defined(__I86__) || defined(_M_I86)
+/** @brief Reverses the byte order of a 32-bit unsigned integer. */
+#define bswap_32(x)                                                            \
+  ((unsigned long)((((unsigned long)(x) & 0x000000ffUL) << 24) |               \
+                   (((unsigned long)(x) & 0x0000ff00UL) << 8) |                \
+                   (((unsigned long)(x) & 0x00ff0000UL) >> 8) |                \
+                   (((unsigned long)(x) & 0xff000000UL) >> 24)))
+#else
 /** @brief Reverses the byte order of a 32-bit unsigned integer. */
 #define bswap_32(x)                                                            \
   ((unsigned int)((((unsigned long)(x) & 0x000000ffUL) << 24) |                \
                   (((unsigned long)(x) & 0x0000ff00UL) << 8) |                 \
                   (((unsigned long)(x) & 0x00ff0000UL) >> 8) |                 \
                   (((unsigned long)(x) & 0xff000000UL) >> 24)))
+#endif
 #endif
 #ifndef bswap_64
 #if defined(__WATCOMC__)

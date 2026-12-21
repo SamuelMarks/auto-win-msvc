@@ -79,7 +79,11 @@ extern "C" {
 
 #ifndef TFD_CLOEXEC
 /** @brief Set the close-on-exec (FD_CLOEXEC) flag on the new timerfd. */
+#if defined(__I86__) || defined(_M_I86)
+#define TFD_CLOEXEC 0x4000
+#else
 #define TFD_CLOEXEC 0x00080000
+#endif
 #endif
 #ifndef TFD_NONBLOCK
 /** @brief Set the O_NONBLOCK file status flag on the new timerfd. */

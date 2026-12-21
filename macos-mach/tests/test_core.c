@@ -16,6 +16,7 @@
 #include "mach/mach.h"
 #include <errno.h>
 #include <stdio.h>
+#include <string.h>
 #include "greatest.h"
 /* clang-format on */
 
@@ -149,6 +150,9 @@ TEST test_task_info(void) {
   mach_msg_type_number_t smallCnt = 0;
   struct task_basic_info info;
   struct mach_task_basic_info minfo;
+
+  memset(&info, 0, sizeof(info));
+  memset(&minfo, 0, sizeof(minfo));
 
   ASSERT_EQ((sizeof(vm_size_t) == 8U) ? 40U : 32U,
             sizeof(task_basic_info_data_t));

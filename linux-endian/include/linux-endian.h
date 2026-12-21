@@ -202,18 +202,29 @@ extern "C" {
 #else
 /** @brief Internal 16-bit identity helper for C89 compilers. */
 #define AWM_LINUX_ENDIAN_ID16(x) ((unsigned short)(x))
-/** @brief Internal 32-bit identity helper for C89 compilers. */
-#define AWM_LINUX_ENDIAN_ID32(x) ((unsigned int)(x))
 /** @brief Internal 16-bit byte-swap helper for C89 compilers. */
 #define AWM_LINUX_ENDIAN_BSWAP16(x)                                            \
   ((unsigned short)((((unsigned short)(x) & 0x00ffU) << 8) |                   \
                     (((unsigned short)(x) & 0xff00U) >> 8)))
+#if defined(__I86__) || defined(_M_I86)
+/** @brief Internal 32-bit identity helper for 16-bit C89 compilers. */
+#define AWM_LINUX_ENDIAN_ID32(x) ((unsigned long)(x))
+/** @brief Internal 32-bit byte-swap helper for 16-bit C89 compilers. */
+#define AWM_LINUX_ENDIAN_BSWAP32(x)                                            \
+  ((unsigned long)((((unsigned long)(x) & 0x000000ffUL) << 24) |               \
+                   (((unsigned long)(x) & 0x0000ff00UL) << 8) |                \
+                   (((unsigned long)(x) & 0x00ff0000UL) >> 8) |                \
+                   (((unsigned long)(x) & 0xff000000UL) >> 24)))
+#else
+/** @brief Internal 32-bit identity helper for C89 compilers. */
+#define AWM_LINUX_ENDIAN_ID32(x) ((unsigned int)(x))
 /** @brief Internal 32-bit byte-swap helper for C89 compilers. */
 #define AWM_LINUX_ENDIAN_BSWAP32(x)                                            \
   ((unsigned int)((((unsigned long)(x) & 0x000000ffUL) << 24) |                \
                   (((unsigned long)(x) & 0x0000ff00UL) << 8) |                 \
                   (((unsigned long)(x) & 0x00ff0000UL) >> 8) |                 \
                   (((unsigned long)(x) & 0xff000000UL) >> 24)))
+#endif
 #if defined(__WATCOMC__)
 /** @brief Internal 64-bit identity helper for OpenWatcom. */
 #define AWM_LINUX_ENDIAN_ID64(x) ((unsigned __int64)(x))

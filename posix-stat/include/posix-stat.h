@@ -430,7 +430,7 @@ int fchflags(int fd, unsigned long flags);
 /** @cond INTERNAL */
 #if !defined(_DEV_T_DEFINED) && !defined(__WATCOMC__)
 #define _DEV_T_DEFINED
-#if !defined(__MINGW32__) && !defined(__CYGWIN__)
+#if !defined(__CYGWIN__)
 typedef unsigned int _dev_t;
 #endif
 typedef unsigned int dev_t;
@@ -456,6 +456,9 @@ typedef posix_ino_t ino_t;
 #elif !defined(_AWM_POSIX_INO_T_DEFINED) && !defined(_INO_T_DEFINED) &&        \
     !defined(__WATCOMC__)
 #define _INO_T_DEFINED
+#if defined(__MINGW32__)
+typedef unsigned short _ino_t;
+#endif
 typedef unsigned short ino_t;
 #endif
 #if !defined(_MODE_T_DEFINED) && !defined(_MODE_T_DEFINED_) &&                 \

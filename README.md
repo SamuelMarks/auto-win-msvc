@@ -17,13 +17,15 @@ auto-win-msvc
 
 | Project | Upstream / Port | Build System | Highlights |
 |---|---|---|---|
-| **Valkey** | [`SamuelMarks/valkey-windows`](https://github.com/SamuelMarks/valkey-windows) | MSVC / NMake / Release scripts | CI-verified; high-performance distributed key-value store, NSIS packaging |
-| **Redis** | [`SamuelMarks/redis-windows`](https://github.com/SamuelMarks/redis-windows) | MSVC / CTest | CI-verified; validated against Redis 8+ internal test suites and NSIS packaging |
+| **Valkey** | [`SamuelMarks/valkey-windows`](https://github.com/SamuelMarks/valkey-windows) | CMake + FetchContent + CTest | CI-verified; high-performance distributed key-value store with WiX/NSIS/ZIP CPack installers |
+| **Redis** | [`SamuelMarks/redis-windows`](https://github.com/SamuelMarks/redis-windows) | CMake + FetchContent + CTest | CI-verified; validated against Redis 8+ CTest/Tcl suites and WiX/NSIS/ZIP CPack packaging |
 | **Rsync** | [`SamuelMarks/rsync`](https://github.com/SamuelMarks/rsync) | CMake + FetchContent | CI-verified; native POSIX file synchronizer built on Windows with vcpkg |
-| **Memcached** | [`SamuelMarks/memcached`](https://github.com/SamuelMarks/memcached) | CMake + FetchContent | CI-verified; automated C99 VLA AST transformation, executes `memcached.exe -h` and `sizes.exe` |
+| **Memcached** | [`SamuelMarks/memcached-windows`](https://github.com/SamuelMarks/memcached-windows) | CMake + FetchContent + CTest | CI-verified; out-of-tree CST transformation and CTest functional verification on MSVC |
 | **DASH** | [`SamuelMarks/dash-windows`](https://github.com/SamuelMarks/dash-windows) | CMake + FetchContent + CTest | CI-verified; Debian Almquist Shell running natively on Windows with `vfork`/`setjmp` emulation |
 | **BusyBox** | [`SamuelMarks/busybox-windows`](https://github.com/SamuelMarks/busybox-windows) | CMake + FetchContent + CTest | CI-verified; multi-call POSIX swiss-army knife compiled natively with MSVC and OpenWatcom DOS |
 | **jq** | [`cmake/jq-port`](cmake/jq-port) / [`SamuelMarks/jq-windows`](https://github.com/SamuelMarks/jq-windows) | CMake + FetchContent + CTest | CI-verified (`cmake/jq-port`); JSON processor transformed to C89 for MSVC and OpenWatcom 32-bit DOS (`JQ.EXE`) |
+| **GNU `sed`** | [`SamuelMarks/sed-windows`](https://github.com/SamuelMarks/sed-windows) | CMake + FetchContent + CTest | Zero-patch Autoconf/Gnulib template instantiation and C89 lowering on MSVC & OpenWatcom DOS |
+| **GNU `gawk`** | [`SamuelMarks/gawk-windows`](https://github.com/SamuelMarks/gawk-windows) | CMake + FetchContent + CTest | GNU Awk 5.4+ core and dynamic extensions transformed to C89 for MSVC & OpenWatcom DOS |
 | **s2n-tls** | [`SamuelMarks/s2n-tls`](https://github.com/SamuelMarks/s2n-tls) | CMake + FetchContent + CTest | AWS C99 TLS/SSL protocol implementation transformed and compiled under MSVC |
 | **FreeBSD `usr.bin`** | [`SamuelMarks/freebsd-usr-bin-windows`](https://github.com/SamuelMarks/freebsd-usr-bin-windows) | CMake + FetchContent + CTest | Unmodified FreeBSD userland utilities (Capsicum/Casper, KVM/procstat, `libutil`, SunRPC/TI-RPC, device ioctls) on MSVC & DOS |
 | **Toybox** | [`SamuelMarks/toybox-windows`](https://github.com/SamuelMarks/toybox-windows) | CMake + FetchContent + CTest | Linux command-line utilities transformed from C99/GNU C to strict C89 for MSVC & OpenWatcom DOS |
@@ -32,9 +34,10 @@ auto-win-msvc
 
 ## 🏆 Current Feature Set & Implementation Details
 
-- **Massive Scope (91 Modules):** Modular polyfills spanning POSIX.1-2008 (45), Linux (16), BSD/FreeBSD (26), macOS Mach (1), and Solaris (3) headers.
+- **Massive Scope (91 Modules):** Modular polyfills spanning POSIX.1-2017 / POSIX.1-2008 (45), Linux (16), BSD/FreeBSD (26), macOS Mach (1), and Solaris (3) headers.
 - **Strict ISO C90 (C89) Compliance:** Every module compiles under `-std=c90` / `/Za` / strict MSVC C89 and OpenWatcom v2 for legacy and enterprise integration.
-- **Automated C99/C11/C23/GNU-to-C89 AST/CST Source Transformation Engine:** Includes [`cmake/AutoWinMsvcTransform.cmake`](cmake/AutoWinMsvcTransform.cmake) powered by `cdd-c-transform` (`cdd-c` Concrete Syntax Tree lowering) to rewrite unsupported C99, C11, C23, BSD, and GNU C constructs out-of-tree at configure/build time—including Variable Length Arrays (VLAs), compound literals, local designated struct/array/union initializers, C99 array parameter qualifiers (`static`, `restrict`, `__min_size`), `_Noreturn` / C11 / C23 keywords, GNU statement expressions, Elvis `?:`, and `case` ranges, scalar `const` integer folding, LLP64 pointer-cast widening, 1-arg BSD `setmode`/`getmode` disambiguation, `__FBSDID` / linker-set normalization, cycle-safe recursive local `#include` transformation, and `--rename-main` multicall entry-point renaming.
+- **Machine-Verified Upstream API/ABI Contracts & Zero-Patch Hygiene:** Backed by 54 specification contracts in [`specs/`](specs) and automated verifiers ([`scripts/verify_api_contract.py`](scripts/verify_api_contract.py), [`scripts/check_signature_alignment.py`](scripts/check_signature_alignment.py), [`scripts/check_patches.py`](scripts/check_patches.py)) enforcing exact upstream function signatures, `__cdecl` function-pointer addressability, struct field ordering (`offsetof` monotonicity & C89 positional initializers), bitfields, 64-bit `off_t`/`ino_t`/`blkcnt_t`/`time_t` typedef widths, `UPSTREAM_REFERENCE` / `ABI_INCOMPATIBLE` provenance tags, and zero `.patch`/`.diff`/`PATCH_COMMAND`/CMake `string(REPLACE)` mutations.
+- **Automated C99/C11/C23/GNU-to-C89 AST/CST Source & Template Transformation Engine:** Includes [`cmake/AutoWinMsvcTransform.cmake`](cmake/AutoWinMsvcTransform.cmake) powered by `cdd-c-transform` (`SamuelMarks/cdd-c` Concrete Syntax Tree lowering) providing `auto_win_msvc_transform_sources`, `auto_win_msvc_transform_applet_script_mode`, `auto_win_msvc_generate_autoconf_header`, and `auto_win_msvc_instantiate_gnulib_headers` to instantiate Autoconf `config_h.in`, Gnulib `.in.h`, and Glibc `.gl.h` templates and rewrite unsupported C99, C11, C23, BSD, and GNU C constructs out-of-tree at configure/build time—including Variable Length Arrays (VLAs), compound literals, local designated struct/array/union initializers, C99 array parameter qualifiers (`static`, `restrict`, `__min_size`), `_Noreturn` / C11 / C23 keywords, GNU statement expressions, Elvis `?:`, and `case` ranges, scalar `const` integer folding, LLP64 pointer-cast widening, 1-arg BSD `setmode`/`getmode` disambiguation, `__FBSDID` / linker-set normalization, cycle-safe recursive local `#include` transformation, and `--rename-main` / `--multicall-prefix` multicall entry-point isolation.
 - **Universal Preprocessor & Error Shims:** Includes root-level headers (`<auto-win-msvc.h>`, `<auto-win-msvc-configure.h>`, `<auto-win-msvc-error.h>`, and `namespace_win_shim.h`) providing drop-in compiler attribute shims, automatic `<bsd/stdlib.h>` and `<bsd/string.h>` exposure, central `auto_win_msvc_error_t` error handling, and `vfork`/`setjmp` emulation.
 - **Mega Library & Modular Architecture:** Consume the entire suite as a single `auto-win-msvc` mega-library (shared `.dll` or static `.lib`, with unified header staging in `${CMAKE_BINARY_DIR}/posix_includes`), OR fetch individual modules piece-by-piece to minimize binary footprint.
 - **Implementation Caveats & Safety:**
@@ -182,7 +185,7 @@ FetchContent_MakeAvailable(auto-win-msvc)
 # set(AUTO_WIN_MSVC_UNICODE ON)                 # Build with UNICODE and _UNICODE
 # set(AUTO_WIN_MSVC_CRT "Static")               # "Static" (/MT) or "Shared" (/MD)
 # set(AUTO_WIN_MSVC_LTO ON)                     # Enable Link-Time Optimization (IPO)
-# set(AUTO_WIN_MSVC_RTC "RTC1")                 # Runtime Checks: "Default", "RTC1", "RTCs", "RTCu"
+# set(AUTO_WIN_MSVC_RTC "RTC1")                 # Runtime Checks: "Default", "OFF", "RTC1", "RTCs", "RTCu"
 # set(AUTO_WIN_MSVC_SINGLE_THREADED ON)         # Single-threaded CRT / _SINGLE_THREAD
 # set(AUTO_WIN_MSVC_BUILD_TESTING OFF)          # Toggle building the test suite
 # set(AUTO_WIN_MSVC_COVERAGE ON)                # Enable code coverage reporting
@@ -191,11 +194,15 @@ FetchContent_MakeAvailable(auto-win-msvc)
 target_link_libraries(your_target PRIVATE auto-win-msvc)
 ```
 
-#### Transforming Upstream C99/C11/GNU Sources at Build Time
-To compile unmodified C99/C11/GNU C upstream sources under strict MSVC C89 or OpenWatcom v2:
+#### Transforming Upstream C99/C11/GNU Sources & Templates at Build Time
+To instantiate Autoconf/Gnulib headers and compile unmodified C99/C11/GNU C upstream sources under strict MSVC C89 or OpenWatcom v2:
 
 ```cmake
 include("${auto-win-msvc_SOURCE_DIR}/cmake/AutoWinMsvcTransform.cmake")
+
+# Optional: instantiate Autoconf config_h.in and Gnulib .in.h templates without string(REPLACE)
+# auto_win_msvc_generate_autoconf_header(TEMPLATE "${UPSTREAM_DIR}/config_h.in" OUTPUT "${GEN_DIR}/config.h" DEFINES HAVE_UNISTD_H=1)
+# auto_win_msvc_instantiate_gnulib_headers(TEMPLATES "${UPSTREAM_DIR}/lib/stdio.in.h" OUT_DIR "${GEN_DIR}" GNULIB_DEFAULT_ZERO)
 
 auto_win_msvc_transform_sources(
     OUTPUT_VAR   TRANSFORMED_SRCS
@@ -268,7 +275,8 @@ target_link_libraries(your_target PRIVATE linux-epoll)
 | **Cygwin** | ✅ Passing | Validated against the POSIX-on-Windows standard environment. |
 | **AppleClang (macOS)** | ✅ Passing | Strict ISO C90 verification with `-Wall -Wextra -pedantic -Werror`. |
 | **GCC & Clang (Linux)** | ✅ Passing | Tested under Linux container environments to ensure pure portable C89. |
-| **OpenWatcom v2 (MS-DOS 1.25, 2.0, 4.0)** | ✅ Passing | Protected-Mode (`DOS/32A` / `DOS/4GW`, `wcl386`) & Real-Mode (`wcl`) DOS with single-threaded TLS and POSIX shims, verified via `vagrant/dos/Vagrantfile`. |
+| **WebAssembly (Emscripten `emcc`)** | ✅ Passing | Cross-compiled and verified under Node/WASM in CI. |
+| **OpenWatcom v2 (MS-DOS 1.25, 2.0, 4.0 & FreeDOS)** | ✅ Passing | 32-bit Protected-Mode (`I386`, `wcl386`, `DOS/32A` / `DOS/4GW`) & 16-bit Real-Mode (`I86`, `wcl`, `-ml`) DOS with single-threaded TLS and POSIX shims, verified via QEMU & `vagrant/dos/Vagrantfile`. |
 
 ---
 

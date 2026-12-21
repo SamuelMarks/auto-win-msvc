@@ -332,6 +332,12 @@ typedef uint32_t uintptr_t;
 #define INT32_MIN (-0x7fffffffL - 1)
 #endif
 
+#if defined(_WIN32) && !defined(__CYGWIN__) && !defined(__MINGW32__)
+#ifndef _FILE_OFFSET_BITS
+#define _FILE_OFFSET_BITS 64
+#endif
+#endif
+
 #if defined(__has_include)
 #if __has_include("autoconf.h")
 #include "autoconf.h"
@@ -1481,8 +1487,8 @@ static __inline int auto_win_msvc_native_pipe(int pipefd[2]) {
  * @param[in] cmd Command (F_GETFL, F_SETFL, F_GETFD, F_SETFD).
  * @return 0 on success, -1 on failure.
  */
-static __inline int auto_win_msvc_fcntl(intptr_t fd, int cmd, ...) {
-  SOCKET s = (SOCKET)fd;
+static __inline int auto_win_msvc_fcntl(int fd, int cmd, ...) {
+  SOCKET s = (SOCKET)(intptr_t)fd;
   if (cmd == F_GETFD || cmd == F_SETFD) {
     return 0;
   }
@@ -1504,9 +1510,14 @@ static __inline int auto_win_msvc_fcntl(intptr_t fd, int cmd, ...) {
   }
   return 0;
 }
-#ifndef POSIX_CORE_H
+#if !defined(POSIX_CORE_LINKED) &&                                             \
+    !defined(AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE) &&                        \
+    !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) && !defined(AUTO_WIN_MSVC_BUILD) &&   \
+    !defined(POSIX_CORE_H) && !defined(POSIX_FCNTL_H)
 #undef fcntl
 #define fcntl auto_win_msvc_fcntl
+#elif !defined(POSIX_CORE_H) && !defined(POSIX_FCNTL_H)
+int fcntl(int fildes, int cmd, ...);
 #endif
 
 int posix_close(intptr_t fd);

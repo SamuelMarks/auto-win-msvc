@@ -30,6 +30,12 @@
 #pragma GCC system_header
 #include_next <machine/endian.h>
 #endif
+#elif defined(__CYGWIN__)
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC system_header
+#include_next <machine/endian.h>
+#endif
+#include "../bsd-machine-endian.h"
 #else
 #include "../bsd-machine-endian.h"
 #endif

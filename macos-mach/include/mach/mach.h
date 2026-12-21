@@ -40,12 +40,21 @@ NO_DISCARD auto_win_msvc_error_t macos_mach_init(int *out_status);
 
 #if !(defined(__APPLE__) && (defined(__GNUC__) || defined(__clang__)))
 
+#if defined(__I86__) || defined(_M_I86)
+/** @brief Mach natural unsigned integer type (32-bit). */
+typedef uint32_t natural_t;
+/** @brief Mach signed integer type (32-bit). */
+typedef int32_t integer_t;
+/** @brief Mach scheduling policy identifier type (32-bit). */
+typedef int32_t policy_t;
+#else
 /** @brief Mach natural unsigned integer type. */
 typedef unsigned int natural_t;
 /** @brief Mach signed integer type. */
 typedef int integer_t;
 /** @brief Mach scheduling policy identifier type. */
 typedef int policy_t;
+#endif
 #ifndef _VM_SIZE_T_DEFINED
 /** @brief Guard macro indicating vm_size_t is defined. */
 #define _VM_SIZE_T_DEFINED

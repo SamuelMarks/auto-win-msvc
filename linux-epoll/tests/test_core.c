@@ -257,7 +257,8 @@ static int mock_wepoll_wait(void *h, void *evs, int maxev, int timeout) {
   (void)timeout;
   if (g_mock_wepoll_wait_ret > 0 && wevs != NULL) {
     wevs[0].events = 0x001U;
-    wevs[0].data.u64 = (uint64_t)0x1122334455667788ULL;
+    wevs[0].data.u64 =
+        (((uint64_t)0x11223344UL << 32) | (uint64_t)0x55667788UL);
   }
   return g_mock_wepoll_wait_ret;
 }
@@ -344,7 +345,8 @@ TEST test_epoll_wepoll_mocks(void) {
   ev.data.u64 = 0;
   ASSERT_EQ(1, mocked_posix_epoll_wait(mep, &ev, 100, 0));
   ASSERT_EQ(0x001U, ev.events);
-  ASSERT_EQ((uint64_t)0x1122334455667788ULL, ev.data.u64);
+  ASSERT_EQ((((uint64_t)0x11223344UL << 32) | (uint64_t)0x55667788UL),
+            ev.data.u64);
   g_mock_wepoll_wait_ret = 0;
 
   ev.events = (uint32_t)(1U << 30);

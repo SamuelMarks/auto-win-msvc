@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#ifndef _MSC_VER
+#if !defined(_WIN32) && !defined(_MSC_VER)
 #include <unistd.h>
 #endif
 #if defined(__linux__)
@@ -158,6 +158,7 @@ typedef int(WIN_STDCALL *PrefetchVirtualMemory_t)(WIN_HANDLE, size_t,
 extern "C" {
 #endif
 
+#if !defined(_WINBASE_)
 #if defined(_MSC_VER)
 __declspec(dllimport) void
     WIN_STDCALL GetSystemInfo(WIN_SYSTEM_INFO *lpSystemInfo);
@@ -251,6 +252,7 @@ void *WIN_STDCALL GetModuleHandleA(const char *lpModuleName);
 /** \brief GetProcAddress function. */
 void *WIN_STDCALL GetProcAddress(void *hModule, const char *lpProcName);
 #endif
+#endif /* !defined(_WINBASE_) */
 
 #ifdef __cplusplus
 }
@@ -265,6 +267,64 @@ __extension__ typedef unsigned long long posix_mman_uint64_t;
 typedef unsigned long long posix_mman_uint64_t;
 #endif
 
+#if defined(_WINBASE_)
+static void default_mman_sysinfo(WIN_SYSTEM_INFO *si) {
+  GetSystemInfo((LPSYSTEM_INFO)(void *)si);
+}
+static size_t default_mman_vquery(WIN_LPCVOID addr,
+                                  WIN_MEMORY_BASIC_INFORMATION *mbi,
+                                  size_t len) {
+  return (size_t)VirtualQuery(addr, (PMEMORY_BASIC_INFORMATION)(void *)mbi,
+                              len);
+}
+static WIN_DWORD default_mman_temp_path(WIN_DWORD len, char *buf) {
+  return (WIN_DWORD)GetTempPathA((DWORD)len, buf);
+}
+static WIN_DWORD default_mman_temp_file(const char *path, const char *pfx,
+                                        WIN_UINT uniq, char *out) {
+  return (WIN_DWORD)GetTempFileNameA(path, pfx, (UINT)uniq, out);
+}
+static WIN_HANDLE default_mman_create_map(WIN_HANDLE hFile, WIN_LPVOID attr,
+                                          WIN_DWORD prot, WIN_DWORD hi,
+                                          WIN_DWORD lo, const char *name) {
+  return (WIN_HANDLE)CreateFileMappingA(
+      (HANDLE)hFile, (LPSECURITY_ATTRIBUTES)attr, (DWORD)prot, (DWORD)hi,
+      (DWORD)lo, name);
+}
+static WIN_LPVOID default_mman_map_view(WIN_HANDLE hMap, WIN_DWORD acc,
+                                        WIN_DWORD hi, WIN_DWORD lo, size_t len,
+                                        WIN_LPVOID addr) {
+  return (WIN_LPVOID)MapViewOfFileEx((HANDLE)hMap, (DWORD)acc, (DWORD)hi,
+                                     (DWORD)lo, len, addr);
+}
+static int default_mman_vprotect(WIN_LPVOID addr, size_t len, WIN_DWORD prot,
+                                 WIN_DWORD *old_prot) {
+  DWORD old_dw = 0;
+  int rc = (int)VirtualProtect(addr, len, (DWORD)prot, &old_dw);
+  if (old_prot != NULL) {
+    *old_prot = (WIN_DWORD)old_dw;
+  }
+  return rc;
+}
+static int default_mman_vlock(WIN_LPVOID addr, size_t len) {
+  return (int)VirtualLock(addr, len);
+}
+static int default_mman_vunlock(WIN_LPVOID addr, size_t len) {
+  return (int)VirtualUnlock(addr, len);
+}
+static int default_mman_flush_view(WIN_LPCVOID addr, size_t len) {
+  return (int)FlushViewOfFile(addr, len);
+}
+static int default_mman_unmap_view(WIN_LPCVOID addr) {
+  return (int)UnmapViewOfFile(addr);
+}
+static void *default_mman_get_mod(const char *name) {
+  return (void *)GetModuleHandleA(name);
+}
+static void *default_mman_get_proc(void *mod, const char *name) {
+  return (void *)(uintptr_t)GetProcAddress((HMODULE)mod, name);
+}
+#else
 static void default_mman_sysinfo(WIN_SYSTEM_INFO *si) { GetSystemInfo(si); }
 static size_t default_mman_vquery(WIN_LPCVOID addr,
                                   WIN_MEMORY_BASIC_INFORMATION *mbi,
@@ -310,6 +370,7 @@ static void *default_mman_get_mod(const char *name) {
 static void *default_mman_get_proc(void *mod, const char *name) {
   return GetProcAddress(mod, name);
 }
+#endif
 static int default_mman_open_file(const char *path, int oflags) {
 #if defined(_MSC_VER)
   int fd = -1;

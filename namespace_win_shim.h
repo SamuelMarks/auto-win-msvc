@@ -330,7 +330,19 @@ static
 #endif
 #ifndef SSIZE_MAX
 /** @brief Macro SSIZE_MAX. */
+#if defined(_WIN64)
+#if defined(_MSC_VER) || defined(__WATCOMC__)
+#define SSIZE_MAX 9223372036854775807i64
+#elif defined(INTPTR_MAX)
+#define SSIZE_MAX INTPTR_MAX
+#else
 #define SSIZE_MAX LONG_MAX
+#endif
+#elif defined(__I86__) || defined(_M_I86)
+#define SSIZE_MAX 32767
+#else
+#define SSIZE_MAX LONG_MAX
+#endif
 #endif
 #ifndef SIGCHLD
 /** @brief Macro SIGCHLD. */

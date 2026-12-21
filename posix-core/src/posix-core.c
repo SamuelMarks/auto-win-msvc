@@ -4192,7 +4192,7 @@ int posix_execl(const char *pathname, const char *arg0, ...) {
     va_end(ap);
   }
   argv[63] = NULL;
-  return posix_execv(pathname, (char *const *)argv);
+  return posix_execv(pathname, (char *const *)(uintptr_t)argv);
 }
 
 /** @brief Variadic POSIX execle wrapper returning int on Windows/Wine. */
@@ -4215,7 +4215,7 @@ int posix_execle(const char *pathname, const char *arg0, ...) {
   envp = va_arg(ap, char *const *);
   va_end(ap);
   argv[63] = NULL;
-  return posix_execve(pathname, (char *const *)argv, envp);
+  return posix_execve(pathname, (char *const *)(uintptr_t)argv, envp);
 }
 
 /** @brief Variadic POSIX execlp wrapper returning int on Windows/Wine. */
@@ -4236,7 +4236,7 @@ int posix_execlp(const char *file, const char *arg0, ...) {
     va_end(ap);
   }
   argv[63] = NULL;
-  return posix_execvp(file, (char *const *)argv);
+  return posix_execvp(file, (char *const *)(uintptr_t)argv);
 }
 
 /** @brief Synchronous POSIX execvp wrapper for Windows/Wine. */
@@ -6072,7 +6072,7 @@ int execl(const char *pathname, const char *arg0, ...) {
     va_end(ap);
   }
   argv[63] = NULL;
-  return posix_execv(pathname, (char *const *)argv);
+  return posix_execv(pathname, (char *const *)(uintptr_t)argv);
 }
 /** @brief Standard execlp wrapper for DOS. */
 int execlp(const char *file, const char *arg0, ...) {
@@ -6092,7 +6092,7 @@ int execlp(const char *file, const char *arg0, ...) {
     va_end(ap);
   }
   argv[63] = NULL;
-  return posix_execvp(file, (char *const *)argv);
+  return posix_execvp(file, (char *const *)(uintptr_t)argv);
 }
 
 #endif

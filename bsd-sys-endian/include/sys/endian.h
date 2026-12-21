@@ -10,6 +10,14 @@
  */
 
 /* clang-format off */
+#if defined(__CYGWIN__) && (defined(__GNUC__) || defined(__clang__))
+#if defined(__has_include_next)
+#if __has_include_next(<sys/endian.h>)
+#pragma GCC system_header
+#include_next <sys/endian.h>
+#endif
+#endif
+#endif
 #include "../bsd-sys-endian.h"
 /* clang-format on */
 

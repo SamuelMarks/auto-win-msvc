@@ -310,13 +310,13 @@ TEST test_cfg_wsastartup_and_pipe(void) {
   reset_cfg_mocks();
   ASSERT_EQ(0, auto_win_msvc_native_pipe(pfd));
 
-  ASSERT_EQ(0, auto_win_msvc_fcntl((intptr_t)pfd[0], F_GETFD));
-  ASSERT_EQ(0, auto_win_msvc_fcntl((intptr_t)pfd[0], F_SETFD, 1));
-  ASSERT_EQ(0, auto_win_msvc_fcntl((intptr_t)pfd[0], F_GETFL));
-  ASSERT_EQ(0, auto_win_msvc_fcntl((intptr_t)pfd[0], F_SETFL, O_NONBLOCK));
-  ASSERT_EQ(0, auto_win_msvc_fcntl((intptr_t)pfd[0], F_SETFL, 0));
-  ASSERT_EQ(-1, auto_win_msvc_fcntl((intptr_t)INVALID_SOCKET, F_SETFL, 0));
-  ASSERT_EQ(0, auto_win_msvc_fcntl((intptr_t)pfd[0], 999));
+  ASSERT_EQ(0, auto_win_msvc_fcntl(pfd[0], F_GETFD));
+  ASSERT_EQ(0, auto_win_msvc_fcntl(pfd[0], F_SETFD, 1));
+  ASSERT_EQ(0, auto_win_msvc_fcntl(pfd[0], F_GETFL));
+  ASSERT_EQ(0, auto_win_msvc_fcntl(pfd[0], F_SETFL, O_NONBLOCK));
+  ASSERT_EQ(0, auto_win_msvc_fcntl(pfd[0], F_SETFL, 0));
+  ASSERT_EQ(-1, auto_win_msvc_fcntl(-1, F_SETFL, 0));
+  ASSERT_EQ(0, auto_win_msvc_fcntl(pfd[0], 999));
 
   ASSERT_EQ(4, (int)auto_win_msvc_write(pfd[1], "ping", 4));
   memset(rbuf, 0, sizeof(rbuf));

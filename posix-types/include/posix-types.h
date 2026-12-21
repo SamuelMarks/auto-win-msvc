@@ -52,6 +52,7 @@
 #endif
 
 #endif
+#include <limits.h>
 #include <stddef.h>
 #if !defined(_MSC_VER) || _MSC_VER >= 1600
 #include <stdint.h>
@@ -97,7 +98,11 @@ typedef int mqd_t;
 #define _SSIZE_T_DEFINED
 #define _SSIZE_T_
 #if defined(_WIN64)
+#if defined(_MSC_VER)
 typedef __int64 ssize_t;
+#else
+POSIX_TYPES_EXTENSION typedef long long ssize_t;
+#endif
 #elif defined(_WIN32)
 typedef int ssize_t;
 #else
@@ -108,7 +113,15 @@ typedef long ssize_t;
 #ifndef SSIZE_MAX
 /** @brief Maximum value representable by POSIX ssize_t. */
 #if defined(_WIN64)
+#if defined(_MSC_VER) || defined(__WATCOMC__)
 #define SSIZE_MAX 9223372036854775807i64
+#elif defined(INTPTR_MAX)
+#define SSIZE_MAX INTPTR_MAX
+#else
+#define SSIZE_MAX (POSIX_TYPES_EXTENSION 9223372036854775807LL)
+#endif
+#elif defined(__I86__) || defined(_M_I86)
+#define SSIZE_MAX 32767
 #else
 #define SSIZE_MAX 2147483647L
 #endif
@@ -321,7 +334,9 @@ typedef unsigned short sa_family_t;
  */
 #ifndef _SIGSET_T_DEFINED
 #define _SIGSET_T_DEFINED
+#if !(defined(__MINGW32__) && defined(_POSIX))
 typedef unsigned long sigset_t;
+#endif
 #endif
 
 /**
