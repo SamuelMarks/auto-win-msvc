@@ -35,8 +35,8 @@ typedef int ssize_t;
 #endif
 #endif /* _MSC_VER */
 
-#if !defined(_PID_T_DEFINED) && !defined(_PID_T_) && !defined(__MINGW32__) &&  \
-    !defined(__WATCOMC__)
+#if !defined(_PID_T_DEFINED) && !defined(_PID_T_) &&                           \
+    (!defined(__MINGW32__) || defined(_MSC_VER)) && !defined(__WATCOMC__)
 /** @brief Process ID type. */
 typedef int pid_t;
 #define _PID_T_DEFINED
@@ -45,13 +45,13 @@ typedef int pid_t;
 
 #if !defined(_UID_T_DEFINED) && !defined(__WATCOMC__)
 /** @brief User ID type. */
-typedef int uid_t;
+typedef unsigned int uid_t;
 #define _UID_T_DEFINED
 #endif
 
 #if !defined(_GID_T_DEFINED) && !defined(__WATCOMC__)
 /** @brief Group ID type. */
-typedef int gid_t;
+typedef unsigned int gid_t;
 #define _GID_T_DEFINED
 #endif
 

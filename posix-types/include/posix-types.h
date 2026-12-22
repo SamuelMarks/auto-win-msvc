@@ -18,12 +18,31 @@
 #include <sys/types.h>
 #if defined(_MSC_VER) && !defined(__clang__) && !defined(__GNUC__) &&          \
     _MSC_VER >= 1900
+#if !defined(AUTO_WIN_MSVC_NO_TM_MACRO) && !defined(__cplusplus)
+#if defined(__has_include)
+#if __has_include("posix-time.h")
+#define _AWM_POSIX_TYPES_HIDE_UCRT_STRFTIME 1
+#endif
+#elif defined(AUTO_WIN_MSVC_MEGA_LIBRARY) ||                                   \
+    defined(AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE)
+#define _AWM_POSIX_TYPES_HIDE_UCRT_STRFTIME 1
+#endif
+#endif
+#ifdef _AWM_POSIX_TYPES_HIDE_UCRT_STRFTIME
+#pragma push_macro("strftime")
+#undef strftime
+#define strftime _crt_orig_strftime
+#endif
 #include <../ucrt/time.h>
+#ifdef _AWM_POSIX_TYPES_HIDE_UCRT_STRFTIME
+#pragma pop_macro("strftime")
+#undef _AWM_POSIX_TYPES_HIDE_UCRT_STRFTIME
+#endif
 #else
 #include <time.h>
 #endif
 
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && !defined(_MSC_VER)
 /* MinGW natively provides these types, so we prevent redefining them. */
 #define _PID_T_DEFINED
 #define _SSIZE_T_DEFINED
@@ -45,7 +64,7 @@
 #include <unistd.h>
 #endif
 
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && !defined(_MSC_VER)
 /* MinGW types handled above */
 #elif !defined(__MSDOS__) && !defined(__DOS__) && !defined(__WATCOMC__)
 #include <sys/socket.h>
@@ -135,7 +154,7 @@ typedef long ssize_t;
 #define _MODE_T_DEFINED
 #define _MODE_T_DEFINED_
 #define _MODE_T_
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && !defined(_MSC_VER)
 typedef unsigned short mode_t;
 #else
 typedef unsigned int mode_t;
@@ -157,7 +176,7 @@ typedef unsigned int mode_t;
 
 #if !defined(_UID_T_DEFINED) && !defined(__WATCOMC__)
 #define _UID_T_DEFINED
-typedef int uid_t;
+typedef unsigned int uid_t;
 #endif
 #ifndef HAVE_UID_T
 #define HAVE_UID_T 1
@@ -165,7 +184,7 @@ typedef int uid_t;
 
 #if !defined(_GID_T_DEFINED) && !defined(__WATCOMC__)
 #define _GID_T_DEFINED
-typedef int gid_t;
+typedef unsigned int gid_t;
 #endif
 #ifndef HAVE_GID_T
 #define HAVE_GID_T 1
@@ -179,8 +198,9 @@ typedef unsigned char uchar;
 /**
  * @brief 64-bit POSIX file offset type on Windows/MSVC.
  */
-#if !defined(_AWM_POSIX_OFF_T_DEFINED) && !defined(__MINGW32__) &&             \
-    !defined(__WATCOMC__) && !defined(__MSDOS__) && !defined(__DOS__)
+#if !defined(_AWM_POSIX_OFF_T_DEFINED) &&                                      \
+    (!defined(__MINGW32__) || defined(_MSC_VER)) && !defined(__WATCOMC__) &&   \
+    !defined(__MSDOS__) && !defined(__DOS__)
 #define _AWM_POSIX_OFF_T_DEFINED 1
 #if defined(_MSC_VER)
 typedef __int64 posix_off_t;
@@ -268,18 +288,25 @@ typedef long suseconds_t;
  */
 #if !defined(_DEV_T_DEFINED) && !defined(__WATCOMC__)
 #define _DEV_T_DEFINED
-#if defined(_WIN32) && !defined(__MINGW32__)
+#define _AWM_POSIX_DEV_T_DEFINED 1
+#if defined(_WIN32) && (!defined(__MINGW32__) || defined(_MSC_VER))
 /** @brief UCRT device ID type. */
 typedef unsigned int _dev_t;
 #endif
+typedef unsigned int dev_t;
+#elif defined(_MSC_VER) && !defined(_AWM_POSIX_DEV_T_DEFINED) &&               \
+    ((defined(_CRT_INTERNAL_NONSTDC_NAMES) && !_CRT_INTERNAL_NONSTDC_NAMES) || \
+     (!defined(_CRT_INTERNAL_NONSTDC_NAMES) && defined(__STDC__) && __STDC__))
+#define _AWM_POSIX_DEV_T_DEFINED 1
 typedef unsigned int dev_t;
 #endif
 
 /**
  * @brief 64-bit POSIX inode number type on Windows/MSVC.
  */
-#if !defined(_AWM_POSIX_INO_T_DEFINED) && !defined(__MINGW32__) &&             \
-    !defined(__WATCOMC__) && !defined(__MSDOS__) && !defined(__DOS__)
+#if !defined(_AWM_POSIX_INO_T_DEFINED) &&                                      \
+    (!defined(__MINGW32__) || defined(_MSC_VER)) && !defined(__WATCOMC__) &&   \
+    !defined(__MSDOS__) && !defined(__DOS__)
 #define _AWM_POSIX_INO_T_DEFINED 1
 #if defined(_MSC_VER)
 typedef unsigned __int64 posix_ino_t;
@@ -334,7 +361,7 @@ typedef unsigned short sa_family_t;
  */
 #ifndef _SIGSET_T_DEFINED
 #define _SIGSET_T_DEFINED
-#if !(defined(__MINGW32__) && defined(_POSIX))
+#if !(defined(__MINGW32__) && !defined(_MSC_VER) && defined(_POSIX))
 typedef unsigned long sigset_t;
 #endif
 #endif

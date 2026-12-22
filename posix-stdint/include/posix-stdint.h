@@ -20,8 +20,10 @@
 #elif defined(__EMSCRIPTEN__)
 #include <stdint.h>
 #include <sys/types.h>
-#elif !defined(_WIN32)
-#include <sys/types.h>
+#elif !defined(_WIN32) && !defined(_MSC_VER) && !defined(__WATCOMC__) &&       \
+    !defined(__MSDOS__) && !defined(__DOS__) &&                                \
+    (defined(__GNUC__) || defined(__clang__))
+#include <stdint.h>
 #endif
 /* clang-format on */
 
@@ -41,7 +43,9 @@ extern "C" {
 #define _STDINT
 #endif
 
-#if !defined(_STDINT_H_INCLUDED) && !defined(__EMSCRIPTEN__)
+#if !defined(_STDINT_H_INCLUDED) && !defined(_STDINT_H_) &&                    \
+    !defined(_STDINT_H) && !defined(_GCC_WRAP_STDINT_H) &&                     \
+    !defined(__CLANG_STDINT_H) && !defined(__EMSCRIPTEN__)
 #if !defined(__int8_t_defined) && !defined(_INT8_T_DEFINED) &&                 \
     !defined(_EXACT_WIDTH_INTS)
 /** @brief Macro _INT8_T_DEFINED. */
@@ -184,6 +188,8 @@ typedef uint64_t uint_fast64_t;
 #endif /* !_STDINT_H_INCLUDED */
 
 #if !defined(_INTPTR_T_DEFINED) && !defined(_STDINT_H_INCLUDED) &&             \
+    !defined(_STDINT_H_) && !defined(_STDINT_H) &&                             \
+    !defined(_GCC_WRAP_STDINT_H) && !defined(__CLANG_STDINT_H) &&              \
     !defined(__EMSCRIPTEN__) && !(defined(__WATCOMC__) && defined(INTPTR_MAX))
 /** @brief Macro _INTPTR_T_DEFINED. */
 #define _INTPTR_T_DEFINED
@@ -209,6 +215,8 @@ typedef int intptr_t;
 #endif
 
 #if !defined(_UINTPTR_T_DEFINED) && !defined(_STDINT_H_INCLUDED) &&            \
+    !defined(_STDINT_H_) && !defined(_STDINT_H) &&                             \
+    !defined(_GCC_WRAP_STDINT_H) && !defined(__CLANG_STDINT_H) &&              \
     !defined(__EMSCRIPTEN__) &&                                                \
     !(defined(__WATCOMC__) && defined(UINTPTR_MAX))
 /** @brief Macro _UINTPTR_T_DEFINED. */
@@ -235,6 +243,8 @@ typedef unsigned int uintptr_t;
 #endif
 
 #if !defined(_INTMAX_T_DEFINED) && !defined(_STDINT_H_INCLUDED) &&             \
+    !defined(_STDINT_H_) && !defined(_STDINT_H) &&                             \
+    !defined(_GCC_WRAP_STDINT_H) && !defined(__CLANG_STDINT_H) &&              \
     !defined(INTMAX_MAX) && !defined(__EMSCRIPTEN__)
 /** @brief Macro _INTMAX_T_DEFINED. */
 #define _INTMAX_T_DEFINED
@@ -247,6 +257,8 @@ typedef int64_t intmax_t;
 #endif
 
 #if !defined(_UINTMAX_T_DEFINED) && !defined(_STDINT_H_INCLUDED) &&            \
+    !defined(_STDINT_H_) && !defined(_STDINT_H) &&                             \
+    !defined(_GCC_WRAP_STDINT_H) && !defined(__CLANG_STDINT_H) &&              \
     !defined(UINTMAX_MAX) && !defined(__EMSCRIPTEN__)
 /** @brief Macro _UINTMAX_T_DEFINED. */
 #define _UINTMAX_T_DEFINED

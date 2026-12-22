@@ -63,7 +63,7 @@ typedef posix_off_t off_t;
 #define _MODE_T_DEFINED_
 #define _MODE_T_
 #define __mode_t_defined
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && !defined(_MSC_VER)
 typedef unsigned short mode_t;
 #else
 typedef unsigned int mode_t;
@@ -79,7 +79,11 @@ typedef unsigned int mode_t;
  * Microsoft UCRT <fcntl.h> values (e.g. O_CREAT=0x0100, O_NONBLOCK=0x4000)
  * rather than Linux/BSD octal syscall bitmask values. */
 #ifndef O_CLOEXEC
-#define O_CLOEXEC 0
+#ifdef _O_NOINHERIT
+#define O_CLOEXEC _O_NOINHERIT
+#else
+#define O_CLOEXEC 0x0080
+#endif
 #endif
 #ifndef O_DIRECTORY
 #define O_DIRECTORY 0

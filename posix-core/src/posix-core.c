@@ -1156,9 +1156,8 @@ get_current_rid(int is_group, unsigned long *out_rid) {
                         &hToken)) {
     unsigned long dwLength = 0;
     int token_class = is_group ? 2 /* TokenPrimaryGroup */ : 1 /* TokenUser */;
-    int probe_ok =
-        pGetTokenInformation(hToken, token_class, NULL, 0, &dwLength);
-    if ((probe_ok || !probe_ok) && dwLength > 0) {
+    (void)pGetTokenInformation(hToken, token_class, NULL, 0, &dwLength);
+    if (dwLength > 0) {
       void *pInfo = g_core_win32_hooks.malloc_fn(dwLength);
       if (pInfo) {
         if (pGetTokenInformation(hToken, token_class, pInfo, dwLength,
@@ -1200,17 +1199,40 @@ extern NO_DISCARD auto_win_msvc_error_t clear_as_socket(intptr_t fd);
 extern NO_DISCARD auto_win_msvc_error_t is_socket(intptr_t fd,
                                                   int *out_is_socket);
 
+/** @brief Tracks whether execution is inside a cloned fork() child process. */
+static int g_posix_in_forked_child = 0;
+
 /** @brief Child exit hook used by forked processes on Windows. */
 void my_exit_hook(int status) {
-  void(__stdcall * ep)(unsigned int) = NULL;
+  int(__stdcall * tp)(void *, unsigned int) = NULL;
   void *k32 = g_core_win32_hooks.get_module_handle_fn("kernel32.dll");
   if (k32) {
-    *(void **)(&ep) =
-        g_core_win32_hooks.get_proc_address_fn(k32, "ExitProcess");
+    *(void **)(&tp) =
+        g_core_win32_hooks.get_proc_address_fn(k32, "TerminateProcess");
   }
-  if (ep) {
-    ep((unsigned int)status);
+  if (tp) {
+    tp((void *)(intptr_t)-1, (unsigned int)status);
   }
+}
+
+/**
+ * @brief Terminates the calling process immediately via Kernel32
+ * TerminateProcess without stdio flushing, atexit handlers, or DLL teardown.
+ * @param[in] status Process exit status code.
+ */
+void posix__exit(int status) { my_exit_hook(status); }
+
+/**
+ * @brief Terminates immediately via my_exit_hook when running inside a
+ * cloned fork() child process, or returns status unchanged in the parent.
+ * @param[in] status Process exit status code.
+ * @return Unchanged status when not in a forked child.
+ */
+int posix_core_fork_exit_intercept(int status) {
+  if (g_posix_in_forked_child != 0) {
+    my_exit_hook(status);
+  }
+  return status;
 }
 
 /** @brief Terminate current process with exit code. */
@@ -2441,6 +2463,8 @@ int fork(void) {
     return (int)(size_t)info.ClientId.UniqueProcess;
   } else if (status == STATUS_PROCESS_CLONED) {
     void *ucrt;
+    g_posix_in_forked_child = 1;
+    g_posix_child_count = 0;
     g_core_win32_hooks.set_current_dir_fn(parent_cwd);
     posix_pthread_atfork_child();
     errno = 0;
@@ -2892,6 +2916,10 @@ int pipe2(int pipefd[2], int flags) {
   }
   if (g_core_win32_hooks.socketpair_fn(2, 1, 0, sv) != 0) {
     return -1;
+  }
+  if ((flags & O_NONBLOCK) != 0) {
+    fcntl(sv[0], F_SETFL, O_NONBLOCK);
+    fcntl(sv[1], F_SETFL, O_NONBLOCK);
   }
   pipefd[0] = sv[0];
   pipefd[1] = sv[1];
@@ -3540,7 +3568,8 @@ typedef struct awm_reap_entry {
 
 #if defined(_MSC_VER)
 #pragma data_seg(".awm_rt")
-static awm_vfork_frame_t g_awm_vfork_frames[16] = {{{0}}};
+static awm_vfork_frame_t g_awm_vfork_frames[16] = {
+    {{0}, {0}, {0}, {0}, {0}, NULL, NULL}};
 static int g_awm_vfork_depth = 0;
 static int g_awm_next_vfork_pid = 40000;
 static int g_awm_last_parent_pid = 0;
@@ -3577,6 +3606,7 @@ void posix_core_reset_process_state(int child_count, int vfork_depth,
   g_ualarm_remaining_ms = 0;
   g_ualarm_start_ticks = 0;
   g_posix_child_count = child_count;
+  g_posix_in_forked_child = 0;
   g_awm_vfork_depth = vfork_depth;
   g_awm_reap_count = reap_count;
   g_awm_armed_fork_mode = 0;
@@ -7282,3 +7312,24 @@ FILE *posix_claim_dos125_mkstemp_fp(int fd, const char *mode) {
     return fp;
   }
 }
+
+#if defined(_MSC_VER)
+#undef popen
+/**
+ * @brief Initiate pipe streams to or from a process on MSVC.
+ * @param[in] command Shell command to execute.
+ * @param[in] type Stream mode string ("r", "w", "rb", "wb", etc.).
+ * @return Open FILE stream pointer, or NULL on error.
+ */
+FILE *popen(const char *command, const char *type) {
+  return _popen(command, type);
+}
+
+#undef pclose
+/**
+ * @brief Close a pipe stream to or from a process on MSVC.
+ * @param[in] stream Pipe stream opened by popen.
+ * @return Process termination status, or -1 on error.
+ */
+int pclose(FILE *stream) { return _pclose(stream); }
+#endif

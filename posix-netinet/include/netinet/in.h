@@ -21,6 +21,10 @@
 #else
 #include <netinet/in.h>
 #endif
+#if defined(__CYGWIN__) && !defined(ipi_spec_dst)
+/** @brief Linux source-address alias for Cygwin/Winsock struct in_pktinfo. */
+#define ipi_spec_dst ipi_addr
+#endif
 #else
 #include "../posix-netinet-in.h"
 #endif

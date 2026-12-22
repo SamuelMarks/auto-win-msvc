@@ -37,7 +37,7 @@ extern "C" {
 #define _MODE_T_
 #define HAVE_MODE_T 1
 /** @brief POSIX file mode type. */
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && !defined(_MSC_VER)
 typedef unsigned short mode_t;
 #else
 typedef unsigned int mode_t;

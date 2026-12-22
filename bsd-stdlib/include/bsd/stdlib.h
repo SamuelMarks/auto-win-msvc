@@ -47,17 +47,24 @@ extern "C" {
 #define _MODE_T_
 #define HAVE_MODE_T 1
 /** @brief POSIX file mode type. */
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && !defined(_MSC_VER)
 typedef unsigned short mode_t;
 #else
 typedef unsigned int mode_t;
 #endif
 #endif
 
-#if !defined(_DEV_T_DEFINED) && !defined(__MINGW32__) &&                       \
-    !defined(__WATCOMC__) &&                                                   \
+#if !defined(_DEV_T_DEFINED) &&                                                \
+    (!defined(__MINGW32__) || defined(_MSC_VER)) && !defined(__WATCOMC__) &&   \
     (defined(_MSC_VER) || (defined(_WIN32) && !defined(__CYGWIN__)))
 #define _DEV_T_DEFINED
+#define _AWM_POSIX_DEV_T_DEFINED 1
+/** @brief POSIX device ID type. */
+typedef unsigned int dev_t;
+#elif defined(_MSC_VER) && !defined(_AWM_POSIX_DEV_T_DEFINED) &&               \
+    ((defined(_CRT_INTERNAL_NONSTDC_NAMES) && !_CRT_INTERNAL_NONSTDC_NAMES) || \
+     (!defined(_CRT_INTERNAL_NONSTDC_NAMES) && defined(__STDC__) && __STDC__))
+#define _AWM_POSIX_DEV_T_DEFINED 1
 /** @brief POSIX device ID type. */
 typedef unsigned int dev_t;
 #endif

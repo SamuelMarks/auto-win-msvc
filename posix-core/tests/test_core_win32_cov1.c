@@ -320,15 +320,19 @@ TEST test_core_win32_rid_ugid_and_exit(void) {
   ASSERT_EQ(-1, fdatasync(3));
   g_w32_osfh_default = 100;
 
-  /* my_exit_hook: k32 NULL, proc NULL, proc valid */
+  /* my_exit_hook / posix__exit / posix_core_fork_exit_intercept */
   g_w32_mod_k32_null = 1;
   my_exit_hook(1);
   g_w32_mod_k32_null = 0;
-  g_w32_null_proc_name = "ExitProcess";
+  g_w32_null_proc_name = "TerminateProcess";
   my_exit_hook(1);
   g_w32_null_proc_name = NULL;
   my_exit_hook(1);
-  ASSERT_EQ(1, g_w32_exit_proc_calls);
+  ASSERT_EQ(1, g_w32_term_proc_calls);
+  posix__exit(1);
+  ASSERT_EQ(2, g_w32_term_proc_calls);
+  ASSERT_EQ(7, posix_core_fork_exit_intercept(7));
+  ASSERT_EQ(2, g_w32_term_proc_calls);
 
   /* auto_win_exit: k32 NULL, proc NULL, proc valid */
   g_w32_mod_k32_null = 1;
@@ -338,7 +342,7 @@ TEST test_core_win32_rid_ugid_and_exit(void) {
   ASSERT_EQ(AUTO_WIN_MSVC_ERROR_OS_CALL_FAILED, auto_win_exit(1));
   g_w32_null_proc_name = NULL;
   ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, auto_win_exit(1));
-  ASSERT_EQ(1, g_w32_term_proc_calls);
+  ASSERT_EQ(3, g_w32_term_proc_calls);
 
   /* get_current_rid error branches */
   g_w32_mod_advapi_null = 1;

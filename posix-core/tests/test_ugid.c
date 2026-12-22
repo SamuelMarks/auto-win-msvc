@@ -1,14 +1,17 @@
-#ifdef _MSC_VER
-#endif /* _MSC_VER */
+#ifdef WIN32
+#undef WIN32
+#endif
 /* clang-format off */
+#include "unistd.h"
+#ifdef WIN32
+#error "unistd.h must not redefine WIN32 when undefined prior to inclusion"
+#endif
 #include "posix-core.h"
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #if defined(_MSC_VER) || defined(_WIN32)
 #include <process.h>
-#else
-#include <unistd.h>
 #endif
 #include "greatest.h"
 /* clang-format on */

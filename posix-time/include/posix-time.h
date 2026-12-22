@@ -46,11 +46,18 @@
     defined(__WATCOMC__)
 #include <sys/utime.h>
 #if (defined(_MSC_VER) || defined(__MINGW32__)) && defined(_WIN32)
+#ifndef WIN32
+#define AWM_POSIX_TIME_RESTORE_UNDEF_WIN32 1
+#endif
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #if !defined(_WINSOCKAPI_) && !defined(_WINSOCK2API_)
 #include <winsock2.h>
+#endif
+#ifdef AWM_POSIX_TIME_RESTORE_UNDEF_WIN32
+#undef WIN32
+#undef AWM_POSIX_TIME_RESTORE_UNDEF_WIN32
 #endif
 #endif
 #else

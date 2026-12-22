@@ -14,7 +14,7 @@
 
 /* clang-format off */
 #include "auto-win-msvc-error.h"
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && !defined(_MSC_VER)
 #include <sys/types.h>
 #endif
 /* clang-format on */
@@ -47,7 +47,8 @@ typedef unsigned char cc_t;
  */
 typedef unsigned int speed_t;
 
-#if !defined(_PID_T_DEFINED) && !defined(_PID_T_) && !defined(__MINGW32__)
+#if !defined(_PID_T_DEFINED) && !defined(_PID_T_) &&                           \
+    (!defined(__MINGW32__) || defined(_MSC_VER))
 /** @brief Macro _PID_T_DEFINED. */
 #define _PID_T_DEFINED
 /** @brief Macro _PID_T_. */

@@ -1539,6 +1539,7 @@ TEST test_rw_win32_register_existing_and_fd_ops(void) {
   h.epoll_close_fn = mock_rw_epoll_close_fn;
   h.shutdown_fn = mock_rw_shutdown_fn;
   h.closesocket_fn = mock_rw_closesocket_fn;
+  h.close_handle_fn = mock_rw_close_handle;
   h.wsa_get_last_error_fn = mock_rw_wsa_err_fn;
   h.close_fn = mock_rw_close_noop;
   h.get_osfhandle_fn = mock_rw_get_osfhandle;
@@ -1571,6 +1572,9 @@ TEST test_rw_win32_register_existing_and_fd_ops(void) {
   ASSERT_EQ(0, posix_close(201));
   posix_register_crt_socket(202, 70000);
   ASSERT_EQ(0, posix_close(202));
+  g_mock_closesocket_ret = SOCKET_ERROR;
+  posix_register_crt_socket(203, 555);
+  ASSERT_EQ(0, posix_close(203));
 
   /* fd >= 65536 and closesocket success / error branches */
   g_mock_closesocket_ret = 0;

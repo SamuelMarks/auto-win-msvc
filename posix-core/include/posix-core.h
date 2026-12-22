@@ -36,6 +36,18 @@
 #endif
 #endif
 
+#if defined(_MSC_VER)
+#ifndef _CRT_DECLARE_NONSTDC_NAMES
+/** @brief Expose standard unprefixed POSIX/Unix names in UCRT under /std:c11.
+ */
+#define _CRT_DECLARE_NONSTDC_NAMES 1
+#endif
+#ifndef _CRT_NONSTDC_NO_DEPRECATE
+/** @brief Suppress MSVC deprecation warnings for POSIX/Unix names. */
+#define _CRT_NONSTDC_NO_DEPRECATE 1
+#endif
+#endif
+
 /* clang-format off */
 #include <stdarg.h>
 #include <stddef.h>
@@ -205,14 +217,10 @@ typedef int pid_t;
 #define _MODE_T_DEFINED
 #define _MODE_T_DEFINED_
 #define _MODE_T_
-#if defined(__MINGW32__)
-typedef unsigned short mode_t;
-#else
 typedef unsigned int mode_t;
 #endif
-#endif
 
-#if !defined(_AWM_POSIX_OFF_T_DEFINED) && !defined(__MINGW32__)
+#if !defined(_AWM_POSIX_OFF_T_DEFINED)
 #define _AWM_POSIX_OFF_T_DEFINED 1
 typedef __int64 posix_off_t;
 #ifndef _OFF_T_DEFINED
@@ -232,15 +240,21 @@ typedef unsigned int useconds_t;
 
 #ifndef _UID_T_DEFINED
 #define _UID_T_DEFINED
-typedef int uid_t;
-typedef int gid_t;
+typedef unsigned int uid_t;
+#endif
+#ifndef _GID_T_DEFINED
+#define _GID_T_DEFINED
+typedef unsigned int gid_t;
 #endif
 #endif /* _MSC_VER */
-#if defined(__MINGW32__) || defined(__MINGW64__)
+#if (defined(__MINGW32__) || defined(__MINGW64__)) && !defined(_MSC_VER)
 #ifndef _UID_T_DEFINED
 #define _UID_T_DEFINED
-typedef int uid_t;
-typedef int gid_t;
+typedef unsigned int uid_t;
+#endif
+#ifndef _GID_T_DEFINED
+#define _GID_T_DEFINED
+typedef unsigned int gid_t;
 #endif
 #endif
 
@@ -1770,8 +1784,21 @@ pid_t vfork(void);
 
 /** @brief pclose */
 #if defined(_WIN32) && !defined(__CYGWIN__)
+#if defined(_MSC_VER)
+#pragma push_macro("pclose")
+#undef pclose
+/**
+ * @brief Close a pipe stream to or from a process on MSVC.
+ * @param[in] stream Pipe stream opened by popen.
+ * @return Process termination status, or -1 on error.
+ */
+int pclose(FILE *stream);
+#pragma pop_macro("pclose")
+#endif
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef pclose
 #define pclose _pclose
+#endif
 #endif
 #else
 /* pclose */
@@ -1779,8 +1806,22 @@ pid_t vfork(void);
 
 /** @brief popen */
 #if defined(_WIN32) && !defined(__CYGWIN__)
+#if defined(_MSC_VER)
+#pragma push_macro("popen")
+#undef popen
+/**
+ * @brief Initiate pipe streams to or from a process on MSVC.
+ * @param[in] command Shell command to execute.
+ * @param[in] type Stream mode string ("r", "w", "rb", "wb", etc.).
+ * @return Open FILE stream pointer, or NULL on error.
+ */
+FILE *popen(const char *command, const char *type);
+#pragma pop_macro("popen")
+#endif
+#ifndef AUTO_WIN_MSVC_NO_FUNCTION_MACROS
 #ifndef popen
 #define popen _popen
+#endif
 #endif
 #else
 /* popen */
@@ -3015,6 +3056,27 @@ void posix_core_reset_process_state(int child_count, int vfork_depth,
                                     int reap_count);
 /** @brief Child exit hook used by forked processes on Windows. */
 void my_exit_hook(int status);
+/**
+ * @brief Terminates the calling process immediately via Kernel32
+ * TerminateProcess without stdio flushing, atexit handlers, or DLL teardown.
+ * @param[in] status Process exit status code.
+ */
+void posix__exit(int status);
+/**
+ * @brief Terminates immediately via my_exit_hook when running inside a
+ * cloned fork() child process, or returns status unchanged in the parent.
+ * @param[in] status Process exit status code.
+ * @return Unchanged status when not in a forked child.
+ */
+int posix_core_fork_exit_intercept(int status);
+#if defined(POSIX_CORE_HAS_RUNTIME) && !defined(__cplusplus) &&                \
+    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS) && !defined(BB_VER) &&          \
+    !defined(POSIX_CORE_SRC_BUILD)
+#undef _exit
+#define _exit posix__exit
+#undef exit
+#define exit(s) (exit)(posix_core_fork_exit_intercept(s))
+#endif
 /** @brief Terminates the current process via Kernel32 TerminateProcess. */
 NO_DISCARD auto_win_msvc_error_t auto_win_exit(int code);
 #endif

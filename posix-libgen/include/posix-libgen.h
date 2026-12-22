@@ -65,8 +65,8 @@ char *posix_basename(char *path);
  */
 char *posix_dirname(char *path);
 
-#if (defined(_WIN32) && !defined(__MINGW32__)) || defined(__DOS__) ||          \
-    defined(__MSDOS__) || defined(__WATCOMC__)
+#if (defined(_WIN32) && (!defined(__MINGW32__) || defined(_MSC_VER))) ||       \
+    defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
 #undef basename
 /**
  * @brief Returns the last component of a pathname.

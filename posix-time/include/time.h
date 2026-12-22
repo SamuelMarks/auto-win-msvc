@@ -54,19 +54,45 @@
 #endif
 #elif defined(_MSC_VER) && !defined(__clang__) && !defined(__GNUC__) &&        \
     _MSC_VER >= 1900
+#if !defined(AUTO_WIN_MSVC_NO_TM_MACRO) && !defined(__cplusplus)
+#pragma push_macro("strftime")
+#undef strftime
+#define strftime _crt_orig_strftime
+#endif
 #include <../ucrt/time.h>
+#if !defined(AUTO_WIN_MSVC_NO_TM_MACRO) && !defined(__cplusplus)
+#pragma pop_macro("strftime")
+#endif
 #include <../ucrt/wchar.h>
 #elif defined(_MSC_VER) && !defined(__clang__) && !defined(__GNUC__)
+#if !defined(AUTO_WIN_MSVC_NO_TM_MACRO) && !defined(__cplusplus)
+#pragma push_macro("strftime")
+#undef strftime
+#define strftime _crt_orig_strftime
+#endif
 #include <../../VC/include/time.h>
+#if !defined(AUTO_WIN_MSVC_NO_TM_MACRO) && !defined(__cplusplus)
+#pragma pop_macro("strftime")
+#endif
 #include <../../VC/include/wchar.h>
 #elif defined(__WATCOMC__)
 #include <../h/time.h>
 #include <../h/wchar.h>
 #elif defined(__GNUC__) || defined(__clang__)
 #pragma GCC system_header
+#if defined(_MSC_VER) && !defined(AUTO_WIN_MSVC_NO_TM_MACRO) &&                \
+    !defined(__cplusplus)
+#pragma push_macro("strftime")
+#undef strftime
+#define strftime _crt_orig_strftime
+#endif
 #include_next <time.h>
+#if defined(_MSC_VER) && !defined(AUTO_WIN_MSVC_NO_TM_MACRO) &&                \
+    !defined(__cplusplus)
+#pragma pop_macro("strftime")
+#endif
 #include <wchar.h>
-#if defined(__MINGW32__) || defined(__MINGW64__)
+#if (defined(__MINGW32__) || defined(__MINGW64__)) && !defined(_MSC_VER)
 #include <pthread_time.h>
 #endif
 #if defined(__CYGWIN__)
@@ -179,7 +205,7 @@ typedef struct posix_tm posix_tm_t;
 #endif
 #endif
 
-#if !defined(__MINGW32__) && !defined(__MINGW64__)
+#if (!defined(__MINGW32__) && !defined(__MINGW64__)) || defined(_MSC_VER)
 /**
  * @brief Get the current time of the specified clock.
  * @param clk_id The clock ID (e.g., CLOCK_REALTIME, CLOCK_MONOTONIC).
@@ -312,7 +338,7 @@ char *posix_ctime(const time_t *timep);
  */
 char *posix_ctime_r(const time_t *timep, char *buf);
 
-#if !defined(__MINGW32__) && !defined(__MINGW64__)
+#if (!defined(__MINGW32__) && !defined(__MINGW64__)) || defined(_MSC_VER)
 /**
  * @brief Unprefixed POSIX localtime_r symbol forwarding to posix_localtime_r.
  * @param timep Pointer to epoch time_t value.
@@ -339,7 +365,7 @@ struct posix_tm *gmtime_r(const time_t *timep, struct posix_tm *result);
  */
 char *strptime(const char *buf, const char *fmt, struct posix_tm *tm_ptr);
 
-#if !defined(__MINGW32__) && !defined(__MINGW64__)
+#if (!defined(__MINGW32__) && !defined(__MINGW64__)) || defined(_MSC_VER)
 /**
  * @brief Unprefixed POSIX asctime_r symbol forwarding to posix_asctime_r.
  * @param tm_ptr Source struct posix_tm pointer.
@@ -398,6 +424,18 @@ void posix_time_set_crt_tm_hooks(posix_crt_tm_t *(*lt_fn)(const time_t *),
 /** @brief Bridge strptime to posix_strptime. */
 #define strptime posix_strptime
 #undef strftime
+#if defined(_MSC_VER)
+/**
+ * @brief Formats broken-down struct posix_tm via the C runtime strftime symbol.
+ * @param s Destination character buffer.
+ * @param maxsize Maximum bytes to write including terminating NUL.
+ * @param format Null-terminated strftime format string.
+ * @param timeptr Source struct posix_tm pointer.
+ * @return Number of bytes written (excluding NUL), or 0 on overflow/error.
+ */
+size_t strftime(char *s, size_t maxsize, const char *format,
+                const struct posix_tm *timeptr);
+#endif
 /** @brief Bridge strftime to posix_strftime. */
 #define strftime posix_strftime
 #undef wcsftime

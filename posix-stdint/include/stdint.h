@@ -10,7 +10,10 @@
  */
 
 /* clang-format off */
-#if defined(__EMSCRIPTEN__)
+#if defined(__EMSCRIPTEN__) ||                                                 \
+    (!defined(_WIN32) && !defined(_MSC_VER) && !defined(__WATCOMC__) &&        \
+     !defined(__MSDOS__) && !defined(__DOS__) &&                               \
+     (defined(__GNUC__) || defined(__clang__)))
 #pragma GCC system_header
 #include_next <stdint.h>
 #else

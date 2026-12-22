@@ -440,18 +440,18 @@ typedef intptr_t ssize_t;
 #define _MODE_T_DEFINED
 #define _MODE_T_DEFINED_
 #define _MODE_T_
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && !defined(_MSC_VER)
 typedef unsigned short mode_t;
 #else
 typedef unsigned int mode_t;
 #endif
 #endif
 #ifndef _UID_T_DEFINED
-typedef int uid_t;
+typedef unsigned int uid_t;
 #define _UID_T_DEFINED
 #endif
 #ifndef _GID_T_DEFINED
-typedef int gid_t;
+typedef unsigned int gid_t;
 #define _GID_T_DEFINED
 #endif
 #ifndef _PID_T_DEFINED

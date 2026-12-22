@@ -83,6 +83,13 @@ TEST test_types_definitions(void) {
   ASSERT_EQ(300, (int)o);
   ASSERT_EQ(10, (int)u);
   ASSERT_EQ(20, (int)g);
+#if defined(_WIN32) && !defined(__WATCOMC__)
+  ASSERT_EQ(4U, (unsigned int)sizeof(uid_t));
+  ASSERT_EQ(4U, (unsigned int)sizeof(gid_t));
+  ASSERT((uid_t)-1 > (uid_t)0);
+  ASSERT((gid_t)-1 > (gid_t)0);
+  ASSERT(sizeof(off_t) >= 8U);
+#endif
   ASSERT_EQ(50, (unsigned int)us);
   ASSERT_EQ(60, (long)sus);
   ASSERT_EQ(1, (unsigned int)d);

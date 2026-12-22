@@ -14,7 +14,7 @@
 /* clang-format off */
 #include "auto-win-msvc-error.h"
 #include <stddef.h>
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && !defined(_MSC_VER)
 #include <sys/types.h>
 #elif !defined(_WIN32) && !defined(__WIN32__) && !defined(WIN32)
 #if defined(__WATCOMC__)
@@ -203,8 +203,8 @@ int dirfd(DIR *dirp);
 #define DT_SOCK 12
 #define DT_WHT 14
 
-#if !defined(_AWM_POSIX_INO_T_DEFINED) && !defined(__MINGW32__) &&             \
-    !defined(__WATCOMC__)
+#if !defined(_AWM_POSIX_INO_T_DEFINED) &&                                      \
+    (!defined(__MINGW32__) || defined(_MSC_VER)) && !defined(__WATCOMC__)
 #define _AWM_POSIX_INO_T_DEFINED 1
 #if defined(_MSC_VER)
 /** @brief 64-bit POSIX inode number type on Windows/MSVC. */

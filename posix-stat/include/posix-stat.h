@@ -122,7 +122,7 @@ struct timespec {
 #define _MODE_T_DEFINED_
 #define _MODE_T_
 #define HAVE_MODE_T 1
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && !defined(_MSC_VER)
 /** @brief POSIX file mode type (MinGW). */
 typedef unsigned short mode_t;
 #else
@@ -430,13 +430,20 @@ int fchflags(int fd, unsigned long flags);
 /** @cond INTERNAL */
 #if !defined(_DEV_T_DEFINED) && !defined(__WATCOMC__)
 #define _DEV_T_DEFINED
-#if !defined(__CYGWIN__)
+#define _AWM_POSIX_DEV_T_DEFINED 1
+#if !defined(__CYGWIN__) && (!defined(__MINGW32__) || defined(_MSC_VER))
 typedef unsigned int _dev_t;
 #endif
 typedef unsigned int dev_t;
+#elif defined(_MSC_VER) && !defined(_AWM_POSIX_DEV_T_DEFINED) &&               \
+    ((defined(_CRT_INTERNAL_NONSTDC_NAMES) && !_CRT_INTERNAL_NONSTDC_NAMES) || \
+     (!defined(_CRT_INTERNAL_NONSTDC_NAMES) && defined(__STDC__) && __STDC__))
+#define _AWM_POSIX_DEV_T_DEFINED 1
+typedef unsigned int dev_t;
 #endif
-#if !defined(_AWM_POSIX_INO_T_DEFINED) && !defined(__MINGW32__) &&             \
-    !defined(__CYGWIN__) && !defined(__WATCOMC__)
+#if !defined(_AWM_POSIX_INO_T_DEFINED) &&                                      \
+    (!defined(__MINGW32__) || defined(_MSC_VER)) && !defined(__CYGWIN__) &&    \
+    !defined(__WATCOMC__)
 #define _AWM_POSIX_INO_T_DEFINED 1
 #if defined(_MSC_VER)
 typedef unsigned __int64 posix_ino_t;
@@ -456,7 +463,7 @@ typedef posix_ino_t ino_t;
 #elif !defined(_AWM_POSIX_INO_T_DEFINED) && !defined(_INO_T_DEFINED) &&        \
     !defined(__WATCOMC__)
 #define _INO_T_DEFINED
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && !defined(_MSC_VER)
 typedef unsigned short _ino_t;
 #endif
 typedef unsigned short ino_t;
@@ -469,7 +476,7 @@ typedef unsigned short ino_t;
 #ifndef HAVE_MODE_T
 #define HAVE_MODE_T 1
 #endif
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && !defined(_MSC_VER)
 typedef unsigned short mode_t;
 #else
 typedef unsigned int mode_t;
@@ -481,14 +488,15 @@ typedef short nlink_t;
 #endif
 #if !defined(_UID_T_DEFINED) && !defined(__WATCOMC__)
 #define _UID_T_DEFINED
-typedef int uid_t;
+typedef unsigned int uid_t;
 #endif
 #if !defined(_GID_T_DEFINED) && !defined(__WATCOMC__)
 #define _GID_T_DEFINED
-typedef int gid_t;
+typedef unsigned int gid_t;
 #endif
-#if !defined(_AWM_POSIX_OFF_T_DEFINED) && !defined(__MINGW32__) &&             \
-    !defined(__CYGWIN__) && !defined(__WATCOMC__)
+#if !defined(_AWM_POSIX_OFF_T_DEFINED) &&                                      \
+    (!defined(__MINGW32__) || defined(_MSC_VER)) && !defined(__CYGWIN__) &&    \
+    !defined(__WATCOMC__)
 #define _AWM_POSIX_OFF_T_DEFINED 1
 #if defined(_MSC_VER)
 typedef __int64 posix_off_t;

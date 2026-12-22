@@ -1897,8 +1897,8 @@ ssize_t posix_read(intptr_t fd, void *buf, size_t count) {
     if (err == WSAENOTSOCK || err == WSAEOPNOTSUPP ||
         err == WSANOTINITIALISED) {
       DWORD bytes_read = 0;
-      if (g_rw_hooks.read_file_fn((void *)fd, buf, (DWORD)count, &bytes_read,
-                                  NULL)) {
+      if (g_rw_hooks.read_file_fn((void *)(uintptr_t)s, buf, (DWORD)count,
+                                  &bytes_read, NULL)) {
         return (int)bytes_read;
       }
       errno = EBADF;
@@ -1970,12 +1970,13 @@ ssize_t posix_write(intptr_t fd, const void *buf, size_t count) {
       DWORD written = 0;
       OVERLAPPED ov;
       memset(&ov, 0, sizeof(ov));
-      if (g_rw_hooks.write_file_fn((void *)fd, buf, (DWORD)count, &written,
-                                   &ov)) {
+      if (g_rw_hooks.write_file_fn((void *)(uintptr_t)s, buf, (DWORD)count,
+                                   &written, &ov)) {
         return (int)written;
       }
       if (g_rw_hooks.get_last_error_fn() == ERROR_IO_PENDING) {
-        if (g_rw_hooks.get_overlapped_result_fn((void *)fd, &ov, &written, 1)) {
+        if (g_rw_hooks.get_overlapped_result_fn((void *)(uintptr_t)s, &ov,
+                                                &written, 1)) {
           return (int)written;
         }
       }
@@ -2036,7 +2037,7 @@ int posix_close(intptr_t fd) {
       int close_shared_rc = 0;
       if (posix_graceful_closesocket((SOCKET)sock_h, 1, &close_shared_rc) !=
           AUTO_WIN_MSVC_SUCCESS) {
-        close_shared_rc = SOCKET_ERROR;
+        g_rw_hooks.close_handle_fn((void *)sock_h);
       }
     }
     return 0;

@@ -693,6 +693,7 @@ TEST test_core_win32_io_advice_crypto_sys(void) {
   ASSERT_EQ(-1, pipe2(pfd, 0));
   g_w32_socketpair_ret = 0;
   ASSERT_EQ(0, pipe2(pfd, 0));
+  ASSERT_EQ(0, pipe2(pfd, O_NONBLOCK));
 
   /* pread / pwrite */
   ASSERT_EQ((ssize_t)-1, pread(-1, buf, 4, 0));
@@ -921,6 +922,8 @@ TEST test_core_win32_fork_vfork_exec(void) {
   ASSERT_EQ(0, fork());
   g_w32_vprotect_ok = 1;
   ASSERT_EQ(0, fork());
+  ASSERT_EQ(5, posix_core_fork_exit_intercept(5));
+  posix_core_reset_process_state(0, 0, 0);
 
   g_w32_clone_status = 0xC0000001UL;
   ASSERT_EQ(-1, fork());

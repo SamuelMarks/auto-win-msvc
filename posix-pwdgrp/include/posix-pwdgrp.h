@@ -47,13 +47,13 @@ extern "C" {
 #if !defined(_UID_T_DEFINED) && !defined(__WATCOMC__)
 #define _UID_T_DEFINED
 /** @brief POSIX user identifier type */
-typedef int uid_t;
+typedef unsigned int uid_t;
 #endif
 
 #if !defined(_GID_T_DEFINED) && !defined(__WATCOMC__)
 #define _GID_T_DEFINED
 /** @brief POSIX group identifier type */
-typedef int gid_t;
+typedef unsigned int gid_t;
 #endif
 
 #ifndef _POSIX_PWDGRP_PASSWD_DEFINED

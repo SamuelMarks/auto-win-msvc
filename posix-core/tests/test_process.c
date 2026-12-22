@@ -5,11 +5,11 @@
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/wait.h>
 #if defined(_MSC_VER) || defined(_WIN32)
 #include <process.h>
 #else
 #include <unistd.h>
-#include <sys/wait.h>
 #endif
 #include "greatest.h"
 /* clang-format on */
@@ -55,17 +55,13 @@ TEST test_fexecve(void) {
 }
 
 TEST test_fork(void) {
-#if defined(_WIN32) && !defined(BUILD_SHARED_LIBS) &&                          \
-    !defined(posix_core_SHARED)
-  /* RtlCloneUserProcess requires dynamic CRT */
-  PASS();
-#elif defined(_WIN32)
+#if defined(_WIN32)
   int pid = fork();
   if (pid == 0) {
     _exit(0);
   } else if (pid > 0) {
-
-  } else {
+    int status = 0;
+    waitpid(pid, &status, 0);
   }
   PASS();
 #else
@@ -88,17 +84,13 @@ TEST test_getppid(void) {
 }
 
 TEST test_vfork(void) {
-#if defined(_WIN32) && !defined(BUILD_SHARED_LIBS) &&                          \
-    !defined(posix_core_SHARED)
-  /* RtlCloneUserProcess requires dynamic CRT */
-  PASS();
-#elif defined(_WIN32)
+#if defined(_WIN32)
   pid_t pid = vfork();
   if (pid == 0) {
     _exit(0);
   } else if (pid > 0) {
-
-  } else {
+    int status = 0;
+    waitpid(pid, &status, 0);
   }
   PASS();
 #else
@@ -113,10 +105,24 @@ TEST test_vfork(void) {
 #endif
 }
 
+TEST test_msvc_popen_pclose_symbols(void) {
+#if defined(_MSC_VER)
+  FILE *fp = (popen)("echo awm_popen_ok", "r");
+  if (fp != NULL) {
+    char buf[64];
+    buf[0] = '\0';
+    (void)fgets(buf, (int)sizeof(buf), fp);
+    (void)(pclose)(fp);
+  }
+#endif
+  PASS();
+}
+
 SUITE(suite_posix_core_process) {
   RUN_TEST(test_core_getpid);
   RUN_TEST(test_fexecve);
   RUN_TEST(test_fork);
   RUN_TEST(test_getppid);
   RUN_TEST(test_vfork);
+  RUN_TEST(test_msvc_popen_pclose_symbols);
 }

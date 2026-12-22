@@ -61,8 +61,8 @@ NO_DISCARD auto_win_msvc_error_t posix_wait_get_info(int *out_available);
 /**
  * @brief PID type definition for Windows.
  */
-#if !defined(_PID_T_DEFINED) && !defined(_PID_T_) && !defined(__MINGW32__) &&  \
-    !defined(__WATCOMC__)
+#if !defined(_PID_T_DEFINED) && !defined(_PID_T_) &&                           \
+    (!defined(__MINGW32__) || defined(_MSC_VER)) && !defined(__WATCOMC__)
 #define _PID_T_DEFINED
 #define _PID_T_
 typedef int pid_t;
@@ -91,9 +91,12 @@ typedef enum { P_ALL, P_PID, P_PGID } idtype_t;
 #if !defined(_UID_T_DEFINED) && !defined(__WATCOMC__)
 #define _UID_T_DEFINED
 /** @brief User ID type. */
-typedef int uid_t;
+typedef unsigned int uid_t;
+#endif
+#if !defined(_GID_T_DEFINED) && !defined(__WATCOMC__)
+#define _GID_T_DEFINED
 /** @brief Group ID type. */
-typedef int gid_t;
+typedef unsigned int gid_t;
 #endif
 
 #ifndef _SIGVAL_DEFINED

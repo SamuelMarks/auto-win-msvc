@@ -307,6 +307,11 @@ typedef uint32_t uintptr_t;
 #include "xlocale.h"
 #endif
 
+#if defined(__MINGW32__) && !defined(_MSC_VER)
+#undef MAXINT
+#undef MININT
+#endif
+
 #ifndef UINT64_MAX
 /** @brief Macro UINT64_MAX. */
 #define UINT64_MAX 0xffffffffffffffffULL
@@ -332,7 +337,8 @@ typedef uint32_t uintptr_t;
 #define INT32_MIN (-0x7fffffffL - 1)
 #endif
 
-#if defined(_WIN32) && !defined(__CYGWIN__) && !defined(__MINGW32__)
+#if defined(_WIN32) && !defined(__CYGWIN__) &&                                 \
+    (!defined(__MINGW32__) || defined(_MSC_VER))
 #ifndef _FILE_OFFSET_BITS
 #define _FILE_OFFSET_BITS 64
 #endif
@@ -500,7 +506,11 @@ typedef uint32_t uintptr_t;
 #if defined(_MSC_VER) || defined(_WIN32)
 #include <malloc.h>
 #include <setjmp.h>
+#include <stdlib.h>
 #include <wchar.h>
+#if !defined(__CYGWIN__)
+#include <process.h>
+#endif
 #ifndef wcsdup
 #define wcsdup _wcsdup
 #endif
@@ -1272,20 +1282,29 @@ extern void awm_vfork_arm_parent_fork(int pid);
 #ifndef AWM_CFG_SOCKET
 #define AWM_CFG_SOCKET(af, type, proto) socket((af), (type), (proto))
 #endif
+#ifndef AWM_CFG_SOCK_ARG
+#if defined(POSIX_SOCKETS_H) && !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS)
+#define AWM_CFG_SOCK_ARG(s) ((int)(s))
+#else
+#define AWM_CFG_SOCK_ARG(s) (s)
+#endif
+#endif
 #ifndef AWM_CFG_BIND
-#define AWM_CFG_BIND(s, addr, len) bind((s), (addr), (len))
+#define AWM_CFG_BIND(s, addr, len) bind(AWM_CFG_SOCK_ARG(s), (addr), (len))
 #endif
 #ifndef AWM_CFG_GETSOCKNAME
-#define AWM_CFG_GETSOCKNAME(s, addr, len) getsockname((s), (addr), (len))
+#define AWM_CFG_GETSOCKNAME(s, addr, len)                                      \
+  getsockname(AWM_CFG_SOCK_ARG(s), (addr), (len))
 #endif
 #ifndef AWM_CFG_LISTEN
-#define AWM_CFG_LISTEN(s, backlog) listen((s), (backlog))
+#define AWM_CFG_LISTEN(s, backlog) listen(AWM_CFG_SOCK_ARG(s), (backlog))
 #endif
 #ifndef AWM_CFG_CONNECT
-#define AWM_CFG_CONNECT(s, addr, len) connect((s), (addr), (len))
+#define AWM_CFG_CONNECT(s, addr, len)                                          \
+  connect(AWM_CFG_SOCK_ARG(s), (addr), (len))
 #endif
 #ifndef AWM_CFG_ACCEPT
-#define AWM_CFG_ACCEPT(s, addr, len) accept((s), (addr), (len))
+#define AWM_CFG_ACCEPT(s, addr, len) accept(AWM_CFG_SOCK_ARG(s), (addr), (len))
 #endif
 #ifndef AWM_CFG_CLOSESOCKET
 #define AWM_CFG_CLOSESOCKET(s) closesocket(s)
@@ -1348,7 +1367,11 @@ extern void awm_vfork_arm_parent_fork(int pid);
 #define O_NOFOLLOW 0
 #endif
 #ifndef O_CLOEXEC
-#define O_CLOEXEC 0
+#ifdef _O_NOINHERIT
+#define O_CLOEXEC _O_NOINHERIT
+#else
+#define O_CLOEXEC 0x0080
+#endif
 #endif
 #ifndef O_DIRECTORY
 #define O_DIRECTORY 0
@@ -2041,6 +2064,35 @@ extern int sethostname(const char *name, size_t len);
 extern int nice(int inc);
 /** @brief Synchronizes modified file data to permanent storage. */
 extern int fdatasync(int fd);
+#if !defined(__CYGWIN__)
+/**
+ * @brief Terminates the calling process immediately via Kernel32
+ * TerminateProcess without stdio flushing, atexit handlers, or DLL teardown.
+ * @param[in] status Process exit status code.
+ */
+extern void posix__exit(int status);
+/**
+ * @brief Terminates immediately via my_exit_hook when running inside a
+ * cloned fork() child process, or returns status unchanged in the parent.
+ * @param[in] status Process exit status code.
+ * @return Unchanged status when not in a forked child.
+ */
+extern int posix_core_fork_exit_intercept(int status);
+#endif
+#endif
+#if !defined(__CYGWIN__) &&                                                    \
+    (defined(POSIX_CORE_LINKED) ||                                             \
+     defined(AUTO_WIN_MSVC_EXPORT_LIB_STATIC_DEFINE) ||                        \
+     defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(AUTO_WIN_MSVC_BUILD) ||    \
+     defined(auto_win_msvc_export_lib_EXPORTS) ||                              \
+     defined(posix_core_BUILD_DLL) || defined(posix_core_SHARED)) &&           \
+    !defined(__cplusplus) && !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS) &&     \
+    !defined(BB_VER) && !defined(POSIX_CORE_SRC_BUILD) &&                      \
+    !defined(AUTO_WIN_MSVC_CONFIGURE_STANDALONE)
+#undef _exit
+#define _exit posix__exit
+#undef exit
+#define exit(s) (exit)(posix_core_fork_exit_intercept(s))
 #endif
 #ifndef POSIX_STRINGS_H
 /** @brief Locates a byte substring inside a memory block. */

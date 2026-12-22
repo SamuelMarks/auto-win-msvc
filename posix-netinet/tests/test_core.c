@@ -3,10 +3,13 @@
 /* clang-format off */
 #include "netinet/in.h"
 #include "netinet/ip.h"
+#include "netinet/ip_icmp.h"
+#include "netinet/icmp6.h"
 #include "netinet/tcp.h"
 #include "posix-netinet-in.h"
 #include "posix-netinet-tcp.h"
 #include <stdio.h>
+#include <string.h>
 #include "greatest.h"
 /* clang-format on */
 
@@ -83,6 +86,21 @@ TEST test_posix_netinet_constants(void) {
   ASSERT_EQ(1, TCP_NODELAY);
   ASSERT_EQ(4, IPVERSION);
   ASSERT_EQ(0x10, IPTOS_LOWDELAY);
+  ASSERT_EQ(20U, (unsigned int)sizeof(struct iphdr));
+  ASSERT(sizeof(struct icmp) >= 8U);
+  ASSERT_EQ(8, ICMP_ECHO);
+  ASSERT_EQ(0, ICMP_ECHOREPLY);
+  ASSERT_EQ(8U, (unsigned int)sizeof(struct icmp6_hdr));
+  ASSERT_EQ(128, ICMP6_ECHO_REQUEST);
+  ASSERT_EQ(129, ICMP6_ECHO_REPLY);
+#if defined(__CYGWIN__)
+  {
+    struct in_pktinfo pkt;
+    memset(&pkt, 0, sizeof(pkt));
+    pkt.ipi_spec_dst.s_addr = 0x0100007FUL;
+    ASSERT_EQ(0x0100007FUL, (unsigned long)pkt.ipi_addr.s_addr);
+  }
+#endif
   PASS();
 }
 

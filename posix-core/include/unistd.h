@@ -21,7 +21,17 @@
 #endif
 #else
 #if defined(_WIN32) && !defined(__CYGWIN__)
+#ifndef WIN32
+#define AWM_UNISTD_RESTORE_UNDEF_WIN32 1
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
 #include <winsock2.h>
+#ifdef AWM_UNISTD_RESTORE_UNDEF_WIN32
+#undef WIN32
+#undef AWM_UNISTD_RESTORE_UNDEF_WIN32
+#endif
 #endif
 #include "posix-core.h"
 #endif

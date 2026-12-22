@@ -37,11 +37,7 @@ typedef int pid_t;
 #define _MODE_T_DEFINED
 #define _MODE_T_DEFINED_
 #define _MODE_T_
-#if defined(__MINGW32__)
-typedef unsigned short mode_t;
-#else
 typedef unsigned int mode_t;
-#endif
 #endif
 #ifndef _SIGSET_T_DEFINED
 typedef unsigned long sigset_t;
