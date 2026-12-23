@@ -54,6 +54,9 @@
           "mode_t"
         ]
       ]
+    },
+    "login_tty": {
+      "prototype": "int login_tty(int fd);"
     }
   },
   "login_cap.h": {

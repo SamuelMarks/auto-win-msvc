@@ -40,7 +40,8 @@ typedef unsigned __int64 uint64_t;
 extern "C" {
 #endif
 
-#if defined(__linux__)
+#if defined(__linux__) || defined(_WIN32) || defined(__WATCOMC__) ||           \
+    defined(__DOS__) || defined(__MSDOS__)
 /**
  * @brief Prepare a tty for a login session.
  * @param[in] fd File descriptor of the tty.

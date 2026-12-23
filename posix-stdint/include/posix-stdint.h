@@ -28,6 +28,7 @@
 /* clang-format on */
 
 #ifndef POSIX_STDINT_H
+/** @brief Include guard for posix-stdint.h. */
 #define POSIX_STDINT_H
 
 #if defined(__GNUC__) || defined(__clang__)

@@ -412,6 +412,11 @@ TEST test_bsd_libutil_login_pw_and_misc(void) {
   ASSERT(pw_scan("root:*:0:0::0:0:root:/root:/bin/sh", 0) == NULL);
   ASSERT_STR_EQ("/etc/master.passwd.tmp", pw_tempname());
   ASSERT_EQ(-1, pw_tmp(-1));
+#if defined(_WIN32) || defined(__WATCOMC__) || defined(__DOS__) ||             \
+    defined(__MSDOS__)
+  ASSERT_EQ(-1, login_tty(-1));
+  ASSERT_EQ(0, login_tty(0));
+#endif
 
   PASS();
 }

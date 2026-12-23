@@ -991,6 +991,15 @@ static __inline unsigned int posix_core_sleep(unsigned int seconds) {
 #ifndef sleep
 #define sleep posix_core_sleep
 #endif
+#else
+/**
+ * @brief Sleeps for the specified number of seconds.
+ * @param seconds Number of seconds to sleep.
+ * @return Zero on completion.
+ */
+static __inline unsigned int sleep(unsigned int seconds) {
+  return posix_core_sleep(seconds);
+}
 #endif
 #else
 /* sleep */
@@ -1006,6 +1015,15 @@ static __inline int posix_core_usleep(unsigned int usec) {
 #ifndef usleep
 #define usleep posix_core_usleep
 #endif
+#else
+/**
+ * @brief Sleeps for the specified number of microseconds.
+ * @param usec Number of microseconds to sleep.
+ * @return Zero on completion.
+ */
+static __inline int usleep(unsigned int usec) {
+  return posix_core_usleep(usec);
+}
 #endif
 #else
 /* usleep */

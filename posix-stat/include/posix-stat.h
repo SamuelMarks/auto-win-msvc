@@ -559,24 +559,53 @@ typedef long blkcnt_t;
  * widened 32-bit `mode_t`/`uid_t`/`gid_t` and 64-bit
  * `ino_t`/`off_t`/`blkcnt_t`.
  */
+#if defined(_MSC_VER) && !defined(__clang__)
+#pragma warning(push)
+#pragma warning(disable : 4201)
+#endif
 struct posix_stat {
-  dev_t st_dev;            /**< ID of device containing file. */
-  ino_t st_ino;            /**< 64-bit inode / NTFS file index. */
-  mode_t st_mode;          /**< 32-bit file type and mode. */
-  nlink_t st_nlink;        /**< Number of hard links. */
-  uid_t st_uid;            /**< 32-bit user ID of owner. */
-  gid_t st_gid;            /**< 32-bit group ID of owner. */
-  dev_t st_rdev;           /**< Device ID (if special file). */
-  off_t st_size;           /**< 64-bit total size, in bytes. */
+  dev_t st_dev;     /**< ID of device containing file. */
+  ino_t st_ino;     /**< 64-bit inode / NTFS file index. */
+  mode_t st_mode;   /**< 32-bit file type and mode. */
+  nlink_t st_nlink; /**< Number of hard links. */
+  uid_t st_uid;     /**< 32-bit user ID of owner. */
+  gid_t st_gid;     /**< 32-bit group ID of owner. */
+  dev_t st_rdev;    /**< Device ID (if special file). */
+  off_t st_size;    /**< 64-bit total size, in bytes. */
+#if defined(_MSC_VER) && !defined(__clang__)
+  union {
+    struct timespec st_atim; /**< Time of last access (POSIX.1-2008). */
+    time_t st_atime;         /**< Time of last access (seconds). */
+  };
+  union {
+    struct timespec st_mtim; /**< Time of last modification (POSIX.1-2008). */
+    time_t st_mtime;         /**< Time of last modification (seconds). */
+  };
+  union {
+    struct timespec st_ctim; /**< Time of last status change (POSIX.1-2008). */
+    time_t st_ctime;         /**< Time of last status change (seconds). */
+  };
+#else
   struct timespec st_atim; /**< Time of last access (POSIX.1-2008). */
   struct timespec st_mtim; /**< Time of last modification (POSIX.1-2008). */
   struct timespec st_ctim; /**< Time of last status change (POSIX.1-2008). */
-  blksize_t st_blksize;    /**< Block size for filesystem I/O. */
-  blkcnt_t st_blocks;      /**< 64-bit number of 512B blocks allocated. */
+#endif
+  blksize_t st_blksize; /**< Block size for filesystem I/O. */
+  blkcnt_t st_blocks;   /**< 64-bit number of 512B blocks allocated. */
+#if defined(_MSC_VER) && !defined(__clang__)
+  union {
+    struct timespec st_birthtim; /**< BSD creation time (timespec). */
+    time_t st_birthtime;         /**< BSD creation time (seconds). */
+  };
+#else
   struct timespec st_birthtim; /**< BSD creation time (timespec). */
-  unsigned long st_flags;      /**< BSD user-defined flags for file. */
-  unsigned long st_gen;        /**< BSD file generation number. */
+#endif
+  unsigned long st_flags; /**< BSD user-defined flags for file. */
+  unsigned long st_gen;   /**< BSD file generation number. */
 };
+#if defined(_MSC_VER) && !defined(__clang__)
+#pragma warning(pop)
+#else
 #ifndef st_atime
 /** @brief POSIX.1-2008 seconds compatibility macro mapped to st_atim.tv_sec. */
 #define st_atime st_atim.tv_sec
@@ -589,6 +618,11 @@ struct posix_stat {
 /** @brief POSIX.1-2008 seconds compatibility macro mapped to st_ctim.tv_sec. */
 #define st_ctime st_ctim.tv_sec
 #endif
+#ifndef st_birthtime
+/** @brief BSD creation time seconds compatibility macro. */
+#define st_birthtime st_birthtim.tv_sec
+#endif
+#endif
 #ifndef st_atimespec
 #define st_atimespec st_atim
 #endif
@@ -600,9 +634,6 @@ struct posix_stat {
 #endif
 #ifndef st_birthtimespec
 #define st_birthtimespec st_birthtim
-#endif
-#ifndef st_birthtime
-#define st_birthtime st_birthtim.tv_sec
 #endif
 #ifndef st_bsdflags
 /** @brief FreeBSD 16 BSD status flags alias mapped to st_flags. */

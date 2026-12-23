@@ -162,6 +162,30 @@ int posix_ppoll(struct pollfd *fds, nfds_t nfds, const struct timespec *tmo_p,
 #ifndef ppoll
 #define ppoll posix_ppoll
 #endif
+#elif defined(_WIN32) && !defined(__CYGWIN__)
+/**
+ * @brief Poll a set of file descriptors for I/O readiness.
+ * @param fds Array of pollfd structures.
+ * @param nfds Number of entries in fds.
+ * @param timeout Timeout in milliseconds (-1 for infinite).
+ * @return Number of ready descriptors, 0 on timeout, or -1 on error.
+ */
+static __inline int poll(struct pollfd *fds, nfds_t nfds, int timeout) {
+  return posix_poll(fds, nfds, timeout);
+}
+/**
+ * @brief Poll a set of file descriptors with timespec timeout and signal mask.
+ * @param fds Array of pollfd structures.
+ * @param nfds Number of entries in fds.
+ * @param tmo_p Timeout specification (or NULL).
+ * @param sigmask Signal mask during poll (or NULL).
+ * @return Number of ready descriptors, 0 on timeout, or -1 on error.
+ */
+static __inline int ppoll(struct pollfd *fds, nfds_t nfds,
+                          const struct timespec *tmo_p,
+                          const sigset_t *sigmask) {
+  return posix_ppoll(fds, nfds, tmo_p, sigmask);
+}
 #endif /* AUTO_WIN_MSVC_NO_FUNCTION_MACROS */
 
 #ifdef __cplusplus

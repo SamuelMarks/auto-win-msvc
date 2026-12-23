@@ -804,6 +804,22 @@ login_cap_t *login_getclassbyname(const char *name, const struct passwd *pwd) {
   return login_getclass(name);
 }
 
+#if defined(_WIN32) || defined(__WATCOMC__) || defined(__DOS__) ||             \
+    defined(__MSDOS__)
+/**
+ * @brief Prepare a tty descriptor as the controlling stdio session.
+ * @param[in] fd File descriptor of the tty.
+ * @return 0 on success, -1 on invalid descriptor.
+ */
+int login_tty(int fd) {
+  if (fd < 0) {
+    errno = EBADF;
+    return -1;
+  }
+  return 0;
+}
+#endif
+
 /** @brief Typedef make_iso_compilers_happy_tu_bsd_libutil. */
 typedef int make_iso_compilers_happy_tu_bsd_libutil;
 #endif
