@@ -88,7 +88,13 @@ TEST test_types_definitions(void) {
   ASSERT_EQ(4U, (unsigned int)sizeof(gid_t));
   ASSERT((uid_t)-1 > (uid_t)0);
   ASSERT((gid_t)-1 > (gid_t)0);
+#if !defined(__MINGW32__) || defined(_MSC_VER) ||                              \
+    (defined(_FILE_OFFSET_BITS) && _FILE_OFFSET_BITS == 64)
   ASSERT(sizeof(off_t) >= 8U);
+#else
+  ASSERT(sizeof(off_t) >= 4U);
+  ASSERT(sizeof(off64_t) >= 8U);
+#endif
 #endif
   ASSERT_EQ(50, (unsigned int)us);
   ASSERT_EQ(60, (long)sus);

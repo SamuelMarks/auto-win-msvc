@@ -500,15 +500,7 @@ static void __cdecl ensure_binary_stdio(void) {
     }
 #if defined(_MSC_VER) && _MSC_VER >= 1400
     _set_invalid_parameter_handler(my_invalid_parameter_handler);
-#if defined(_DEBUG)
-    if (g_rw_hooks.get_proc_address_fn(
-            g_rw_hooks.get_module_handle_fn("ntdll.dll"), "wine_get_version") ==
-        NULL) {
-      _CrtSetReportMode(_CRT_ASSERT, 0);
-      _CrtSetReportMode(_CRT_ERROR, 0);
-      _CrtSetReportMode(_CRT_WARN, 0);
-    }
-#endif
+    AUTO_WIN_MSVC_SUPPRESS_CRT_REPORT();
 #if defined(_M_X64)
     _RTC_SetErrorFuncW(auto_win_rtc_error_handler);
 #endif
@@ -2050,6 +2042,7 @@ int posix_close(intptr_t fd) {
 #if defined(_MSC_VER) && _MSC_VER >= 1400
       _invalid_parameter_handler old =
           _set_invalid_parameter_handler(my_invalid_parameter_handler);
+      AUTO_WIN_MSVC_SUPPRESS_CRT_REPORT();
 #endif
       cret = g_rw_hooks.close_fn((int)fd);
 #if defined(_MSC_VER) && _MSC_VER >= 1400

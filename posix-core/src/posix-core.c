@@ -564,9 +564,45 @@ static intptr_t default_win32_get_osfhandle(int fd) {
 static int default_win32_open_osfhandle(intptr_t h, int f) {
   return _open_osfhandle(h, f);
 }
-static int default_win32_dup(int fd) { return _dup(fd); }
-static int default_win32_dup2(int fd1, int fd2) { return _dup2(fd1, fd2); }
-static int default_win32_close(int fd) { return _close(fd); }
+static int default_win32_dup(int fd) {
+  int ret;
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+  _invalid_parameter_handler old =
+      _set_invalid_parameter_handler(null_invalid_param_handler);
+  AUTO_WIN_MSVC_SUPPRESS_CRT_REPORT();
+  ret = _dup(fd);
+  _set_invalid_parameter_handler(old);
+#else
+  ret = _dup(fd);
+#endif
+  return ret;
+}
+static int default_win32_dup2(int fd1, int fd2) {
+  int ret;
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+  _invalid_parameter_handler old =
+      _set_invalid_parameter_handler(null_invalid_param_handler);
+  AUTO_WIN_MSVC_SUPPRESS_CRT_REPORT();
+  ret = _dup2(fd1, fd2);
+  _set_invalid_parameter_handler(old);
+#else
+  ret = _dup2(fd1, fd2);
+#endif
+  return ret;
+}
+static int default_win32_close(int fd) {
+  int ret;
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+  _invalid_parameter_handler old =
+      _set_invalid_parameter_handler(null_invalid_param_handler);
+  AUTO_WIN_MSVC_SUPPRESS_CRT_REPORT();
+  ret = _close(fd);
+  _set_invalid_parameter_handler(old);
+#else
+  ret = _close(fd);
+#endif
+  return ret;
+}
 static int default_win32_commit(int fd) { return _commit(fd); }
 static int default_win32_locking(int fd, int mode, long nbytes) {
   return _locking(fd, mode, nbytes);

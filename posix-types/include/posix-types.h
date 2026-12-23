@@ -83,7 +83,10 @@ extern "C" {
 #endif
 
 /* ABI_INCOMPATIBLE(LLP64_WIDTH): suseconds_t, clock_t, blksize_t, and sigset_t
- * use 32-bit long/unsigned long on Win64 LLP64 vs 64-bit widths on LP64 Unix.
+ * use 32-bit long/unsigned long on Win64 LLP64 vs 64-bit widths on LP64 Unix;
+ * on MinGW, native <sys/types.h> off_t (32-bit long unless
+ * _FILE_OFFSET_BITS=64, paired with 64-bit off64_t) is preserved for libmingwex
+ * ABI compatibility.
  */
 #if (defined(_WIN32) && !defined(__CYGWIN__)) || defined(__MSDOS__) ||         \
     defined(__DOS__) || defined(__WATCOMC__)

@@ -93,26 +93,54 @@ extern "C" {
  *
  * Under static Debug CRT (/MTd), _CrtSetReportMode is statically linked and
  * always safe to invoke. Under dynamic Debug CRT (/MDd, _DLL), Wine's builtin
- * ucrtbased.dll leaves _CrtSetReportMode unimplemented and aborts if called,
- * whereas native Windows ucrtbased.dll requires it to prevent modal dialogs.
+ * ucrtbased.dll (marked "Wine builtin DLL" at DOS-stub offset 0x40) leaves
+ * _CrtSetReportMode unimplemented and aborts if called, whereas native
+ * Microsoft ucrtbased.dll (on native Windows or loaded via WINEPATH under Wine)
+ * implements _CrtSetReportMode and requires it to prevent modal MessageBoxW
+ * dialogs on invalid-fd probes.
  */
 #if defined(_MSC_VER) && _MSC_VER >= 1400 && defined(_DEBUG)
 #if defined(_DLL)
 #define AUTO_WIN_MSVC_SUPPRESS_CRT_REPORT()                                    \
   do {                                                                         \
-    static int awm_is_wine = -1;                                               \
-    if (awm_is_wine < 0) {                                                     \
-      char *awm_w = NULL;                                                      \
-      size_t awm_wlen = 0;                                                     \
-      awm_is_wine =                                                            \
-          (_dupenv_s(&awm_w, &awm_wlen, "WINELOADER") == 0 && awm_w != NULL)   \
-              ? 1                                                              \
-              : 0;                                                             \
-      if (awm_w != NULL) {                                                     \
-        free(awm_w);                                                           \
+    static int awm_wine_builtin_ucrt = -1;                                     \
+    if (awm_wine_builtin_ucrt < 0) {                                           \
+      union {                                                                  \
+        int(__cdecl * fn)(int, int);                                           \
+        size_t addr;                                                           \
+      } awm_fn_u;                                                              \
+      size_t awm_base;                                                         \
+      int awm_step;                                                            \
+      int awm_builtin = 0;                                                     \
+      awm_fn_u.fn = &_CrtSetReportMode;                                        \
+      awm_base = awm_fn_u.addr & ~((size_t)0xFFFFU);                           \
+      for (awm_step = 0; awm_step < 32 && awm_base > (size_t)0x10000U;         \
+           ++awm_step, awm_base -= (size_t)0x10000U) {                         \
+        const unsigned char *awm_p = (const unsigned char *)awm_base;          \
+        if (awm_p[0] == (unsigned char)'M' &&                                  \
+            awm_p[1] == (unsigned char)'Z') {                                  \
+          unsigned long awm_lf = (unsigned long)awm_p[0x3CU] |                 \
+                                 ((unsigned long)awm_p[0x3DU] << 8) |          \
+                                 ((unsigned long)awm_p[0x3EU] << 16) |         \
+                                 ((unsigned long)awm_p[0x3FU] << 24);          \
+          if (awm_lf >= 0x40UL && awm_lf <= 0x0F00UL &&                        \
+              awm_p[awm_lf] == (unsigned char)'P' &&                           \
+              awm_p[awm_lf + 1UL] == (unsigned char)'E' &&                     \
+              awm_p[awm_lf + 2UL] == 0U && awm_p[awm_lf + 3UL] == 0U) {        \
+            static const char awm_sig[17] = "Wine builtin DLL";                \
+            int awm_k = 0;                                                     \
+            while (awm_k < 16 &&                                               \
+                   awm_p[0x40U + awm_k] == (unsigned char)awm_sig[awm_k]) {    \
+              ++awm_k;                                                         \
+            }                                                                  \
+            awm_builtin = (awm_k == 16) ? 1 : 0;                               \
+            break;                                                             \
+          }                                                                    \
+        }                                                                      \
       }                                                                        \
+      awm_wine_builtin_ucrt = awm_builtin;                                     \
     }                                                                          \
-    if (!awm_is_wine) {                                                        \
+    if (!awm_wine_builtin_ucrt) {                                              \
       _CrtSetReportMode(2, 0);                                                 \
       _CrtSetReportMode(1, 0);                                                 \
       _CrtSetReportMode(0, 0);                                                 \

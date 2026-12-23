@@ -2,8 +2,6 @@
  * <netinet/ip.h> */
 /* netinet/ip.h - Strict C89 Header */
 #ifndef POSIX_NETINET_IP_H
-#if defined(__GNUC__)
-#endif
 #define POSIX_NETINET_IP_H
 
 /**
@@ -51,21 +49,37 @@
 extern "C" {
 #endif
 
+#ifndef _POSIX_NETINET_IP_BF_EXT
+#if defined(__GNUC__) || defined(__clang__)
+/** @brief GNU C89 extension qualifier for byte-sized wire bit-fields. */
+#define _POSIX_NETINET_IP_BF_EXT __extension__
+#else
+/** @brief Empty bit-field qualifier on MSVC and OpenWatcom. */
+#define _POSIX_NETINET_IP_BF_EXT
+#endif
+#endif
+
 #if defined(_WIN32) || defined(_MSC_VER) || defined(__APPLE__) ||              \
     defined(__CYGWIN__) || defined(__WATCOMC__) || defined(__MSDOS__) ||       \
     defined(__DOS__)
 #ifndef _STRUCT_IPHDR_DEFINED
+/** @brief Guard macro indicating Linux struct iphdr is defined. */
 #define _STRUCT_IPHDR_DEFINED 1
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4214)
+#endif
 /**
- * @brief Linux-compatible IPv4 header structure.
+ * @brief Linux-compatible 20-byte IPv4 header structure (RFC 791).
  */
 struct iphdr {
-#if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
-  unsigned int version : 4; /**< IP version */
-  unsigned int ihl : 4;     /**< Internet header length */
+#if defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) &&                \
+    (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+  _POSIX_NETINET_IP_BF_EXT uint8_t version : 4; /**< IP version */
+  _POSIX_NETINET_IP_BF_EXT uint8_t ihl : 4;     /**< Internet header length */
 #else
-  unsigned int ihl : 4;     /**< Internet header length */
-  unsigned int version : 4; /**< IP version */
+  _POSIX_NETINET_IP_BF_EXT uint8_t ihl : 4;     /**< Internet header length */
+  _POSIX_NETINET_IP_BF_EXT uint8_t version : 4; /**< IP version */
 #endif
   uint8_t tos;       /**< Type of service */
   uint16_t tot_len;  /**< Total length */
@@ -77,6 +91,9 @@ struct iphdr {
   uint32_t saddr;    /**< Source IPv4 address */
   uint32_t daddr;    /**< Destination IPv4 address */
 };
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
 #endif /* _STRUCT_IPHDR_DEFINED */
 #endif /* _WIN32 || _MSC_VER || __APPLE__ */
 
@@ -86,17 +103,23 @@ struct iphdr {
 #ifndef _STRUCT_IP_DEFINED
 /** @brief Guard macro indicating BSD struct ip is defined. */
 #define _STRUCT_IP_DEFINED 1
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4214)
+#endif
 /**
- * @brief BSD/POSIX IPv4 internet header structure (RFC 791).
+ * @brief BSD/POSIX 20-byte IPv4 internet header structure (RFC 791).
  */
 struct ip {
 #if defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) &&                \
     (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
-  unsigned int ip_v : 4;  /**< IP version */
-  unsigned int ip_hl : 4; /**< Header length in 32-bit words */
+  _POSIX_NETINET_IP_BF_EXT uint8_t ip_v : 4; /**< IP version */
+  _POSIX_NETINET_IP_BF_EXT uint8_t ip_hl
+      : 4; /**< Header length in 32-bit words */
 #else
-  unsigned int ip_hl : 4; /**< Header length in 32-bit words */
-  unsigned int ip_v : 4;  /**< IP version */
+  _POSIX_NETINET_IP_BF_EXT uint8_t ip_hl
+      : 4; /**< Header length in 32-bit words */
+  _POSIX_NETINET_IP_BF_EXT uint8_t ip_v : 4; /**< IP version */
 #endif
   uint8_t ip_tos;        /**< Type of service */
   unsigned short ip_len; /**< Total length */
@@ -108,6 +131,9 @@ struct ip {
   struct in_addr ip_src; /**< Source IPv4 address */
   struct in_addr ip_dst; /**< Destination IPv4 address */
 };
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
 #endif /* _STRUCT_IP_DEFINED */
 
 #ifndef IP_RF

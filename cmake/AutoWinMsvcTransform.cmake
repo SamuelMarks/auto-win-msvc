@@ -177,6 +177,14 @@ Internal Helpers
 
   Stages ``cdd_int128.h`` and its companion headers into an output directory
   whenever transformed sources reference ``cdd_int128.h``.
+
+.. command:: _auto_win_msvc_prepare_caller_vfork_bridge
+
+  Stages a strict-C89 ``busybox.h`` caller-vfork bridge normalizer and returns
+  ``--prepend-include="busybox.h"`` when the consumer already supplies an
+  out-of-tree ``_DASH_WINE_FORKSHELL_BRIDGE`` configuration header, preventing
+  duplicate ``cdd_vfork_lowering_apply`` instrumentation and routing both Wine
+  and native Windows onto caller-frame ``awm_vfork`` subshells.
 #]=======================================================================]
 
 if(NOT CMAKE_SCRIPT_MODE_FILE)
@@ -971,6 +979,83 @@ function(_auto_win_msvc_stage_cdd_int128 _out_dir _cdd_bin)
     endif()
 endfunction()
 
+function(_auto_win_msvc_prepare_caller_vfork_bridge _inc_dirs _root_dir _out_dir _cdd_bin _no_global_inc _out_flags)
+    set(${_out_flags} "" PARENT_SCOPE)
+    if(NOT "${_root_dir}" STREQUAL "")
+        if(EXISTS "${_root_dir}/include/busybox.h" OR EXISTS "${_root_dir}/include/libbb.h")
+            return()
+        endif()
+    endif()
+    _auto_win_msvc_cdd_supports_flag("${_cdd_bin}" "--prepend-include" _supports_prepend)
+    if(NOT _supports_prepend)
+        return()
+    endif()
+    set(_has_dash_bridge FALSE)
+    foreach(_inc_dir IN LISTS _inc_dirs)
+        if(EXISTS "${_inc_dir}/config.h")
+            file(STRINGS "${_inc_dir}/config.h" _bridge_hit REGEX "_DASH_WINE_FORKSHELL_BRIDGE" LIMIT_COUNT 1)
+            if(_bridge_hit)
+                set(_has_dash_bridge TRUE)
+                break()
+            endif()
+        endif()
+    endforeach()
+    if(NOT _has_dash_bridge)
+        return()
+    endif()
+
+    file(MAKE_DIRECTORY "${_out_dir}")
+    file(WRITE "${_out_dir}/busybox.h"
+"/* Generated out-of-tree by AutoWinMsvcTransform.cmake for caller vfork bridges */\n"
+"#ifndef AWM_CALLER_VFORK_BRIDGE_GUARD_H\n"
+"#define AWM_CALLER_VFORK_BRIDGE_GUARD_H 1\n"
+"#if defined(HAVE_CONFIG_H) && !defined(DASH_WINDOWS_GENERATED_CONFIG_H)\n"
+"#include \"config.h\"\n"
+"#endif\n"
+"#if (defined(_WIN32) || defined(_MSC_VER)) && !defined(__DOS__) && !defined(__MSDOS__) && defined(_DASH_WINE_FORKSHELL_BRIDGE)\n"
+"#if defined(__GNUC__) || defined(__clang__)\n"
+"#define AWM_DASH_BRIDGE_INLINE static __inline__ __attribute__((__unused__))\n"
+"#elif defined(_MSC_VER) || defined(__WATCOMC__)\n"
+"#define AWM_DASH_BRIDGE_INLINE static __inline\n"
+"#else\n"
+"#define AWM_DASH_BRIDGE_INLINE static\n"
+"#endif\n"
+"AWM_DASH_BRIDGE_INLINE int _awm_dash_no_native_fork(void)\n"
+"{\n"
+"    return 0;\n"
+"}\n"
+"AWM_DASH_BRIDGE_INLINE void _awm_dash_subshell_exit(int st)\n"
+"{\n"
+"    int d = awm_vfork_depth();\n"
+"    if (d > 0) {\n"
+"        struct _dash_wine_subshell_save *s = _dash_wine_save_slot(d - 1);\n"
+"        if (s->is_subshell) {\n"
+"            if (!s->in_exitshell && trapcnt > s->saved_trapcnt) {\n"
+"                s->in_exitshell = 1;\n"
+"                exitstatus = st;\n"
+"                vforked = 0;\n"
+"                exitshell();\n"
+"            }\n"
+"            unwindredir(NULL);\n"
+"            awm_user_flushall();\n"
+"        }\n"
+"        awm_vfork_exit(st);\n"
+"    }\n"
+"    posix__exit(st);\n"
+"}\n"
+"#undef _dash_has_native_fork\n"
+"#define _dash_has_native_fork() _awm_dash_no_native_fork()\n"
+"#undef _exit\n"
+"#define _exit(st) _awm_dash_subshell_exit(st)\n"
+"#endif\n"
+"#endif /* AWM_CALLER_VFORK_BRIDGE_GUARD_H */\n"
+    )
+    if(NOT _no_global_inc AND NOT CMAKE_SCRIPT_MODE_FILE)
+        include_directories(BEFORE "${_out_dir}")
+    endif()
+    set(${_out_flags} "--prepend-include=\"busybox.h\"" PARENT_SCOPE)
+endfunction()
+
 function(auto_win_msvc_transform_sources)
     cmake_parse_arguments(TRANSFORM
         "TRANSFORM_HEADERS;NORMALIZE_MAIN;MULTICALL_RENAME_STATICS;REWRITE_ESCAPED_INCLUDES;BSD_COMPAT;LLP64_SAFE;EMIT_TU_RESET;NO_GLOBAL_INCLUDE_DIRS"
@@ -1236,9 +1321,21 @@ function(auto_win_msvc_transform_sources)
         list(REMOVE_DUPLICATES _src_inc_dirs)
     endif()
 
+    _auto_win_msvc_prepare_caller_vfork_bridge(
+        "${_eff_inc_dirs}"
+        "${_root_dir}"
+        "${TRANSFORM_OUTPUT_DIR}"
+        "${_cdd_bin}"
+        "${TRANSFORM_NO_GLOBAL_INCLUDE_DIRS}"
+        _caller_vfork_flags
+    )
+
     set(_src_common_args "${_target_flag}" "--with-auto-win-msvc")
     if(NOT "${_default_passes_flag}" STREQUAL "")
         list(APPEND _src_common_args "${_default_passes_flag}")
+    endif()
+    if(NOT "${_caller_vfork_flags}" STREQUAL "")
+        list(APPEND _src_common_args ${_caller_vfork_flags})
     endif()
     foreach(_inc_dir IN LISTS _src_inc_dirs)
         list(APPEND _src_common_args "-I" "${_inc_dir}")

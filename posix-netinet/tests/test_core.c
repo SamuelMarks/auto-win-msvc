@@ -87,6 +87,28 @@ TEST test_posix_netinet_constants(void) {
   ASSERT_EQ(4, IPVERSION);
   ASSERT_EQ(0x10, IPTOS_LOWDELAY);
   ASSERT_EQ(20U, (unsigned int)sizeof(struct iphdr));
+  ASSERT_EQ(20U, (unsigned int)sizeof(struct ip));
+  ASSERT_EQ(20U, (unsigned int)sizeof(struct tcphdr));
+  {
+    struct iphdr ih;
+    struct ip bsd_ip;
+    struct tcphdr th;
+    memset(&ih, 0, sizeof(ih));
+    memset(&bsd_ip, 0, sizeof(bsd_ip));
+    memset(&th, 0, sizeof(th));
+    ih.version = 4U;
+    ih.ihl = 5U;
+    bsd_ip.ip_v = 4U;
+    bsd_ip.ip_hl = 5U;
+    th.th_off = 5U;
+    th.th_x2 = 0U;
+    ASSERT_EQ(4U, (unsigned int)ih.version);
+    ASSERT_EQ(5U, (unsigned int)ih.ihl);
+    ASSERT_EQ(4U, (unsigned int)bsd_ip.ip_v);
+    ASSERT_EQ(5U, (unsigned int)bsd_ip.ip_hl);
+    ASSERT_EQ(5U, (unsigned int)th.th_off);
+    ASSERT_EQ(0U, (unsigned int)th.th_x2);
+  }
   ASSERT(sizeof(struct icmp) >= 8U);
   ASSERT_EQ(8, ICMP_ECHO);
   ASSERT_EQ(0, ICMP_ECHOREPLY);

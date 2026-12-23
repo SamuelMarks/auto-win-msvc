@@ -43,11 +43,25 @@ extern "C" {
 typedef uint32_t tcp_seq;
 #endif
 
+#ifndef _POSIX_NETINET_TCP_BF_EXT
+#if defined(__GNUC__) || defined(__clang__)
+/** @brief GNU C89 extension qualifier for byte-sized wire bit-fields. */
+#define _POSIX_NETINET_TCP_BF_EXT __extension__
+#else
+/** @brief Empty bit-field qualifier on MSVC and OpenWatcom. */
+#define _POSIX_NETINET_TCP_BF_EXT
+#endif
+#endif
+
 #ifndef _STRUCT_TCPHDR_DEFINED
 /** @brief Guard macro indicating struct tcphdr is defined. */
 #define _STRUCT_TCPHDR_DEFINED 1
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4214)
+#endif
 /**
- * @brief BSD/POSIX TCP segment header structure (RFC 793).
+ * @brief BSD/POSIX 20-byte TCP segment header structure (RFC 793).
  */
 struct tcphdr {
   unsigned short th_sport; /**< Source port */
@@ -56,17 +70,22 @@ struct tcphdr {
   tcp_seq th_ack;          /**< Acknowledgement number */
 #if defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) &&                \
     (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
-  unsigned int th_off : 4; /**< Data offset in 32-bit words */
-  unsigned int th_x2 : 4;  /**< Reserved (unused) */
+  _POSIX_NETINET_TCP_BF_EXT unsigned char th_off
+      : 4; /**< Data offset in 32-bit words */
+  _POSIX_NETINET_TCP_BF_EXT unsigned char th_x2 : 4; /**< Reserved (unused) */
 #else
-  unsigned int th_x2 : 4;  /**< Reserved (unused) */
-  unsigned int th_off : 4; /**< Data offset in 32-bit words */
+  _POSIX_NETINET_TCP_BF_EXT unsigned char th_x2 : 4; /**< Reserved (unused) */
+  _POSIX_NETINET_TCP_BF_EXT unsigned char th_off
+      : 4; /**< Data offset in 32-bit words */
 #endif
   unsigned char th_flags; /**< Control flags bitmask */
   unsigned short th_win;  /**< Window size */
   unsigned short th_sum;  /**< Checksum */
   unsigned short th_urp;  /**< Urgent pointer */
 };
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
 #endif /* _STRUCT_TCPHDR_DEFINED */
 
 #ifndef TH_FIN
