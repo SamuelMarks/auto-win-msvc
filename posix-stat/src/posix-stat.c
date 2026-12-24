@@ -5,6 +5,9 @@
  */
 
 /* clang-format off */
+#ifndef _CRT_SECURE_NO_WARNINGS
+#define _CRT_SECURE_NO_WARNINGS 1
+#endif
 #include "posix-stat.h"
 #include <errno.h>
 #include <stddef.h>
@@ -1064,6 +1067,20 @@ int utimensat(int dirfd, const char *pathname, const struct timespec times[2],
 
   CloseHandle(hFile);
   return 0;
+}
+
+/**
+ * @brief Sets and returns file mode creation mask with POSIX mode_t signature.
+ * @param[in] cmask New file creation mode mask.
+ * @return Previous file mode creation mask.
+ */
+mode_t posix_stat_umask(mode_t cmask) {
+  static mode_t g_umask_extra_bits = 0;
+  int crt_old = _umask(((int)cmask) & (_S_IREAD | _S_IWRITE));
+  mode_t prev =
+      ((mode_t)(crt_old & (_S_IREAD | _S_IWRITE))) | g_umask_extra_bits;
+  g_umask_extra_bits = cmask & ((mode_t)0777 & ~(mode_t)(_S_IREAD | _S_IWRITE));
+  return prev;
 }
 
 #else /* !_WIN32 */

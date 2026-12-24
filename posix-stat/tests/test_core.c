@@ -917,22 +917,9 @@ TEST test_umask(void) {
   mode_t m1;
   mode_t m2;
 #if defined(_WIN32)
-  void *hUcrt;
-  typedef int(__cdecl * pfn_umask)(int);
-  pfn_umask p_umask;
-
-  hUcrt = GetModuleHandleA("ucrtbase.dll");
-  if (!hUcrt) {
-    hUcrt = GetModuleHandleA("msvcrt.dll");
-  }
-  if (hUcrt) {
-    p_umask = (pfn_umask)(size_t)GetProcAddress(hUcrt, "_umask");
-    if (p_umask) {
-      m1 = (mode_t)p_umask(0200);
-      m2 = (mode_t)p_umask((int)m1);
-      ASSERT_EQ(0200, m2);
-    }
-  }
+  m1 = umask(0222);
+  m2 = umask(m1);
+  ASSERT_EQ(0222, m2);
 #elif defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
   m1 = umask(0200);
   m2 = umask(m1);

@@ -3137,6 +3137,13 @@ void awm_vfork_exit(int status);
 int awm_vfork_try_reap(int pid, int *stat_loc);
 #endif
 
+/**
+ * @brief Returns address of process-wide pointer slot tracking BusyBox vi's
+ * guarded 10240-byte text buffer across translation units.
+ * @return Non-NULL pointer to the shared `void *` buffer-tracking slot.
+ */
+void **awm_bb_vi_buf_slot(void);
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

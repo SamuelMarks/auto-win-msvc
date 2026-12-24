@@ -896,9 +896,12 @@ static __inline__ int awm_bb_poll(struct pollfd *fds, nfds_t nfds,
 }
 #undef poll
 #define poll awm_bb_poll
-/** @brief Weak pointer slot tracking the active 10240-byte BusyBox vi text
- * buffer. */
-void *__attribute__((weak)) awm_bb_vi_buf = NULL;
+/**
+ * @brief Returns address of process-wide pointer slot tracking BusyBox vi's
+ * guarded 10240-byte text buffer across translation units.
+ * @return Non-NULL pointer to the shared `void *` buffer-tracking slot.
+ */
+extern void **awm_bb_vi_buf_slot(void);
 /**
  * @brief Allocates memory, prepending a 16-byte newline-filled guard prefix for
  * BusyBox vi's 10240-byte text buffer.
@@ -910,7 +913,7 @@ static __inline void *awm_bb_malloc(size_t sz) {
     char *p = (char *)malloc(sz + 16);
     if (p) {
       memset(p, '\n', 16);
-      awm_bb_vi_buf = (void *)(p + 16);
+      *awm_bb_vi_buf_slot() = (void *)(p + 16);
       return (void *)(p + 16);
     }
   }
@@ -924,11 +927,12 @@ static __inline void *awm_bb_malloc(size_t sz) {
  * @return Pointer to reallocated memory, or NULL on failure.
  */
 static __inline void *awm_bb_realloc(void *ptr, size_t sz) {
-  if (ptr && ptr == awm_bb_vi_buf) {
+  void **slot = awm_bb_vi_buf_slot();
+  if (ptr && ptr == *slot) {
     char *p = (char *)realloc((char *)ptr - 16, sz + 16);
     if (p) {
       memset(p, '\n', 16);
-      awm_bb_vi_buf = (void *)(p + 16);
+      *slot = (void *)(p + 16);
       return (void *)(p + 16);
     }
   }
@@ -940,8 +944,9 @@ static __inline void *awm_bb_realloc(void *ptr, size_t sz) {
  * @param[in] ptr Pointer to free.
  */
 static __inline void awm_bb_free(void *ptr) {
-  if (ptr && ptr == awm_bb_vi_buf) {
-    awm_bb_vi_buf = NULL;
+  void **slot = awm_bb_vi_buf_slot();
+  if (ptr && ptr == *slot) {
+    *slot = NULL;
     free((char *)ptr - 16);
     return;
   }

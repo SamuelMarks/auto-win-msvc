@@ -82,7 +82,8 @@
 #endif
 
 #if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
-    defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__)
+    defined(__DOS__) || defined(__MSDOS__) || defined(__WATCOMC__) ||          \
+    defined(__CYGWIN__)
 
 #if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
     defined(__WATCOMC__)
@@ -1841,7 +1842,8 @@ NO_DISCARD auto_win_msvc_error_t dummy_posix_time(void) {
 /** @brief Translation unit sentinel typedef for strict ISO C89 compilers. */
 typedef int make_iso_compilers_happy_tu_posix_time;
 
-#endif /* !AUTO_WIN_MSVC_MEGA_LIBRARY || _WIN32 || DOS || __WATCOMC__ */
+#endif /* !AUTO_WIN_MSVC_MEGA_LIBRARY || _WIN32 || DOS || __WATCOMC__ ||       \
+          __CYGWIN__ */
 
 /** @brief Thread-local time_t slot backing posix_tv_sec_to_timep /
  * __awm_tv_timep. */

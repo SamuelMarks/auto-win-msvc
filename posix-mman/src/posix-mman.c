@@ -2,7 +2,8 @@
  * @file posix-mman.c
  * @brief Portability implementation for posix-mman.c (posix-mman).
  */
-#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32)
+#if !defined(AUTO_WIN_MSVC_MEGA_LIBRARY) || defined(_WIN32) ||                 \
+    defined(__CYGWIN__)
 /* posix-mman.c - Strict C89 Implementation */
 
 /* clang-format off */

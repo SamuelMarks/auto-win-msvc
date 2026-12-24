@@ -697,15 +697,7 @@ AWM_POSIX_STAT_INLINE int posix_stat_chmod(const char *path, mode_t mode) {
  * @param[in] cmask New file creation mode mask.
  * @return Previous file mode creation mask.
  */
-AWM_POSIX_STAT_INLINE mode_t posix_stat_umask(mode_t cmask) {
-#if defined(_MSC_VER) && _MSC_VER >= 1400
-  int old_mask = 0;
-  (void)_umask_s(((int)cmask) & (_S_IREAD | _S_IWRITE), &old_mask);
-  return (mode_t)old_mask;
-#else
-  return (mode_t)_umask((int)cmask);
-#endif
-}
+mode_t posix_stat_umask(mode_t cmask);
 /**
  * @brief Creates a new directory with POSIX (path, mode) signature on Windows.
  * @param[in] path Directory path to create.

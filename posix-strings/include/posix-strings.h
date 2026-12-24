@@ -232,9 +232,11 @@ char *posix_strsignal(int sig);
 /** @brief GNU mempcpy macro alias. */
 #define mempcpy posix_mempcpy
 #endif
+#if !defined(__CYGWIN__) || !defined(AUTO_WIN_MSVC_HAS_AUTOCONF_H)
 #ifndef memrchr
 /** @brief GNU memrchr macro alias. */
 #define memrchr posix_memrchr
+#endif
 #endif
 #ifndef memmem
 /** @brief GNU/BSD memmem macro alias. */

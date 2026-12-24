@@ -7369,3 +7369,13 @@ FILE *popen(const char *command, const char *type) {
  */
 int pclose(FILE *stream) { return _pclose(stream); }
 #endif
+
+/**
+ * @brief Returns address of process-wide pointer slot tracking BusyBox vi's
+ * guarded 10240-byte text buffer across translation units.
+ * @return Non-NULL pointer to the shared `void *` buffer-tracking slot.
+ */
+void **awm_bb_vi_buf_slot(void) {
+  static void *s_awm_bb_vi_buf = NULL;
+  return &s_awm_bb_vi_buf;
+}

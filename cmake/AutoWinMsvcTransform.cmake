@@ -140,8 +140,8 @@ Internal Helpers
 
 .. command:: _auto_win_msvc_is_bootstrapped_cdd_stale
 
-  Checks whether a bootstrapped ``_awm_host_cdd_c/build`` binary is older than
-  its ``cdd-c`` source tree.
+  Checks whether a candidate ``cdd-c-transform`` binary is older than the
+  resolved local ``cdd-c`` source tree.
 
 .. command:: _auto_win_msvc_resolve_cdd_c_transform
 
@@ -261,15 +261,6 @@ function(_auto_win_msvc_is_bootstrapped_cdd_stale _bin_path _cdd_src _out_stale)
     if(NOT EXISTS "${_bin_path}" OR NOT EXISTS "${_cdd_src}")
         return()
     endif()
-    get_filename_component(_bin_real "${_bin_path}" REALPATH)
-    get_filename_component(_src_real "${_cdd_src}" REALPATH)
-    file(TO_CMAKE_PATH "${_bin_real}" _bin_norm)
-    file(TO_CMAKE_PATH "${_src_real}" _src_norm)
-    string(FIND "${_bin_norm}" "/_awm_host_cdd_c/build/" _host_pos)
-    string(FIND "${_bin_norm}" "${_src_norm}/" _in_src_pos)
-    if(_host_pos EQUAL -1 AND NOT _in_src_pos EQUAL 0)
-        return()
-    endif()
     file(GLOB_RECURSE _cdd_inputs
         "${_cdd_src}/src/*"
         "${_cdd_src}/include/*"
@@ -381,6 +372,29 @@ function(_auto_win_msvc_resolve_cdd_c_transform_uncached _out_exe)
         endforeach()
     endif()
 
+    file(MAKE_DIRECTORY "${_eff_bin_dir}/_awm_host_cdd_c")
+    file(LOCK "${_eff_bin_dir}/_awm_host_cdd_c/bootstrap.lock" GUARD FUNCTION RESULT_VARIABLE _awm_lock_rc TIMEOUT 600)
+    if(NOT _force_rebuild_host_cdd)
+        foreach(_locked_cand
+            "${_eff_bin_dir}/_awm_host_cdd_c/build/cdd-c-transform"
+            "${_eff_bin_dir}/_awm_host_cdd_c/build/cdd-c-transform.exe"
+            "${_eff_bin_dir}/_awm_host_cdd_c/build/Release/cdd-c-transform.exe"
+            "${_eff_bin_dir}/_awm_host_cdd_c/master_build/cdd-c-transform"
+            "${_eff_bin_dir}/_awm_host_cdd_c/master_build/cdd-c-transform.exe"
+            "${_eff_bin_dir}/_awm_host_cdd_c/master_build/Release/cdd-c-transform.exe"
+        )
+            _auto_win_msvc_try_cdd_c_transform("${_locked_cand}" _locked_ok)
+            if(_locked_ok)
+                if(NOT CMAKE_SCRIPT_MODE_FILE)
+                    set(CDD_C_TRANSFORM_EXECUTABLE "${_locked_cand}" CACHE FILEPATH "Host cdd-c-transform executable" FORCE)
+                endif()
+                set(ENV{CDD_C_TRANSFORM_EXECUTABLE} "${_locked_cand}")
+                set(${_out_exe} "${_locked_cand}" PARENT_SCOPE)
+                return()
+            endif()
+        endforeach()
+    endif()
+
     set(_cdd_fetched_master FALSE)
     if("${_cdd_src}" STREQUAL "")
         set(_cdd_src "${_eff_bin_dir}/_awm_host_cdd_c/src")
@@ -395,14 +409,18 @@ function(_auto_win_msvc_resolve_cdd_c_transform_uncached _out_exe)
             )
             FetchContent_MakeAvailable(awm_host_cdd_c)
         else()
-            find_package(Git REQUIRED)
-            file(MAKE_DIRECTORY "${_eff_bin_dir}/_awm_host_cdd_c")
-            execute_process(
-                COMMAND "${GIT_EXECUTABLE}" clone --depth 1 --branch master "https://github.com/SamuelMarks/cdd-c.git" "${_cdd_src}"
-                RESULT_VARIABLE _clone_rc
-            )
-            if(NOT _clone_rc EQUAL 0)
-                message(FATAL_ERROR "Failed to clone cdd-c for host cdd-c-transform bootstrap (${_clone_rc})")
+            if(NOT EXISTS "${_cdd_src}/CMakeLists.txt")
+                find_package(Git REQUIRED)
+                if(EXISTS "${_cdd_src}")
+                    file(REMOVE_RECURSE "${_cdd_src}")
+                endif()
+                execute_process(
+                    COMMAND "${GIT_EXECUTABLE}" clone --depth 1 --branch master "https://github.com/SamuelMarks/cdd-c.git" "${_cdd_src}"
+                    RESULT_VARIABLE _clone_rc
+                )
+                if(NOT _clone_rc EQUAL 0)
+                    message(FATAL_ERROR "Failed to clone cdd-c for host cdd-c-transform bootstrap (${_clone_rc})")
+                endif()
             endif()
         endif()
         set(_cdd_fetched_master TRUE)
@@ -585,14 +603,18 @@ function(_auto_win_msvc_resolve_cdd_c_transform _out_exe)
         get_property(_memo_cdd GLOBAL PROPERTY _AWM_RESOLVED_CDD_BIN)
         if(NOT "${_memo_cdd}" STREQUAL "" AND EXISTS "${_memo_cdd}")
             if(NOT DEFINED CDD_C_TRANSFORM_EXECUTABLE OR "${CDD_C_TRANSFORM_EXECUTABLE}" STREQUAL "" OR "${CDD_C_TRANSFORM_EXECUTABLE}" STREQUAL "${_memo_cdd}")
+                set(ENV{CDD_C_TRANSFORM_EXECUTABLE} "${_memo_cdd}")
                 set(${_out_exe} "${_memo_cdd}" PARENT_SCOPE)
                 return()
             endif()
         endif()
     endif()
     _auto_win_msvc_resolve_cdd_c_transform_uncached(_resolved_cdd)
-    if(NOT CMAKE_SCRIPT_MODE_FILE AND NOT "${_resolved_cdd}" STREQUAL "")
-        set_property(GLOBAL PROPERTY _AWM_RESOLVED_CDD_BIN "${_resolved_cdd}")
+    if(NOT "${_resolved_cdd}" STREQUAL "")
+        set(ENV{CDD_C_TRANSFORM_EXECUTABLE} "${_resolved_cdd}")
+        if(NOT CMAKE_SCRIPT_MODE_FILE)
+            set_property(GLOBAL PROPERTY _AWM_RESOLVED_CDD_BIN "${_resolved_cdd}")
+        endif()
     endif()
     set(${_out_exe} "${_resolved_cdd}" PARENT_SCOPE)
 endfunction()

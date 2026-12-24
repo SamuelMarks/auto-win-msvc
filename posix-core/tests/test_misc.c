@@ -501,6 +501,11 @@ TEST test_armed_fork_random_wcwidth_hostname_nice(void) {
             (O_ACCMODE & (O_RDONLY | O_WRONLY | O_RDWR)));
 #endif
   ASSERT(O_NOATIME >= 0);
+  {
+    void **vi_slot = awm_bb_vi_buf_slot();
+    ASSERT(vi_slot != NULL);
+    *vi_slot = NULL;
+  }
 #ifdef _SC_ARG_MAX
 #if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
     defined(__WATCOMC__)

@@ -1011,7 +1011,16 @@ TEST test_cfg_getopt_return_in_order(void) {
   PASS();
 }
 
+extern void **awm_bb_vi_buf_slot(void);
+
 TEST test_cfg_bb_win_basename(void) {
+  void **vi_slot = awm_bb_vi_buf_slot();
+  ASSERT(vi_slot != NULL);
+  ASSERT(*vi_slot == NULL);
+  *vi_slot = (void *)vi_slot;
+  ASSERT(*awm_bb_vi_buf_slot() == (void *)vi_slot);
+  *vi_slot = NULL;
+
   /* NULL and empty string */
   ASSERT(auto_win_msvc_bb_win_basename(NULL) == NULL);
   ASSERT_STR_EQ("", auto_win_msvc_bb_win_basename(""));
