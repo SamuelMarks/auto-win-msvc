@@ -461,6 +461,7 @@ if((WIN32 OR MSVC OR MINGW) AND NOT CMAKE_SYSTEM_NAME STREQUAL "DOS" AND NOT (CM
                 set(HAVE_BUILTIN_MUL_OVERFLOW "" CACHE INTERNAL "")
                 set(HAVE_ATTRIBUTE_UNINITIALIZED "" CACHE INTERNAL "")
                 set(HAVE_VISIBILITY "" CACHE INTERNAL "")
+                set(INTEL_CET_ENABLED "" CACHE INTERNAL "")
             endif()
             FetchContent_Declare(
                 pcre2
