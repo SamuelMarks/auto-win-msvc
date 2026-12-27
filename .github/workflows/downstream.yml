@@ -89,6 +89,14 @@ jobs:
           }
           git -C busybox-windows/busybox checkout -B master $ref
 
+      - name: Checkout jq-windows
+        if: matrix.project == 'jq'
+        uses: actions/checkout@master
+        with:
+          repository: SamuelMarks/jq-windows
+          ref: master
+          path: jq-windows
+
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
@@ -166,3 +174,7 @@ jobs:
           cmake -B build_jq -S auto-win-msvc/cmake/jq-port -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_SOURCE_DIR_AUTO_WIN_MSVC=auto-win-msvc || exit /b 1
           cmake --build build_jq --config Release || exit /b 1
           ctest --test-dir build_jq -C Release --output-on-failure || exit /b 1
+          cd jq-windows
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_SOURCE_DIR_AUTO_WIN_MSVC=../auto-win-msvc || exit /b 1
+          cmake --build build --config Release || exit /b 1
+          ctest --test-dir build -C Release --output-on-failure || exit /b 1
