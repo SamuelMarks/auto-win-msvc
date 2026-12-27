@@ -11,6 +11,13 @@
 /* clang-format on */
 
 extern NO_DISCARD auto_win_msvc_error_t bsd_stdlib_dummy_for_coverage(void);
+extern size_t awm_utf8_encode_codepoint(unsigned long u, unsigned char mb[4]);
+extern wint_t awm_mb_fgetwc(FILE *stream);
+extern wint_t awm_mb_fputwc(wchar_t wc, FILE *stream);
+extern wchar_t *awm_mb_fgetws(wchar_t *ws, int n, FILE *stream);
+extern int awm_mb_fputws(const wchar_t *ws, FILE *stream);
+extern int awm_mb_vfwprintf(FILE *stream, const wchar_t *fmt, va_list ap);
+extern int awm_mb_fwprintf(FILE *stream, const wchar_t *fmt, ...);
 
 #if defined(__GLIBC__) && defined(__GLIBC_PREREQ)
 #if __GLIBC_PREREQ(2, 34)
@@ -89,6 +96,18 @@ static unsigned long mock_mod_fname(char *buf, unsigned long sz) {
   return g_mock_mod_len;
 }
 
+static FILE *open_test_file(const char *path, const char *mode) {
+  FILE *fp = NULL;
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+  if (fopen_s(&fp, path, mode) != 0) {
+    fp = NULL;
+  }
+#else
+  fp = fopen(path, mode);
+#endif
+  return fp;
+}
+
 #if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
     !defined(__NetBSD__)
 static int cmp_int(const void *a, const void *b) {
@@ -98,15 +117,7 @@ static int cmp_int(const void *a, const void *b) {
 }
 
 static FILE *open_tmp_stream(void) {
-  FILE *fp = NULL;
-#if defined(_MSC_VER)
-  if (fopen_s(&fp, "bsd_stdlib_tmp.dat", "wb+") != 0) {
-    fp = NULL;
-  }
-#else
-  fp = fopen("bsd_stdlib_tmp.dat", "wb+");
-#endif
-  return fp;
+  return open_test_file("bsd_stdlib_tmp.dat", "wb+");
 }
 #endif
 
@@ -215,6 +226,173 @@ TEST test_bsd_stdlib_alloc_and_closefrom(void) {
 
   bsd_stdlib_reset_state();
   ASSERT_EQ(AUTO_WIN_MSVC_SUCCESS, bsd_stdlib_dummy_for_coverage());
+  PASS();
+}
+
+TEST test_bsd_stdlib_mb_wide_stdio(void) {
+  static const unsigned char raw_cases[] = {
+      0x80U,               /* < 0xC2 single-byte fallback */
+      0xF0U,               /* > 0xEF single-byte fallback */
+      0xC3U, 0x41U,        /* 2-byte bad continuation + ungetc('A') */
+      0xE2U, 0x42U,        /* 3-byte bad b1 + ungetc('B') */
+      0xE0U, 0x80U,        /* 3-byte overlong 0xE0 <0xA0 + ungetc(0x80) */
+      0xE0U, 0xA0U, 0x80U, /* valid 0xE0 >=0xA0 (U+0800) */
+      0xE2U, 0x82U, 0x43U  /* 3-byte bad b2 + ungetc('C') */
+  };
+  unsigned char mb[4];
+  wchar_t wbuf[16];
+  wchar_t *wl;
+  char rbuf[64];
+  FILE *fp;
+  FILE *ro_fp;
+  size_t rlen;
+
+  ASSERT_EQ(1U, awm_utf8_encode_codepoint(0x41UL, mb));
+  ASSERT_EQ(0x41U, (unsigned int)mb[0]);
+  ASSERT_EQ(2U, awm_utf8_encode_codepoint(0x00E9UL, mb));
+  ASSERT_EQ(0xC3U, (unsigned int)mb[0]);
+  ASSERT_EQ(0xA9U, (unsigned int)mb[1]);
+  ASSERT_EQ(3U, awm_utf8_encode_codepoint(0x20ACUL, mb));
+  ASSERT_EQ(0xE2U, (unsigned int)mb[0]);
+  ASSERT_EQ(0x82U, (unsigned int)mb[1]);
+  ASSERT_EQ(0xACU, (unsigned int)mb[2]);
+  ASSERT_EQ(4U, awm_utf8_encode_codepoint(0x1F600UL, mb));
+  ASSERT_EQ(0xF0U, (unsigned int)mb[0]);
+
+  ASSERT_EQ((wint_t)WEOF, awm_mb_fgetwc(NULL));
+  ASSERT_EQ((wint_t)WEOF, awm_mb_fputwc((wchar_t)'A', NULL));
+  ASSERT(awm_mb_fgetws(NULL, 8, NULL) == NULL);
+
+  fp = open_test_file("bsdmb.dat", "wb+");
+  ASSERT(fp != NULL);
+  ASSERT(awm_mb_fgetws(wbuf, 0, fp) == NULL);
+  ASSERT(awm_mb_fgetws(wbuf, 8, NULL) == NULL);
+  ASSERT_EQ((wint_t)WEOF, awm_mb_fgetwc(fp));
+  ASSERT(awm_mb_fgetws(wbuf, 8, fp) == NULL);
+  wbuf[0] = (wchar_t)'X';
+  ASSERT(awm_mb_fgetws(wbuf, 1, fp) == wbuf);
+  ASSERT_EQ((wchar_t)'\0', wbuf[0]);
+
+  /* Write 1-byte, 2-byte, 3-byte sequences, plus ill-formed UTF-8 branches */
+  ASSERT_EQ((wint_t)'A', awm_mb_fputwc((wchar_t)'A', fp));
+  ASSERT_EQ((wint_t)0x00E9, awm_mb_fputwc((wchar_t)0x00E9, fp));
+  ASSERT_EQ((wint_t)0x20AC, awm_mb_fputwc((wchar_t)0x20AC, fp));
+  ASSERT_EQ(sizeof(raw_cases), fwrite(raw_cases, 1, sizeof(raw_cases), fp));
+  rewind(fp);
+  ASSERT_EQ((wint_t)'A', awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)0x00E9, awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)0x20AC, awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)0x80, awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)0xF0, awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)0xC3, awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)'A', awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)0xE2, awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)'B', awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)0xE0, awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)0x80, awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)0x0800, awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)0xE2, awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)'C', awm_mb_fgetwc(fp));
+  ASSERT_EQ((wint_t)WEOF, awm_mb_fgetwc(fp));
+  fclose(fp);
+
+  /* Truncated 2-byte and 3-byte sequences right before EOF */
+  fp = open_test_file("bsdmb.dat", "wb+");
+  ASSERT(fp != NULL);
+  fputc(0xC3, fp);
+  rewind(fp);
+  ASSERT_EQ((wint_t)0xC3, awm_mb_fgetwc(fp));
+  fclose(fp);
+
+  fp = open_test_file("bsdmb.dat", "wb+");
+  ASSERT(fp != NULL);
+  fputc(0xE2, fp);
+  rewind(fp);
+  ASSERT_EQ((wint_t)0xE2, awm_mb_fgetwc(fp));
+  fclose(fp);
+
+  fp = open_test_file("bsdmb.dat", "wb+");
+  ASSERT(fp != NULL);
+  fputc(0xE2, fp);
+  fputc(0x82, fp);
+  rewind(fp);
+  ASSERT_EQ((wint_t)0xE2, awm_mb_fgetwc(fp));
+  fclose(fp);
+
+  /* awm_mb_fgetws, awm_mb_fputws, awm_mb_fwprintf */
+  ASSERT_EQ(-1, awm_mb_fputws(NULL, NULL));
+  fp = open_test_file("bsdmb.dat", "wb+");
+  ASSERT(fp != NULL);
+  ASSERT_EQ(-1, awm_mb_fputws(L"hi", NULL));
+  ASSERT_EQ(0, awm_mb_fputws(L"ab\ncde", fp));
+  ASSERT_EQ(-1, awm_mb_fwprintf(NULL, L"%d", 7));
+  ASSERT_EQ(-1, awm_mb_fwprintf(fp, NULL));
+
+  bsd_stdlib_set_alloc_hooks(mock_malloc, mock_calloc, mock_realloc);
+  g_oom_countdown = 1;
+  ASSERT_EQ(-1, awm_mb_fwprintf(fp, L"%d", 7));
+  bsd_stdlib_set_alloc_hooks(NULL, NULL, NULL);
+
+  ASSERT_EQ(4, awm_mb_fwprintf(fp, L":%d\n", 42));
+  /* Trigger vswprintf < 0 overflow branch with >2048 wide padding */
+  ASSERT_EQ(-1, awm_mb_fwprintf(fp, L"%3000d", 1));
+  rewind(fp);
+
+  ASSERT(awm_mb_fgetws(wbuf, 16, fp) == wbuf);
+  ASSERT_EQ((wchar_t)'a', wbuf[0]);
+  ASSERT_EQ((wchar_t)'b', wbuf[1]);
+  ASSERT_EQ((wchar_t)'\n', wbuf[2]);
+  ASSERT_EQ((wchar_t)'\0', wbuf[3]);
+
+  /* Partial read hitting capacity n-1 without newline */
+  ASSERT(awm_mb_fgetws(wbuf, 3, fp) == wbuf);
+  ASSERT_EQ((wchar_t)'c', wbuf[0]);
+  ASSERT_EQ((wchar_t)'d', wbuf[1]);
+  ASSERT_EQ((wchar_t)'\0', wbuf[2]);
+
+  /* Remaining line + formatted ":42\n" */
+  ASSERT(awm_mb_fgetws(wbuf, 16, fp) == wbuf);
+  ASSERT_EQ((wchar_t)'e', wbuf[0]);
+  ASSERT_EQ((wchar_t)':', wbuf[1]);
+  ASSERT_EQ((wchar_t)'4', wbuf[2]);
+  ASSERT_EQ((wchar_t)'2', wbuf[3]);
+  ASSERT_EQ((wchar_t)'\n', wbuf[4]);
+  fclose(fp);
+
+  /* Write-error branches on unbuffered read-only stream */
+  ro_fp = open_test_file("bsdmb.dat", "rb");
+  ASSERT(ro_fp != NULL);
+  setvbuf(ro_fp, NULL, _IONBF, 0);
+  ASSERT_EQ((wint_t)WEOF, awm_mb_fputwc((wchar_t)'X', ro_fp));
+  ASSERT_EQ(-1, awm_mb_fputws(L"X", ro_fp));
+  ASSERT_EQ(-1, awm_mb_fwprintf(ro_fp, L"X"));
+  fclose(ro_fp);
+
+  /* Verify ASCII/CRLF byte stream round-trips cleanly (e.g. FreeBSD rev) */
+  fp = open_test_file("bsdmb.dat", "wb+");
+  ASSERT(fp != NULL);
+  fputs("abcdef\r\n", fp);
+  rewind(fp);
+#if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
+    !defined(__NetBSD__)
+  (void)rbuf;
+  wl = fgetwln(fp, &rlen);
+  ASSERT(wl != NULL);
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
+  ASSERT_EQ(7U, rlen);
+  ASSERT_EQ((wchar_t)'f', wl[5]);
+  ASSERT_EQ((wchar_t)'\n', wl[6]);
+#else
+  ASSERT_EQ(8U, rlen);
+#endif
+#else
+  (void)wl;
+  rlen = fread(rbuf, 1, sizeof(rbuf), fp);
+  ASSERT_EQ(8U, rlen);
+#endif
+  fclose(fp);
+  remove("bsdmb.dat");
   PASS();
 }
 
@@ -405,10 +583,10 @@ TEST test_bsd_stdlib_io_and_misc(void) {
   fp = open_tmp_stream();
   ASSERT(fp != NULL);
   for (i = 0; i < 140; i++) {
-    fputwc(L'W', fp);
+    awm_mb_fputwc((wchar_t)'W', fp);
   }
-  fputwc(L'\n', fp);
-  fputwc(L'Z', fp);
+  awm_mb_fputwc((wchar_t)'\n', fp);
+  awm_mb_fputwc((wchar_t)'Z', fp);
   rewind(fp);
 
   bsd_stdlib_set_alloc_hooks(mock_malloc, mock_calloc, mock_realloc);
@@ -596,6 +774,7 @@ TEST test_bsd_stdlib_io_and_misc(void) {
 
 SUITE(suite_bsd_stdlib_core) {
   RUN_TEST(test_bsd_stdlib_alloc_and_closefrom);
+  RUN_TEST(test_bsd_stdlib_mb_wide_stdio);
 #if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) &&   \
     !defined(__NetBSD__)
   RUN_TEST(test_bsd_stdlib_progname_strtonum_setmode);

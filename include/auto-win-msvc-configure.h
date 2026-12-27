@@ -2105,6 +2105,77 @@ extern void *memmem(const void *haystack, size_t haystacklen,
                     const void *needle, size_t needlelen);
 #endif
 
+/** @brief Reads one wide character from a byte-oriented stream via UTF-8
+ * decoding. */
+extern wint_t awm_mb_fgetwc(FILE *stream);
+/** @brief Writes one wide character to a byte-oriented stream as UTF-8 bytes.
+ */
+extern wint_t awm_mb_fputwc(wchar_t wc, FILE *stream);
+/** @brief Reads a wide-character line of up to n-1 characters from stream. */
+extern wchar_t *awm_mb_fgetws(wchar_t *ws, int n, FILE *stream);
+/** @brief Writes a NUL-terminated wide string to stream as UTF-8 bytes. */
+extern int awm_mb_fputws(const wchar_t *ws, FILE *stream);
+/** @brief Formats wide output via va_list and writes UTF-8 bytes to stream. */
+extern int awm_mb_vfwprintf(FILE *stream, const wchar_t *fmt, va_list ap);
+/** @brief Formats wide output and writes UTF-8 bytes to stream. */
+extern int awm_mb_fwprintf(FILE *stream, const wchar_t *fmt, ...);
+
+#if defined(_WIN32) && !defined(__CYGWIN__) && !defined(__cplusplus) &&        \
+    !defined(AUTO_WIN_MSVC_CONFIGURE_STANDALONE) &&                            \
+    !defined(AUTO_WIN_MSVC_NO_WIDE_STDIO_MACROS) &&                            \
+    !defined(AUTO_WIN_MSVC_NO_FUNCTION_MACROS) &&                              \
+    !defined(AUTO_WIN_MSVC_BUILD) && !defined(AUTO_WIN_MSVC_MEGA_LIBRARY)
+/** @brief Indicates multibyte-safe Win32 wide-stdio stream wrappers are active.
+ */
+#define AUTO_WIN_MSVC_HAS_MB_WIDE_STDIO 1
+/**
+ * @brief Formats wide output via `va_list` and writes UTF-8 bytes to `stdout`.
+ * @param[in] fmt Wide printf format string.
+ * @param[in] ap Variadic argument list.
+ * @return Number of wide characters written, or -1 on error.
+ */
+static __inline int awm_mb_vwprintf(const wchar_t *fmt, va_list ap) {
+  return awm_mb_vfwprintf(stdout, fmt, ap);
+}
+/**
+ * @brief Formats wide output and writes UTF-8 bytes to `stdout`.
+ * @param[in] fmt Wide printf format string.
+ * @return Number of wide characters written, or -1 on error.
+ */
+static __inline int awm_mb_wprintf(const wchar_t *fmt, ...) {
+  va_list ap;
+  int rc;
+  va_start(ap, fmt);
+  rc = awm_mb_vfwprintf(stdout, fmt, ap);
+  va_end(ap);
+  return rc;
+}
+#undef fgetwc
+#define fgetwc awm_mb_fgetwc
+#undef getwc
+#define getwc awm_mb_fgetwc
+#undef getwchar
+#define getwchar() awm_mb_fgetwc(stdin)
+#undef fputwc
+#define fputwc awm_mb_fputwc
+#undef putwc
+#define putwc awm_mb_fputwc
+#undef putwchar
+#define putwchar(wc) awm_mb_fputwc((wc), stdout)
+#undef fgetws
+#define fgetws awm_mb_fgetws
+#undef fputws
+#define fputws awm_mb_fputws
+#undef vfwprintf
+#define vfwprintf awm_mb_vfwprintf
+#undef fwprintf
+#define fwprintf awm_mb_fwprintf
+#undef vwprintf
+#define vwprintf awm_mb_vwprintf
+#undef wprintf
+#define wprintf awm_mb_wprintf
+#endif
+
 #if defined(_MSC_VER) && !defined(__clang__)
 /**
  * @brief Counts leading zero bits in a 32-bit unsigned integer on MSVC.

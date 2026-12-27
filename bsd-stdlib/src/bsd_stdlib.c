@@ -574,8 +574,13 @@ static wchar_t *g_fgetwln_buf = NULL;
 /** @brief Variable g_fgetwln_cap. */
 static size_t g_fgetwln_cap = 0;
 
+wint_t awm_mb_fgetwc(FILE *stream);
+
 /**
- * @brief Read a wide-character line from a stream.
+ * @brief Read a wide-character line from a stream using multibyte byte-stream
+ * decoding (safe on Windows `_O_BINARY` streams).
+ * @param[in,out] stream Input FILE stream.
+ * @param[out] lenp Optional pointer receiving length of wide line.
  * @return Pointer to internal wide line buffer, or NULL on EOF/error.
  */
 wchar_t *fgetwln(FILE *stream, size_t *lenp) {
@@ -587,7 +592,7 @@ wchar_t *fgetwln(FILE *stream, size_t *lenp) {
     }
     return NULL;
   }
-  while ((wc = fgetwc(stream)) != (wint_t)WEOF) {
+  while ((wc = awm_mb_fgetwc(stream)) != (wint_t)WEOF) {
     if (pos + 2 > g_fgetwln_cap) {
       size_t newcap = (g_fgetwln_cap == 0) ? 128 : (g_fgetwln_cap * 2);
       wchar_t *nb = (wchar_t *)g_bsd_stdlib_realloc(g_fgetwln_buf,
@@ -602,7 +607,7 @@ wchar_t *fgetwln(FILE *stream, size_t *lenp) {
       g_fgetwln_cap = newcap;
     }
     g_fgetwln_buf[pos++] = (wchar_t)wc;
-    if (wc == L'\n') {
+    if (wc == (wint_t)'\n') {
       break;
     }
   }
@@ -612,7 +617,15 @@ wchar_t *fgetwln(FILE *stream, size_t *lenp) {
     }
     return NULL;
   }
-  g_fgetwln_buf[pos] = L'\0';
+#if defined(_WIN32) || defined(__DOS__) || defined(__MSDOS__) ||               \
+    defined(__WATCOMC__)
+  if (pos >= 2 && g_fgetwln_buf[pos - 1] == (wchar_t)'\n' &&
+      g_fgetwln_buf[pos - 2] == (wchar_t)'\r') {
+    g_fgetwln_buf[pos - 2] = (wchar_t)'\n';
+    pos--;
+  }
+#endif
+  g_fgetwln_buf[pos] = (wchar_t)'\0';
   if (lenp) {
     *lenp = pos;
   }
@@ -1025,6 +1038,233 @@ NO_DISCARD auto_win_msvc_error_t bsd_stdlib_dummy_for_coverage(void) {
 /* Prevent empty translation unit */
 /** @brief Typedef make_iso_compilers_happy_bsd_stdlib_c. */
 typedef int make_iso_compilers_happy_bsd_stdlib_c;
+
+/**
+ * @brief Encodes a Unicode scalar value into 1 to 4 UTF-8 bytes.
+ * @param[in] u Unicode code point value.
+ * @param[out] mb Output 4-byte buffer receiving encoded UTF-8 bytes.
+ * @return Number of UTF-8 bytes written into mb (1..4).
+ */
+size_t awm_utf8_encode_codepoint(unsigned long u, unsigned char mb[4]);
+size_t awm_utf8_encode_codepoint(unsigned long u, unsigned char mb[4]) {
+  if (u < 0x80UL) {
+    mb[0] = (unsigned char)u;
+    return 1;
+  }
+  if (u < 0x800UL) {
+    mb[0] = (unsigned char)(0xC0UL | (u >> 6));
+    mb[1] = (unsigned char)(0x80UL | (u & 0x3FUL));
+    return 2;
+  }
+  if (u < 0x10000UL) {
+    mb[0] = (unsigned char)(0xE0UL | (u >> 12));
+    mb[1] = (unsigned char)(0x80UL | ((u >> 6) & 0x3FUL));
+    mb[2] = (unsigned char)(0x80UL | (u & 0x3FUL));
+    return 3;
+  }
+  mb[0] = (unsigned char)(0xF0UL | ((u >> 18) & 0x07UL));
+  mb[1] = (unsigned char)(0x80UL | ((u >> 12) & 0x3FUL));
+  mb[2] = (unsigned char)(0x80UL | ((u >> 6) & 0x3FUL));
+  mb[3] = (unsigned char)(0x80UL | (u & 0x3FUL));
+  return 4;
+}
+
+/**
+ * @brief Reads one wide character from a byte-oriented stream via UTF-8
+ * decoding (preventing UCRT `_O_BINARY` raw UTF-16LE pair reads).
+ * @param[in,out] stream Input FILE stream.
+ * @return Decoded wide character, or WEOF on EOF/NULL stream.
+ */
+wint_t awm_mb_fgetwc(FILE *stream);
+wint_t awm_mb_fgetwc(FILE *stream) {
+  int c0;
+  unsigned int b0;
+  if (stream == NULL) {
+    return (wint_t)WEOF;
+  }
+  c0 = fgetc(stream);
+  if (c0 == EOF) {
+    return (wint_t)WEOF;
+  }
+  b0 = (unsigned int)(unsigned char)c0;
+  if (b0 < 0x80U) {
+    return (wint_t)b0;
+  }
+  if (b0 >= 0xC2U && b0 <= 0xDFU) {
+    int c1 = fgetc(stream);
+    if (c1 != EOF) {
+      unsigned int b1 = (unsigned int)(unsigned char)c1;
+      if ((b1 & 0xC0U) == 0x80U) {
+        return (wint_t)(((b0 & 0x1FU) << 6) | (b1 & 0x3FU));
+      }
+      ungetc(c1, stream);
+    }
+    return (wint_t)b0;
+  }
+  if (b0 >= 0xE0U && b0 <= 0xEFU) {
+    int c1 = fgetc(stream);
+    if (c1 != EOF) {
+      unsigned int b1 = (unsigned int)(unsigned char)c1;
+      if ((b1 & 0xC0U) == 0x80U && !(b0 == 0xE0U && b1 < 0xA0U)) {
+        int c2 = fgetc(stream);
+        if (c2 != EOF) {
+          unsigned int b2 = (unsigned int)(unsigned char)c2;
+          if ((b2 & 0xC0U) == 0x80U) {
+            return (wint_t)(((b0 & 0x0FU) << 12) | ((b1 & 0x3FU) << 6) |
+                            (b2 & 0x3FU));
+          }
+          ungetc(c2, stream);
+        }
+        return (wint_t)b0;
+      }
+      ungetc(c1, stream);
+    }
+    return (wint_t)b0;
+  }
+  return (wint_t)b0;
+}
+
+/**
+ * @brief Writes one wide character to a byte-oriented stream as UTF-8 bytes
+ * (preventing UCRT `_O_BINARY` raw UTF-16LE pair writes).
+ * @param[in] wc Wide character to write.
+ * @param[in,out] stream Output FILE stream.
+ * @return Written wide character, or WEOF on NULL/write error.
+ */
+wint_t awm_mb_fputwc(wchar_t wc, FILE *stream);
+wint_t awm_mb_fputwc(wchar_t wc, FILE *stream) {
+  unsigned char mb[4];
+  unsigned long u;
+  size_t n;
+  if (stream == NULL) {
+    return (wint_t)WEOF;
+  }
+#if defined(WCHAR_MAX) && (WCHAR_MAX <= 0xFFFFU)
+  u = (unsigned long)(unsigned short)wc;
+#else
+  u = (unsigned long)(unsigned int)wc;
+#endif
+  n = awm_utf8_encode_codepoint(u, mb);
+  if (fwrite(mb, 1, n, stream) != n) {
+    return (wint_t)WEOF;
+  }
+  return (wint_t)wc;
+}
+
+/**
+ * @brief Reads a wide-character string of up to `n - 1` characters from a
+ * byte-oriented stream.
+ * @param[out] ws Destination wide-character buffer.
+ * @param[in] n Buffer capacity in wide characters.
+ * @param[in,out] stream Input FILE stream.
+ * @return `ws` on success, or NULL on EOF/invalid arguments.
+ */
+wchar_t *awm_mb_fgetws(wchar_t *ws, int n, FILE *stream);
+wchar_t *awm_mb_fgetws(wchar_t *ws, int n, FILE *stream) {
+  int i = 0;
+  if (ws == NULL || n <= 0 || stream == NULL) {
+    return NULL;
+  }
+  while (i < n - 1) {
+    wint_t wc = awm_mb_fgetwc(stream);
+    if (wc == (wint_t)WEOF) {
+      break;
+    }
+    ws[i++] = (wchar_t)wc;
+    if (wc == (wint_t)'\n') {
+      break;
+    }
+  }
+  if (i == 0 && n > 1) {
+    return NULL;
+  }
+  ws[i] = (wchar_t)'\0';
+  return ws;
+}
+
+/**
+ * @brief Writes a NUL-terminated wide-character string to a byte-oriented
+ * stream as UTF-8 bytes.
+ * @param[in] ws NUL-terminated wide-character string.
+ * @param[in,out] stream Output FILE stream.
+ * @return 0 on success, or -1 (EOF) on error.
+ */
+int awm_mb_fputws(const wchar_t *ws, FILE *stream);
+int awm_mb_fputws(const wchar_t *ws, FILE *stream) {
+  size_t i;
+  if (ws == NULL || stream == NULL) {
+    return -1;
+  }
+  for (i = 0; ws[i] != (wchar_t)'\0'; ++i) {
+    if (awm_mb_fputwc(ws[i], stream) == (wint_t)WEOF) {
+      return -1;
+    }
+  }
+  return 0;
+}
+
+/**
+ * @brief Formats wide output via `va_list` and writes UTF-8 bytes to `stream`.
+ * @param[in,out] stream Output FILE stream.
+ * @param[in] fmt Wide printf format string.
+ * @param[in] ap Variadic argument list.
+ * @return Number of wide characters written, or -1 on error.
+ */
+int awm_mb_vfwprintf(FILE *stream, const wchar_t *fmt, va_list ap);
+int awm_mb_vfwprintf(FILE *stream, const wchar_t *fmt, va_list ap) {
+  const size_t cap = 2048;
+  wchar_t *wbuf;
+  int wlen;
+  int i;
+  if (stream == NULL || fmt == NULL) {
+    return -1;
+  }
+  wbuf = (wchar_t *)g_bsd_stdlib_malloc(cap * sizeof(wchar_t));
+  if (wbuf == NULL) {
+    return -1;
+  }
+#if defined(_MSC_VER) && _MSC_VER >= 1400
+  wlen = _vsnwprintf_s(wbuf, cap, _TRUNCATE, fmt, ap);
+#elif defined(_MSC_VER)
+  wlen = _vsnwprintf(wbuf, cap - 1, fmt, ap);
+#elif defined(__WATCOMC__)
+  wlen = vswprintf(wbuf, cap, fmt, ap);
+  if (wlen >= (int)(cap - 1)) {
+    wlen = -1;
+  }
+#else
+  wlen = vswprintf(wbuf, cap, fmt, ap);
+#endif
+  if (wlen < 0) {
+    free(wbuf);
+    return -1;
+  }
+  wbuf[wlen] = (wchar_t)'\0';
+  for (i = 0; i < wlen; ++i) {
+    if (awm_mb_fputwc(wbuf[i], stream) == (wint_t)WEOF) {
+      free(wbuf);
+      return -1;
+    }
+  }
+  free(wbuf);
+  return wlen;
+}
+
+/**
+ * @brief Formats wide output and writes UTF-8 bytes to `stream`.
+ * @param[in,out] stream Output FILE stream.
+ * @param[in] fmt Wide printf format string.
+ * @return Number of wide characters written, or -1 on error.
+ */
+int awm_mb_fwprintf(FILE *stream, const wchar_t *fmt, ...);
+int awm_mb_fwprintf(FILE *stream, const wchar_t *fmt, ...) {
+  va_list ap;
+  int rc;
+  va_start(ap, fmt);
+  rc = awm_mb_vfwprintf(stream, fmt, ap);
+  va_end(ap);
+  return rc;
+}
 
 /**
  * @brief Advances to and extracts the next printf format conversion specifier.
